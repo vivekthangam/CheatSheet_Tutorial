@@ -103,7 +103,7 @@ To protect the broker JVM from crashing with `OutOfMemoryError`:
   1. Set `sendFailIfNoSpace="true"` on the `<systemUsage>` block: forces the broker to throw a `javax.jms.ResourceAllocationException` back to the producer so applications can fail-fast or back off gracefully.
   2. Offload non-persistent queue memory to disk using cursor storage.
 
-```xml`
+```xml
 <!-- activemq.xml: Hardened System Usage with Fail-Fast PFC -->
 <systemUsage>
     <systemUsage sendFailIfNoSpace="true" sendFailIfNoSpaceAfterTimeout="3000">

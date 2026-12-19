@@ -24,7 +24,7 @@ A production-grade engineering handbook covering the **Gradle Build Engine**, **
 
 ## 🧠 The Smart Construction Crew
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph Gradle_Task_DAG["Gradle Directed Acyclic Graph (DAG) Execution Topology"]
         direction TB
@@ -92,7 +92,7 @@ flowchart TD
   - *Symptom*: Build produces stale bytecode despite code changes, or incorrectly marks a task `UP-TO-DATE`.
   - *Root Cause*: Task reads untracked system properties or local timestamps without declaring them via `@Input`.
 - **SRE Triaging Commands**:
-  ```bash`
+  ```bash
   # Dry-run build to print the exact calculated task DAG without executing actions
   ./gradlew test --dry-run
 
@@ -129,7 +129,7 @@ Unlike Maven's fixed sequential lifecycle, Gradle is built on a **task-based exe
 
 ### 1. The Gradle Wrapper (`gradlew`)
 The Gradle Wrapper (`gradlew` on Linux/macOS, `gradlew.bat` on Windows) guarantees that every developer and CI agent uses the exact pinned distribution specified in `gradle/wrapper/gradle-wrapper.properties`:
-```properties`
+```properties
 distributionBase=GRADLE_USER_HOME
 distributionPath=wrapper/dists
 distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip
@@ -150,7 +150,7 @@ distributionSha256Sum=544c35d6bd849ae8a5ed07ec1734679d14f0744971216e5374d1841a01
 
 Every Gradle invocation executes through **three strictly separated phases**:
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph Phase1["1. INITIALIZATION PHASE"]
         direction TB
@@ -211,7 +211,7 @@ flowchart TD
   - *Symptom*: Running `./gradlew help` or `./gradlew tasks` takes 45 seconds to respond.
   - *Root Cause*: A build engineer placed HTTP requests, database calls, or `git rev-parse` shell commands inside the top-level script body instead of inside a task action (`doLast {}`).
 - **SRE Triaging Commands**:
-  ```bash`
+  ```bash
   # Profile time spent across Initialization, Configuration, and Execution phases
   ./gradlew build --profile
 
@@ -253,7 +253,7 @@ flowchart TD
 > [!CAUTION]
 > **The Configuration-Phase Trap**: Any code placed directly inside a task definition outside a `doFirst` or `doLast` block executes during the **Configuration Phase** on *every single build*, even if you only run `./gradlew help`!
 >
-```kotlin`
+```kotlin
 > // ❌ FATAL ANTI-PATTERN: Executes during CONFIGURATION on EVERY build!
 > tasks.register("deployArtifact") {
 >     println("Deploying to AWS...") // Runs even if you run ./gradlew test!
@@ -284,7 +284,7 @@ Modern Gradle strictly distinguishes between **Task Creation (`create`)**and**Ta
 
 The Java Library plugin (`java-library`) introduces `api` and `implementation` configurations to strictly manage the **Application Binary Interface (ABI)** boundary and prevent cascading recompilations:
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph Multi_Project_Hierarchy["Multi-Project Dependency Graph"]
         direction LR
@@ -353,7 +353,7 @@ flowchart TD
   - *Root Cause*: Module B declared the library as `implementation` instead of `api`, correctly preventing downstream leakage.
   - *Solution*: Module A must explicitly declare direct dependencies on the libraries it imports.
 - **SRE Triaging Commands**:
-  ```bash`
+  ```bash
   # Inspect exact compile classpath for a module to verify absence of leaked libraries
   ./gradlew :services:order-service:dependencies --configuration compileClasspath
 
@@ -376,7 +376,7 @@ Scenario:
 | **`api`**|**Yes (Transitive)**: Lib C is exposed on Module A's compile classpath. | **YES**: Module A must be recompiled.                                  |
 | **`implementation`**|**No (Internal)**: Lib C is hidden from Module A's compile classpath.   | **NO**: Module A skips compilation completely (**Compile Avoidance**)! |
 
-```kotlin`
+```kotlin
 // In Module B's build.gradle.kts:
 plugins {
     `java-library`
@@ -396,7 +396,7 @@ dependencies {
 ## 2.2 Dependency Resolution: "Highest Version Wins"
 Unlike Maven's "Nearest Definition Wins", Gradle defaults to selecting the **highest semantic version** among all requested transitive versions:
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph Dependency_Tree["Gradle Dependency Resolution Graph"]
         App["App Root Project"]
@@ -472,7 +472,7 @@ flowchart TD
   - *Root Cause*: Gradle's optimistic "Highest Version Wins" can introduce breaking semantic changes if libraries violate SemVer.
   - *Mitigation*: Enable `failOnVersionConflict()` to reject ambiguous upgrades, or lock versions using `strictly()`.
 - **SRE Triaging Commands**:
-  ```bash`
+  ```bash
   # Interrogate exactly why a specific version was selected and which paths requested it
   ./gradlew :app:dependencyInsight --dependency jackson-core --configuration runtimeClasspath
 
@@ -494,7 +494,7 @@ Gradle Resolution: Selects Jackson-Core: 2.15 (Highest version wins!)
 </details>
 
 ### Enforcing Strict Resolution:
-```kotlin`
+```kotlin
 configurations.all {
     resolutionStrategy {
         // Fail the build immediately if any transitive version differs
@@ -511,7 +511,7 @@ configurations.all {
 ## 2.3 Rich Version Constraints: `strictly`, `require`, `prefer`, `reject`
 Gradle allows declarative, multi-dimensional version constraints:
 
-```kotlin`
+```kotlin
 dependencies {
     implementation("org.apache.logging.log4j:log4j-core") {
         version {
@@ -529,7 +529,7 @@ dependencies {
 
 Gradle's standard for enterprise dependency management is the **TOML Version Catalog** (located at `gradle/libs.versions.toml`):
 
-```toml`
+```toml
 [versions]
 springBoot = "3.2.4"
 kotlin = "1.9.23"
@@ -551,7 +551,7 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 ```
 
 ### Type-Safe Usage in `build.gradle.kts`:
-```kotlin`
+```kotlin
 plugins {
     alias(libs.plugins.spring.boot)
     alias(libs.plugins.kotlin.jvm)
@@ -574,7 +574,7 @@ Every Gradle task declares its inputs and outputs:
 - **Inputs**: Source files, properties, compiler flags, JVM arguments.
 - **Outputs**: Generated `.class` files, JAR archives, test reports.
 
-```kotlin`
+```kotlin
 abstract class CodeGeneratorTask : DefaultTask() {
 
     @get:InputDirectory
@@ -601,7 +601,7 @@ Before executing a task, Gradle computes a **cryptographic SHA-256 fingerprint**
 In large multi-project builds with 200 modules, evaluating build scripts during the Configuration Phase can take 30 to 60 seconds *before a single task runs*!
 The **Configuration Cache** serializes the calculated Task Execution Graph to disk:
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph Cold_Run["First Run: Configuration Cache Miss (Graph Computation & Serialization)"]
         direction LR
@@ -656,7 +656,7 @@ flowchart TD
   - *Root Cause*: Task accesses `project.version` or `project.rootDir` inside `doLast {}`.
   - *Fix*: Replace dynamic project access with Gradle `Provider<T>` or `ValueSource` APIs.
 - **SRE Triaging Commands**:
-  ```bash`
+  ```bash
   # Enable configuration cache and fail on any non-compliant plugins
   ./gradlew test --configuration-cache --configuration-cache-problems=fail
 
@@ -680,7 +680,7 @@ Subsequent Runs (Cache Hit):
 
 ### Enabling Configuration Cache:
 In `gradle.properties`:
-```properties`
+```properties
 org.gradle.configuration-cache=true
 org.gradle.configuration-cache.problems=fail
 ```
@@ -693,7 +693,7 @@ org.gradle.configuration-cache.problems=fail
 - **Incremental Build (`UP-TO-DATE`)**: Works only on your local machine when outputs exist in `build/`.
 - **Build Cache (`FROM-CACHE`)**: Stores task outputs indexed by task input SHA-256 fingerprints in a local directory (`~/.gradle/caches/build-cache-1`) or a **Shared Remote HTTP Server** (Develocity / Artifactory).
 
-```kotlin`
+```kotlin
 // In settings.gradle.kts:
 buildCache {
     local {
@@ -721,7 +721,7 @@ The Gradle Daemon is a long-lived background JVM process:
 - When you run `./gradlew`, a tiny CLI client connects to the daemon via local socket IPC, transmits arguments, and displays terminal output.
 
 ### Tuning Daemon in `gradle.properties`:
-```properties`
+```properties
 org.gradle.daemon=true
 org.gradle.jvmargs=-Xmx4g -XX:+UseG1GC -XX:MaxMetaspaceSize=1g
 org.gradle.vfs.watch=true # OS-level inotify / fsevents file system watcher
@@ -732,7 +732,7 @@ org.gradle.vfs.watch=true # OS-level inotify / fsevents file system watcher
 # TRACK 4: MULTI-PROJECT, COMPOSITE BUILDS & CONVENTION PLUGINS
 
 ## 4.1 Multi-Project Structure & `settings.gradle.kts`
-```kotlin`
+```kotlin
 // settings.gradle.kts
 rootProject.name = "enterprise-platform"
 
@@ -742,7 +742,7 @@ include(":services:order-service")
 include(":services:payment-service")
 ```
 
-```kotlin`
+```kotlin
 // services/order-service/build.gradle.kts
 dependencies {
     implementation(project(":common:model"))
@@ -762,7 +762,7 @@ Traditionally, testing a change in `company-auth-sdk` requires:
 4. Rebuild.
 
 With **Composite Builds**, you link the two repos locally:
-```kotlin`
+```kotlin
 // In order-service/settings.gradle.kts:
 rootProject.name = "order-service"
 
@@ -776,7 +776,7 @@ Gradle automatically detects that `company-auth-sdk` provides `com.company:auth-
 
 The modern replacement for messy `allprojects {}` and `subprojects {}` blocks is **Convention Plugins** defined in a composite `build-logic` folder:
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph CompositeBuild["📦 Composite Build: build-logic/"]
         direction TB
@@ -842,7 +842,7 @@ flowchart TD
   - Consumer subprojects (`order-service`, `payment-service`) apply corporate standards declaratively via `plugins { id(...) }` without runtime scripting or imperative logic.
 
 ##### 2. Execution Flow & Lifecycle State Transitions
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     participant CLI as gradlew CLI Client
@@ -881,7 +881,7 @@ sequenceDiagram
   - *Symptom*: `Circular dependency between projects found when evaluating settings`.
   - *Root Cause*: `build-logic` inadvertently imports or references a subproject from the main build.
 - **SRE Triaging Commands**:
-  ```bash`
+  ```bash
   # Inspect composite build inclusion and build classpath dependencies
   ./gradlew buildEnvironment
 
@@ -907,7 +907,7 @@ root-project/
 
 </details>
 
-```kotlin`
+```kotlin
 // build-logic/src/main/kotlin/company.java-conventions.gradle.kts
 plugins {
     java
@@ -926,7 +926,7 @@ tasks.withType<Test> {
 ```
 
 Any subproject simply applies:
-```kotlin`
+```kotlin
 plugins {
     id("company.java-conventions")
 }
@@ -960,7 +960,7 @@ plugins {
 # TRACK 6: BEGINNER ANTI-PATTERNS & FATAL ENGINEERING TRAPS
 ## ❌ Anti-Pattern 1: Performing Network / Disk I/O in the Configuration Phase
 ### ❌ Anti-Pattern 1: Performing Network / Disk I/O in the Configuration Phase
-```kotlin`
+```kotlin
 // ❌ FATAL ANTI-PATTERN: Runs on EVERY gradle command (including ./gradlew tasks)
 val latestToken = URL("https://auth.company.com/token").readText()
 ```

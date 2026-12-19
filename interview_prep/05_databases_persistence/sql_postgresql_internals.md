@@ -75,7 +75,7 @@ PostgreSQL implements MVCC by retaining multiple versions of a single row concur
    - The existing tuple has its `xmax` set to `CurrentTxID` (marked dead for future transactions).
    - A brand new tuple is inserted with `xmin = CurrentTxID` and `xmax = 0`, assigned a new physical `ctid`.
 
-```sql`
+```sql
 -- Inspect MVCC hidden system columns on live data:
 SELECT xmin, xmax, ctid, id, status, amount FROM orders WHERE id = 101;
 -- Output:
@@ -130,7 +130,7 @@ A banking system executes an account transfer. An engineer sets `ISOLATION LEVEL
 - **Both Transactions Commit!**
   - Final State: $C = -50$, $S = -50$. Total = **-$100** (Violated business rule!).
 
-```sql`
+```sql
 -- Why Repeatable Read Failed:
 -- Tx 1 modified row 'Checking'; Tx 2 modified row 'Savings'.
 -- Because they modified DIFFERENT rows, row-level write locks never conflicted!
@@ -172,7 +172,7 @@ If the transaction ID counter advances by 2.1 billion transactions without freez
 $$\text{Old historical tuples appear to have been created in the FUTURE} \longrightarrow \text{They vanish completely!}$$
 To prevent silent data loss, PostgreSQL enters **emergency fail-safe mode**: shuts down all writes and only accepts connections in single-user mode to run emergency `VACUUM FREEZE`.
 
-```sql`
+```sql
 -- Monitor Transaction ID Wraparound Risk:
 SELECT datname, age(datfrozenxid) AS xid_age,
        2147483648 - age(datfrozenxid) AS xids_until_catastrophe
@@ -188,7 +188,7 @@ ORDER BY xid_age DESC;
 
 **Production Autovacuum Tuning:**
 Default settings are too conservative for enterprise loads (they throttle vacuuming to avoid disk I/O, allowing dead tuples to pile up into massive table bloat):
-```ini`
+```ini
 # /etc/postgresql/postgresql.conf
 # Run vacuum workers aggressively
 autovacuum_max_workers = 6
@@ -315,7 +315,7 @@ Compare PostgreSQL's specialized index engines: **GIN**, **GiST**, **BRIN**, and
   - A B-Tree index on `created_at` stores 1 billion pointers = **~30GB index size**.
   - A BRIN index on `created_at` stores min/max dates for each 1MB range = **~40MB index size (99.8% smaller!)**.
 
-```sql`
+```sql
 -- Creating BRIN index on append-only time-series data:
 CREATE INDEX idx_audit_logs_created_at_brin
 ON audit_logs USING brin (created_at)
@@ -338,7 +338,7 @@ WHERE created_at BETWEEN '2026-09-01' AND '2026-09-02';
 ##### 1. Exact Scenario & Question
 A production reporting query takes 35 seconds to run. You run `EXPLAIN (ANALYZE, BUFFERS)`. Below is the output. Walk through every line, explain the mathematical cost formula, identify the primary performance bottleneck, and provide the fix.
 
-```text`
+```text
 Hash Join  (cost=45210.00..182450.50 rows=150000 width=72) (actual time=812.340..34821.120 rows=12 loops=1)
   Hash Cond: (o.customer_id = c.id)
   Buffers: shared hit=4210 read=145200, temp read=28450 written=28450
@@ -371,11 +371,11 @@ Hash Join  (cost=45210.00..182450.50 rows=150000 width=72) (actual time=812.340.
 
 **The Optimizations:**
 1. **Increase `work_mem` for the query**:
-   ```sql`
+   ```sql
    SET work_mem = '128MB'; -- Allows the hash table to fit in RAM (Batches: 1, temp read=0!)
    ```
 1. **Add an Index on Filtered Columns**:
-   ```sql`
+   ```sql
    CREATE INDEX CONCURRENTLY idx_customers_country ON customers (country);
    CREATE INDEX CONCURRENTLY idx_orders_customer_id ON orders (customer_id);
    ```
@@ -435,7 +435,7 @@ Write a single SQL query using window functions that calculates: (1) Running tot
 
 ##### 3. Standout Technical Answer
 
-```sql`
+```sql
 WITH customer_orders AS (
   SELECT 
     c.country,
@@ -492,7 +492,7 @@ Write a PostgreSQL **Recursive Common Table Expression (CTE)** that traverses an
 
 ##### 3. Standout Technical Answer
 
-```sql`
+```sql
 WITH RECURSIVE OrgChart AS (
     -- 1. ANCHOR MEMBER: Select the top-level CEO (manager_id IS NULL)
     SELECT 
@@ -592,11 +592,11 @@ A REST endpoint `/orders` returns 100 orders with their associated order items. 
 ##### 3. Standout Technical Answer
 **The Root Cause:**
 Application executes 1 initial query to fetch 100 orders:
-```sql`
+```sql
 SELECT * FROM orders LIMIT 100;
 ```
 Then, as code iterates through each order calling `order.getItems()`, Hibernate's lazy proxy intercepts the getter and issues **100 individual queries**:
-```sql`
+```sql
 SELECT * FROM order_items WHERE order_id = 1;
 SELECT * FROM order_items WHERE order_id = 2;
 ... (x100 queries!)
@@ -604,7 +604,7 @@ SELECT * FROM order_items WHERE order_id = 2;
 Total queries = $1 + N = 101$. Database latency is multiplied by 100 network round-trips.
 
 **Fix 1: JPQL `JOIN FETCH`**:
-```java`
+```java
 @Query("SELECT DISTINCT o FROM Order o JOIN FETCH o.items WHERE o.status = :status")
 List<Order> findAllWithItems(@Param("status") OrderStatus status);
 ```
@@ -612,7 +612,7 @@ List<Order> findAllWithItems(@Param("status") OrderStatus status);
 - *Limitation*: Cannot fetch more than one `@OneToMany` List concurrently (`MultipleBagFetchException` cartesian product explosion).
 
 **Fix 2: `@EntityGraph` (Ad-Hoc Eager Fetching)**:
-```java`
+```java
 @EntityGraph(attributePaths = {"items", "customer"})
 @Query("SELECT o FROM Order o")
 List<Order> findAllOrders();
@@ -620,12 +620,12 @@ List<Order> findAllOrders();
 - Overrides `FetchType.LAZY` dynamically for this specific repository method without altering entity annotations.
 
 **Fix 3: Batch Fetching (`default_batch_fetch_size = 50`)**:
-```properties`
+```properties
 # application.properties
 spring.jpa.properties.hibernate.default_batch_fetch_size=50
 ```
 - When Hibernate loads lazy proxies, it groups them into an `IN` clause:
-  ```sql`
+  ```sql
   SELECT * FROM order_items WHERE order_id IN (1, 2, 3, ... 50);
   SELECT * FROM order_items WHERE order_id IN (51, 52, ... 100);
   ```
@@ -649,7 +649,7 @@ Your financial ledger table has 800 million rows and is growing by 50 million ro
 
 ##### 3. Standout Technical Answer
 
-```sql`
+```sql
 -- 1. Create Root Partitioned Table (Cannot hold data directly)
 CREATE TABLE transactions (
     id               BIGSERIAL,
@@ -676,7 +676,7 @@ CREATE INDEX idx_trans_customer_id ON transactions (customer_id);
 
 **Partition Pruning Mechanics:**
 When a query executes:
-```sql`
+```sql
 SELECT * FROM transactions WHERE transaction_date = '2026-09-15';
 ```
 1. **Static Pruning (Plan Time)**: The query planner evaluates constant expressions in `WHERE`, determines that only `transactions_2026_09` can possibly contain matching rows, and completely removes all other partition scans from the execution plan.
@@ -707,7 +707,7 @@ A team proposes storing all user profile attributes inside a single `JSONB` colu
   - Significantly faster to process (supports direct dictionary key lookup without parsing).
   - Supports powerful GIN indexing.
 
-```sql`
+```sql
 CREATE TABLE product_catalog (
     id         BIGSERIAL PRIMARY KEY,
     name       VARCHAR(200) NOT NULL,
@@ -761,7 +761,7 @@ Unlike MySQL or Oracle which use lightweight threads, PostgreSQL spawns a **heav
   - 150 pods $\times$ 10 connections = 1,500 client connections hit PgBouncer.
   - PgBouncer multiplexes these down to **50 real backend connections** to PostgreSQL!
 
-```ini`
+```ini
 # /etc/pgbouncer/pgbouncer.ini
 [databases]
 orderdb = host=127.0.0.1 port=5432 dbname=orderdb
@@ -805,7 +805,7 @@ If workers simply query `SELECT * FROM job_queue WHERE status = 'PENDING' LIMIT 
   - Worker 2 executes the query: the database engine **skips locked rows** and immediately locks and returns the next unlocked row (row 2)!
   - All 20 workers process independent jobs concurrently with zero blocking, zero lock contention, and zero exceptions!
 
-```sql`
+```sql
 -- Production Queue Consumer Worker Query:
 BEGIN;
 SELECT id, payload
@@ -853,7 +853,7 @@ Neither transaction can ever make progress.
 3. If the lock is still blocked after 1 second, PostgreSQL wakes the deadlock detector thread.
 4. The detector constructs a **Directed Wait-For Graph** of transactions and locks.
 5. If a cycle is discovered ($T\_1 \rightarrow T\_2 \rightarrow T\_1$), PostgreSQL breaks the deadlock by terminating the youngest transaction with:
-   ```text`
+   ```text
    ERROR: 40P01: deadlock detected
    Detail: Process 1421 waits for ExclusiveLock on tuple; blocked by process 1422.
    Process 1422 waits for ExclusiveLock on tuple; blocked by process 1421.
@@ -861,7 +861,7 @@ Neither transaction can ever make progress.
 
 **Architectural Prevention (Deterministic Lock Ordering):**
 Enforce that all transactions lock resources in a **strictly identical global order** (e.g., sorted by numerical Primary Key):
-```java`
+```java
 // Always sort IDs before locking multiple accounts!
 List<Long> accountIds = Arrays.asList(accountIdA, accountIdB);
 Collections.sort(accountIds); // Enforces deterministic lock ordering!
@@ -902,7 +902,7 @@ Compare **Physical Streaming Replication**with**Logical Replication**. An enterp
     3. **Schema Transformation**: Supports replicating to different column layouts and integrating with Kafka via Debezium for real-time PII masking.
     4. **Read-Write Replica**: The subscriber database can have its own local indexes, triggers, and accept independent local writes.
 
-```sql`
+```sql
 -- On Source PostgreSQL 12 (Publisher):
 CREATE PUBLICATION customer_pub FOR TABLE customers (id, name, email);
 
@@ -976,26 +976,26 @@ If an active reporting query is running, the `ALTER TABLE` statement blocks wait
 
 **The Production Zero-Downtime Runbook:**
 1. **Set Lock Timeout**: Prevent migration from blocking queue:
-   ```sql`
+   ```sql
    SET lock_timeout = '2s'; -- Fails fast rather than blocking the application!
    ```
 1. **Add Column as Nullable**:
-   ```sql`
+   ```sql
    ALTER TABLE accounts ADD COLUMN account_tier VARCHAR(20);
    ```
 1. **Add CHECK Constraint as NOT VALID (Instantaneous, zero lock wait!)**:
-   ```sql`
+   ```sql
    ALTER TABLE accounts ADD CONSTRAINT chk_tier_not_null
    CHECK (account_tier IS NOT NULL) NOT VALID;
    ```
 1. **Backfill Existing Rows Asynchronously in Batches**:
-   ```sql`
+   ```sql
    -- Run in background loop (5,000 rows at a time with pauses)
    UPDATE accounts SET account_tier = 'STANDARD'
    WHERE id BETWEEN 1 AND 5000 AND account_tier IS NULL;
    ```
 1. **Validate Constraint Concurrently (Zero Table Lock!)**:
-   ```sql`
+   ```sql
    -- Validates existing rows without acquiring AccessExclusiveLock!
    ALTER TABLE accounts VALIDATE CONSTRAINT chk_tier_not_null;
    ```
@@ -1048,7 +1048,7 @@ You are optimizing a query in MongoDB: `db.orders.find({ status: "PAID", created
 2. **S (Sort)**: Fields used in the `sort()` clause (`total_amount: -1`).
 3. **R (Range)**: Fields queried by range operators (`created_at: { $gte: ... }`).
 
-```javascript`
+```javascript
 // ✅ Correct Compound Index following ESR Rule:
 db.orders.createIndex({ 
   status: 1,         // [E] Equality
@@ -1090,7 +1090,7 @@ Why is Redis single-threaded for command execution, yet capable of processing 10
 **Mitigating Cache Stampede (Thundering Herd):**
 When an expensive cached item (e.g., homepage product feed) expires, 10,000 concurrent requests miss simultaneously and slam the database.
 - *Fix: Distributed Mutex with Redis `SET NX`*:
-  ```java`
+  ```java
   String data = redis.get("homepage_feed");
   if (data == null) {
       // Acquire distributed lock: Only 1 thread gets permission to rebuild cache!
@@ -1168,7 +1168,7 @@ Relational rows are row-oriented (uncompressed). After a time window passes (e.g
   - Floating-point metrics: Compressed using **Gorilla XOR** compression.
   - Device IDs / Statuses: Compressed using **Dictionary / Run-Length Encoding (RLE)**.
 
-```sql`
+```sql
 -- Convert standard table to Hypertable:
 SELECT create_hypertable('sensor_readings', 'time');
 
@@ -1257,7 +1257,7 @@ At 14:15:22 UTC, an engineer accidentally executed `DROP TABLE users;` on the pr
    - Wipe the corrupted data directory `/var/lib/postgresql/data/`.
    - Untar the midnight physical base backup into the data directory.
 4. **Configure Recovery Target (`postgresql.auto.conf` / `recovery.signal`)**:
-   ```ini`
+   ```ini
    # Create empty marker file: touch /var/lib/postgresql/data/recovery.signal
 
    # In postgresql.conf:
@@ -1300,7 +1300,7 @@ Contrast the storage architecture of an **LSM-Tree (Log-Structured Merge-Tree)**
     5. Background **Compaction** merges overlapping SSTables and purges tombstoned records.
 
 **Primary Key Architecture:**
-```sql`
+```sql
 PRIMARY KEY ((user_id), created_at, event_id)
 --           └────────┘  └──────────────────┘
 --         Partition Key    Clustering Columns
@@ -1334,22 +1334,22 @@ When the wraparound emergency threshold is breached, the `postmaster` daemon ref
 
 **Emergency Standalone Protocol:**
 1. **Stop the PostgreSQL Service**:
-   ```bash`
+   ```bash
    sudo systemctl stop postgresql
    ```
 1. **Launch Standalone Single-User Mode**:
    Execute the core `postgres` binary directly as the `postgres` OS user, bypassing the postmaster network listener:
-   ```bash`
+   ```bash
    sudo -u postgres postgres --single -D /var/lib/postgresql/data prod_db
    ```
 1. **Execute Emergency Vacuum Freeze**:
    Inside the single-user shell:
-   ```sql`
+   ```sql
    VACUUM FREEZE VERBOSE;
    ```
 1. Once completed, exit the shell (`Ctrl+D`).
 2. Restart standard PostgreSQL service:
-   ```bash`
+   ```bash
    sudo systemctl start postgresql
    ```
 The database is back online with transaction ages reset safely below the threshold.
@@ -1395,12 +1395,12 @@ Architect a large-scale database migration moving a core banking ledger from **O
 
 ### ❌ Mistake 1: Running `SELECT *` in Production APIs
 
-```sql`
+```sql
 -- ❌ FATAL ANTI-PATTERN: Blindly selecting all columns
 SELECT * FROM users WHERE email = 'test@company.com';
 ```
 💥 **Why It Fails**: If the table contains large text/JSONB columns or TOAST data, `SELECT *` fetches megabytes of unnecessary data across the network. Furthermore, it completely prevents the query planner from using **Index-Only Scans**.
-```sql`
+```sql
 -- ✅ PRODUCTION HARDENED: Select ONLY the required columns
 SELECT id, username, password_hash FROM users WHERE email = 'test@company.com';
 ```
@@ -1410,7 +1410,7 @@ SELECT id, username, password_hash FROM users WHERE email = 'test@company.com';
 
 ### ❌ Mistake 2: Missing Index on Foreign Keys
 
-```sql`
+```sql
 -- ❌ ANTI-PATTERN: Foreign Key created without an Index
 CREATE TABLE order_items (
     id BIGSERIAL PRIMARY KEY,
@@ -1418,7 +1418,7 @@ CREATE TABLE order_items (
 );
 ```
 💥 **Why It Fails**: Unlike MySQL, PostgreSQL does **NOT**automatically create an index on Foreign Key columns. Deleting a row from `orders` executes a**full sequential scan** on `order_items` to verify referential integrity, locking the entire table.
-```sql`
+```sql
 -- ✅ PRODUCTION FIX: Always index Foreign Keys explicitly
 CREATE INDEX idx_order_items_order_id ON order_items(order_id);
 ```
@@ -1428,12 +1428,12 @@ CREATE INDEX idx_order_items_order_id ON order_items(order_id);
 
 ### ❌ Mistake 3: Storing Timestamps without Timezone (`TIMESTAMP` vs `TIMESTAMPTZ`)
 
-```sql`
+```sql
 -- ❌ DANGEROUS: Unzoned timestamp
 created_at TIMESTAMP DEFAULT NOW();
 ```
 💥 **Why It Fails**: `TIMESTAMP` stores date and time stripped of timezone data. If servers change DST or data is queried across international offices, timestamps become ambiguous and inaccurate.
-```sql`
+```sql
 -- ✅ PRODUCTION FIX: Always use TIMESTAMPTZ
 created_at TIMESTAMPTZ DEFAULT NOW();
 ```
@@ -1443,7 +1443,7 @@ created_at TIMESTAMPTZ DEFAULT NOW();
 
 ### ❌ Mistake 4: Holding Database Connections During External HTTP Calls
 
-```java`
+```java
 // ❌ FATAL ANTI-PATTERN: Transaction wraps long-lived external REST call
 @Transactional
 public void processPayment(OrderRequest req) {
@@ -1454,7 +1454,7 @@ public void processPayment(OrderRequest req) {
 }
 ```
 💥 **Why It Fails**: The HikariCP database connection is held open and completely idle for 800ms while waiting on Stripe. Under 100 concurrent requests, the entire pool is exhausted, causing cluster-wide 503 errors.
-```java`
+```java
 // ✅ PRODUCTION FIX: Isolate DB transaction from Network calls
 public void processPayment(OrderRequest req) {
     Order order = orderService.createPendingOrder(req); // Tx 1: 5ms
@@ -1468,12 +1468,12 @@ public void processPayment(OrderRequest req) {
 
 ### ❌ Mistake 5: Using `COUNT(*)` to Check Existence
 
-```sql`
+```sql
 -- ❌ ANTI-PATTERN: Full table scan to check if a user exists
 SELECT COUNT(*) FROM users WHERE email = 'user@company.com';
 ```
 💥 **Why It Fails**: `COUNT(*)` counts all matching records. If 1,000 matches exist, it traverses all 1,000 index pointers.
-```sql`
+```sql
 -- ✅ PRODUCTION FIX: SELECT 1 with LIMIT 1
 SELECT 1 FROM users WHERE email = 'user@company.com' LIMIT 1;
 -- Or in SQL: SELECT EXISTS(SELECT 1 FROM users WHERE email = 'user@company.com');
@@ -1484,12 +1484,12 @@ SELECT 1 FROM users WHERE email = 'user@company.com' LIMIT 1;
 
 ### ❌ Mistake 6: Pagination Using High `OFFSET` Values
 
-```sql`
+```sql
 -- ❌ FATAL SCALING BUG: High offset pagination
 SELECT * FROM products ORDER BY id LIMIT 20 OFFSET 500000;
 ```
 💥 **Why It Fails**: PostgreSQL must read and sort all 500,020 rows, then discard the first 500,000 rows! Query time degrades linearly as pages increase.
-```sql`
+```sql
 -- ✅ PRODUCTION FIX: Keyset (Seek) Pagination
 SELECT * FROM products
 WHERE id > 500000
@@ -1502,13 +1502,13 @@ LIMIT 20;
 
 ### ❌ Mistake 7: Unbounded String Columns (`VARCHAR(255)`)
 
-```sql`
+```sql
 -- ❌ CARGO-CULT ANTI-PATTERN: Arbitrary VARCHAR(255) in PostgreSQL
 name VARCHAR(255),
 description VARCHAR(255)
 ```
 💥 **Why It Fails**: In PostgreSQL, `VARCHAR(n)` and `TEXT` have the exact same underlying physical storage implementation. Arbitrary limits like `255` are legacy MySQL habits that cause unnecessary schema migrations when strings exceed the limit.
-```sql`
+```sql
 -- ✅ POSTGRESQL STANDARD: Use TEXT with CHECK constraints if needed
 name TEXT NOT NULL,
 description TEXT

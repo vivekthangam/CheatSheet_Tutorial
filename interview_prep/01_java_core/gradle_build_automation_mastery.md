@@ -95,7 +95,7 @@ Modern enterprise Gradle standardizes exclusively on **Kotlin DSL (`build.gradle
 
 ### 2.1 The 3-Phase Lifecycle & DAG Construction Pipeline
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph P1 ["Phase 1: Initialization"]
         A1["CLI Invocation: ./gradlew :app:build"] --> A2["Parse settings.gradle.kts"]
@@ -141,7 +141,7 @@ flowchart TD
 
 ### 2.2 Task Configuration Avoidance State Machine
 
-```mermaid`
+```mermaid
 stateDiagram-v2
     [*] --> Unregistered
 
@@ -166,7 +166,7 @@ stateDiagram-v2
 
 ### 2.3 Incremental Build & Build Cache Decision Matrix
 
-```mermaid`
+```mermaid
 flowchart TD
     Start["Task Execution Requested by Scheduler"] --> CheckEnabled{"Is Task Enabled & Not Skipped?"}
     CheckEnabled -- "enabled = false / onlyIf returns false" --> Skipped["Status: SKIPPED (0 ms)"]
@@ -202,7 +202,7 @@ flowchart TD
 
 ### 2.4 Worker API Execution Architecture
 
-```mermaid`
+```mermaid
 flowchart LR
     subgraph Host ["Gradle Daemon Host JVM"]
         TaskAction["Custom Task Action"] --> WorkerExec["WorkerExecutor Interface"]
@@ -324,7 +324,7 @@ The Worker API replaces ad-hoc thread pools and custom background executors:
 ### Scenario 1: Enterprise Java Toolchain Pinning
 **Context:** Monorepos where developers run diverse local JDKs (Java 17, 21, 23). The build must strictly compile and test using OpenJDK 21 LTS regardless of the JVM running Gradle.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     `java-library`
 }
@@ -344,7 +344,7 @@ java {
 ### Scenario 2: Task Configuration Avoidance with `tasks.register()`
 **Context:** Eliminating 45-second configuration overhead in a 200-module monorepo caused by eager task allocation.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 // ❌ EAGER ANTI-PATTERN: Instantiated and configured on EVERY build invocation
 tasks.create<Tar>("heavyArchive") {
     archiveFileName.set("distribution.tar")
@@ -366,7 +366,7 @@ val heavyArchive by tasks.registering(Tar::class) {
 ### Scenario 3: Custom Incremental Task with Lazy Properties
 **Context:** Generating enterprise Swagger/OpenAPI documentation from input specification files with strict incremental caching.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 abstract class OpenApiCodegenTask : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -402,7 +402,7 @@ val generateApi by tasks.registering(OpenApiCodegenTask::class) {
 ### Scenario 4: Implicit Task Wiring via Provider Outputs
 **Context:** Passing outputs of one task into another without hardcoded, fragile `dependsOn` declarations.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 abstract class TokenGeneratorTask : DefaultTask() {
     @get:OutputFile
     abstract val tokenFile: RegularFileProperty
@@ -444,7 +444,7 @@ val packArtifact by tasks.registering(ArtifactPackerTask::class) {
 ### Scenario 5: TOML Version Catalog Declaration (`libs.versions.toml`)
 **Context:** Centralizing third-party dependencies, version pins, and plugin versions across an enterprise monorepo.
 **Implementation (`gradle/libs.versions.toml`):**
-```toml`
+```toml
 [versions]
 springBoot = "3.3.4"
 resilience4j = "2.2.0"
@@ -464,7 +464,7 @@ spring-web-suite = ["spring-boot-starter-web", "spring-boot-starter-actuator"]
 spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }
 ```
 **Subproject Consumption (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 dependencies {
     implementation(libs.bundles.spring.web.suite)
     implementation(libs.resilience4j.circuitbreaker)
@@ -478,7 +478,7 @@ dependencies {
 ### Scenario 6: `api` vs `implementation` Dependency Boundary Isolation
 **Context:** Preventing transitively leaked classes from polluting downstream compile classpaths and destroying build caching.
 **Implementation (`core-module/build.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     `java-library`
 }
@@ -498,7 +498,7 @@ dependencies {
 ### Scenario 7: Rich Version Constraints (`strictly` and `reject`)
 **Context:** Enforcing a patched version of Log4j to remediate Log4Shell while rejecting all vulnerable versions.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 dependencies {
     implementation("org.apache.logging.log4j:log4j-core") {
         version {
@@ -518,7 +518,7 @@ dependencies {
 ### Scenario 8: Component Selection Rules for Pre-Release Rejection
 **Context:** Preventing accidental resolution of alpha, beta, and release-candidate libraries during dynamic dependency updates.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 configurations.all {
     resolutionStrategy.componentSelection {
         all {
@@ -538,7 +538,7 @@ configurations.all {
 ### Scenario 9: Dependency Substitution with Local Modules
 **Context:** Replacing a published binary dependency with a local debugging checkout without modifying source POMs.
 **Implementation (`settings.gradle.kts`):**
-```kotlin`
+```kotlin
 includeBuild("../external-payment-sdk") {
     dependencySubstitution {
         substitute(module("com.enterprise.payment:payment-sdk"))
@@ -554,7 +554,7 @@ includeBuild("../external-payment-sdk") {
 ### Scenario 10: Capability-Based Logging Conflict Resolution
 **Context:** Resolving runtime collisions between competing SLF4J binding implementations (`logback-classic` and `log4j-slf4j-impl`).
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 configurations.all {
     resolutionStrategy.capabilitiesResolution {
         withCapability("org.slf4j:slf4j-impl") {
@@ -572,7 +572,7 @@ configurations.all {
 ### Scenario 11: Enabling Local and Remote HTTP Build Cache
 **Context:** Sharing compilation and test outputs across an entire distributed team and CI/CD cluster.
 **Implementation (`settings.gradle.kts`):**
-```kotlin`
+```kotlin
 buildCache {
     local {
         isEnabled = true
@@ -597,7 +597,7 @@ buildCache {
 ### Scenario 12: Configuration Cache Serialization Compliance
 **Context:** Refactoring a legacy custom task that fails when `--configuration-cache` is enabled.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 // ❌ FAILS CONFIGURATION CACHE: References Project directly inside action
 abstract class BrokenTask : DefaultTask() {
     @TaskAction
@@ -628,7 +628,7 @@ val fixedTask by tasks.registering(FixedTask::class) {
 ### Scenario 13: ValueSource Provider for Dynamic Environment Lookups
 **Context:** Reading environment variables without invalidating the configuration cache on every run.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 abstract class GitCommitValueSource : ValueSource<String, ValueSourceParameters.None> {
     override fun obtain(): String? {
         val process = ProcessBuilder("git", "rev-parse", "--short", "HEAD").start()
@@ -652,7 +652,7 @@ val printCommit by tasks.registering {
 ### Scenario 14: Worker API with Process Isolation
 **Context:** Running memory-hungry bytecode instrumentation or native compilers without crashing the main Gradle daemon.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 import javax.inject.Inject
 
 interface InstrumentationParameters : WorkParameters {
@@ -701,7 +701,7 @@ abstract class InstrumentClassesTask @Inject constructor(
 ### Scenario 15: Composite Build for Cross-Repository Development
 **Context:** Developing a shared security library (`auth-sdk`) alongside a consumer service (`order-service`) across two distinct Git repositories.
 **Implementation (`order-service/settings.gradle.kts`):**
-```kotlin`
+```kotlin
 rootProject.name = "order-service"
 
 include(":app")
@@ -720,7 +720,7 @@ includeBuild("../auth-sdk") {
 ### Scenario 16: Convention Plugins in `build-logic`
 **Context:** Eliminating monolithic `allprojects {}` and `subprojects {}` by extracting reusable build conventions into type-safe plugins.
 **Implementation (`build-logic/src/main/kotlin/enterprise.java-conventions.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     `java-library`
     checkstyle
@@ -743,7 +743,7 @@ tasks.withType<Test>().configureEach {
 }
 ```
 **Consumption in Application Subproject (`services/payment/build.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     id("enterprise.java-conventions")
 }
@@ -759,7 +759,7 @@ dependencies {
 ### Scenario 17: Parallel Test Execution with JUnit 5
 **Context:** Slashing CI test suite duration from 35 minutes to 4 minutes by executing test classes concurrently across CPU cores.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
 
@@ -787,7 +787,7 @@ tasks.withType<Test>().configureEach {
 ### Scenario 18: Flaky Test Quarantine with Test Retry Plugin
 **Context:** Preventing transient network/database timeouts in integration tests from blocking CI deployment pipelines.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     id("org.gradle.test-retry") version "1.5.8"
 }
@@ -807,7 +807,7 @@ tasks.withType<Test>().configureEach {
 ### Scenario 19: JaCoCo Code Coverage Aggregation Across Modules
 **Context:** Generating a unified code coverage report across 25 microservice subprojects for SonarQube ingestion.
 **Implementation (`build.gradle.kts` in Root Project):**
-```kotlin`
+```kotlin
 plugins {
     base
     jacoco
@@ -850,7 +850,7 @@ val jacocoRootReport by tasks.registering(JacocoReport::class) {
 ### Scenario 20: Shadow Fat-JAR Packaging with Bytecode Relocation
 **Context:** Bundling an enterprise command-line tool into a standalone runnable JAR while shading Guava to avoid host classpath collisions.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     java
     id("com.gradleup.shadow") version "8.3.0"
@@ -878,7 +878,7 @@ tasks.shadowJar {
 ### Scenario 21: Artifact Transforms for Dynamic Bytecode Stripping
 **Context:** Dynamically stripping debugging symbols and metadata from third-party JARs before running security analysis tasks.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 abstract class StripSymbolsTransform : TransformAction<TransformParameters.None> {
     @get:InputArtifact
     abstract val inputArtifact: Provider<FileSystemLocation>
@@ -907,7 +907,7 @@ dependencies {
 ### Scenario 22: Publication to Enterprise Nexus via `maven-publish`
 **Context:** Publishing signed library artifacts and SBOM metadata to an internal enterprise Nexus/Artifactory repository.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     `java-library`
     `maven-publish`
@@ -953,7 +953,7 @@ publishing {
 ### Scenario 23: In-Memory ASCII Armored GPG Signing
 **Context:** Signing artifacts in ephemeral CI containers without mounting local GPG keyrings.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 signing {
     val signingKey = System.getenv("GPG_SIGNING_KEY") // In-memory ASCII armored private key
     val signingPassword = System.getenv("GPG_PASSPHRASE")
@@ -969,7 +969,7 @@ signing {
 ### Scenario 24: Spotless Code Formatting Enforcement
 **Context:** Automating Google Java Format compliance in the verification lifecycle to eliminate code review style debates.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     id("com.diffplug.spotless") version "6.25.0"
 }
@@ -990,7 +990,7 @@ spotless {
 ### Scenario 25: Reproducible Builds with Deterministic Archive Timestamps
 **Context:** Guaranteeing that byte-for-byte identical JARs are produced across independent CI runs and build machines.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 tasks.withType<AbstractArchiveTask>().configureEach {
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
@@ -1005,7 +1005,7 @@ tasks.withType<AbstractArchiveTask>().configureEach {
 ### Scenario 26: Custom SourceSet for Integration Testing
 **Context:** Isolating slow integration tests from fast unit tests without creating a separate Gradle subproject.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 sourceSets {
     create("integrationTest") {
         compileClasspath += sourceSets["main"].output + configurations["testRuntimeClasspath"]
@@ -1037,7 +1037,7 @@ tasks.check {
 ### Scenario 27: Gradle Wrapper Integrity Checksum Verification
 **Context:** Defending the software supply chain against malicious tampering with `gradle-wrapper.jar`.
 **Implementation (`gradle/wrapper/gradle-wrapper.properties`):**
-```properties`
+```properties
 distributionBase=GRADLE_USER_HOME
 distributionPath=wrapper/dists
 distributionUrl=https\://services.gradle.org/distributions/gradle-8.10.2-bin.zip
@@ -1052,11 +1052,11 @@ networkTimeout=10000
 ### Scenario 28: Dependency Insight CLI Forensics
 **Context:** Debugging why an unexpected, vulnerable version of Jackson (`2.12.0`) was pulled into the runtime classpath.
 **CLI Execution:**
-```bash`
+```bash
 ./gradlew :services:order:dependencyInsight --dependency jackson-databind --configuration runtimeClasspath
 ```
 **Terminal Output & Diagnostic Walkthrough:**
-```text`
+```text
 > Task :services:order:dependencyInsight
 com.fasterxml.jackson.core:jackson-databind:2.17.2
    variant "runtime" [
@@ -1076,12 +1076,12 @@ com.fasterxml.jackson.core:jackson-databind:2.12.0 -> 2.17.2
 ### Scenario 29: Daemon Status Inspection and Termination
 **Context:** Diagnosing stuck Gradle background processes consuming 16GB RAM on a developer workstation.
 **CLI Execution:**
-```bash`
+```bash
 ./gradlew --status
 ./gradlew --stop
 ```
 **Terminal Output:**
-```text`
+```text
    PID STATUS   INFO
  14210 BUSY     8.10.2
  18452 IDLE     8.10.2
@@ -1096,7 +1096,7 @@ Gracefully stopped 2 active daemons.
 ### Scenario 30: Spring Boot `bootJar` Customization with Git Metadata
 **Context:** Embedding Git commit hash, build timestamp, and enterprise compliance headers into the Spring Boot executable fat JAR manifest.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     java
     id("org.springframework.boot") version "3.3.4"
@@ -1122,7 +1122,7 @@ tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
 ### Scenario 31: Native Buildpack Container Image Generation via `bootBuildImage`
 **Context:** Packaging Spring Boot microservices into hardened OCI container images without writing custom Dockerfiles.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 tasks.named<org.springframework.boot.gradle.tasks.bundling.BootBuildImage>("bootBuildImage") {
     imageName.set("docker.internal.company.com/services/order:${project.version}")
     builder.set("paketobuildpacks/builder-jammy-base:latest")
@@ -1143,7 +1143,7 @@ tasks.named<org.springframework.boot.gradle.tasks.bundling.BootBuildImage>("boot
 ### Scenario 32: Continuous Build Execution (`--continuous`)
 **Context:** Enabling zero-click rapid developer iteration where code modifications automatically trigger compilation and test re-runs.
 **CLI Execution:**
-```bash`
+```bash
 ./gradlew test --continuous
 ```
 **Engine Verification:** The daemon registers file watchers on `src/main/java` and `src/test/java`. Saving any `.java` file triggers immediate recompilation and execution of affected tests.
@@ -1153,7 +1153,7 @@ tasks.named<org.springframework.boot.gradle.tasks.bundling.BootBuildImage>("boot
 ### Scenario 33: Multi-Module Reactor Subproject Filtering (`-p` and `-x`)
 **Context:** Executing a targeted build of a single submodule while excluding expensive integration tests.
 **CLI Execution:**
-```bash`
+```bash
 ./gradlew :services:billing:build -x integrationTest --parallel
 ```
 **Engine Verification:** Gradle builds only `:services:billing` and its direct upstream dependencies, completely skipping `:services:billing:integrationTest`.
@@ -1163,11 +1163,11 @@ tasks.named<org.springframework.boot.gradle.tasks.bundling.BootBuildImage>("boot
 ### Scenario 34: Develocity Build Scan Generation
 **Context:** Capturing deep performance metrics, cache miss reasons, and network latency profiles for team analysis.
 **CLI Execution:**
-```bash`
+```bash
 ./gradlew build --scan
 ```
 **Terminal Output:**
-```text`
+```text
 Publishing build scan to https://develocity.company.com/s/e5g8a2p7w...
 Build scan published successfully.
 ```
@@ -1177,7 +1177,7 @@ Build scan published successfully.
 ### Scenario 35: Offline Build Execution (`--offline`)
 **Context:** Executing builds inside air-gapped secure production enclaves where external network access is blocked.
 **CLI Execution:**
-```bash`
+```bash
 ./gradlew build --offline
 ```
 **Engine Verification:** Gradle disables remote repository HTTP lookups, resolving dependencies solely from local cache (`~/.gradle/caches/modules-2/`).
@@ -1187,7 +1187,7 @@ Build scan published successfully.
 ### Scenario 36: JVM Architecture Diagnostic Flags
 **Context:** Debugging out-of-memory errors during heavy Gradle daemon execution.
 **Implementation (`gradle.properties`):**
-```properties`
+```properties
 org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=build/oom.hprof
 org.gradle.parallel=true
 org.gradle.caching=true
@@ -1199,7 +1199,7 @@ org.gradle.configuration-cache=true
 ### Scenario 37: Custom Binary Plugin Development with Extension Model
 **Context:** Authoring an enterprise plugin distributed across all engineering teams to enforce corporate security policies.
 **Implementation (`build-logic/src/main/kotlin/EnterpriseSecurityPlugin.kt`):**
-```kotlin`
+```kotlin
 open class SecurityExtension {
     var enforceHttps: Boolean = true
     var maxAllowedVulnerabilities: Int = 0
@@ -1224,7 +1224,7 @@ class EnterpriseSecurityPlugin : Plugin<Project> {
 }
 ```
 **Consumer Configuration (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 apply<EnterpriseSecurityPlugin>()
 
 configure<SecurityExtension> {
@@ -1238,7 +1238,7 @@ configure<SecurityExtension> {
 ### Scenario 38: Incremental Task InputChanges API
 **Context:** Processing only newly added or modified files in a code-generation task instead of re-processing 10,000 files.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 abstract class IncrementalCodeGenTask : DefaultTask() {
     @get:Incremental
     @get:InputFiles
@@ -1275,7 +1275,7 @@ abstract class IncrementalCodeGenTask : DefaultTask() {
 ### Scenario 39: Excluding Transitive Vulnerable Dependencies
 **Context:** Stripping a vulnerable transitive library brought in by an unmanaged legacy third-party dependency.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 dependencies {
     implementation("com.legacy.vendor:legacy-sdk:1.4.0") {
         exclude(group = "org.apache.commons", module = "commons-collections")
@@ -1290,7 +1290,7 @@ dependencies {
 ### Scenario 40: Forcing Global Dependency Version Resolution
 **Context:** Global override forcing all modules in a build to resolve a critical Netty security patch.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 configurations.all {
     resolutionStrategy.eachDependency {
         if (requested.group == "io.netty") {
@@ -1306,7 +1306,7 @@ configurations.all {
 ### Scenario 41: Custom Exec Task with Strict Error Handling
 **Context:** Executing an external native binary (e.g. `protoc` or `git`) with exit code validation.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 val generateProtobuf by tasks.registering(Exec::class) {
     commandLine("protoc", "--java_out=build/generated/proto", "src/main/proto/service.proto")
     isIgnoreExitValue = false // Fail build immediately if protoc returns non-zero exit code
@@ -1320,11 +1320,11 @@ val generateProtobuf by tasks.registering(Exec::class) {
 ### Scenario 42: Dry-Run Build Introspection (`--dry-run`)
 **Context:** Verifying which tasks will execute and in what exact topological order without performing any actual work.
 **CLI Execution:**
-```bash`
+```bash
 ./gradlew build -m
 ```
 **Terminal Output:**
-```text`
+```text
 :compileJava SKIPPED
 :processResources SKIPPED
 :classes SKIPPED
@@ -1343,7 +1343,7 @@ val generateProtobuf by tasks.registering(Exec::class) {
 ### Scenario 43: ArchUnit Architectural Verification Task
 **Context:** Running architectural compliance tests (e.g. verifying controllers do not access DAOs directly) as a mandatory gate.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 dependencies {
     testImplementation("com.tngtech.archunit:archunit-junit5:1.3.0")
 }
@@ -1360,7 +1360,7 @@ tasks.named<Test>("test") {
 ### Scenario 44: Custom JavaDoc Generation with Warning Suppression
 **Context:** Packaging clean Javadoc JARs without failing on missing `@param` tags.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 tasks.named<Javadoc>("javadoc") {
     (options as StandardJavadocDocletOptions).apply {
         addStringOption("Xdoclint:none", "-quiet")
@@ -1375,7 +1375,7 @@ tasks.named<Javadoc>("javadoc") {
 ### Scenario 45: SourceSets Customization for Multi-Release JARs (MRJAR)
 **Context:** Compiling Java 21-specific optimized vectorized code alongside Java 17 base classes in a single distribution JAR.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 sourceSets {
     val java21 by creating {
         java.srcDir("src/main/java21")
@@ -1398,7 +1398,7 @@ tasks.named<Jar>("jar") {
 ### Scenario 46: JPMS Module-Info Compilation Support
 **Context:** Building modular Java (JPMS) libraries with strict `module-info.java` module boundaries.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     `java-library`
 }
@@ -1414,7 +1414,7 @@ java {
 ### Scenario 47: Gradle Init Project Bootstrapping
 **Context:** Bootstrapping a modern enterprise Kotlin DSL multi-module Java application from scratch.
 **CLI Execution:**
-```bash`
+```bash
 ./gradlew init --type java-application --dsl kotlin --test-framework junit-jupiter
 ```
 
@@ -1434,7 +1434,7 @@ java {
 ### Scenario 49: Setting Custom Compile Options & Java Compiler Flags
 **Context:** Enabling compiler optimizations, parameter reflection metadata, and strict lint warnings.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 tasks.withType<JavaCompile>().configureEach {
     options.apply {
         encoding = "UTF-8"
@@ -1457,13 +1457,13 @@ tasks.withType<JavaCompile>().configureEach {
 ### Scenario 50: Gradle Lockfiles for Immutable Dependency Resolution
 **Context:** Ensuring reproducible builds by recording exact resolved dependency checksums in version control.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 dependencyLocking {
     lockAllConfigurations()
 }
 ```
 **CLI Generation:**
-```bash`
+```bash
 ./gradlew dependencies --write-locks
 ```
 **Engine Verification:** Generates `gradle.lockfile` pinning exact resolved versions and preventing unvetted updates.
@@ -1473,7 +1473,7 @@ dependencyLocking {
 ### Scenario 51: Fast Unit Tests vs Slow End-to-End Test Categorization
 **Context:** Tagging tests and executing targeted subsets based on JUnit 5 tags.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 tasks.named<Test>("test") {
     useJUnitPlatform {
         excludeTags("e2e", "flaky")
@@ -1492,7 +1492,7 @@ val e2eTest by tasks.registering(Test::class) {
 ### Scenario 52: Detekt Static Analysis for Kotlin Build Scripts
 **Context:** Enforcing clean architecture and lint rules across all `build.gradle.kts` scripts in the repository.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     id("io.gitlab.arturbosch.detekt") version "1.23.6"
 }
@@ -1508,7 +1508,7 @@ detekt {
 ### Scenario 53: Publishing Sources and Javadoc JARs
 **Context:** Standardizing enterprise library distribution with automatically attached sources and documentation.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 java {
     withSourcesJar()
     withJavadocJar()
@@ -1521,7 +1521,7 @@ java {
 ### Scenario 54: Clean Task Optimization
 **Context:** Customizing the `clean` task to clean build outputs safely without deleting locked local caches.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 tasks.named<Delete>("clean") {
     delete(layout.buildDirectory)
     // Avoid deleting root .gradle cache directory
@@ -1534,7 +1534,7 @@ tasks.named<Delete>("clean") {
 ### Scenario 56: Multi-Tenant Build Observability with OpenTelemetry Tracing
 **Context:** Exporting distributed trace spans for every Gradle task execution into enterprise Jaeger / Grafana Tempo dashboards.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     id("io.opentelemetry.gradle") version "0.4.0"
 }
@@ -1554,7 +1554,7 @@ openTelemetry {
 ### Scenario 57: GraalVM Native Image Compilation with Native Build Tools
 **Context:** Compiling high-throughput Spring Boot microservices into instant-start (<20ms) standalone Linux native binaries.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     java
     id("org.graalvm.buildtools.native") version "0.10.3"
@@ -1583,7 +1583,7 @@ graalvmNative {
 ### Scenario 58: Dynamic Test Sharding Across Distributed CI Matrix Runners
 **Context:** Evenly partitioning a 10,000-test suite across 10 parallel GitHub Actions runner nodes without hardcoding class names.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 val ciNodeIndex = providers.environmentVariable("CI_NODE_INDEX").map { it.toInt() }.orElse(0)
 val ciNodeTotal = providers.environmentVariable("CI_NODE_TOTAL").map { it.toInt() }.orElse(1)
 
@@ -1615,7 +1615,7 @@ tasks.named<Test>("test") {
 ### Scenario 59: Incremental Annotation Processing (MapStruct & Lombok)
 **Context:** Ensuring annotation processing does not invalidate incremental compilation and force full re-builds.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 dependencies {
     compileOnly("org.projectlombok:lombok:1.18.34")
     annotationProcessor("org.projectlombok:lombok:1.18.34")
@@ -1644,7 +1644,7 @@ tasks.withType<JavaCompile>().configureEach {
 ### Scenario 60: Memory and Garbage Collection Tuning for Massive Monorepos
 **Context:** Optimizing the Gradle Daemon JVM on 64-core developer workstations and dedicated CI instances running 400+ subprojects.
 **Implementation (`gradle.properties`):**
-```properties`
+```properties
 # Daemon Heap Sizing & Low-Latency GC Configuration
 org.gradle.jvmargs=-Xms8g -Xmx16g \
   -XX:+UseG1GC \
@@ -1668,7 +1668,7 @@ org.gradle.vfs.watch=true
 ### Scenario 61: Zero-Copy File Synchronization and Distribution Packaging
 **Context:** Copying and assembling distribution assets while preventing duplicate file collisions and disk thrashing.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 val assembleDistribution by tasks.registering(Sync::class) {
     description = "Assembles enterprise release package with zero-copy sync mechanics"
 
@@ -1698,7 +1698,7 @@ val assembleDistribution by tasks.registering(Sync::class) {
 ### Scenario 62: Software Bill of Materials (SBOM) Generation via CycloneDX
 **Context:** Automating CycloneDX standard SBOM generation to comply with US Executive Order 14028 cybersecurity mandates.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     id("org.cyclonedx.bom") version "1.8.2"
 }
@@ -1725,7 +1725,7 @@ tasks.named("build") {
 ### Scenario 63: Configuration Cache Troubleshooting and HTML Problem Reports
 **Context:** Triaging and resolving complex third-party plugin configuration cache incompatibilities.
 **CLI Diagnostic Command:**
-```bash`
+```bash
 ./gradlew build --configuration-cache --configuration-cache-problems=warn
 ```
 **Engine Verification:** When violations occur, Gradle does not abort the build; instead, it outputs an interactive HTML forensic report located at `build/reports/configuration-cache/<hash>/configuration-cache-report.html` detailing:
@@ -1738,7 +1738,7 @@ tasks.named("build") {
 ### Scenario 64: Enforcing Checkstyle Architecture & Quality Gates
 **Context:** Halting the build pipeline immediately if code complexity or style standards are violated.
 **Implementation (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 plugins {
     checkstyle
 }
@@ -1765,7 +1765,7 @@ tasks.withType<Checkstyle>().configureEach {
 ### Scenario 65: Dynamic Repository Mirroring for Enterprise Air-Gapped Networks
 **Context:** Redirecting all Maven Central, Google, and Gradle Plugin Portal requests to an internal Artifactory virtual repository.
 **Implementation (`settings.gradle.kts`):**
-```kotlin`
+```kotlin
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -1800,13 +1800,13 @@ pluginManagement {
 - **Symptom:** Every `./gradlew` invocation on 200 CI agents hung indefinitely or took 18 minutes, including `./gradlew help` and `./gradlew clean`.
 - **Root Cause Analysis:** A developer added an HTTP call directly inside the top-level configuration block of `build.gradle.kts` to query an internal service for a build token. When that service suffered latency spikes, every single Gradle run stalled during Phase 2.
 - **The Buggy Code:**
-  ```kotlin`
+  ```kotlin
   // ❌ BUG: Executes synchronously during Configuration Phase for EVERY build!
   val buildToken = java.net.URI("https://auth.internal/token").toURL().readText()
   extra["token"] = buildToken
   ```
 - **The Enterprise Refactoring:**
-  ```kotlin`
+  ```kotlin
   // ✅ REFACTORED: Encapsulated inside a lazy ValueSource or Task doLast
   abstract class TokenValueSource : ValueSource<String, ValueSourceParameters.None> {
       override fun obtain(): String? {
@@ -1824,14 +1824,14 @@ pluginManagement {
 - **Symptom:** Kubernetes build pods hung waiting on `.gradle` file locks: `Timeout waiting to lock journal cache`.
 - **Root Cause Analysis:** 50 concurrent container pods mounted a shared NFS volume for `/root/.gradle`. SQLite cache lock files over NFS failed due to POSIX lock incompatibility.
 - **The Buggy Configuration:**
-  ```yaml`
+  ```yaml
   # ❌ BUG: Shared NFS mount across multiple concurrent build containers
   volumeMounts:
     - name: shared-gradle-cache
       mountPath: /root/.gradle
   ```
 - **The Enterprise Refactoring:**
-  ```bash`
+  ```bash
   # ✅ REFACTORED: Pod-unique home directory with remote HTTP build cache
   export GRADLE_USER_HOME=/tmp/gradle-${POD_NAME}
   export GRADLE_RO_DEP_CACHE=/shared/readonly-modules
@@ -1845,13 +1845,13 @@ pluginManagement {
 - **Symptom:** After 30 builds, CI agents crashed with `java.lang.OutOfMemoryError: Metaspace`.
 - **Root Cause Analysis:** Dynamic custom plugins created uncollected ClassLoaders on each build, leaking Metaspace memory inside the long-lived daemon.
 - **The Buggy Configuration:**
-  ```properties`
+  ```properties
   # ❌ BUG: Daemon enabled in containerized ephemeral workers
   org.gradle.daemon=true
   org.gradle.jvmargs=-Xmx2048m
   ```
 - **The Enterprise Refactoring:**
-  ```properties`
+  ```properties
   # ✅ REFACTORED: Disable daemon or strictly bound Metaspace with explicit kill policy
   org.gradle.daemon=false
   org.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=512m
@@ -1865,7 +1865,7 @@ pluginManagement {
 - **Symptom:** Production release contained stale code even though Git reported clean commits.
 - **Root Cause Analysis:** A custom code-generation task read an unannotated configuration file. When the file changed, Gradle assumed the task was `UP-TO-DATE` because the file was not declared as an `@InputFile`.
 - **The Buggy Code:**
-  ```kotlin`
+  ```kotlin
   // ❌ BUG: Reads file from disk without declaring it as @InputFile!
   abstract class GenerateTask : DefaultTask() {
       @get:OutputFile abstract val outputFile: RegularFileProperty
@@ -1876,7 +1876,7 @@ pluginManagement {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```kotlin`
+  ```kotlin
   // ✅ REFACTORED: Explicitly declare all inputs
   abstract class GenerateTask : DefaultTask() {
       @get:InputFile
@@ -1900,14 +1900,14 @@ pluginManagement {
 - **Symptom:** Changing a single private method in a leaf DTO module triggered a 12-minute full recompilation of 80 upstream microservice modules.
 - **Root Cause Analysis:** Every submodule used `api(project(":common:dto"))` instead of `implementation(project(":common:dto"))`. ABI compile avoidance was completely broken.
 - **The Buggy Code:**
-  ```kotlin`
+  ```kotlin
   // ❌ BUG: Exposes internal DTO classes on the public ABI of every intermediate module
   dependencies {
       api(project(":common:dto"))
   }
   ```
 - **The Enterprise Refactoring:**
-  ```kotlin`
+  ```kotlin
   // ✅ REFACTORED: Isolate compilation boundaries
   dependencies {
       implementation(project(":common:dto"))
@@ -1922,14 +1922,14 @@ pluginManagement {
 - **Symptom:** Two developers on the same branch obtained completely different compilation results and runtime behavior.
 - **Root Cause Analysis:** A third-party dependency was specified with a dynamic snapshot range (`1.0.+` / `2.0.0-SNAPSHOT`), pulling divergent binary versions on each machine.
 - **The Buggy Code:**
-  ```kotlin`
+  ```kotlin
   // ❌ BUG: Dynamic and snapshot dependencies destroy determinism
   dependencies {
       implementation("com.vendor.sdk:client:1.2.+")
   }
   ```
 - **The Enterprise Refactoring:**
-  ```kotlin`
+  ```kotlin
   // ✅ REFACTORED: Pin explicit immutable versions in TOML Version Catalog
   dependencies {
       implementation(libs.vendor.client) // "com.vendor.sdk:client:1.2.4"
@@ -1944,13 +1944,13 @@ pluginManagement {
 - **Symptom:** A developer's compromised machine pushed a malicious binary `gradle-wrapper.jar` to GitHub.
 - **Root Cause Analysis:** The CI pipeline ran `./gradlew build` without validating the wrapper jar's cryptographic signature.
 - **The Buggy CI Pipeline:**
-  ```yaml`
+  ```yaml
   # ❌ BUG: Blindly executes unverified binary wrapper jar
   - name: Build Application
     run: ./gradlew build
   ```
 - **The Enterprise Refactoring:**
-  ```yaml`
+  ```yaml
   # ✅ REFACTORED: Verify wrapper SHA-256 before execution
   - name: Validate Gradle Wrapper
     uses: gradle/wrapper-validation-action@v3
@@ -1977,7 +1977,7 @@ pluginManagement {
 - **Symptom:** Build hung at 99% during parallel asset compression.
 - **Root Cause Analysis:** A custom task spawned 100 unmanaged `Thread` instances inside `doLast`, consuming all daemon memory and starving Gradle's internal worker scheduler.
 - **The Buggy Code:**
-  ```kotlin`
+  ```kotlin
   // ❌ BUG: Spawns unmanaged threads outside Gradle's control!
   tasks.register("compress") {
       doLast {
@@ -1988,7 +1988,7 @@ pluginManagement {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```kotlin`
+  ```kotlin
   // ✅ REFACTORED: Submit work units via Gradle WorkerExecutor
   tasks.register<CompressTask>("compress") {
       // Injects WorkerExecutor and submits through workerQueue.submit()
@@ -2002,14 +2002,14 @@ pluginManagement {
 - **Severity:** SEV-1 (Security Compliance Breach)
 - **Symptom:** Security audit revealed artifacts were downloaded over plain HTTP, vulnerable to machine-in-the-middle (MITM) tampering.
 - **The Buggy Code:**
-  ```kotlin`
+  ```kotlin
   // ❌ BUG: Insecure repository protocol
   repositories {
       maven { url = uri("http://repo.internal.company.com/maven") }
   }
   ```
 - **The Enterprise Refactoring:**
-  ```kotlin`
+  ```kotlin
   // ✅ REFACTORED: Strict HTTPS with credentials
   repositories {
       maven {

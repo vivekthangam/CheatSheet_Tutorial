@@ -60,7 +60,7 @@ The **Inventory Subsystem** models the enterprise infrastructure topology and ma
 Ansible avoids long-running client agents by utilizing native operating system communication channels with aggressive performance optimizations:
 - **OpenSSH Transport Plugin**: Uses native system OpenSSH binaries to leverage OS-level crypto acceleration and enterprise security policies (`/etc/ssh/ssh_config`).
 - **Connection Multiplexing (`ControlMaster` & `ControlPersist`)**: Eliminates the heavy TCP and cryptographic handshake latency ($100\text{ms} - 500\text{ms}$ per connection) by establishing a master SSH socket:
-  ```ini`
+  ```ini
   ssh_args = -o ControlMaster=auto -o ControlPersist=60s -o PreferredAuthentications=publickey
   ```
   Subsequent tasks targeting the same host reuse the existing Unix domain socket, reducing per-task transport overhead to sub-millisecond roundtrips.
@@ -128,7 +128,7 @@ Below is a complete, production-grade playbook demonstrating variables, handlers
 
 Create `site.yml`:
 
-```yaml`
+```yaml
 # ==============================================================================
 # Playbook: Enterprise Web Server Setup & Configuration
 # Description: Idempotently installs NGINX, deploys a dynamic config, and enables UFW.
@@ -205,7 +205,7 @@ Create `site.yml`:
 ```
 
 ### Accompanying Jinja2 Template (`templates/nginx.conf.j2`):
-```nginx`
+```nginx
 # Managed by Ansible - Do NOT edit manually!
 # Deployed to host: {{ ansible_facts['fqdn'] }} (OS: {{ ansible_facts['distribution'] }})
 
@@ -242,19 +242,19 @@ server {
 
 ### The Triage Toolkit:
 1. **Syntax Checking**: Always validate YAML indentation and module parameters before execution:
-   ```bash`
+   ```bash
    ansible-playbook site.yml --syntax-check
    ```
 1. **Simulation Mode (`--check` / `--diff`)**: Executes a dry run without applying changes to target nodes, displaying the exact line-by-line diff that would be applied:
-   ```bash`
+   ```bash
    ansible-playbook site.yml --check --diff
    ```
 1. **Step-by-Step Interactive Debugging**: Step through tasks one by one, prompting for manual confirmation before each task executes:
-   ```bash`
+   ```bash
    ansible-playbook site.yml --step
    ```
 1. **Targeted Execution**: Limit execution to a single failed server or tag:
-   ```bash`
+   ```bash
    ansible-playbook site.yml --limit web-01 --tags "nginx"
    ```
 
@@ -491,7 +491,7 @@ By default, executing 20 tasks against 100 hosts requires establishing $20 \time
 ### The Optimization: OpenSSH Connection Multiplexing
 Configure `ansible.cfg` to reuse established SSH sockets:
 
-```ini`
+```ini
 [defaults]
 # Execute tasks in parallel across 50 worker processes (Default is 5)
 forks = 50
@@ -537,7 +537,7 @@ An enterprise web application cluster consists of 20 NGINX nodes sitting behind 
 ```
 
 ### Production Implementation (`rolling_deploy.yml`):
-```yaml`
+```yaml
 # ==============================================================================
 # Blueprint 1: Zero-Downtime Rolling Web Cluster Deployment
 # ==============================================================================
@@ -609,7 +609,7 @@ An enterprise web application cluster consists of 20 NGINX nodes sitting behind 
 Under SOC2 and PCI-DSS compliance mandates, all enterprise Linux servers must enforce strict OS hardening: disabling unused filesystems, securing SSH daemon configurations, enforcing kernel `sysctl` network stack protection, and configuring auditd logging.
 
 ### Production Implementation (`roles/cis_hardening/tasks/main.yml`):
-```yaml`
+```yaml
 # ==============================================================================
 # Blueprint 2: Production CIS Benchmark OS Hardening
 # ==============================================================================
@@ -683,7 +683,7 @@ Under SOC2 and PCI-DSS compliance mandates, all enterprise Linux servers must en
 An enterprise operates 3,000 EC2 instances across 5 AWS accounts and 3 regions. Static inventory files are obsolete within minutes due to Auto Scaling Groups (ASGs). The operations team requires real-time dynamic inventory discovery grouping instances by AWS tags, VPCs, and lifecycle states.
 
 ### Production Implementation (`inventory/aws_ec2.yml`):
-```yaml`
+```yaml
 # ==============================================================================
 # Blueprint 3: Dynamic AWS EC2 Inventory Discovery Plugin
 # ==============================================================================
@@ -747,7 +747,7 @@ An organization manages infrastructure across `development`, `staging`, and `pro
 
 ### Production Implementation:
 1. **Encrypt files with scoped Vault IDs**:
-   ```bash`
+   ```bash
    # Encrypt development secrets with 'dev' label
    ansible-vault encrypt group_vars/development/vault.yml --vault-id dev@~/.vault_dev_pass
 
@@ -756,12 +756,12 @@ An organization manages infrastructure across `development`, `staging`, and `pro
    ```
 
 1. **Execute playbook passing specific Vault IDs**:
-   ```bash`
+   ```bash
    ansible-playbook -i inventory/prod site.yml --vault-id prod@/usr/local/bin/fetch-vault-kms.sh
    ```
 
 1. **Dynamic Cloud KMS Secret Resolver Script (`fetch-vault-kms.sh`)**:
-   ```bash`
+   ```bash
    #!/usr/bin/env bash
    # Resolves the production vault decryption key directly from AWS KMS / HashiCorp Vault
    set -euo pipefail
@@ -779,7 +779,7 @@ An organization manages infrastructure across `development`, `staging`, and `pro
 A database schema migration playbook runs a complex PostgreSQL SQL script that takes 45 minutes on a 2TB database. Default Ansible tasks time out over SSH if a network socket remains idle for more than 5 minutes. The migration must execute asynchronously with polling, progress validation, and timeout protection.
 
 ### Production Implementation (`db_migration.yml`):
-```yaml`
+```yaml
 # ==============================================================================
 # Blueprint 5: Asynchronous Task Execution & Polling Engine
 # ==============================================================================
@@ -830,7 +830,7 @@ A database schema migration playbook runs a complex PostgreSQL SQL script that t
 ## Incident 1: The SSH ControlPersist Socket Path Truncation Deadlock
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P1-CRITICAL] [CI/CD Deployment Failure]
 Pipeline: Production Fleet Provisioning
 Error: fatal: [server-node-0982]: UNREACHABLE! => {
@@ -843,7 +843,7 @@ Error: fatal: [server-node-0982]: UNREACHABLE! => {
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash`
+```bash
 # Debug log traces (VAGRANT_LOG=debug / ansible-playbook -vvvv):
 OpenSSH client execution:
 ssh -o ControlMaster=auto -o ControlPath=/home/runner/.ansible/cp/ansible-ssh-server-node-0982.us-east-1.compute.internal-22-ansible.sock
@@ -858,13 +858,13 @@ When combining a long home directory path (`/home/runner/.ansible/cp/`) with lon
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   Override the SSH control path in the environment:
-  ```bash`
+  ```bash
   export ANSIBLE_SSH_CONTROL_PATH_DIR="/tmp/cp"
   export ANSIBLE_SSH_CONTROL_PATH="%(directory)s/%%h-%%p-%%r"
   ```
 - **Permanent Architectural Fix**:
   In `ansible.cfg`, configure a shortened control path using cryptographic hashing or minimal directory structures:
-  ```ini`
+  ```ini
   [ssh_connection]
   control_path_dir = /tmp/.cp
   control_path = %(directory)s/%%h-%%r
@@ -876,7 +876,7 @@ When combining a long home directory path (`/home/runner/.ansible/cp/`) with lon
 ## Incident 2: Variable Precedence Override & Silent Production DB Purge
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P1-CRITICAL] [Database Incident]
 Incident: Production PostgreSQL Database Purged and Re-initialized with Seed Data!
 Alert: Datadog APM: 100% Error Rate on Production Database Queries.
@@ -884,7 +884,7 @@ Symptom: Database table count dropped from 450 tables to 3 demo seed tables.
 ```
 
 ### 2. Log Traces & Failure Forensics
-```text`
+```text
 # Playbook execution log:
 TASK [db_provision : Re-initialize database schema] ****************************
 changed: [prod-db-01.corp] => {
@@ -897,11 +897,11 @@ Variable 'initialize_seed_data' evaluated to: True!
 
 ### 3. Deep Root Cause Analysis (RCA)
 A junior engineer added a test variable inside `group_vars/all.yml`:
-```yaml`
+```yaml
 initialize_seed_data: true
 ```
 In `roles/db_provision/defaults/main.yml`, the role author had defined:
-```yaml`
+```yaml
 initialize_seed_data: false
 ```
 According to Ansible's **22-level Variable Precedence Hierarchy**, `group_vars/all.yml` (Level 3/4) **completely overrides** `defaults/main.yml` (Level 1). When the production deployment executed, Ansible ignored the role default, evaluated `initialize_seed_data` as `true`, and executed the seed script, wiping the production database.
@@ -913,7 +913,7 @@ According to Ansible's **22-level Variable Precedence Hierarchy**, `group_vars/a
 - **Permanent Architectural Fix**:
   1. **Strict Scoping**: Never define environment-altering variables in `group_vars/all.yml`. All environment variables must live in `group_vars/production.yml` and `group_vars/development.yml`.
   2. **Defensive Assertions**: Add a pre-flight safety assertion in the database role:
-     ```yaml`
+     ```yaml
      - name: Protect production database from accidental re-initialization
        ansible.builtin.assert:
          that:
@@ -927,14 +927,14 @@ According to Ansible's **22-level Variable Precedence Hierarchy**, `group_vars/a
 ## Incident 3: Handler Notification Loss on Partial Task Failure
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P2-HIGH] [Security Audit Finding]
 Audit: Qualys Security Scanner flags 40 production servers with open SSH password authentication.
 Symptom: Hardening playbook was run, but /etc/ssh/sshd_config updates never took effect.
 ```
 
 ### 2. Log Traces & Failure Forensics
-```text`
+```text
 # Playbook Execution Output:
 TASK [ssh_hardening : Update sshd_config PasswordAuthentication no] ************
 changed: [sec-node-12] => {"changed": true}
@@ -956,18 +956,18 @@ In this incident, Task 1 modified `sshd_config` and queued the `Restart SSHD` ha
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   Restart the SSH daemon manually on affected nodes:
-  ```bash`
+  ```bash
   ansible sec-node-12 -m systemd -a "name=sshd state=restarted" --become
   ```
 - **Permanent Architectural Fix**:
   1. **Force Handler Execution**: Use the `--force-handlers` CLI flag or configure `force_handlers = True` in `ansible.cfg`:
-     ```ini`
+     ```ini
      [defaults]
      force_handlers = True
      ```
      This instructs Ansible to execute all queued handlers even if a subsequent task crashes.
   1. **Immediate Flush Directives**: Flush handlers immediately after critical tasks using `meta`:
-     ```yaml`
+     ```yaml
      - name: Flush handlers immediately after sshd update
        ansible.builtin.meta: flush_handlers
      ```
@@ -977,7 +977,7 @@ In this incident, Task 1 modified `sshd_config` and queued the `Restart SSHD` ha
 ## Incident 4: Missing Python Remote Discovery Lockup on Minimal Cloud Images
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P1-CRITICAL] [Autoscaling Cluster Crash]
 Event: Traffic spike triggers AWS EC2 Auto Scaling Group to launch 100 Alpine Linux / Ubuntu Minimal nodes.
 Ansible Orchestrator Error:
@@ -994,7 +994,7 @@ fatal: [10.0.4.88]: FAILED! => {
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash`
+```bash
 # Sifting SSH raw handshake:
 SSH: EXEC /bin/sh -c 'which python3.10 python3.9 python3.8 python3 /usr/bin/python3'
 # Output on target node:
@@ -1008,12 +1008,12 @@ Because Ansible's `gather_facts` runs automatically at the start of every play, 
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   Bootstrap Python manually or via an ad-hoc raw command:
-  ```bash`
+  ```bash
   ansible all -m raw -a "apt-get update && apt-get install -y python3" --become
   ```
 - **Permanent Architectural Fix**:
   Implement a pre-flight bootstrapping play with `gather_facts: false` and the `raw` module:
-  ```yaml`
+  ```yaml
   ---
   # Pre-Flight: Bootstrap Python on minimal bare-metal / AMI images
   - name: Bootstrap Python Interpreter
@@ -1042,7 +1042,7 @@ Because Ansible's `gather_facts` runs automatically at the start of every play, 
 ## Incident 5: Control Node OOM Crash under High-Concurrency Forks
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P1-CRITICAL] [Ansible Tower / AWX Outage]
 Service: Ansible Automation Platform (AAP) Worker Pod
 Finding: Ansible process terminated by Linux kernel OOM killer (Out of Memory).
@@ -1051,7 +1051,7 @@ System Log: dmesg: "Out of memory: Kill process 18912 (ansible-playboo) score 92
 ```
 
 ### 2. Log Traces & Failure Forensics
-```text`
+```text
 # Sifting ansible.cfg on Control Node:
 [defaults]
 forks = 500  <── Concurrency set to 500 parallel processes!
@@ -1070,7 +1070,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   Reduce forks immediately:
-  ```bash`
+  ```bash
   ansible-playbook -f 25 site.yml
   ```
 - **Permanent Architectural Fix**:
@@ -1078,7 +1078,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
      $$\text{Max Safe Forks} = \frac{\text{Total Available RAM (MB)} \times 0.7}{\text{Memory per Worker (~80MB)}}$$
      On an 8GB machine: $(8192 \times 0.7) / 80 \approx 71$ forks.
   2. **Batching via `serial`**: Instead of scaling forks to infinity, control concurrency cleanly at the playbook level using `serial`:
-     ```yaml`
+     ```yaml
      - hosts: all
        serial: 50
      ```
@@ -1101,7 +1101,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
     1. Use `ansible.builtin.command` whenever pipes or redirects are not required; it executes directly via `execve()` without shell parsing.
 | 2. If shell metacharacters are mandatory, sanitize variables using the `` | quote` Jinja2 filter:` |
 | ------------------------------------------------------------------------- | ---------------------- |
-       ```yaml`
+       ```yaml
        ansible.builtin.shell: "echo {{ user_data | quote }} >> /var/log/app.log"
        ```
 - **Follow-Up Trap & Winning Answer**:
@@ -1114,7 +1114,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Idempotency enforcement in non-idempotent modules (`command`/`shell`).
 - **Standout Technical Answer**:
   Use the `creates` or `removes` arguments:
-  ```yaml`
+  ```yaml
   - name: Compile and install custom binary
     ansible.builtin.shell: "./configure && make && make install"
     args:
@@ -1133,7 +1133,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
   The `setup` module runs deep kernel and network hardware queries, which can take 3 to 10 seconds per host. Over 2,000 hosts, this consumes massive network bandwidth and CPU time.
   **Optimizations**:
   1. **Fact Caching**: Store discovered facts in a persistent backend (Redis, Memcached, or JSON files) in `ansible.cfg`:
-     ```ini`
+     ```ini
      [defaults]
      gathering = smart
      fact_caching = redis
@@ -1141,7 +1141,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
      fact_caching_timeout = 86400 # 24 hours
      ```
   1. **Fact Filtering**: Gather only essential fact subsets:
-     ```yaml`
+     ```yaml
      - hosts: all
        gather_subset:
          - '!all'
@@ -1161,7 +1161,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "How can you force a shell task to execute even during check mode?"
   - *Winning Answer*: Add `check_mode: false` to that specific task:
-    ```yaml`
+    ```yaml
     - name: Query read-only state
       ansible.builtin.command: /usr/bin/check-status
       check_mode: false
@@ -1186,7 +1186,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Role composition, modularity, and dependency graphs.
 - **Standout Technical Answer**:
   Declare dependencies in `roles/frontend/meta/main.yml`:
-  ```yaml`
+  ```yaml
   ---
   dependencies:
     - role: common
@@ -1206,7 +1206,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
   Use Jinja2 whitespace trimming operators (`{%-` and `-%}`):
   - `{%-`: Strips all whitespace and newlines **before** the block.
   - `-%}`: Strips all whitespace and newlines **after** the block.
-  ```jinja2`
+  ```jinja2
   {% for server in upstream_servers -%}
   server {{ server }};
   {%- endfor %}
@@ -1221,7 +1221,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Exception handling, rollback automation, and task control flow.
 - **Standout Technical Answer**:
   Use the `block`, `rescue`, and `always` structure:
-  ```yaml`
+  ```yaml
   - name: Attempt dangerous upgrade with automatic rollback
     block:
       - name: Upgrade critical database package
@@ -1252,7 +1252,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Execution redirection, bastion nodes, and control node delegation.
 - **Standout Technical Answer**:
   Use `delegate_to`:
-  ```yaml`
+  ```yaml
   - name: Notify Slack deployment webhook
     community.general.slack:
       token: "{{ slack_token }}"
@@ -1269,7 +1269,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Advanced loop mechanics and variable namespace collision prevention.
 - **Standout Technical Answer**:
   Use `loop_control`:
-  ```yaml`
+  ```yaml
   - name: Deploy application instances
     ansible.builtin.template:
       src: instance.conf.j2
@@ -1290,7 +1290,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Return code handling, conditional failure evaluation, and task registration.
 - **Standout Technical Answer**:
   Capture the result using `register` and override the failure condition using `failed_when`:
-  ```yaml`
+  ```yaml
   - name: Run legacy command line audit tool
     ansible.builtin.command: /usr/local/bin/audit_tool
     register: audit_output
@@ -1308,7 +1308,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Advanced host patterns, boolean set operations, and inventory queries.
 - **Standout Technical Answer**:
   Use Ansible's **Host Pattern Boolean Operators**:
-  ```bash`
+  ```bash
   ansible-playbook site.yml --limit "webservers:&staging:!us_west"
   ```
   - `webservers`: Base group.
@@ -1323,11 +1323,11 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: In-place vault encryption, Git diff readability, and credential management.
 - **Standout Technical Answer**:
   Execute the `encrypt_string` CLI tool:
-  ```bash`
+  ```bash
   ansible-vault encrypt_string 'MySuperSecretPassword123' --name 'db_password'
   ```
   Ansible outputs a formatted YAML block:
-  ```yaml`
+  ```yaml
   db_password: !vault |
             $ANSIBLE_VAULT;1.1;AES256
             62313539343734616239303362393165313936653134373462376264353839356133316664323637
@@ -1342,7 +1342,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Interactive user input, masking, and runtime variables.
 - **Standout Technical Answer**:
   Use `vars_prompt` at the play level:
-  ```yaml`
+  ```yaml
   - name: Production Database Schema Cutover
     hosts: db_servers
     vars_prompt:
@@ -1393,7 +1393,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Standout Technical Answer**:
   1. **Connection Pipelining**: Enable `pipelining = True` in `ansible.cfg`. Eliminates the SFTP file-copy phase; Python payloads stream directly over the SSH stdin pipe (300%–400% speedup).
   2. **SSH ControlPersist**: Configure persistent multiplexed master sockets:
-     ```ini`
+     ```ini
      ssh_args = -o ControlMaster=auto -o ControlPersist=1800s
      ```
   1. **Concurrency & Execution Strategy**: Increase `forks = 100` on a multi-core control node and switch execution strategy to **Mitogen for Ansible** or `strategy: free`. The `free` strategy allows fast hosts to run through the entire playbook without waiting for slow hosts at task boundaries.
@@ -1409,7 +1409,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Standout Technical Answer**:
   Write a custom module when complex business logic, third-party REST APIs, or low-level OS calls require structured validation, error handling, and true idempotency that cannot be expressed cleanly in YAML.
   **Implementation Contract**:
-  ```python`
+  ```python
   #!/usr/bin/python
   # -*- coding: utf-8 -*-
   from ansible.module_utils.basic import AnsibleModule
@@ -1453,11 +1453,11 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
   - **Insecure Approach (Anti-Pattern)**: Disabling `host_key_checking = False` globally makes the control node vulnerable to Man-in-the-Middle (MITM) attacks.
   - **Enterprise Architectural Solutions**:
     1. **SSH Certificate Authority (CA)**: Sign the host keys of all dynamically launched EC2 instances during cloud-init using a corporate SSH CA. In `ansible.cfg`, configure OpenSSH to trust the CA:
-       ```text`
+       ```text
        ssh_args = -o CertificateFile=/etc/ssh/ca.pub -o StrictHostKeyChecking=yes
        ```
     1. **Scoped User Known Hosts File**: Point `known_hosts` to `/dev/null` *strictly* for internal ephemeral cloud VPC CIDRs via `ssh_args`:
-       ```text`
+       ```text
        ssh_args = -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no
        ```
        Ensure this is scoped only to internal VPC subnets, never public internet IPs.
@@ -1470,7 +1470,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Security controls, log sanitization, and debugging trade-offs.
 - **Standout Technical Answer**:
   Attach `no_log: true` directly to the sensitive task or play:
-  ```yaml`
+  ```yaml
   - name: Create database user with generated password
     community.postgresql.postgresql_user:
       name: app_user
@@ -1493,7 +1493,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "How do you enable Mitogen in an existing codebase?"
   - *Winning Answer*: Download the Mitogen package and add two lines to `ansible.cfg`:
-    ```ini`
+    ```ini
     [defaults]
     strategy_plugins = /path/to/mitogen/ansible_mitogen/plugins/strategy
     strategy = mitogen_linear
@@ -1504,7 +1504,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Jinja2 filter extensions, Python filter plugins, and plugin directory conventions.
 - **Standout Technical Answer**:
   Create `filter_plugins/mask_filters.py`:
-  ```python`
+  ```python
   import re
 
   def mask_cc(value):
@@ -1520,7 +1520,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
           }
   ```
   Ansible automatically loads all files in `filter_plugins/`. Use it inside any Jinja2 template or task:
-  ```yaml`
+  ```yaml
   ansible.builtin.debug:
     msg: "Processed payment: {{ raw_card_number | mask_cc }}"
   ```
@@ -1546,7 +1546,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Progressive rollout strategies, `serial` arrays, and automated rollback gates.
 - **Standout Technical Answer**:
   Configure an incremental batch array in the `serial` directive:
-  ```yaml`
+  ```yaml
   - name: Canary Application Rollout
     hosts: webservers
     serial: [1, "10%", "100%"] # 1 host first (Canary), then 10%, then the rest!
@@ -1589,7 +1589,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Dynamic runtime inventory manipulation and the `group_by` module.
 - **Standout Technical Answer**:
   Use the `group_by` module:
-  ```yaml`
+  ```yaml
   - name: Discover and group nodes by CPU architecture
     hosts: all
     tasks:
@@ -1624,7 +1624,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Ansible callback architecture, event hooks, and observability pipelines.
 - **Standout Technical Answer**:
   Develop a custom **Callback Plugin** in Python placed in `callback_plugins/datadog_telemetry.py`:
-  ```python`
+  ```python
   from ansible.plugins.callback import CallbackBase
   import time, json, requests
 
@@ -1659,7 +1659,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Advanced Jinja2 data transformations, `selectattr`, and `map`.
 - **Standout Technical Answer**:
   Use `selectattr` chained with `map`:
-  ```jinja2`
+  ```jinja2
   {{ users | selectattr('active', 'equalto', true) | map(attribute='username') | list }}
   ```
   - `selectattr('active', 'equalto', true)`: Filters the array of dictionaries, keeping only elements where `user.active == true`.
@@ -1676,12 +1676,12 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Offline artifact packaging, Ansible Galaxy CLI, and private distribution.
 - **Standout Technical Answer**:
   1. On an internet-connected workstation, download collections as compressed tarballs:
-     ```bash`
+     ```bash
      ansible-galaxy collection download community.general -p ./offline_collections/
      ```
   1. Inspect and transfer the `./offline_collections/` folder across the secure air-gap diode via approved optical media or corporate scanning gateways.
   2. Inside the air-gapped environment, install the collections directly from local disk:
-     ```bash`
+     ```bash
      ansible-galaxy collection install -r ./offline_collections/requirements.yml -p /usr/share/ansible/collections
      ```
   1. In `ansible.cfg`, configure `collections_path = /usr/share/ansible/collections` so playbooks locate the modules offline.
@@ -1695,7 +1695,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Standout Technical Answer**:
   Network switches run embedded, locked-down operating systems that do not allow arbitrary file writes and lack Python interpreters. You **cannot** execute Ansiballz payloads on them.
   **Solution**: Use specialized **Network Resource Modules** with the `network_cli` connection plugin:
-  ```yaml`
+  ```yaml
   - name: Configure Cisco IOS Switch Interface
     cisco.ios.ios_interfaces:
       config:
@@ -1729,7 +1729,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Standout Technical Answer**:
   Ansible supports **Local Custom Facts**:
   1. Create a `.fact` file or executable script in `/etc/ansible/facts.d/` on the managed node:
-     ```ini`
+     ```ini
      # /etc/ansible/facts.d/deployment.fact
      [tier]
      slot = blue
@@ -1737,7 +1737,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
      ```
   1. When Ansible gathers facts, it reads `/etc/ansible/facts.d/*.fact` and mounts the data under `ansible_facts['ansible_local']`.
   2. Access in playbooks:
-     ```yaml`
+     ```yaml
      ansible.builtin.debug:
        msg: "Active deployment slot is: {{ ansible_facts['ansible_local']['deployment']['tier']['slot'] }}"
      ```
@@ -1761,7 +1761,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Standout Technical Answer**:
   Once a host is marked `UNREACHABLE` or `FAILED`, Ansible removes it from `ansible_play_hosts` and skips all future tasks for that host.
   To reset the failure state:
-  ```yaml`
+  ```yaml
   - name: Clear all host errors and re-admit to play
     ansible.builtin.meta: clear_host_errors
 
@@ -1779,7 +1779,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Standout Technical Answer**:
   - **Why `copy` Fails**: `ansible.builtin.copy` evaluates every file individually. For 20,000 files, it executes 20,000 separate checksum calculations and transfers each file as a discrete Base64 SFTP payload, taking hours and consuming gigabytes of RAM.
   - **The Solution**: Use **`ansible.posix.synchronize`**:
-    ```yaml`
+    ```yaml
     - name: Fast delta synchronization of static assets
       ansible.posix.synchronize:
         src: /local/build/dist/
@@ -1851,7 +1851,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Distributed consensus, mutual exclusion locks, and the `run_once` pattern.
 - **Standout Technical Answer**:
   1. **Enforce `run_once: true`**: Designate a single node to execute the migration task:
-     ```yaml`
+     ```yaml
      - name: Execute schema migration
        ansible.builtin.command: /usr/local/bin/migrate-db
        run_once: true
@@ -1872,7 +1872,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
   1. Deploy **OpenSSH Server** on all Windows Server 2022 images during golden image creation.
   2. Establish an internal **SSH Certificate Authority (CA)** managed by HashiCorp Vault.
   3. Configure the Windows OpenSSH `sshd_config` to trust the CA:
-     ```text`
+     ```text
      TrustedUserCAKeys C:\ProgramData\ssh\ca.pub
      ```
   1. At the start of an Ansible pipeline, the control node authenticates to HashiCorp Vault via OIDC/AppRole, requests an ephemeral, signed short-lived SSH user certificate (valid for 15 minutes), and connects to Windows targets over SSH port 22.
@@ -1886,7 +1886,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Interviewer Evaluates**: Inventory caching plugins, cache backends, and background pre-fetching.
 - **Standout Technical Answer**:
   1. **Enable Persistent Plugin Caching**: In `ansible.cfg`, enable inventory caching:
-     ```ini`
+     ```ini
      [inventory]
      cache = True
      cache_plugin = ansible.builtin.jsonfile
@@ -1895,11 +1895,11 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
      ```
   1. **Decouple Discovery from Execution (The Pre-Fetch Architecture)**:
      - Run a dedicated background CronJob on the control node every 15 minutes executing:
-       ```bash`
+       ```bash
        ansible-inventory -i inventory/aws_ec2.yml --export --output /var/cache/ansible/hosts.json
        ```
      - Playbooks target the static `/var/cache/ansible/hosts.json` file directly:
-       ```bash`
+       ```bash
        ansible-playbook -i /var/cache/ansible/hosts.json site.yml
        ```
      - Host discovery time drops from 45 seconds to **0.05 seconds** (instant local disk read).
@@ -1915,7 +1915,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
   - **The Fix**:
     1. Remove `Defaults requiretty` from `/etc/sudoers` on managed nodes (modern security standards consider `requiretty` ineffective against privilege escalation).
     2. Configure passwordless sudo for the deployment user:
-       ```text`
+       ```text
        ansible ALL=(ALL) NOPASSWD: ALL
        ```
 - **Follow-Up Trap & Winning Answer**:
@@ -1953,11 +1953,11 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Standout Technical Answer**:
   In your CI runner (GitHub Actions / GitLab CI):
   1. Inspect the Git commit delta to identify modified role paths:
-     ```bash`
+     ```bash
      CHANGED_ROLES=$(git diff --name-only HEAD~1 HEAD | grep '^roles/' | cut -d'/' -f2 | sort -u)
      ```
   1. Dynamically construct an ephemeral test playbook:
-     ```bash`
+     ```bash
      echo "---" > test_playbook.yml
      echo "- hosts: localhost" >> test_playbook.yml
      echo "  roles:" >> test_playbook.yml
@@ -1976,7 +1976,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Standout Technical Answer**:
   By default, TCP socket connection attempts rely on Linux kernel network timeouts (often up to 120 seconds per SYN retransmit), hanging worker processes.
   Configure strict OpenSSH timeouts in `ansible.cfg`:
-  ```ini`
+  ```ini
   [ssh_connection]
   ssh_args = -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=2 -o ControlMaster=auto -o ControlPersist=1800s
   ```
@@ -1994,7 +1994,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
   - **The Cause**: The `ansible.builtin.iptables` module defaults to appending (`action: append`). However, if an engineer specifies `action: insert` without an exact rule index, or if the rule definition is missing matching criteria (like protocol or interface), Ansible cannot verify if the rule already exists in the chain. It executes `iptables -I INPUT ...`, pushing a duplicate rule to the top of the chain on every playbook execution.
   - **The Fix**:
     1. Define every parameter explicitly (protocol, destination port, jump target):
-       ```yaml`
+       ```yaml
        - name: Idempotently allow HTTPS traffic
          ansible.builtin.iptables:
            chain: INPUT
@@ -2016,7 +2016,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
 - **Standout Technical Answer**:
   Deploy a **Systemd Timer + Ansible-Pull Architecture**:
   1. Create a systemd service (`/etc/systemd/system/ansible-drift-reverser.service`):
-     ```ini`
+     ```ini
      [Unit]
      Description=Ansible Continuous Drift Reversion
 
@@ -2025,7 +2025,7 @@ Ansible’s multiprocessing execution model uses Python's `multiprocessing.Proce
      ExecStart=/usr/bin/ansible-pull -U https://github.com/corp/infrastructure-baseline.git -i localhost, --clean site.yml
      ```
   1. Create a systemd timer (`/etc/systemd/system/ansible-drift-reverser.timer`):
-     ```ini`
+     ```ini
      [Timer]
      OnBootSec=5min
      OnUnitActiveSec=15min

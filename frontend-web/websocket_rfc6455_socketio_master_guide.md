@@ -395,7 +395,7 @@ CLIENT                                                               SERVER
 ```
 
 ### The Client Handshake Request:
-```http`
+```http
 GET /chat HTTP/1.1
 Host: api.yourcompany.com
 Upgrade: websocket
@@ -416,7 +416,7 @@ To prove to the browser that the server actually understands RFC 6455 (and isn't
 $$\text{Sec-WebSocket-Accept} = \text{Base64}(\text{SHA-1}(\text{Sec-WebSocket-Key} + \text{"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"}))$$
 
 ### The Server Handshake Response:
-```http`
+```http
 HTTP/1.1 101 Switching Protocols
 Upgrade: websocket
 Connection: Upgrade
@@ -430,7 +430,7 @@ Once the client receives this `101 Switching Protocols` response, the HTTP proto
 
 Every message sent over a WebSocket is formatted into one or more binary frames:
 
-```text`
+```text
  0                   1                   2                   3
  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 +-+-+-+-+-------+-+-------------+-------------------------------+
@@ -531,7 +531,7 @@ When closing a WebSocket, the initiating party transmits a 2-byte unsigned integ
 When a mobile user enters a tunnel or turns on Airplane mode, the phone's radio powers down immediately **without sending a TCP FIN or RST packet**. The server has no physical way of knowing the client is gone. Without heartbeats, the server keeps the socket in memory for **2 hours** (the default OS TCP timeout), leaking file descriptors until the server crashes with `EMFILE: too many open files`.
 
 * **The Production Solution**: Run a 30-second ping/pong sweep:
-```typescript`
+```typescript
 // Server terminates dead sockets every 30 seconds
 setInterval(() => {
   wss.clients.forEach((ws: any) => {
@@ -553,7 +553,7 @@ setInterval(() => {
 If an ingress gateway restarts and disconnects 50,000 active clients simultaneously, fixed-interval reconnection causes a **Thundering Herd Storm**. All 50,000 clients fire a TLS handshake at the exact same millisecond, instantly crashing the server again in an infinite crash loop.
 
 * **The Production Standard**: **Exponential Backoff with Full Jitter**:
-```typescript`
+```typescript
 function calculateBackoffWithJitter(attempt: number, baseDelayMs = 1000, maxDelayMs = 30000): number {
   const exponentialDelay = Math.min(maxDelayMs, baseDelayMs * Math.pow(2, attempt));
   // Full Jitter: Uniformly distribute between 0 and exponentialDelay
@@ -597,7 +597,7 @@ Here is a 100% complete, runnable, production-grade WebSocket platform featuring
 ## 4.1 Component 1: Production WebSocket Server with Rooms, Heartbeats & Backpressure
 
 Save as `src/websocket/server.ts`:
-```typescript`
+```typescript
 import http from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
 
@@ -754,7 +754,7 @@ server.listen(PORT);
 ## 4.2 Component 2: Complete HTML5 & TypeScript Resilient Browser Client
 
 ### The HTML5 User Interface (`public/index.html`)
-```html`
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -795,7 +795,7 @@ server.listen(PORT);
 ---
 
 ### The Resilient Client Class (`public/client.js`)
-```typescript`
+```typescript
 // Production Resilient WebSocket Client with Full Jitter Backoff
 class ResilientWebSocketClient {
   private ws: WebSocket | null = null;
@@ -945,7 +945,7 @@ function appendLog(text: string) {
 
 When scaling WebSocket pods behind an AWS Application Load Balancer or NGINX Ingress, use Redis Pub/Sub to bridge messages across nodes:
 
-```typescript`
+```typescript
 // src/websocket/redisBackplane.ts
 import { createClient } from 'redis';
 
@@ -985,7 +985,7 @@ export class RedisWebSocketBackplane {
 ## 5.1 Raw HTTP 101 Upgrade Request & Response Headers
 
 ### 1. Client HTTP Upgrade Request (Wire Capture):
-```http`
+```http
 GET / HTTP/1.1
 Host: localhost:4000
 Connection: Upgrade
@@ -997,7 +997,7 @@ User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)
 ```
 
 ### 2. Server 101 Switching Protocols Response:
-```http`
+```http
 HTTP/1.1 101 Switching Protocols
 Upgrade: websocket
 Connection: Upgrade
@@ -1010,7 +1010,7 @@ Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
 
 When the client sends the text `"Hello"`:
 
-```text`
+```text
 Byte 0: 0x81  -> FIN = 1, Opcode = 0x1 (Text Frame)
 Byte 1: 0x85  -> MASK = 1, Payload Length = 5 bytes
 Bytes 2-5:    -> 0x37 0xFA 0x21 0x3D (The 4-Byte Random Masking Key)
@@ -1030,7 +1030,7 @@ Result = "Hello"
 ## 5.3 Terminal & Browser Console Lifecycle Logs
 
 ### Server Terminal Output:
-```text`
+```text
 🚀 WebSocket Engine listening on ws://localhost:4000
 ⚡ [CONNECTED] New client from 127.0.0.1
 📌 Client joined room: [stock_feed]
@@ -1042,7 +1042,7 @@ Result = "Hello"
 ```
 
 ### Browser Client Console Output:
-```text`
+```text
 🔌 Attempting connection to ws://localhost:4000...
 ✅ [CONNECTED] WebSocket connection open!
 📌 Joined room: [stock_feed]
@@ -1061,7 +1061,7 @@ Result = "Hello"
 
 WebSockets drastically reduce network utilization and CPU cycles compared to polling:
 
-```text`
+```text
 ======================================================
      REAL-TIME PROTOCOL PERFORMANCE BENCHMARK
 ======================================================
@@ -1126,7 +1126,7 @@ Socket.IO is **not**a raw WebSocket implementation; it is a higher-level framewo
 In raw WebSockets, sending a message is purely fire-and-forget. You do not know if the server processed it.
 Socket.IO introduces **RPC-style Acknowledgements (ACKs)**:
 
-```typescript`
+```typescript
 // Client sends message and waits for server ACK callback
 socket.emit('place_order', { item: 'Laptop', price: 999 }, (response: any) => {
   console.log('Server confirmed order placement:', response.orderId);
@@ -1195,7 +1195,7 @@ socket.on('place_order', (data, callback) => {
 - **The Physics**: When a mobile phone driving on a highway enters a mountain tunnel or switches cell towers, the cellular radio abruptly loses signal. The phone never has the chance to send a TCP `FIN` packet, nor does the cell tower send a TCP `RST`.
 - **Operating System Reality**: In standard TCP, if neither end sends bytes, a connection can remain in `ESTABLISHED` state for **up to 2 hours** (Linux default `tcp_keepalive_time = 7200`). To the server, the socket is alive and consuming memory.
 - **The Production Fix**: Enforce application-level or protocol-level heartbeat sweeps every 30 seconds:
-  ```typescript`
+  ```typescript
   // Server-side zombie reaper
   const interval = setInterval(() => {
     wss.clients.forEach((ws: TrackedSocket) => {
@@ -1214,7 +1214,7 @@ socket.on('place_order', (data, callback) => {
 ## 8.2 Reconnection Storms & Thundering Herd on Rolling Deploys
 - **The Failure Symptom**: During a routine Kubernetes rolling deployment, as new pods replace old pods, the ingress controller (Envoy, NGINX, AWS ALB) spikes to 100% CPU, latency shoots to 30 seconds, and the entire API gateway crashes.
 - **The Physics**: If 100,000 clients are disconnected simultaneously when Pod A shuts down, and client SDKs contain naive retry logic:
-  ```typescript`
+  ```typescript
   // ❌ DISASTROUS: All 100,000 clients hit the gateway at the EXACT same second!
   ws.onclose = () => setTimeout(connect, 1000);
   ```
@@ -1240,7 +1240,7 @@ socket.on('place_order', (data, callback) => {
 - **The Physics**: Suppose a market ticker produces 5,000 trade events/second ($2\text{ MB/sec}$). 95% of users are on high-speed fiber and consume the stream easily. However, 5% of users are on congested 3G mobile networks and can only download $50\text{ KB/sec}$.
   Because TCP guarantees reliable delivery, the server OS cannot simply discard bytes. Node.js buffers unsent frames in memory inside `ws.bufferedAmount`. If 1,000 slow clients accumulate 2 MB of backlog every second, the server allocates 2 GB of RAM in seconds, exhausting the V8 heap.
 - **The Production Fix**: Apply **Backpressure Drop Guards**:
-  ```typescript`
+  ```typescript
   // Check outbound queue before transmitting ephemeral data
   if (ws.bufferedAmount > 1024 * 1024) { // 1 MB backlog threshold
     // Drop non-critical tick; send only consolidated snapshot when buffer clears
@@ -1266,7 +1266,7 @@ socket.on('place_order', (data, callback) => {
 - **The Failure Symptom**: A high-performance server hardware box (64 cores, 128 GB RAM) crashes when reaching exactly 1,024 concurrent connections with `Error: accept EMFILE`.
 - **The Physics**: In Unix/Linux, **everything is a file**. Every open TCP socket consumes one file descriptor (FD). By default, Linux distros restrict non-root processes to `ulimit -n 1024`.
 - **The Production Fix**: Tune Linux kernel parameters in `/etc/security/limits.conf` and `/etc/sysctl.conf`:
-  ```ini`
+  ```ini
   # /etc/security/limits.conf
   * soft nofile 1048576
   * hard nofile 1048576
@@ -1286,7 +1286,7 @@ socket.on('place_order', (data, callback) => {
 - **The Failure Symptom**: An attacker tricks an authenticated user into clicking an evil link `https://evil-phishing.com`. The attacker's script initiates a WebSocket to `wss://bank.com/ws`. The connection succeeds, and the attacker reads the user's private financial data.
 - **The Physics**: Browsers automatically attach ambient credentials (cookies, HTTP basic auth) to WebSocket upgrade requests—even when the upgrade is initiated by a foreign cross-origin website! Unlike standard REST requests, the **Same-Origin Policy (SOP) does NOT block WebSocket connections by default**!
 - **The Production Fix**: The server MUST strictly validate the `Origin` header during the HTTP 101 upgrade handshake:
-  ```typescript`
+  ```typescript
   server.on("upgrade", (req, socket, head) => {
     const origin = req.headers.origin;
     if (!isAllowedOrigin(origin)) {
@@ -1312,7 +1312,7 @@ socket.on('place_order', (data, callback) => {
 
 ### 1. Assuming `new WebSocket()` is Immediately Ready to Send
 * **The Mistake**: Calling `.send()` immediately on the next line after instantiation.
-```javascript`
+```javascript
 // ❌ BAD: Throws "DOMException: The connection has not been established"
 const ws = new WebSocket("wss://api.example.com");
 ws.send(JSON.stringify({ action: "LOGIN" }));
@@ -1339,7 +1339,7 @@ ws.addEventListener("open", () => {
 
 ### 5. Memory Leaks in React `useEffect` / Single Page Apps
 * **The Mistake**: Opening a WebSocket inside a component without cleaning up.
-```javascript`
+```javascript
 // ❌ BAD: Creates a new socket on every re-render; never closes old ones!
 function ChatComponent() {
   useEffect(() => {

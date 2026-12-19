@@ -49,7 +49,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Follow-Up Trap:** *"Why should you NEVER manually delete the lock row directly from the AWS DynamoDB console?"*
   - *Winning Answer:* "Deleting the lock row directly from DynamoDB bypasses Terraform's internal lock release validation. If a detached background worker is still running, deleting the lock allows a second process to start, resulting in **simultaneous competing writes and catastrophic state file corruption**! Always use `terraform force-unlock` with the exact Lock ID."
 - **Production Sample Code & Walkthrough:**
-```hcl`
+```hcl
 # Resilient Production State Backend with Versioning & Locking
 terraform {
   required_version = ">= 1.5.0"
@@ -86,7 +86,7 @@ resource "aws_dynamodb_table" "terraform_locks" {
 ## Q2: Why does using Ansible's `command` or `shell` module violate idempotency, and how do you write custom idempotent shell tasks using `creates` or `changed_when`?
 ### Q2: Why does using Ansible's `command` or `shell` module violate idempotency, and how do you write custom idempotent shell tasks using `creates` or `changed_when`?
 - **Scenario Context:** A junior engineer writes an Ansible playbook to install SSL certificates and restart Nginx:
-  ```yaml`
+  ```yaml
   - name: Unpack certificates
     ansible.builtin.shell: tar -xvf /tmp/certs.tar -C /etc/ssl/
     notify: Restart Nginx
@@ -104,7 +104,7 @@ resource "aws_dynamodb_table" "terraform_locks" {
 - **Follow-Up Trap:** *"What happens if a handler task fails midway through an Ansible run?"*
   - *Winning Answer:* "By default, if any task fails, Ansible halts immediately and **skips all pending handlers**, leaving the service in an un-restarted or inconsistent state! In production playbooks, use `force_handlers: true` to guarantee notified handlers execute even if subsequent non-critical tasks fail."
 - **Production Sample Code & Walkthrough:**
-```yaml`
+```yaml
 ---
 - name: Hardened Web Server Configuration
   hosts: webservers
@@ -160,7 +160,7 @@ resource "aws_dynamodb_table" "terraform_locks" {
 - **Follow-Up Trap:** *"What happens when a dynamic secret reaches its `max_ttl` limit?"*
   - *Winning Answer:* "A secret can **NEVER be renewed past its `max_ttl`** (e.g. 24 hours)! Even if the app keeps calling renew, Vault refuses, marks the lease expired, and revokes the database role. Production apps must implement graceful connection pool recycling to request fresh credentials before `max_ttl` is reached."
 - **Production Sample Code & Walkthrough:**
-```hcl`
+```hcl
 # Vault Database Secrets Engine Configuration
 resource "vault_mount" "db" {
   path = "database"
@@ -216,7 +216,7 @@ resource "vault_database_secret_backend_role" "orders_role" {
 - **Follow-Up Trap:** *"What is the difference between `notifies :restart` with `:immediately` versus `:delayed`?"*
   - *Winning Answer:* "By default, notifications are `:delayed`, meaning Chef queues the restart to run at the very end of the converge run after all other resources finish. Using `:immediately` pauses the converge run and executes the restart right then, which can cause service failures if subsequent dependent configuration files haven't been written yet!"
 - **Production Sample Code & Walkthrough:**
-```ruby`
+```ruby
 # Chef Recipe: Safe Compile-to-Converge Execution
 package 'nginx' do
   action :install
@@ -256,7 +256,7 @@ end
 - **Follow-Up Trap:** *"Why can synced folders with VirtualBox default driver cause high CPU usage on macOS laptops?"*
   - *Winning Answer:* "VirtualBox default shared folders use legacy kernel driver synchronization. Under heavy file read/write operations (like `node_modules` or Java target builds), it causes massive filesystem context-switching. In production Vagrantfiles, use `type: 'nfs'` or `type: 'rsync'` for high-speed I/O!"
 - **Production Sample Code & Walkthrough:**
-```ruby`
+```ruby
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 
@@ -301,7 +301,7 @@ end
 - **Symptoms:** An automated CI/CD pipeline triggered by a PR merging a removed user from a list deleted 3 production S3 buckets and recreated them empty.
 - **Root Cause Forensics:**
   A developer wrote:
-  ```hcl`
+  ```hcl
   variable "bucket_names" {
     default = ["audit-logs", "customer-docs", "temp-uploads"]
   }
@@ -318,7 +318,7 @@ end
   5. Terraform deleted `audit-logs`, deleted `customer-docs`, and created a new empty bucket for index `0`!
 - **The Permanent Fix:**
   1. **Migrate from `count` to `for_each` immediately**:
-     ```hcl`
+     ```hcl
      resource "aws_s3_bucket" "buckets" {
        for_each = toset(var.bucket_names)
        bucket   = each.key

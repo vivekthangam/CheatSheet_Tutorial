@@ -124,7 +124,7 @@ Below is a complete, production-grade infrastructure definition building a harde
 
 Create `vpc_network.tf`:
 
-```hcl`
+```hcl
 # ==============================================================================
 # Production Multi-AZ VPC Architecture (AWS Provider v5.x)
 # ==============================================================================
@@ -383,7 +383,7 @@ A comprehensive architectural encyclopedia of the core Amazon Web Services catal
   - Max EBS volumes attachable per instance: Varies by instance family (typically 28 to 64 volumes).
   - Default vCPU limit per account/region: Typically 32 to 64 vCPUs for new accounts (requires quota increase request).
 - **Production CLI & Terraform Example**:
-```hcl`
+```hcl
 resource "aws_instance" "hardened_node" {
   ami                  = "ami-0c7217cdde317cfec" # Amazon Linux 2023 Minimal
   instance_type        = "c7g.xlarge"          # AWS Graviton4 ARM
@@ -427,7 +427,7 @@ resource "aws_instance" "hardened_node" {
   - **Deployment Package Size**: 50 MB zipped, 250 MB unzipped (or **10 GB** for Container Images).
   - **Default Concurrent Executions**: 1,000 per region (soft limit, can be increased).
 - **Production Python Lambda Handler**:
-```python`
+```python
 import json
 import os
 
@@ -471,7 +471,7 @@ def lambda_handler(event, context):
   - **Max Request Rate Per Prefix**: 3,500 PUT/POST/DELETE and 5,500 GET/HEAD requests per second per prefix (scales automatically across prefixes).
   - **Buckets per Account**: 100 default (expandable to 1,000 via quota request).
 - **Production AWS CLI Multipart Upload Command**:
-```bash`
+```bash
 # High-concurrency multipart upload for a 50GB file
 aws s3 cp large_database_dump.sql s3://corp-backups-prod/2026-09-05/ \
   --storage-class GLACIER_IR \
@@ -497,7 +497,7 @@ aws s3 cp large_database_dump.sql s3://corp-backups-prod/2026-09-05/ \
   - **Max Read Replicas**: Standard RDS allows up to **15**read replicas; Aurora allows up to**15** low-latency Aurora Replicas.
   - **Max Connections**: Determined by instance memory (e.g. `DBInstanceClassMemory / 12582880`).
 - **Production Terraform Aurora PostgreSQL Definition**:
-```hcl`
+```hcl
 resource "aws_rds_cluster" "aurora_cluster" {
   cluster_identifier      = "corp-aurora-postgres-prod"
   engine                  = "aurora-postgresql"
@@ -537,7 +537,7 @@ resource "aws_rds_cluster" "aurora_cluster" {
   - **Max Local Secondary Indexes (LSI)**: 5 per table (cannot be added after table creation).
   - **Max Global Secondary Indexes (GSI)**: 20 per table default.
 - **Production DynamoDB Item Write (Boto3 Python)**:
-```python`
+```python
 import boto3
 
 dynamodb = boto3.resource('dynamodb')
@@ -576,7 +576,7 @@ def create_order(order_id, user_id, amount):
   - **Subnet CIDR Size Range**: `/16` (65,536 IPs) to `/28` (16 IPs). Remember: **AWS reserves 5 IP addresses per subnet** (first 4 and last 1).
   - **Security Groups per Network Interface (ENI)**: 5 default.
 - **Production Route Table CLI Verification**:
-```bash`
+```bash
 # Query route tables to audit egress routing
 aws ec2 describe-route-tables --route-table-ids rtb-0123456789abcdef0 \
   --query 'RouteTables[*].Routes[?DestinationCidrBlock==`0.0.0.0/0`]' \
@@ -601,7 +601,7 @@ aws ec2 describe-route-tables --route-table-ids rtb-0123456789abcdef0 \
   - **Fargate Storage Limit**: 20 GB default ephemeral storage (expandable up to 200 GB).
   - **EKS Pod Limits**: Determined by EC2 instance type ENI limits when using standard AWS VPC CNI.
 - **Production ECS Task Definition with Fargate**:
-```hcl`
+```hcl
 resource "aws_ecs_task_definition" "api_task" {
   family                   = "prod-payment-api"
   requires_compatibilities = ["FARGATE"]
@@ -650,7 +650,7 @@ resource "aws_ecs_task_definition" "api_task" {
   - **Visibility Timeout**: 0 seconds to **12 hours** (default: 30 seconds).
   - **Standard Queue Throughput**: Unlimited; FIFO capped at 300 msgs/sec (or 3,000 msgs/sec with high-throughput batching).
 - **Production SQS Dead Letter Queue Configuration**:
-```hcl`
+```hcl
 resource "aws_sqs_queue" "primary_queue" {
   name                      = "prod-billing-events"
   message_retention_seconds = 86400 # 24 hours
@@ -685,7 +685,7 @@ resource "aws_sqs_queue" "dlq" {
   - **Max Secret Size in Secrets Manager**: **64 Kilobytes (64 KB)**.
   - **KMS Requests Per Second**: 10,000 to 50,000 req/sec depending on region (expandable via quota increase).
 - **Production AWS CLI Encrypt / Decrypt Commands**:
-```bash`
+```bash
 # Encrypt a secret string using KMS Customer Managed Key
 aws kms encrypt \
   --key-id alias/prod-app-key \
@@ -718,7 +718,7 @@ aws kms decrypt \
   - **CloudFront Max File Size**: **30 Gigabytes (GB)** for a single object.
   - **CloudFront Edge Worker Execution Timeout**: CloudFront Functions capped at **1 millisecond**; Lambda@Edge capped at **5 seconds (Viewer Request)**and**30 seconds (Origin Request)**.
 - **Production Route 53 Failover Record Definition**:
-```hcl`
+```hcl
 resource "aws_route53_record" "primary" {
   zone_id = aws_route53_zone.main.zone_id
   name    = "api.company.com"
@@ -916,7 +916,7 @@ Enterprise AWS Organizations Multi-Account Topology:
 
 Create `scp_security_guardrails.json`:
 
-```json`
+```json
 {
   "Version": "2012-10-17",
   "Statement": [
@@ -977,7 +977,7 @@ A highly resilient, auto-scaling, asynchronous transaction processor built with 
 
 Create `serverless_pipeline.tf`:
 
-```hcl`
+```hcl
 # ==============================================================================
 # Production Zero-Trust Serverless Pipeline
 # ==============================================================================
@@ -1104,7 +1104,7 @@ A multi-tier lifecycle policy cutting S3 storage expenditures by up to 80% throu
 
 Create `s3_finops_governance.tf`:
 
-```hcl`
+```hcl
 # ==============================================================================
 # S3 Cost Optimization Lifecycle Configuration
 # ==============================================================================
@@ -1188,7 +1188,7 @@ At 02:15 UTC on a Saturday, an automated AWS Budgets billing alarm triggered: S3
 ### The Outage & War Room Triage
 - **Symptoms**: S3 GET and PUT API rates exceeded 800,000 requests per second across `us-east-1` and `us-west-2`.
 - **Forensic CLI Diagnostics**:
-```bash`
+```bash
 # Check instantaneous S3 request rates and replication metrics
 aws cloudwatch get-metric-data --metric-data-queries '[
   {
@@ -1220,7 +1220,7 @@ The Infinite Replication Ping-Pong Loop:
 
 ### The Emergency Remediation
 1. Immediately delete the replication configuration via AWS CLI:
-```bash`
+```bash
 aws s3api delete-bucket-replication --bucket prod-media-us-east-1
 aws s3api delete-bucket-replication --bucket prod-media-us-west-2
 ```
@@ -1236,12 +1236,12 @@ During a flash-sale marketing campaign, an Amazon EKS cluster running on AWS att
 
 ### The Outage & War Room Triage
 - **Symptoms**: `kubectl describe pod` displayed:
-```text`
+```text
 FailedCreatePodSandBox: Failed to create pod sandbox: rpc error: code = Unknown desc = 
 failed to setup network for sandbox: VPC CNI failed to allocate ENI IP: no available IP addresses in subnet
 ```
 - **Forensic Triage**:
-```bash`
+```bash
 # Inspect available private IPs in cluster subnets
 aws ec2 describe-subnets --subnet-ids subnet-0123456789abcdef0 \
   --query 'Subnets[*].[SubnetId,CidrBlock,AvailableIpAddressCount]' \
@@ -1258,7 +1258,7 @@ aws ec2 describe-subnets --subnet-ids subnet-0123456789abcdef0 \
 
 ### The Permanent Engineering Remediation
 1. Associate a secondary non-routable CIDR block (CG-NAT RFC 6598: `100.64.0.0/16`) with the VPC:
-```bash`
+```bash
 aws ec2 associate-vpc-cidr-block --vpc-id vpc-0123456789abcdef0 --cidr-block 100.64.0.0/16
 ```
 1. Create new subnets using the secondary CIDR block and configure EKS Custom Networking (`AWS_VPC_K8S_CNI_CUSTOM_NETWORK_CFG=true`).

@@ -97,7 +97,7 @@ Before writing code in Java or Node.js, engineers must understand MongoDB's dist
 ## 3. Beginner Code Walkthrough: Clean CRUD in Java & Node.js
 
 ### 3.1 Java Spring Data MongoDB (`MongoTemplate`)
-```java`
+```java
 package com.example.mongo.service;
 
 import com.example.mongo.model.Customer;
@@ -136,7 +136,7 @@ public class CustomerMongoService {
 ```
 
 ### 3.2 Node.js with Mongoose
-```javascript`
+```javascript
 // models/Customer.js
 const mongoose = require('mongoose');
 
@@ -153,7 +153,7 @@ const customerSchema = new mongoose.Schema({
 module.exports = mongoose.model('Customer', customerSchema);
 ```
 
-```javascript`
+```javascript
 // services/customerService.js
 const Customer = require('../models/Customer');
 
@@ -251,7 +251,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
    - Instead of inserting 1 document per second (86,400 documents/day), pre-allocate 1 document per hour with an array of 60 readings, reducing index size by 98%!
 
 3. **Polyglot Code Blueprint**:
-   ```javascript`
+   ```javascript
    // Time-Series Bucket Pattern Schema
    {
      "_id": ObjectId("65e01..."),
@@ -277,7 +277,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
    - Violating ESR forces MongoDB to perform in-memory sort (**`SORT_KEY_GENERATOR`**), crashing if sort memory exceeds 32MB!
 
 1. **Partial & TTL Indexes**:
-   ```javascript`
+   ```javascript
    // Partial Index: Only indexes active accounts (saves 90% RAM)
    db.users.createIndex(
      { email: 1 },
@@ -299,7 +299,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
    - A declarative data processing framework inspired by Unix pipes: documents pass through an ordered pipeline of transformation stages (`$match`, `$unwind`, `$group`, `$project`, `$sort`, `$limit`).
 
 2. **Production Pipeline Blueprint with `allowDiskUse`**:
-   ```javascript`
+   ```javascript
    db.orders.aggregate([
      { $match: { status: "COMPLETED", orderDate: { $gte: ISODate("2026-01-01") } } },
      { $unwind: "$items" },
@@ -330,7 +330,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
 
 1. **Architectural Overview**:
    - `MongoTemplate` provides rich, type-safe execution of queries, updates, and aggregation pipelines:
-   ```java`
+   ```java
    @Service
    public class CustomerAnalyticsService {
        private final MongoTemplate mongoTemplate;
@@ -358,7 +358,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
 
 1. **Architectural Overview**:
    - Leverages non-blocking Netty sockets to stream documents directly into Project Reactor `Flux<T>`:
-   ```java`
+   ```java
    @Repository
    public interface OrderReactiveRepository extends ReactiveCrudRepository<OrderDocument, String> {
        @Tailable // Continuous stream from capped collection!
@@ -374,7 +374,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
 
 1. **Architectural Overview**:
    - The official `mongodb` npm driver provides low-overhead, cursor-based streaming:
-   ```javascript`
+   ```javascript
    const { MongoClient } = require('mongodb');
 
    const client = new MongoClient(process.env.MONGO_URI, {
@@ -401,7 +401,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
 
 1. **Architectural Overview**:
    - Mongoose wraps raw MongoDB documents with object modeling, schema validation, virtual fields, and pre/post lifecycle middleware:
-   ```javascript`
+   ```javascript
    const mongoose = require('mongoose');
    const bcrypt = require('bcrypt');
 
@@ -431,7 +431,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
 ## 2.8 Multi-Document ACID Transactions (Polyglot Blueprints)
 
 1. **Java Spring `@Transactional` Blueprint**:
-   ```java`
+   ```java
    @Service
    public class BankingService {
        private final MongoTemplate mongoTemplate;
@@ -452,7 +452,7 @@ module.exports = { createCustomer, findByEmail, updateTier };
    ```
 
 1. **Node.js Mongoose Transaction Blueprint**:
-   ```javascript`
+   ```javascript
    async function transferMoneyNode(fromId, toId, amount) {
      const session = await mongoose.startSession();
      session.startTransaction({ readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
@@ -518,7 +518,7 @@ $$\text{WT Cache Size} = 0.5 \times (64 - 1) = 31.5\text{ GB}$$
 ## 4.1 Connection Pool Sizing & Sockets
 
 Both the Java driver and Node.js driver maintain connection pools:
-```yaml`
+```yaml
 # Java application.yml
 spring:
   data:
@@ -526,7 +526,7 @@ spring:
       uri: mongodb://user:pass@mongo1:27017,mongo2:27017/prod?replicaSet=rs0&maxPoolSize=50&minPoolSize=10&maxIdleTimeMS=300000
 ```
 
-```javascript`
+```javascript
 // Node.js Mongoose connection options
 mongoose.connect(process.env.MONGO_URI, {
   maxPoolSize: 50,       // Max concurrent sockets

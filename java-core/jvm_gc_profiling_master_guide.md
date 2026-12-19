@@ -161,7 +161,7 @@ Imagine a messy wooden bookshelf with 100 books:
 
 To appreciate why Java's Garbage Collector is an engineering marvel, look at what life was like before it:
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph ManualMemory["The C & C++ World (Manual Memory Management)"]
         direction TB
@@ -192,7 +192,7 @@ flowchart TD
 
 In Java, an object becomes eligible for garbage collection the exact instant it becomes **unreachable from any GC Root**.
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph GCRoots["Active GC Roots (Anchors on the Ground)"]
         Root1["Active Thread Stack Frame<br/>(Local variable: order)"]
@@ -268,7 +268,7 @@ Step 3: COMPACT (Defragment & Slide Together)
 
 Let's follow an everyday Java object from creation to disposal:
 
-```java`
+```java
 public void processOrder(long orderId) {
     Order order = new Order(orderId); // <--- Object is born!
     paymentService.charge(order);
@@ -368,7 +368,7 @@ Newcomers often confuse the **Heap**and the**Stack**. Here is the ultimate 2-min
 - **The Anti-Pattern:** Setting `-Xmx4g -Xms4g` inside a Kubernetes container configured with a 4GB memory limit (`resources.limits.memory: 4Gi`).
 - **Why It Crashes Production Under the Hood:** Total OS process Resident Set Size (RSS) is $\text{Heap} + \text{Metaspace} + \text{CodeCache} + (\text{Threads} \times \text{Stack}) + \text{DirectMemory} + \text{JVM Native}$. With a 4GB heap, native overhead pushes total memory to ~4.8GB. The Linux kernel cgroup controller immediately terminates the container with signal 9 / exit code 137 (`OOMKilled`).
 - **The Corrected Baseline:**
-  ```bash`
+  ```bash
   -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:InitialRAMPercentage=75.0
   ```
 - **Rule of Thumb:** *"Never allocate more than 70–75% of container RAM limit to Java heap."*
@@ -379,7 +379,7 @@ Newcomers often confuse the **Heap**and the**Stack**. Here is the ultimate 2-min
 - **The Anti-Pattern:** Calling `System.gc()` or `Runtime.getRuntime().gc()` in application code or third-party RMI/remoting libraries.
 - **Why It Crashes Production Under the Hood:** Initiates an explicit Stop-The-World Full GC across all generations and Metaspace. On multi-gigabyte heaps, application execution freezes for 2 to 15 seconds, dropping database connections, violating health check probes, and causing Kubernetes rolling restarts.
 - **The Corrected Baseline:**
-  ```bash`
+  ```bash
   -XX:+DisableExplicitGC
   # Or if DirectByteBuffer cleaner needs explicit triggers:
   -XX:+ExplicitGCInvokesConcurrent
@@ -392,7 +392,7 @@ Newcomers often confuse the **Heap**and the**Stack**. Here is the ultimate 2-min
 - **The Anti-Pattern:** Leaving `-XX:SurvivorRatio=8` or reducing Young Gen to 10% of total heap on high-allocation streaming services.
 - **Why It Crashes Production Under the Hood:** Young generation Eden fills in milliseconds. The survivor spaces overflow their `TargetSurvivorRatio` (50%), triggering dynamic tenuring: live short-lived DTOs bypass survivor aging and are promoted directly into the Old Generation. Old Gen rapidly exhausts, triggering continuous concurrent mark cycles and cascading Full GCs.
 - **The Corrected Baseline:**
-  ```bash`
+  ```bash
   -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=60 -XX:SurvivorRatio=4
   ```
 - **Rule of Thumb:** *"Size Survivor spaces so that short-lived DTOs survive at least 2–3 minor GC cycles without spilling into Old Gen."*
@@ -403,7 +403,7 @@ Newcomers often confuse the **Heap**and the**Stack**. Here is the ultimate 2-min
 - **The Anti-Pattern:** Spawning raw threads via `new Thread(runnable).start()` inside HTTP request handlers.
 - **Why It Crashes Production Under the Hood:** Each OS thread allocates a native virtual memory stack (default 1MB via `-Xss1m`). Under traffic spikes of 5,000 requests, thread stacks consume 5GB of native RAM outside the heap. When the OS kernel runs out of virtual memory addresses or hits `kernel.pid_max`, the JVM crashes with `java.lang.OutOfMemoryError: unable to create new native thread`.
 - **The Corrected Baseline:**
-  ```java`
+  ```java
   // In Java 21+: Use lightweight Virtual Threads
   ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
   // In Java 8/17: Use bounded ThreadPoolExecutor with CallerRunsPolicy
@@ -416,7 +416,7 @@ Newcomers often confuse the **Heap**and the**Stack**. Here is the ultimate 2-min
 - **The Anti-Pattern:** Leaving `-XX:MaxMetaspaceSize` unbounded while using reflection libraries, dynamic CGLIB proxies, or Groovy scripts that dynamically generate classes per request.
 - **Why It Crashes Production Under the Hood:** Dynamically generated classes and their associated `ClassLoader` instances cannot be garbage collected as long as any strong reference exists. Metaspace expands indefinitely until host virtual memory is exhausted, taking down the entire virtual machine.
 - **The Corrected Baseline:**
-  ```bash`
+  ```bash
   -XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=512m
   ```
 - **Rule of Thumb:** *"Always cap Metaspace with -XX:MaxMetaspaceSize to prevent silent host native memory starvation."*
@@ -427,7 +427,7 @@ Newcomers often confuse the **Heap**and the**Stack**. Here is the ultimate 2-min
 - **The Anti-Pattern:** Configuring `-Xms1g -Xmx8g` on production microservices.
 - **Why It Crashes Production Under the Hood:** The JVM starts with 1GB and must dynamically request virtual memory pages from the OS kernel as load increases. When memory pressure subsides, the JVM shrinks heap, and expands it again during the next spike. Each heap resize triggers a Stop-The-World pause and page table modifications, causing unpredictable P99 latency spikes.
 - **The Corrected Baseline:**
-  ```bash`
+  ```bash
   -Xms8g -Xmx8g -XX:+AlwaysPreTouch
   ```
 - **Rule of Thumb:** *"Always set initial heap (-Xms) equal to maximum heap (-Xmx) in production."*
@@ -438,7 +438,7 @@ Newcomers often confuse the **Heap**and the**Stack**. Here is the ultimate 2-min
 - **The Anti-Pattern:** Allocating `-Xmx34g` believing a 2GB bump will increase capacity.
 - **Why It Crashes Production Under the Hood:**Crossing the ~32GB boundary disables**Compressed Ordinary Object Pointers (`-XX:+UseCompressedOops`)**. Pointers expand from 4 bytes to 8 bytes. Every object header and reference field doubles in size, instantly increasing application memory consumption by 30–40%. A 34GB heap actually holds *less* useful domain data than a 31GB heap!
 - **The Corrected Baseline:**
-  ```bash`
+  ```bash
   # Keep heap under 31GB to ensure Compressed OOPs remain active:
   -Xms31g -Xmx31g -XX:+UseCompressedOops
   ```
@@ -450,7 +450,7 @@ Newcomers often confuse the **Heap**and the**Stack**. Here is the ultimate 2-min
 - **The Anti-Pattern:** Writing computational loops using integer counters (`for (int i = 0; i < n; i++)`) in C2-compiled hot methods.
 - **Why It Crashes Production Under the Hood:** The C2 JIT compiler historically omits safepoint checks in counted loops. When GC requests a Stop-The-World safepoint, the thread executing this loop ignores the request until the loop terminates. All other application threads sit frozen at safepoints for seconds, inflating P999 latency while GC pause logs show only 5ms.
 - **The Corrected Baseline:**
-  ```bash`
+  ```bash
   -XX:+UseCountedLoopSafepoints
   ```
 - **Rule of Thumb:** *"Enable -XX:+UseCountedLoopSafepoints or use long loop counters in CPU-intensive batch jobs."*
@@ -461,7 +461,7 @@ Newcomers often confuse the **Heap**and the**Stack**. Here is the ultimate 2-min
 - **The Anti-Pattern:** Setting `-XX:MaxGCPauseMillis=5` on an 8GB heap.
 - **Why It Crashes Production Under the Hood:** G1 attempts to satisfy the 5ms target by shrinking the Young Generation to a minuscule fraction (e.g. 20MB). The tiny Eden space fills every few milliseconds, causing hundreds of Young GCs per minute. Application throughput plummets, and objects are prematurely tenured into Old Gen, causing Full GC collapses.
 - **The Corrected Baseline:**
-  ```bash`
+  ```bash
   -XX:MaxGCPauseMillis=200
   ```
 - **Rule of Thumb:** *"G1 GC is designed for 100ms–200ms targets. If you require <1ms pauses, switch to Generational ZGC."*
@@ -472,7 +472,7 @@ Newcomers often confuse the **Heap**and the**Stack**. Here is the ultimate 2-min
 - **The Anti-Pattern:** Running production JVMs without automated crash dump triggers.
 - **Why It Crashes Production Under the Hood:** When an OOM occurs, the container dies or restarts. Without an automated heap dump, SREs and engineers have zero memory forensics to identify the leaking data structures, forcing teams to wait until the outage reoccurs.
 - **The Corrected Baseline:**
-  ```bash`
+  ```bash
   -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/var/log/jvm/oom_dump.hprof -XX:+ExitOnOutOfMemoryError
   ```
 - **Rule of Thumb:** *"Every production JVM must have -XX:+HeapDumpOnOutOfMemoryError and exit cleanly on OOM."*
@@ -503,7 +503,7 @@ $$\text{RSS} \approx \text{Heap} + \text{Metaspace} + \text{CodeCache} + (\text{
 
 ![JVM Memory & Execution Substrate Architecture](../assets/images/jvm/jvm_memory_substrate_architecture.jpg)
 
-```mermaid`
+```mermaid
 graph TB
     subgraph OS_RSS ["Linux OS Process Address Space (RSS)"]
         subgraph Native_Mem ["JVM Native Memory (Off-Heap / OS Malloc)"]
@@ -567,7 +567,7 @@ graph TB
 * **Kubernetes Exit 137 (OOMKilled)**: Occurs when container limits equal `-Xmx` without factoring native overhead.
 * **DirectByteBuffer Silent Leak**: Off-heap buffers bypass GC pause metrics and cause unexpected host memory exhaustion.
 * **Production Diagnostic Runbook**:
-  ```bash`
+  ```bash
   # Enable Native Memory Tracking
   java -XX:NativeMemoryTracking=detail -XX:+UnlockDiagnosticVMOptions -jar app.jar
 
@@ -579,7 +579,7 @@ graph TB
 <details>
 <summary>Text Representation (ASCII Blueprint)</summary>
 
-```text`
+```text
 +--------------------------------------------------------------------------------+
 |                        OS Process Address Space (RSS)                          |
 |  +-------------------------------------+  +---------------------------------+  |
@@ -660,7 +660,7 @@ The Serial Collector uses a single thread to execute all garbage collection work
 - Ideal for CLI tools, AWS Lambda micro-functions (<512MB RAM), or embedded edge devices.
 
 ### Production Flags Blueprint
-```bash`
+```bash
 java -XX:+UseSerialGC -Xms128m -Xmx256m -jar micro-cli-service.jar
 ```
 
@@ -680,7 +680,7 @@ The default collector in Java 8. It uses multiple parallel threads to perform Yo
 - Ideal for offline batch processing, map-reduce jobs, and financial end-of-day reconciliation pipelines.
 
 ### Production Flags Blueprint
-```bash`
+```bash
 java -XX:+UseParallelGC \
      -XX:ParallelGCThreads=8 \
      -Xms16g -Xmx16g \
@@ -710,7 +710,7 @@ Legend: E = Eden, S = Survivor, O = Old, H = Humongous (> 50% Region Size)
 - Objects larger than 50% of a region size are classified as **Humongous Objects** and allocated directly into contiguous Old regions, bypassing TLABs and causing premature GC cycles.
 
 ### Production Flags Blueprint
-```bash`
+```bash
 java -XX:+UseG1GC \
      -Xms16g -Xmx16g \
      -XX:MaxGCPauseMillis=150 \
@@ -738,7 +738,7 @@ In **Java 21+**, ZGC transitioned to **Generational ZGC** (`-XX:+UseZGC -XX:+ZGe
 - Must ensure sufficient allocation headroom. If allocation rate exceeds concurrent collection speed, ZGC enters an **Allocation Stall**, degrading throughput.
 
 ### Production Flags Blueprint (Java 21 Generational ZGC)
-```bash`
+```bash
 java -XX:+UseZGC \
      -XX:+ZGenerational \
      -Xms32g -Xmx32g \
@@ -763,7 +763,7 @@ An ultra-low-pause collector developed by Red Hat. Like ZGC, Shenandoah performs
 - Ensure `-XX:ShenandoahPacing=true` (default) to gracefully pace mutator threads during extreme allocation pressure instead of hard crashing.
 
 ### Production Flags Blueprint
-```bash`
+```bash
 java -XX:+UseShenandoahGC \
      -XX:+UnlockExperimentalVMOptions \
      -Xms16g -Xmx16g \
@@ -787,7 +787,7 @@ A passive "no-op" garbage collector. It handles memory allocation (TLABs and poi
 - Performance micro-benchmarking with JMH (eliminating GC noise).
 - Ultra-short-lived serverless functions (AWS Lambda executing a 50ms task where all memory is released upon container shutdown).
 
-```bash`
+```bash
 java -XX:+UnlockExperimentalVMOptions \
      -XX:+UseEpsilonGC \
      -Xms512m -Xmx512m \
@@ -802,7 +802,7 @@ java -XX:+UnlockExperimentalVMOptions \
 JFR is an event-recording engine built directly into the HotSpot JVM kernel. It continuously captures detailed metrics on threads, GC pauses, memory allocations, CPU samples, lock contention, file I/O, and socket latency with **less than 1% runtime overhead**.
 
 ### Production Continuous Recording Command
-```bash`
+```bash
 # Start JVM with continuous in-memory circular buffer recording (keeps last 2 hours)
 java -XX:StartFlightRecording=disk=true,dumponexit=true,filename=recording.jfr,maxsize=2g,maxage=2h,settings=profile \
      -jar payment-service.jar
@@ -832,7 +832,7 @@ Async-Profiler Capabilities:
 ```
 
 ### Production Execution Blueprints
-```bash`
+```bash
 # 1. Profile CPU for 30 seconds and output Flame Graph HTML
 ./asprof -d 30 -e cpu -f /tmp/cpu_flamegraph.html <PID>
 
@@ -847,7 +847,7 @@ Async-Profiler Capabilities:
 
 ## 2.9 CLI Production Diagnostics (`jcmd`, `jstat`, `jstack`, `jmap`)
 
-```bash`
+```bash
 # 1. Real-time GC sampling every 1000ms (Eden, Survivor, Old, Metaspace usage)
 jstat -gcutil <PID> 1000
 
@@ -866,7 +866,7 @@ jcmd <PID> GC.heap_dump /tmp/heap_dump.hprof
 ## 2.10 Live In-Flight Diagnostics & APM (Arthas, VisualVM, OpenTelemetry)
 
 - **Alibaba Arthas**: Live in-flight JVM troubleshooting without restarts:
-  ```bash`
+  ```bash
   # Inspect method execution time in production live
   trace com.example.OrderService calculateTax '#cost > 100'
   # Monitor allocation count per second
@@ -909,7 +909,7 @@ jcmd <PID> GC.heap_dump /tmp/heap_dump.hprof
 
 1. **Card Table**: An internal byte array where each byte represents a 512-byte chunk ("Card") of the Old Generation.
 2. **Post-Write Barrier**: Whenever an application thread writes a reference into an object field (`oldObj.field = youngObj`), the JIT compiler emits an inline assembly store:
-   ```assembly`
+   ```assembly
    mov    [rax + field_offset], rbx        ; Write reference
    shr    rax, 9                           ; Divide address by 512 (Card index)
    mov    [r10 + rax], 0x0                 ; Store 0 (DIRTY) into card table
@@ -995,7 +995,7 @@ Kubernetes Pod Memory Budget (4Gi Limit):
 ## 4.2 Production Garbage Collection Flag Templates
 
 ### High-Throughput Enterprise API (G1 GC Baseline - Java 17/21)
-```bash`
+```bash
 java -XX:+UseG1GC \
      -XX:+UseContainerSupport \
      -XX:MaxRAMPercentage=75.0 \
@@ -1014,7 +1014,7 @@ java -XX:+UseG1GC \
 ```
 
 ### Ultra-Low-Latency Trading / Microservice Engine (Generational ZGC - Java 21+)
-```bash`
+```bash
 java -XX:+UseZGC \
      -XX:+ZGenerational \
      -XX:+UseContainerSupport \
@@ -1034,7 +1034,7 @@ java -XX:+UseZGC \
 ## 4.3 Proactive Out-Of-Memory Automation & Crash Dumps
 
 Every production JVM must automate crash forensic collection and immediate container failover:
-```bash`
+```bash
 -XX:+HeapDumpOnOutOfMemoryError \
 -XX:HeapDumpPath=/var/log/jvm/heap_dump_%p.hprof \
 -XX:+ExitOnOutOfMemoryError
@@ -1046,7 +1046,7 @@ Every production JVM must automate crash forensic collection and immediate conta
 ## 4.4 Automated Low-Overhead Continuous Profiling Pipeline
 
 Run continuous low-overhead JFR recording in production:
-```bash`
+```bash
 -XX:StartFlightRecording=disk=true,dumponexit=true,filename=/var/log/jvm/continuous.jfr,maxsize=1g,maxage=12h,settings=profile
 ```
 - Keeps a rolling 12-hour circular buffer of CPU, lock contention, and allocation telemetry with $<1\%$ CPU overhead.
@@ -1056,7 +1056,7 @@ Run continuous low-overhead JFR recording in production:
 ## 4.5 CI/CD Performance Regression Gates with JMH & Async-Profiler
 
 Integrate automated allocation regression testing into your CI/CD pipeline using Java Microbenchmark Harness (JMH):
-```java`
+```java
 @BenchmarkMode(Mode.Throughput)
 @OutputTimeUnit(TimeUnit.SECONDS)
 @Warmup(iterations = 3, time = 1)
@@ -1206,7 +1206,7 @@ public class SerializationBenchmark {
 
 ### 5.6 The Emergency Production Triage Cheat-Sheet
 
-```bash`
+```bash
 # STEP 1: Check live GC activity and allocation pressure (1-second intervals)
 jstat -gcutil <PID> 1000
 

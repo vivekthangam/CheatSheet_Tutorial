@@ -72,7 +72,7 @@ Vagrant provides three core networking modes:
    - Bridges the VM's virtual NIC directly to the host's physical network adapter.
    - The VM appears as a standalone physical machine on the corporate LAN, receiving an IP from the local router/DHCP server.
 
-```ruby`
+```ruby
 # Multi-Machine Kubernetes Lab Vagrantfile:
 Vagrant.configure("2") do |config|
   config.vm.box = "generic/ubuntu2204"
@@ -113,7 +113,7 @@ end
 3. **rsync**:
    - One-way synchronization from host to guest on demand (`vagrant rsync-auto`). Ideal for systems without native hypervisor guest additions.
 
-```ruby`
+```ruby
 # High-Performance NFS Synced Folder:
 config.vm.synced_folder ".", "/var/www/html",
   type: "nfs",

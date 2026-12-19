@@ -493,7 +493,7 @@ Istio partitions service mesh functionality into two distinct layers:
 ### 2. Hands-On Setup from Scratch
 
 #### Step 1: Install `istioctl` and Istio Mesh
-```bash`
+```bash
 # Download and extract istioctl
 curl -L https://istio.io/downloadIstio | sh -
 cd istio-*
@@ -507,13 +507,13 @@ kubectl get pods -n istio-system
 ```
 
 #### Step 2: Enable Automatic Sidecar Injection on Your Namespace
-```bash`
+```bash
 # Label default namespace so Kubernetes automatically injects Envoy sidecars
 kubectl label namespace default istio-injection=enabled
 ```
 
 #### Step 3: Deploy Application Services
-```bash`
+```bash
 # Deploy Order Service (v1 and v2) and Payment Service
 kubectl create deployment order-v1 --image=kennethreitz/httpbin
 kubectl create deployment order-v2 --image=kennethreitz/httpbin
@@ -524,7 +524,7 @@ kubectl expose deployment payment-service --port=80 --targetPort=80
 ```
 
 #### Step 4: Configure Canary Deployment / Traffic Shifting (90% to v1, 10% to v2)
-```yaml`
+```yaml
 # traffic-split.yaml
 apiVersion: networking.istio.io/v1alpha3
 kind: DestinationRule
@@ -558,12 +558,12 @@ spec:
             subset: v2
           weight: 10
 ```
-```bash`
+```bash
 kubectl apply -f traffic-split.yaml
 ```
 
 #### Step 5: Enforce STRICT Zero-Trust mTLS Across the Namespace
-```yaml`
+```yaml
 # strict-mtls.yaml
 apiVersion: security.istio.io/v1beta1
 kind: PeerAuthentication
@@ -574,13 +574,13 @@ spec:
   mtls:
     mode: STRICT
 ```
-```bash`
+```bash
 kubectl apply -f strict-mtls.yaml
 ```
 
 #### Step 6: Enforce Fine-Grained Inter-Service AuthorizationPolicy
 Allow **ONLY** `order-service` to call `payment-service`:
-```yaml`
+```yaml
 # auth-policy.yaml
 apiVersion: security.istio.io/v1beta1
 kind: AuthorizationPolicy
@@ -597,7 +597,7 @@ spec:
         - source:
             principals: ["cluster.local/ns/default/sa/order-service-sa"]
 ```
-```bash`
+```bash
 kubectl apply -f auth-policy.yaml
 ```
 
@@ -633,7 +633,7 @@ An OAuth 2.0 Authorization Server is a security engine responsible for:
 ### 2. Hands-On Setup from Scratch
 
 #### Step 1: `pom.xml` Dependencies
-```xml`
+```xml
 <dependency>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-web</artifactId>
@@ -650,7 +650,7 @@ An OAuth 2.0 Authorization Server is a security engine responsible for:
 ```
 
 #### Step 2: Complete Authorization Server Configuration (`AuthServerConfig.java`)
-```java`
+```java
 package com.enterprise.authserver;
 
 import com.nimbusds.jose.jwk.JWKSet;
@@ -819,7 +819,7 @@ NGINX does not use a thread-per-connection model. Instead, it operates on an **e
 ### 2. Complete Production Configuration (`nginx.conf`)
 This configuration includes L7 HTTP load balancing, L4 TCP streaming, SSL termination, caching, rate limiting, and keepalive pooling:
 
-```nginx`
+```nginx
 # /etc/nginx/nginx.conf
 
 # 1. Core Global Settings
@@ -979,7 +979,7 @@ HashiCorp Vault operates on **Shamir's Secret Sharing**:
 ### 2. Hands-On Setup from Scratch
 
 #### Step 1: Run Vault via Docker
-```bash`
+```bash
 docker run -d --name vault-lab \
   -p 8200:8200 \
   -e 'VAULT_DEV_ROOT_TOKEN_ID=root-secret-token' \
@@ -987,7 +987,7 @@ docker run -d --name vault-lab \
 ```
 
 #### Step 2: Configure Dynamic PKI Secrets Engine
-```bash`
+```bash
 # Exec into container
 docker exec -it vault-lab sh
 export VAULT_ADDR='http://127.0.0.1:8200'
@@ -1029,7 +1029,7 @@ Open Policy Agent (OPA) is a lightweight, general-purpose policy engine:
 ### 2. Hands-On Setup from Scratch
 
 #### Step 1: Author Rego Authorization Policy (`policy.rego`)
-```rego`
+```rego
 package authz
 
 default allow = false
@@ -1051,7 +1051,7 @@ allow {
 ```
 
 #### Step 2: Run OPA in Docker
-```bash`
+```bash
 docker run -d --name opa-lab \
   -p 8181:8181 \
   -v $(pwd)/policy.rego:/etc/policy.rego \
@@ -1061,7 +1061,7 @@ docker run -d --name opa-lab \
 
 #### Step 3: Test Policy Evaluation via cURL
 
-```bash`
+```bash
 # Test 1: Doctor in same department during work hours (MUST RETURN TRUE)
 curl -X POST http://localhost:8181/v1/data/authz/allow \
   -H "Content-Type: application/json" \

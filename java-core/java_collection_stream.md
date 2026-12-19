@@ -73,7 +73,7 @@ If you have 1,000 items in an office, how you organize them determines whether f
 
 ## 3. Beginner Code Walkthrough: The 4 Everyday Structures
 
-```java`
+```java
 package com.example.collections;
 
 import java.util.*;
@@ -110,7 +110,7 @@ public class CollectionsQuickStart {
 ## 4. What Happens When Things Break? (Top 3 Common Traps)
 
 1. **`ConcurrentModificationException` (The Foreach Mutate Trap):**
-   ```java`
+   ```java
    // BUG: Modifying list while iterating!
    for (String fruit : fruits) {
        if (fruit.equals("Apple")) fruits.remove(fruit); // CRASH! Throws ConcurrentModificationException!
@@ -122,7 +122,7 @@ public class CollectionsQuickStart {
    If you use a custom object (e.g. `class User { String id; }`) as a key in a `HashMap` or element in a `HashSet`, and you do NOT override both `equals()` and `hashCode()`, the map **will fail to find your object** even if all fields are identical!
 
 2. **`NullPointerException` with Primitive Auto-Unboxing:**
-   ```java`
+   ```java
    Map<String, Integer> map = new HashMap<>();
    int price = map.get("NotExisting"); // CRASH! map.get() returns null, unboxing to int throws NPE!
    // FIX: Integer price = map.getOrDefault("NotExisting", 0);
@@ -174,7 +174,7 @@ public class CollectionsQuickStart {
 - **ELI5 Answer:** *"A lazy chef who refuses to chop vegetables until a customer actually sits down and orders the soup."*
 - **Technical Answer:** *"Intermediate operations (like `.filter()` or `.map()`) do not execute:"*
 
-```java`
+```java
 import java.util.HashSet;
 import java.util.Set;
 
@@ -198,7 +198,7 @@ public class GuestList {
 **The Solution:** HashMap
 * **Why:** Stores Key-Value pairs with average (1)$ direct retrieval by key.
 
-```java`
+```java
 import java.util.HashMap;
 import java.util.Map;
 
@@ -224,7 +224,7 @@ public class EmployeeRegistry {
 **The Solution:** ArrayDeque / LinkedList (as a Queue)
 * **Why:** Implements Queue with (1)$ head removal (poll()) and tail insertion (offer()).
 
-```java`
+```java
 import java.util.ArrayDeque;
 import java.util.Queue;
 
@@ -249,7 +249,7 @@ public class PrinterQueue {
 **The Solution:** TreeMap / TreeSet (with reverse comparator)
 * **Why:** Uses Red-Black self-balancing binary search trees to maintain sorted order in (\log n)$ time.
 
-```java`
+```java
 import java.util.Collections;
 import java.util.Map;
 import java.util.TreeMap;
@@ -277,7 +277,7 @@ public class Leaderboard {
 **The Solution:** PriorityQueue
 * **Why:** Implements a Min/Max binary heap where the highest priority element is always served first in (\log n)$.
 
-```java`
+```java
 import java.util.PriorityQueue;
 import java.util.Queue;
 
@@ -302,7 +302,7 @@ public class HospitalTriage {
 **The Solution:** ConcurrentHashMap
 * **Why:** Uses lock-free reads and bin-level locking for writes with high concurrent throughput.
 
-```java`
+```java
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 
@@ -323,7 +323,7 @@ public class SessionCache {
 **Scenario:** An e-commerce app shows the last 5 products a user viewed, automatically evicting the least recently accessed item when capacity is exceeded.
 **The Solution:** LinkedHashMap (with emoveEldestEntry)
 
-```java`
+```java
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -361,7 +361,7 @@ public class LruCache<K, V> extends LinkedHashMap<K, V> {
 **The Solution:** ConcurrentHashMap
 * **Why:** Uses lock-free reads and bin-level locking for writes with high concurrent throughput.
 
-```java`
+```java
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 
@@ -383,7 +383,7 @@ public class SessionCache {
 **The Solution:** LinkedHashMap (with
 emoveEldestEntry)
 
-```java`
+```java
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -1547,7 +1547,7 @@ Blocking collections are the "gold standard" for thread communication because th
 
 Copy this code into your project to see how two threads communicate safely using a `BlockingQueue`.
 
-```java`
+```java
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 
@@ -1687,7 +1687,7 @@ These use advanced techniques like "Lock Striping" or "Copy-on-Write" to avoid l
 ## ðŸ› ï¸ Implementation Example: Producer-Consumer
 This is the standard template for using a `BlockingQueue` to safely transfer data between a "Producer" thread and a "Consumer" thread.
 
-```java`
+```java
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 
@@ -1979,7 +1979,7 @@ A stream consists of three parts:
 **Problem:** You have a list of `User` objects and you only want to send an email to those who have a "Premium" subscription.
 * **Stream Tool:** `filter()`
 * **Code:**
-```java`
+```java
 `List<User>` premiumUsers = users.stream()
     .filter(user -> user.getPlan().equals("Premium"))
     .collect(Collectors.toList());
@@ -1992,7 +1992,7 @@ Stream Tool: map()
 
 Code:
 
-```java`
+```java
 `List<String>` emails = employees.stream()
     .map(Employee::getEmail)
     .collect(Collectors.toList());
@@ -2005,7 +2005,7 @@ Stream Tool: distinct() + sorted()
 
 Code:
 
-```java`
+```java
 `List<String>` uniqueCities = addresses.stream()
     .map(Address::getCity)
     .distinct()
@@ -2021,7 +2021,7 @@ Stream Tool: mapToDouble() + sum()
 
 Code:
 
-```java`
+```java
 double total = invoices.stream()
     .mapToDouble(Invoice::getAmount)
     .sum();
@@ -2034,7 +2034,7 @@ Stream Tool: max() with a Comparator
 
 Code:
 
-```java`
+```java
 Optional<Student> topStudent = students.stream()
     .max(Comparator.comparingInt(Student::getMarks));
 ```
@@ -2046,7 +2046,7 @@ Stream Tool: Collectors.groupingBy()
 
 Code:
 
-```java`
+```java
 Map<String, List<Product>> byCategory = products.stream()
     .collect(Collectors.groupingBy(Product::getCategory));
 ðŸ“‚ Scenarios 21-30: Advanced Logic
@@ -2059,7 +2059,7 @@ Stream Tool: anyMatch()
 
 Code:
 
-```java`
+```java
 boolean hasBannedWord = bannedWords.stream()
     .anyMatch(word -> comment.contains(word));
 ```
@@ -2071,7 +2071,7 @@ Stream Tool: Collectors.toMap()
 
 Code:
 
-```java`
+```java
 `Map<Integer, Employee>` idToEmpMap = employees.stream()
     .collect(Collectors.toMap(Employee::getId, emp -> emp));
 ```
@@ -2083,7 +2083,7 @@ Stream Tool: Collectors.joining(", ")
 
 Code:
 
-```java`
+```java
 String result = names.stream()
     .collect(Collectors.joining(", "));
 ðŸ“‚ Scenarios 31-40: Performance & Parallelism
@@ -2096,7 +2096,7 @@ Stream Tool: parallelStream()
 
 Code:
 
-```java`
+```java
 long errorCount = logLines.parallelStream()
     .filter(line -> line.contains("ERROR"))
     .count();
@@ -2260,7 +2260,7 @@ This guide covers 100+ practical scenarios for using Java Streams with Collectio
 
 ## ðŸ› ï¸ Essential Stream Code Template
 
-```java`
+```java
 `List<String>` result = myCollection.stream()       // 1. Source
     .filter(item -> item.isActive())             // 2. Intermediate Op
     .map(Item::getName)                          // 3. Intermediate Op
@@ -2290,7 +2290,7 @@ To run these examples, assume we have these objects:
 
 ### 41. Collect to List
 **Scenario:** Store all filtered results into a new list.
-```java`
+```java
 List<Product> cheapProducts = products.stream()
     .filter(p -> p.getPrice() < 20.0)
     .collect(Collectors.toList());
@@ -2402,7 +2402,7 @@ I apologize for the cutoff. Here is the complete implementation code and detaile
 ### 55. Multi-level Grouping
 **Scenario:**You need a report showing employees organized first by**City**, and then within each city, subdivided by their **Department**.
 * **Explanation:** This uses "Nested Collectors." The first `groupingBy` creates the primary keys, and the second `groupingBy` (the downstream collector) organizes the values into sub-maps.
-```java`
+```java
 Map<String, Map<String, `List<Employee>`>> geoDeptMap = employees.stream()
     .collect(Collectors.groupingBy(Employee::getCity,
         Collectors.groupingBy(Employee::getDept)));
@@ -2547,7 +2547,7 @@ This section covers the fundamental "search and filter" operations using the Str
 * **Stream Tool:** `filter(Predicate)`
 * **Explanation:** `filter` takes a condition and only allows elements that return `true` to pass to the next stage of the pipeline.
 
-```java`
+```java
 `List<User>` premiumUsers = users.stream()
     .filter(user -> "PREMIUM".equals(user.getStatus()))
     .collect(Collectors.toList());
@@ -2560,7 +2560,7 @@ Stream Tool: Objects::nonNull
 
 Explanation: A specific filter that checks for null references.
 
-```java`
+```java
 `List<String>` cleanNames = names.stream()
     .filter(Objects::nonNull)
     .collect(Collectors.toList());
@@ -2573,7 +2573,7 @@ Stream Tool: map() + filter()
 
 Explanation: We normalize the data to lowercase before checking the prefix.
 
-```java`
+```java
 `List<String>` results = usernames.stream()
     .filter(name -> name.toLowerCase().startsWith("adm"))
     .collect(Collectors.toList());
@@ -2586,7 +2586,7 @@ Stream Tool: max(Comparator)
 
 Explanation: It returns an Optional in case the list is empty.
 
-```java`
+```java
 OptionalDouble maxTransaction = transactions.stream()
     .mapToDouble(Transaction::getAmount)
     .max();
@@ -2599,7 +2599,7 @@ Stream Tool: allMatch(Predicate)
 
 Explanation: This is a short-circuiting operation; it stops and returns false the moment it finds one student who hasn't submitted.
 
-```java`
+```java
 boolean readyToStart = students.stream()
     .allMatch(Student::isConsentSubmitted);
 ```
@@ -2611,7 +2611,7 @@ Stream Tool: anyMatch(Predicate)
 
 Explanation: Returns true if at least one element matches the condition.
 
-```java`
+```java
 boolean isProfane = bannedWords.stream()
     .anyMatch(word -> commentText.contains(word));
 ```
@@ -2623,7 +2623,7 @@ Stream Tool: noneMatch(Predicate)
 
 Explanation: Returns true only if no elements match the provided condition.
 
-```java`
+```java
 boolean allValid = strings.stream()
     .noneMatch(String::isBlank);
 ```
@@ -2635,7 +2635,7 @@ Stream Tool: distinct()
 
 Explanation: Uses equals() and hashCode() to filter out duplicate entries.
 
-```java`
+```java
 `List<String>` uniqueZips = customerZips.stream()
     .distinct()
     .collect(Collectors.toList());
@@ -2648,7 +2648,7 @@ Stream Tool: limit(long)
 
 Explanation: It truncates the stream to only allow the first N elements to pass.
 
-```java`
+```java
 List<Player> topThree = players.stream()
     .sorted(Comparator.comparingInt(Player::getScore).reversed())
     .limit(3)
@@ -2662,7 +2662,7 @@ Stream Tool: skip() + limit()
 
 Explanation: skip(20) bypasses the first 20 results (Page 1 and 2), and limit(10) takes the next 10.
 
-```java`
+```java
 int pageSize = 10;
 int pageNumber = 3;
 
@@ -2689,7 +2689,7 @@ This section focuses on the `map()` and `flatMap()` operations, which are used t
 * **Stream Tool:** `map(Function)`
 * **Explanation:** `map` transforms each element in the stream. In this case, it converts an `Employee` object into a `String`.
 
-```java`
+```java
 `List<String>` employeeNames = employees.stream()
     .map(Employee::getName)
     .collect(Collectors.toList());
@@ -2702,7 +2702,7 @@ Stream Tool: map(String::toUpperCase)
 
 Explanation: Applies the string transformation to every element in the pipeline.
 
-```java`
+```java
 `List<String>` normalizedCodes = productCodes.stream()
     .map(String::toUpperCase)
     .collect(Collectors.toList());
@@ -2715,7 +2715,7 @@ Stream Tool: map()
 
 Explanation: Performs a mathematical operation on each element.
 
-```java`
+```java
 List<Double> finalPrices = netPrices.stream()
     .map(price -> price * 1.15)
     .collect(Collectors.toList());
@@ -2728,7 +2728,7 @@ Stream Tool: flatMap(Function)
 
 Explanation: flatMap takes a stream of streams and flattens it into a single stream.
 
-```java`
+```java
 `List<Item>` allItems = orders.stream()
     .flatMap(order -> order.getItems().stream())
     .collect(Collectors.toList());
@@ -2741,7 +2741,7 @@ Stream Tool: map(Integer::valueOf)
 
 Explanation: Useful for parsing raw input data into usable numeric types.
 
-```java`
+```java
 List<Integer> ages = ageStrings.stream()
     .map(Integer::valueOf)
     .collect(Collectors.toList());
@@ -2754,7 +2754,7 @@ Stream Tool: map(Constructor)
 
 Explanation: Frequently used when moving data from a Controller layer to a Service layer.
 
-```java`
+```java
 List<EmailAddress> emailObjects = rawEmails.stream()
     .map(EmailAddress::new)
     .collect(Collectors.toList());
@@ -2767,7 +2767,7 @@ Stream Tool: map()
 
 Explanation: Allows you to combine multiple source fields into a single output field.
 
-```java`
+```java
 `List<String>` fullNames = users.stream()
     .map(user -> user.getFirstName() + " " + user.getLastName())
     .collect(Collectors.toList());
@@ -2780,7 +2780,7 @@ Stream Tool: flatMap(Optional::stream)
 
 Explanation: (Java 9+) Efficiently unwraps optionals and filters out empty ones in one step.
 
-```java`
+```java
 List<Address> activeAddresses = users.stream()
     .flatMap(user -> user.getAddress().stream())
     .collect(Collectors.toList());
@@ -2793,7 +2793,7 @@ Stream Tool: IntStream.rangeClosed()
 
 Explanation: Creates a primitive stream of integers which can then be mapped to objects.
 
-```java`
+```java
 `List<String>` taskList = IntStream.rangeClosed(1, 10)
     .mapToObj(i -> "Task " + i)
     .collect(Collectors.toList());
@@ -2806,7 +2806,7 @@ Stream Tool: flatMap() + distinct()
 
 Explanation: Combines flattening (for multiple authors) with de-duplication.
 
-```java`
+```java
 `List<String>` uniqueAuthors = books.stream()
     .flatMap(book -> book.getAuthors().stream())
     .distinct()
@@ -2830,7 +2830,7 @@ This section focuses on the `sorted()` operation and how to use `Comparator` to 
 * **Stream Tool:** `sorted()`
 * **Explanation:** Uses the "natural order" of Strings (lexicographical).
 
-```java`
+```java
 `List<String>` sortedCities = cities.stream()
     .sorted()
     .collect(Collectors.toList());
@@ -2843,7 +2843,7 @@ Stream Tool: sorted(Comparator.reversed())
 
 Explanation: Reverses the standard comparison logic of dates.
 
-```java`
+```java
 List<Blog> recentPosts = posts.stream()
     .sorted(Comparator.comparing(Blog::getPublishedDate).reversed())
     .collect(Collectors.toList());
@@ -2856,7 +2856,7 @@ Stream Tool: thenComparing()
 
 Explanation: Allows you to chain comparators to handle "ties" in the primary sort.
 
-```java`
+```java
 `List<Employee>` organizedEmps = employees.stream()
     .sorted(Comparator.comparing(Employee::getDept)
                       .thenComparing(Employee::getName))
@@ -2870,7 +2870,7 @@ Stream Tool: Comparator.comparingInt()
 
 Explanation: Sorts based on a calculated integer property (length) rather than alphabetical order.
 
-```java`
+```java
 `List<String>` tagsByLength = tags.stream()
     .sorted(Comparator.comparingInt(String::length))
     .collect(Collectors.toList());
@@ -2883,7 +2883,7 @@ Stream Tool: Comparator.nullsLast()
 
 Explanation: Explicitly tells the stream how to handle null values by pushing them to the end of the list.
 
-```java`
+```java
 `List<Employee>` safeSort = employees.stream()
     .sorted(Comparator.comparing(Employee::getMiddleName,
                Comparator.nullsLast(Comparator.naturalOrder())))
@@ -2897,7 +2897,7 @@ Stream Tool: String.CASE_INSENSITIVE_ORDER
 
 Explanation: Ignores the ASCII value difference between capital and lowercase letters.
 
-```java`
+```java
 `List<String>` properNames = names.stream()
     .sorted(String.CASE_INSENSITIVE_ORDER)
     .collect(Collectors.toList());
@@ -2910,7 +2910,7 @@ Stream Tool: Custom Comparator
 
 Explanation: You define the weights manually for the comparison.
 
-```java`
+```java
 List<Ticket> prioritized = tickets.stream()
     .sorted((t1, t2) -> Integer.compare(t1.getRank(), t2.getRank()))
     .collect(Collectors.toList());
@@ -2923,7 +2923,7 @@ Stream Tool: sorted() + limit()
 
 Explanation: First organize the data in descending order, then truncate the stream.
 
-```java`
+```java
 `List<Employee>` topEarners = employees.stream()
     .sorted(Comparator.comparing(Employee::getSalary).reversed())
     .limit(3)
@@ -2937,7 +2937,7 @@ Stream Tool: IntStream.sorted()
 
 Explanation: Specialized stream for primitives that avoids "boxing" overhead.
 
-```java`
+```java
 int[] sortedReadings = IntStream.of(readings)
     .sorted()
     .toArray();
@@ -2950,7 +2950,7 @@ Stream Tool: sorted()
 
 Explanation: Java Streams use a "stable" sort (TimSort), meaning the relative order of equal elements is preserved.
 
-```java`
+```java
 `List<Item>` categorySorted = dateSortedItems.stream()
     .sorted(Comparator.comparing(Item::getCategory))
     .collect(Collectors.toList());
@@ -2975,7 +2975,7 @@ This section focuses on terminal operations that combine all elements of a strea
 * **Stream Tool:** `mapToDouble()` + `sum()`
 * **Explanation:** Converts the object stream into a primitive `DoubleStream` to access specialized math functions like `sum()`.
 
-```java`
+```java
 double totalRevenue = invoices.stream()
     .mapToDouble(Invoice::getAmount)
     .sum();
@@ -2988,7 +2988,7 @@ Stream Tool: mapToInt() + average()
 
 Explanation: Returns an OptionalDouble because the average is undefined if the list is empty.
 
-```java`
+```java
 double averageAge = users.stream()
     .mapToInt(User::getAge)
     .average()
@@ -3002,7 +3002,7 @@ Stream Tool: max(Comparator)
 
 Explanation: Compares objects based on a specific field and returns the one with the highest value.
 
-```java`
+```java
 Optional<Product> expensiveProduct = products.stream()
     .max(Comparator.comparingDouble(Product::getPrice));
 ```
@@ -3014,7 +3014,7 @@ Stream Tool: reduce()
 
 Explanation: A general-purpose transformation that "folds" the stream into one result. (Note: Collectors.joining is often preferred for simple strings, but reduce handles complex logic).
 
-```java`
+```java
 Optional<String> joinedTags = tags.stream()
     .reduce((a, b) -> a + "-" + b);
 ```
@@ -3026,7 +3026,7 @@ Stream Tool: filter() + count()
 
 Explanation: count() returns a long representing the number of elements that passed through the filter.
 
-```java`
+```java
 long criticalCount = tickets.stream()
     .filter(t -> "CRITICAL".equals(t.getPriority()))
     .count();
@@ -3039,7 +3039,7 @@ Stream Tool: summaryStatistics()
 
 Explanation: Provides a state object containing all basic arithmetic results for a numeric stream.
 
-```java`
+```java
 IntSummaryStatistics stats = scores.stream()
     .mapToInt(Integer::intValue)
     .summaryStatistics();
@@ -3054,7 +3054,7 @@ Stream Tool: reduce(identity, accumulator)
 
 Explanation: Uses an initial "Identity" value (a blank object) and adds each stream element to it.
 
-```java`
+```java
 Expense total = monthlyExpenses.stream()
     .reduce(new Expense(0, 0), (res, next) -> {
         res.setFood(res.getFood() + next.getFood());
@@ -3070,7 +3070,7 @@ Stream Tool: reduce() with conditional logic.
 
 Explanation: Compares two elements at a time and carries the "winner" to the next comparison.
 
-```java`
+```java
 Optional<String> longestDesc = descriptions.stream()
     .reduce((s1, s2) -> s1.length() > s2.length() ? s1 : s2);
 ```
@@ -3082,7 +3082,7 @@ Stream Tool: reduce(identity, binaryOperator)
 
 Explanation: Starts with 1 (the neutral element for multiplication) and multiplies it by every element.
 
-```java`
+```java
 int product = numbers.stream()
     .reduce(1, (a, b) -> a * b);
 ```
@@ -3094,7 +3094,7 @@ Stream Tool: min(Comparator)
 
 Explanation: Uses the natural chronological order of LocalDate or LocalDateTime.
 
-```java`
+```java
 Optional<Appointment> firstAppt = appointments.stream()
     .min(Comparator.comparing(Appointment::getDateTime));
 
@@ -3117,7 +3117,7 @@ This section covers the `collect()` terminal operation, specifically focusing on
 * **Explanation:** Creates a Map by applying a classifier function to each element.
 
 
-```java`
+```java
 Map<String, `List<Employee>`> byDept = employees.stream()
     .collect(Collectors.groupingBy(Employee::getDept));
 ```
@@ -3129,7 +3129,7 @@ Stream Tool: groupingBy() + counting()
 
 Explanation: Uses a downstream collector to count elements within each group.
 
-```java`
+```java
 Map<String, Long> salesCount = itemsSold.stream()
     .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
 ```
@@ -3141,7 +3141,7 @@ Stream Tool: Collectors.partitioningBy()
 
 Explanation: A specialized version of grouping that always returns a `Map<Boolean, List<T>>`.
 
-```java`
+```java
 Map<Boolean, List<Student>> results = students.stream()
     .collect(Collectors.partitioningBy(s -> s.getScore() >= 60));
 ```
@@ -3153,7 +3153,7 @@ Stream Tool: groupingBy() + mapping()
 
 Explanation: Allows you to transform the values inside the collector.
 
-```java`
+```java
 Map<String, `List<String>`> deptNames = employees.stream()
     .collect(Collectors.groupingBy(Employee::getDept,
         Collectors.mapping(Employee::getName, Collectors.toList())));
@@ -3166,7 +3166,7 @@ Stream Tool: groupingBy() + averagingDouble()
 
 Explanation: Aggregates numeric data within each identified group.
 
-```java`
+```java
 Map<String, Double> avgPriceByCategory = products.stream()
     .collect(Collectors.groupingBy(Product::getCategory,
         Collectors.averagingDouble(Product::getPrice)));
@@ -3179,7 +3179,7 @@ Stream Tool: Nested groupingBy()
 
 Explanation: The "downstream" collector of the first grouping is another grouping collector.
 
-```java`
+```java
 Map<String, Map<String, `List<Employee>`>> regionalMap = employees.stream()
     .collect(Collectors.groupingBy(Employee::getCountry,
         Collectors.groupingBy(Employee::getCity)));
@@ -3192,7 +3192,7 @@ Stream Tool: Collectors.toMap()
 
 Explanation: Converts a stream into a Map. This assumes IDs are unique.
 
-```java`
+```java
 `Map<Long, User>` userRegistry = users.stream()
     .collect(Collectors.toMap(User::getId, user -> user));
 ```
@@ -3204,7 +3204,7 @@ Stream Tool: groupingBy() + maxBy()
 
 Explanation: Finds the maximum element within each group based on a comparator.
 
-```java`
+```java
 Map<String, Optional<Employee>> topEarnerPerDept = employees.stream()
     .collect(Collectors.groupingBy(Employee::getDept,
         Collectors.maxBy(Comparator.comparingDouble(Employee::getSalary))));
@@ -3220,7 +3220,7 @@ Stream Tool: Collectors.joining()
 
 Explanation: Concatenates strings with optional prefix, suffix, and delimiter.
 
-```java`
+```java
 String rolesDisplay = roles.stream()
     .collect(Collectors.joining(" | ", "[", "]"));
 ```
@@ -3232,7 +3232,7 @@ Stream Tool: groupingBy() + summingInt()
 
 Explanation: Sums up an integer property for each category.
 
-```java`
+```java
 Map<String, Integer> weightByMaterial = items.stream()
     .collect(Collectors.groupingBy(Item::getMaterial,
         Collectors.summingInt(Item::getWeight)));
@@ -3245,7 +3245,7 @@ Stream Tool: groupingBy() + filtering()
 
 Explanation: (Java 9+) Filters elements after grouping, ensuring empty departments still appear in the Map.
 
-```java`
+```java
 Map<String, `List<Employee>`> seniorsByDept = employees.stream()
     .collect(Collectors.groupingBy(Employee::getDept,
         Collectors.filtering(e -> e.isSenior(), Collectors.toList())));
@@ -3258,7 +3258,7 @@ Stream Tool: Collectors.toCollection()
 
 Explanation: Allows you to specify the exact implementation of the Collection.
 
-```java`
+```java
 Linked`List<String>` linkedNames = names.stream()
     .collect(Collectors.toCollection(LinkedList::new));
 ```
@@ -3270,7 +3270,7 @@ Stream Tool: groupingBy() + summarizingInt()
 
 Explanation: Returns a IntSummaryStatistics object for every key in the Map.
 
-```java`
+```java
 Map<String, IntSummaryStatistics> subjectStats = exams.stream()
     .collect(Collectors.groupingBy(Exam::getSubject,
         Collectors.summarizingInt(Exam::getGrade)));
@@ -3283,7 +3283,7 @@ Stream Tool: toMap(keyMapper, valueMapper, mergeFunction)
 
 Explanation: The merge function decides which value to keep when keys collide.
 
-```java`
+```java
 Map<String, Double> nameToSalary = employees.stream()
     .collect(Collectors.toMap(
         Employee::getName,
@@ -3298,7 +3298,7 @@ Stream Tool: Collectors.teeing()
 
 Explanation: (Java 12+) Sends the stream to two different collectors and then merges their results.
 
-```java`
+```java
 String report = transactions.stream()
     .collect(Collectors.teeing(
         Collectors.summingDouble(Transaction::getAmount),
@@ -3313,7 +3313,7 @@ Stream Tool: partitioningBy() + mapping()
 
 Explanation: Combines a boolean split with a value transformation.
 
-```java`
+```java
 Map<Boolean, `List<String>`> saleNames = products.stream()
     .collect(Collectors.partitioningBy(Product::isOnSale,
         Collectors.mapping(Product::getName, Collectors.toList())));
@@ -3326,7 +3326,7 @@ Stream Tool: Collectors.toUnmodifiableList()
 
 Explanation: (Java 10+) Returns a list that throws UnsupportedOperationException on modification.
 
-```java`
+```java
 `List<String>` secureRoles = users.stream()
     .map(User::getRole)
     .collect(Collectors.toUnmodifiableList());
@@ -3339,7 +3339,7 @@ Stream Tool: groupingBy() + flatMapping()
 
 Explanation: (Java 9+) Flattens nested collections during the collection phase.
 
-```java`
+```java
 Map<String, Set<String>> cityGenres = authors.stream()
     .collect(Collectors.groupingBy(Author::getCity,
         Collectors.flatMapping(a -> a.getGenres().stream(), Collectors.toSet())));
@@ -3352,7 +3352,7 @@ Stream Tool: Collectors.toConcurrentMap()
 
 Explanation: Optimizes the collection process for multi-threaded pipelines.
 
-```java`
+```java
 ConcurrentMap<String, Employee> safeMap = employees.parallelStream()
     .collect(Collectors.toConcurrentMap(Employee::getEmail, e -> e));
 ```
@@ -3368,7 +3368,7 @@ Stream Tool: groupingBy() + reducing()
 
 Explanation: Applies a reduction operation to the elements of each group.
 
-```java`
+```java
 Map<Character, Optional<String>> joinedByLetter = words.stream()
     .collect(Collectors.groupingBy(w -> w.charAt(0),
         Collectors.reducing((s1, s2) -> s1 + "|" + s2)));
@@ -3392,7 +3392,7 @@ This section covers how to optimize stream performance, handle multi-threaded pr
 * **Explanation:** Automatically splits the workload across available CPU cores using the ForkJoinPool.
 
 
-```java`
+```java
 long errorCount = logs.parallelStream()
     .filter(log -> log.contains("ERROR"))
     .count();
@@ -3405,7 +3405,7 @@ Stream Tool: forEachOrdered()
 
 Explanation: Unlike forEach, which executes as soon as a thread finishes, forEachOrdered respects the encounter order even in parallel mode.
 
-```java`
+```java
 list.parallelStream()
     .map(String::toUpperCase)
     .forEachOrdered(System.out::println);
@@ -3418,7 +3418,7 @@ Stream Tool: takeWhile(Predicate)
 
 Explanation: (Java 9+) Stops processing the stream as soon as the first element fails the predicate. Much faster than filter on sorted data.
 
-```java`
+```java
 List<Transaction> smallTxns = sortedTxns.stream()
     .takeWhile(t -> t.getAmount() < 500)
     .collect(Collectors.toList());
@@ -3431,7 +3431,7 @@ Stream Tool: dropWhile(Predicate)
 
 Explanation: (Java 9+) Discards elements until the predicate first returns false, then keeps everything else.
 
-```java`
+```java
 `List<String>` dataOnly = rawLines.stream()
     .dropWhile(line -> line.startsWith("#"))
     .collect(Collectors.toList());
@@ -3444,7 +3444,7 @@ Stream Tool: findAny()
 
 Explanation: In parallel streams, findAny is faster than findFirst because it returns the first result found by any thread, rather than waiting for the "earliest" thread in encounter order.
 
-```java`
+```java
 Optional<User> anyActive = users.parallelStream()
     .filter(User::isActive)
     .findAny();
@@ -3457,7 +3457,7 @@ Stream Tool: peek(Consumer)
 
 Explanation: An intermediate operation that performs an action (like logging) without modifying the stream.
 
-```java`
+```java
 `List<String>` names = users.stream()
     .filter(u -> u.getAge() > 18)
     .peek(u -> System.out.println("After Filter: " + u))
@@ -3472,7 +3472,7 @@ Stream Tool: Stream.generate(Supplier)
 
 Explanation: Creates an infinite stream. Must be used with limit() to avoid an infinite loop.
 
-```java`
+```java
 List<Double> mockReadings = Stream.generate(Math::random)
     .limit(100)
     .collect(Collectors.toList());
@@ -3485,7 +3485,7 @@ Stream Tool: Stream.iterate(seed, function)
 
 Explanation: Produces a stream where each element is a function of the previous one.
 
-```java`
+```java
 List<Integer> fibonacci = Stream.iterate(new int[]{0, 1}, f -> new int[]{f[1], f[0] + f[1]})
     .limit(10)
     .map(f -> f[0])
@@ -3499,7 +3499,7 @@ Stream Tool: IntStream / LongStream
 
 Explanation: Specialized streams for primitives that prevent memory bloat and increase speed.
 
-```java`
+```java
 int total = IntStream.range(1, 1_000_001).sum();
 ```
 
@@ -3510,7 +3510,7 @@ Stream Tool: Wrapper method / Try-Catch block
 
 Explanation: You must handle or wrap checked exceptions inside the lambda function.
 
-```java`
+```java
 `List<String>` contents = filePaths.stream()
     .map(path -> {
         try { return Files.readString(path); }
@@ -3526,7 +3526,7 @@ Stream Tool: Stream.concat(s1, s2)
 
 Explanation: Lazily joins two streams into one.
 
-```java`
+```java
 Stream<Employee> allEmps = Stream.concat(pastEmps.stream(), currentEmps.stream());
 ```
 
@@ -3537,7 +3537,7 @@ Stream Tool: Collector.of()
 
 Explanation: Define your own Supplier, Accumulator, and Combiner logic.
 
-```java`
+```java
 String htmlList = names.stream().collect(Collector.of(
     StringBuilder::new,
     (sb, name) -> sb.append("<li>").append(name).append("</li>"),
@@ -3553,7 +3553,7 @@ Stream Tool: reduce() with a custom Result object.
 
 Explanation: Functional programming principle: keep the state inside the stream.
 
-```java`
+```java
 Result result = items.stream().reduce(new Result(), (r, item) -> {
     if (item.isSuccess()) r.incSuccess(); else r.incFailure();
     return r;
@@ -3567,7 +3567,7 @@ Stream Tool: filter() + limit()
 
 Explanation: Prevents unnecessary processing of the remaining elements once the limit is reached.
 
-```java`
+```java
 List<Note> topUrgent = notes.stream()
     .filter(Note::isUrgent)
     .limit(5)
@@ -3581,7 +3581,7 @@ Stream Tool: Files.lines()
 
 Explanation: Efficiently streams lines from a file without loading the entire file into memory.
 
-```java`
+```java
 try (Stream<String> lines = Files.lines(Paths.get("app.log"))) {
     long alerts = lines.filter(l -> l.contains("SecurityAlert")).count();
 }
@@ -3594,7 +3594,7 @@ Stream Tool: map(map::get)
 
 Explanation: Using a Map's lookup function directly inside the mapping phase.
 
-```java`
+```java
 `List<String>` names = ids.stream()
     .map(idToNameMap::get)
     .filter(Objects::nonNull)
@@ -3608,7 +3608,7 @@ Stream Tool: skip(10) + limit(10)
 
 Explanation: Combined to extract specific windows of data.
 
-```java`
+```java
 List<Player> middleTier = players.stream()
     .skip(10)
     .limit(10)
@@ -3622,7 +3622,7 @@ Stream Tool: flatMap(Arrays::stream)
 
 Explanation: Converts arrays into streams so they can be flattened.
 
-```java`
+```java
 `List<String>` allWords = sentences.stream()
     .flatMap(Arrays::stream)
     .distinct()
@@ -3636,7 +3636,7 @@ Stream Tool: flatMap() + anyMatch()
 
 Explanation: Flattens the nested lists before performing the search.
 
-```java`
+```java
 boolean hasAdmin = userGroups.stream()
     .flatMap(group -> group.getPermissions().stream())
     .anyMatch(p -> "ADMIN_WRITE".equals(p.getCode()));
@@ -3649,7 +3649,7 @@ Stream Tool: Stream implements AutoCloseable.
 
 Explanation: Always wrap IO-based streams in a try-with-resources block.
 
-```java`
+```java
 try (Stream<String> stream = Files.lines(path)) {
     stream.forEach(System.out::println);
 } // Stream closed automatically here
@@ -3672,7 +3672,7 @@ This final section covers complex combinations of stream operations used in ente
 * **Stream Tool:** `filter()` with complex Predicate.
 * **Explanation:** Used as a validation gate before data hits the database.
 
-```java`
+```java
 List<UserRegistration> invalidData = registrations.stream()
     .filter(reg -> reg.getEmail() == null || reg.getAge() < 18)
     .collect(Collectors.toList());
@@ -3685,7 +3685,7 @@ Stream Tool: map()
 
 Explanation: Transforms sensitive data into a safe format for logs or UI.
 
-```java`
+```java
 `List<String>` maskedPhones = customers.stream()
     .map(c -> c.getPhone().replaceAll("(\\d{3})\\d{6}(\\d{2})", "$1******$2"))
     .collect(Collectors.toList());
@@ -3698,7 +3698,7 @@ Stream Tool: filter(list::contains)
 
 Explanation: Filters the first stream based on the existence of elements in a second collection.
 
-```java`
+```java
 `List<String>` matchingSkills = requiredSkills.stream()
     .filter(candidateSkills::contains)
     .collect(Collectors.toList());
@@ -3711,7 +3711,7 @@ Stream Tool: sorted(Comparator.comparingDouble())
 
 Explanation: Sorts based on a calculated transient value without changing the original object.
 
-```java`
+```java
 List<Product> ranked = products.stream()
     .sorted(Comparator.comparingDouble(p -> (p.getPrice() * 0.3) + (p.getRating() * 0.7)))
     .collect(Collectors.toList());
@@ -3724,7 +3724,7 @@ Stream Tool: IntStream.iterate() + limit()
 
 Explanation: Creates "windows" or "chunks" of data for batch processing.
 
-```java`
+```java
 IntStream.iterate(0, i -> i < ids.size(), i -> i + 100)
     .mapToObj(i -> ids.subList(i, Math.min(i + 100, ids.size())))
     .forEach(batch -> apiService.call(batch));
@@ -3737,7 +3737,7 @@ Stream Tool: findFirst() + orElse()
 
 Explanation: Combines stream processing with the Optional API for safety.
 
-```java`
+```java
 Product topItem = products.stream()
     .filter(p -> "Electronics".equals(p.getCategory()))
     .sorted(Comparator.comparing(Product::getPrice).reversed())
@@ -3752,7 +3752,7 @@ Stream Tool: flatMap() + mapToDouble() + sum()
 
 Explanation: Drills down through multiple levels of nesting to reach a numeric field.
 
-```java`
+```java
 double totalBudget = departments.stream()
     .flatMap(dept -> dept.getProjects().stream())
     .mapToDouble(Project::getBudget)
@@ -3766,7 +3766,7 @@ Stream Tool: max(Comparator) with lookup logic.
 
 Explanation: Uses the stream to iterate through one list while referencing another for comparison.
 
-```java`
+```java
 Stock topMover = openingPrices.stream()
     .max(Comparator.comparingDouble(s -> {
         double close = closingPricesMap.get(s.getSymbol());
@@ -3781,7 +3781,7 @@ Stream Tool: Map.entrySet().stream()
 
 Explanation: Accesses the key and value pairs as a stream for processing.
 
-```java`
+```java
 `List<String>` inStock = inventoryMap.entrySet().stream()
     .filter(entry -> entry.getValue() > 0)
     .map(Map.Entry::getKey)
@@ -3795,7 +3795,7 @@ Stream Tool: Tertiary source selection.
 
 Explanation: Determines the stream's origin based on business logic.
 
-```java`
+```java
 Stream<Record> recordStream = currentUser.isAdmin() ?
     allRecords.stream() :
     allRecords.stream().filter(r -> r.getOwnerId() == currentUser.getId());
@@ -3808,7 +3808,7 @@ Stream Tool: Collectors.toMap() with merge function.
 
 Explanation: Using a Map to enforce uniqueness based on a field other than the object's identity.
 
-```java`
+```java
 Collection<Log> uniqueLogs = logs.stream()
     .collect(Collectors.toMap(
         Log::getCorrelationId,
@@ -3824,7 +3824,7 @@ Stream Tool: map() with external state (use with caution).
 
 Explanation: Not purely functional, but achievable using an atomic variable for state.
 
-```java`
+```java
 AtomicInteger sum = new AtomicInteger(0);
 List<Integer> runningTotals = numbers.stream()
     .map(sum::addAndGet)
@@ -3838,7 +3838,7 @@ Stream Tool: groupingBy() with custom classifier logic.
 
 Explanation: Dynamically determines the map key based on value thresholds.
 
-```java`
+```java
 Map<String, `List<User>`> ageGroups = users.stream()
     .collect(Collectors.groupingBy(u -> {
         if (u.getAge() < 20) return "Under 20";
@@ -3854,7 +3854,7 @@ Stream Tool: parallelStream().map()
 
 Explanation: Leverages multi-core performance for heavy computational tasks.
 
-```java`
+```java
 List<Image> thumbnails = highResImages.parallelStream()
     .map(img -> imageProcessor.resize(img, 100, 100))
     .collect(Collectors.toList());
@@ -3867,7 +3867,7 @@ Stream Tool: Optional chaining vs Stream.
 
 Explanation: Using Optional is better here, but streams can be used to navigate lists within that JSON.
 
-```java`
+```java
 String theme = Optional.ofNullable(jsonMap.get("user"))
     .map(u -> (Map)u).map(p -> p.get("profile"))
     // ... continue mapping
@@ -3881,7 +3881,7 @@ Stream Tool: flatMap() + groupingBy()
 
 Explanation: Flattens the tags so each tag-article pair can be grouped.
 
-```java`
+```java
 Map<String, `List<Article>`> tagIndex = articles.stream()
     .flatMap(article -> article.getTags().stream()
         .map(tag -> new AbstractMap.SimpleEntry<>(tag, article)))
@@ -3896,7 +3896,7 @@ Stream Tool: IntStream.range()
 
 Explanation: Streams don't naturally look at "next" or "previous" elements; indexing with IntStream solves this.
 
-```java`
+```java
 boolean heatwave = IntStream.range(0, readings.size() - 2)
     .anyMatch(i -> readings.get(i) > 35 && readings.get(i+1) > 35 && readings.get(i+2) > 35);
 ```
@@ -3908,7 +3908,7 @@ Stream Tool: onClose()
 
 Explanation: Attaches a cleanup task to the stream lifecycle.
 
-```java`
+```java
 Stream<String> dbStream = getDbStream().onClose(() -> socket.close());
 ```
 
@@ -3919,7 +3919,7 @@ Stream Tool: chars() + groupingBy()
 
 Explanation: Treats a String as a primitive IntStream of characters.
 
-```java`
+```java
 Map<Boolean, Long> vowelDist = text.toLowerCase().chars()
     .filter(Character::isLetter)
     .mapToObj(c -> (char)c)
@@ -3933,7 +3933,7 @@ Stream Tool: The complete toolkit.
 
 Explanation: Demonstrates the power of composing multiple operations into one readable chain.
 
-```java`
+```java
 Map<String, `List<Order>`> finalReport = Files.lines(path)
     .skip(1) // Header
     .filter(line -> !line.isBlank())
@@ -4113,7 +4113,7 @@ This class consists exclusively of static methods that operate on or return coll
 * **Scenario:** You need to sort a list or randomize the order (e.g., a card game).
 * **Methods:** `sort()`, `reverse()`, `shuffle()`.
 
-```java`
+```java
 Collections.sort(list); // Natural order
 Collections.shuffle(list); // Randomize
 Collections.reverse(list); // Reverse current order
@@ -4222,7 +4222,7 @@ This section covers the most common runtime exceptions and logical errors develo
 ## 1. UnsupportedOperationException (The "Immutable" Trap)
 **The Scenario:** You create an unmodifiable list or use `List.of()` (Java 9+), then try to add an item to it later.
 
-```java`
+```java
 `List<String>` list = List.of("Java", "Spring");
 list.add("Hibernate"); // âŒ Throws UnsupportedOperationException
 The Fix: If you need to modify the result of a stream or an immutable list, wrap it in a new ArrayList.
@@ -4376,7 +4376,7 @@ This master reference combines the core logic of the 100+ scenarios into a high-
 ## ðŸ—ï¸ 3. Master of Collectors
 * The most powerful utility for restructuring data:*
 
-```java`
+```java
 // 1. Grouping: Map<Category, `List<Item>`>
 Map<String, List<Product>> grouped = list.stream()
     .collect(Collectors.groupingBy(Product::getCategory));
@@ -4449,19 +4449,19 @@ Streams rely on this utility class for all `sorted()`, `min()`, and `max()` oper
 
 ### Key Utility Methods:
 * **comparing():** Extracts a key to sort by.
-    ```java`
+    ```java
     .sorted(Comparator.comparing(User::getAge))
 ```
 * **thenComparing():** Adds a secondary sort layer (e.g., sort by Age, then by Name).
-    ```java`
+    ```java
     .sorted(Comparator.comparing(User::getAge).thenComparing(User::getName))
 ```
 * **reversed():** Inverts the sort order.
-    ```java`
+    ```java
     .sorted(Comparator.comparing(User::getScore).reversed())
 ```
 * **nullsLast() / nullsFirst():** Prevents `NullPointerException` during sorting.
-    ```java`
+    ```java
     .sorted(Comparator.nullsLast(Comparator.naturalOrder()))
 ```
 
@@ -4472,15 +4472,15 @@ The `Stream` interface itself contains static utility methods to **create** stre
 
 ### Static Factory Methods:
 * **Stream.of():** Create a stream from explicit values.
-    ```java`
+    ```java
     Stream<String> s = Stream.of("A", "B", "C");
 ```
 * **Stream.iterate():** Create an infinite sequence (e.g., powers of 2).
-    ```java`
+    ```java
     Stream.iterate(1, n -> n * 2).limit(10);
 ```
 * **Stream.concat():** Merge two separate streams into one.
-    ```java`
+    ```java
     Stream.concat(streamA, streamB);
 ```
 
@@ -4500,7 +4500,7 @@ To avoid the performance cost of "Boxing" (converting `int` to `Integer`), use t
 * `sum()`: Instant addition of all elements.
 * `average()`: Instant calculation of mean.
 
-```java`
+```java
 // Fast way to sum numbers 1 to 100
 int total = IntStream.rangeClosed(1, 100).sum();
 ðŸ—ï¸ Architectural Summary: The Utility Workflow
@@ -4656,7 +4656,7 @@ Used to create a Stream from scratch.
 
 This example demonstrates a pipeline using multiple functions to process a list of Transactions.
 
-```java`
+```java
 List<Transaction> transactions = getTransactions();
 
 `List<String>` result = transactions.stream()
@@ -4760,7 +4760,7 @@ This guide compares three ways to process 10 million integers: calculating the s
 ### 1. Traditional For-Loop (The "Legacy" Way)
 **Best for:** Small datasets and maximum control. Lowest memory overhead.
 
-```java`
+```java
 long sum = 0;
 for (int i : largeList) {
     if (i % 2 == 0) {
@@ -4869,7 +4869,7 @@ Unlike `Stream<T>`, these classes have built-in aggregation methods that are muc
 
 ### A. Summary Statistics
 Instead of running a stream multiple times for Min, Max, and Average, you can get all stats in one pass.
-```java`
+```java
 IntSummaryStatistics stats = IntStream.of(1, 2, 3, 4, 5).summaryStatistics();
 System.out.println(stats.getMax());     // 5
 System.out.println(stats.getAverage()); // 3.0
@@ -4913,7 +4913,7 @@ While `IntStream` is great for counting and indexing, `DoubleStream` is the engi
     1. Subtract the Mean from each point and square the result (Variance).
     2. Take the Square Root of the average of those squared differences.
 
-```java`
+```java
 double[] readings = {10.5, 12.0, 9.8, 14.2, 11.5};
 
 // Step 1: Calculate Mean
@@ -4944,7 +4944,7 @@ xâˆ’min
 â€‹
 
 
-```java`
+```java
 DoubleSummaryStatistics stats = DoubleStream.of(readings).summaryStatistics();
 double min = stats.getMin();
 double max = stats.getMax();
@@ -4958,7 +4958,7 @@ double[] normalized = DoubleStream.of(readings)
 1. Scenario: Weighted Average
 Problem: Calculate a student's final grade where different assignments have different weights (e.g., Exam is 70%, Homework is 30%).
 
-```java`
+```java
 class Grade { double score; double weight; }
 
 double finalGrade = grades.stream()
@@ -4970,7 +4970,7 @@ double finalGrade = grades.stream()
 1. Scenario: Filtering Outliers
 Problem: Remove values that are more than 2 standard deviations away from the mean to clean your dataset.
 
-```java`
+```java
 double threshold = 2 * standardDeviation;
 
 double[] cleanData = DoubleStream.of(readings)

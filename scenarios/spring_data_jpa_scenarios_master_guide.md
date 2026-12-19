@@ -59,7 +59,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.jpa.batch;
 
 import jakarta.persistence.*;
@@ -127,7 +127,7 @@ public class BatchInsertRunner implements CommandLineRunner {
 - **Sample Input & Output:**
   - **Input Volume**: 100 entities persisted within an active transaction.
   - **Console Output**:
-    ```text`
+    ```text
     === Executing Pooled-Lo 50-Record Batch Insertion ===
     DEBUG org.hibernate.SQL: select nextval('customer_order_seq')
     DEBUG org.hibernate.SQL: insert into customer_orders (amount, order_number, id) values (?, ?, ?) [batch of 50]
@@ -155,7 +155,7 @@ public class BatchInsertRunner implements CommandLineRunner {
     - When `findById(targetId)` is subsequently called, Hibernate checks its First-Level Cache first, finds the **stale snapshot**, and returns it without hitting the database!
   - **The Production Fix:**
     Annotate the repository method with:
-    ```java`
+    ```java
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     ```
     - `flushAutomatically = true`: Flushes any pending memory mutations to the database *before* the bulk query runs.
@@ -172,7 +172,7 @@ public class BatchInsertRunner implements CommandLineRunner {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.jpa.modifying;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -194,7 +194,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 - **Sample Input & Output:**
   - **Input Action**: Suspend accounts with balance $< 100.0$ and read Account #42.
   - **Console Output**:
-    ```text`
+    ```text
     DEBUG org.hibernate.SQL: update accounts set status=? where balance<?
     DEBUG org.hibernate.event.internal.AbstractFlushingEventListener: Flushed 0 pending entities
     DEBUG org.hibernate.internal.SessionImpl: Cleared Persistence Context
@@ -214,13 +214,13 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     3. Copies all field values from the `detachedEntity` onto the **freshly loaded managed entity**.
     4. **Returns the newly managed instance**.
   - **The Classic Developer Bug:**
-    ```java`
+    ```java
     user.setName("New Name");
     entityManager.merge(user); // Passed instance 'user' remains DETACHED!
     user.setEmail("new@corp.com"); // MUTATION IS SILENTLY IGNORED BY HIBERNATE!
     ```
   - **The Fix:** Always capture and mutate the returned managed instance:
-    ```java`
+    ```java
     User managedUser = entityManager.merge(user);
     managedUser.setEmail("new@corp.com"); // Correctly tracked by dirty checking!
     ```
@@ -234,7 +234,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
   - **Implementation Mechanics:**
     1. Create a `TenantContext` backed by `ThreadLocal<String>`.
     2. Extend Spring's **`AbstractRoutingDataSource`**:
-       ```java`
+       ```java
        public class TenantAwareRoutingDataSource extends AbstractRoutingDataSource {
            @Override
            protected Object determineCurrentLookupKey() {
@@ -274,7 +274,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.jpa.relationships;
 
 import jakarta.persistence.*;
@@ -330,7 +330,7 @@ class OrderItem {
 - **Sample Input & Output:**
   - **Input Action**: `order.removeItem(item1)` executed inside active transaction.
   - **Console Output**:
-    ```text`
+    ```text
     DEBUG org.hibernate.SQL: delete from order_items where id=?
     Child item dereferenced from parent collection. OrphanRemoval triggered SQL DELETE successfully!
     ```
@@ -347,7 +347,7 @@ class OrderItem {
     4. The exact same recursion occurs during Jackson JSON serialization (`order -> items -> order -> items...`).
   - **The Production Fix:**
     5. **Lombok**: Exclude the back-reference field:
-       ```java`
+       ```java
        @ToString.Exclude
        @EqualsAndHashCode.Exclude
        private Order order;
@@ -361,7 +361,7 @@ class OrderItem {
 - **What the Interviewer Evaluates:** JPA default relational schema inference, join tables vs foreign keys, and $O(N)$ delete-insert churn.
 - **Standout Technical Answer:**
   - If a developer defines:
-    ```java`
+    ```java
     @OneToMany
     private List<Phone> phones = new ArrayList<>();
     ```
@@ -419,7 +419,7 @@ class OrderItem {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.jpa.fetch;
 
 import jakarta.persistence.*;
@@ -466,7 +466,7 @@ public interface AuthorRepository extends JpaRepository<Author, Long> {
 - **Sample Input & Output:**
   - **Input Query**: Fetching 20 authors with their books and articles.
   - **Console Output**:
-    ```text`
+    ```text
     DEBUG org.hibernate.SQL: select distinct a.id, a.name, b.id, b.title from authors a left outer join books b on a.id=b.author_id
     DEBUG org.hibernate.SQL: select art.author_id, art.id, art.title from articles art where art.author_id in (?, ?, ?, ... 20 IDs)
     Fetched 20 authors with collections in 2 queries (100% Cartesian explosion eliminated).
@@ -480,7 +480,7 @@ public interface AuthorRepository extends JpaRepository<Author, Long> {
   - Writing specialized JPQL `JOIN FETCH` queries for every combination of associations results in repository bloat.
   - **`@EntityGraph` Mechanics:**
     - Allows defining dynamic fetch plans directly on Spring Data JPA repository methods:
-      ```java`
+      ```java
       @EntityGraph(attributePaths = {"orders", "orders.items"}, type = EntityGraph.EntityGraphType.FETCH)
       Optional<Customer> findWithOrdersById(Long id);
       ```
@@ -498,7 +498,7 @@ public interface AuthorRepository extends JpaRepository<Author, Long> {
     - Spring Data implements interface projections by creating a **Java Dynamic Proxy** (`java.lang.reflect.Proxy`) for every single row returned!
     - For 100,000 rows, Spring allocates 100,000 proxy objects, generating massive memory churn and preventing JIT inlining.
   - **Class-Based (Record DTO) Projections:**
-    ```java`
+    ```java
     public record CustomerSummary(Long id, String name, String email) {}
     ```
     - Hibernate compiles the query using direct SQL constructor expressions:
@@ -552,7 +552,7 @@ public interface AuthorRepository extends JpaRepository<Author, Long> {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.jpa.locking;
 
 import jakarta.persistence.LockModeType;
@@ -614,7 +614,7 @@ public class SafeTransferService {
 - **Sample Input & Output:**
   - **Input Transfer**: Transfer $250.00 from Account #102 to Account #45 concurrently.
   - **Console Output**:
-    ```text`
+    ```text
     DEBUG org.hibernate.SQL: select a.id, a.balance from accounts a where a.id=? for update
     Acquiring Lock 1: Account #45 (Lower ID)
     DEBUG org.hibernate.SQL: select a.id, a.balance from accounts a where a.id=? for update
@@ -630,7 +630,7 @@ public class SafeTransferService {
 - **Standout Technical Answer:**
   - When using `@Version` optimistic locking, concurrent writes throw `ObjectOptimisticLockingFailureException`.
   - Instead of exposing an error to the user, handle the transient conflict automatically:
-    ```java`
+    ```java
     @Retryable(
         retryFor = {ObjectOptimisticLockingFailureException.class},
         maxAttempts = 4,
@@ -692,7 +692,7 @@ public class SafeTransferService {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.jpa.paging;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -733,7 +733,7 @@ public interface ProductCatalogRepository extends JpaRepository<Product, Long> {
 - **Sample Input & Output:**
   - **Input Query**: Querying page at index 500,000 via Keyset Seek (`lastSeenId = 500000`).
   - **Console Output**:
-    ```text`
+    ```text
     DEBUG org.hibernate.SQL: select p.id, p.name, p.price from products p where p.id > ? order by p.id asc limit ?
     Fetched 20 products in 4.2ms (B-Tree index seek). Zero rows discarded!
     ```
@@ -744,7 +744,7 @@ public interface ProductCatalogRepository extends JpaRepository<Product, Long> {
 - **What the Interviewer Evaluates:** JEP 431 / Spring Data 3.1 `ScrollPosition`, `Window<T>`, Keyset scrolling abstraction, and eliminating custom seek JPQL boilerplate.
 - **Standout Technical Answer:**
   - Starting in Spring Data JPA 3.1, the **Scroll API** natively standardizes seek pagination without custom JPQL:
-    ```java`
+    ```java
     Window<Product> findByStatus(String status, ScrollPosition position, Limit limit);
     ```
   - **How it Works:**
@@ -760,7 +760,7 @@ public interface ProductCatalogRepository extends JpaRepository<Product, Long> {
 - **Incident Summary:** Generating the monthly sales report caused hundreds of thousands of unexpected SQL `UPDATE` statements to hit the database, locking rows and causing massive replication lag.
 - **Root Cause Forensics:**
   The report method was annotated with standard `@Transactional`:
-  ```java`
+  ```java
   @Transactional
   public void generateMonthlyReport() {
       List<Customer> customers = customerRepo.findAll();
@@ -775,7 +775,7 @@ public interface ProductCatalogRepository extends JpaRepository<Product, Long> {
   3. Mutating `c.setLastAudited()` flagged all 100,000 entities as "dirty", forcing Hibernate to flush 100,000 individual `UPDATE` statements!
 - **The Permanent Fix:**
   Add **`@Transactional(readOnly = true)`**:
-  ```java`
+  ```java
   @Transactional(readOnly = true)
   public void generateMonthlyReport() { ... }
   ```
@@ -791,7 +791,7 @@ public interface ProductCatalogRepository extends JpaRepository<Product, Long> {
   3. Just 15 concurrent users calling this endpoint held all 50 database connections idle, freezing all other API endpoints.
 - **The Permanent Fix:**
   1. Disable OSIV in `application.yml`:
-     ```yaml`
+     ```yaml
      spring:
        jpa:
          open-in-view: false

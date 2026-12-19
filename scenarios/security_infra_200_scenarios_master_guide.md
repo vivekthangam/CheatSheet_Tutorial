@@ -40,7 +40,7 @@ Deploy an industry-standard OpenID Connect (OIDC) Authorization Server (**Keyclo
 ### 2. Step-by-Step Setup
 
 #### Step 1: Run Keycloak via Docker
-```bash`
+```bash
 docker run -d --name keycloak-lab \
   -p 8080:8080 \
   -e KEYCLOAK_ADMIN=admin \
@@ -51,7 +51,7 @@ docker run -d --name keycloak-lab \
 Verify Keycloak is healthy at `http://localhost:8080`.
 
 #### Step 2: Configure Realm & Client via Keycloak CLI
-```bash`
+```bash
 # Exec into container
 docker exec -it keycloak-lab bash
 
@@ -78,14 +78,14 @@ docker exec -it keycloak-lab bash
 ```
 
 #### Step 3: Build Spring Boot 3 Resource Server (`pom.xml` & `application.yml`)
-```xml`
+```xml
 <!-- pom.xml dependency -->
 <dependency>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
 </dependency>
 ```
-```yaml`
+```yaml
 # application.yml
 server:
   port: 8081
@@ -98,7 +98,7 @@ spring:
           issuer-uri: http://localhost:8080/realms/enterprise-realm
           jwk-set-uri: http://localhost:8080/realms/enterprise-realm/protocol/openid-connect/certs
 ```
-```java`
+```java
 // SecurityConfig.java
 package com.enterprise.orders;
 
@@ -124,7 +124,7 @@ public class SecurityConfig {
 ```
 
 #### Step 4: Verification via cURL (Direct Grant / Token Issuance)
-```bash`
+```bash
 # Obtain Access Token for Alice
 TOKEN=$(curl -s -X POST "http://localhost:8080/realms/enterprise-realm/protocol/openid-connect/token" \
   -H "Content-Type: application/x-www-form-urlencoded" \
@@ -148,7 +148,7 @@ Configure Keycloak as an enterprise **SAML 2.0 Identity Provider (IdP)**, genera
 ### 2. Step-by-Step Setup
 
 #### Step 1: Generate SP Cryptographic X.509 Keys
-```bash`
+```bash
 mkdir -p certs && cd certs
 openssl req -newkey rsa:2048 -nodes -keyout sp-private-key.pem \
   -x509 -days 365 -out sp-certificate.crt \
@@ -156,7 +156,7 @@ openssl req -newkey rsa:2048 -nodes -keyout sp-private-key.pem \
 ```
 
 #### Step 2: Configure Spring Security 6 SAML SP (`application.yml`)
-```yaml`
+```yaml
 server:
   port: 8082
 
@@ -175,7 +175,7 @@ spring:
 ```
 
 #### Step 3: Register SAML Client in Keycloak
-```bash`
+```bash
 /opt/keycloak/bin/kcadm.sh create clients -r enterprise-realm \
   -s clientId=http://localhost:8082/saml2/service-provider-metadata/keycloak-idp \
   -s protocol=saml \
@@ -202,7 +202,7 @@ Deploy an **OpenLDAP** directory tree, initialize enterprise schemas with Organi
 ### 2. Step-by-Step Setup
 
 #### Step 1: Run OpenLDAP via Docker
-```bash`
+```bash
 docker run -d --name openldap-lab \
   -p 389:389 -p 636:636 \
   -e LDAP_ORGANISATION="Enterprise Corp" \
@@ -212,7 +212,7 @@ docker run -d --name openldap-lab \
 ```
 
 #### Step 2: Define Directory Structure (`users.ldif`)
-```ldif`
+```ldif
 # Create Organizational Units
 dn: ou=Engineering,dc=enterprise,dc=com
 objectClass: organizationalUnit
@@ -238,7 +238,7 @@ member: cn=Alice Smith,ou=Engineering,dc=enterprise,dc=com
 ```
 
 #### Step 3: Load LDIF & Query LDAP
-```bash`
+```bash
 # Add entries into directory
 ldapadd -x -H ldap://localhost:389 \
   -D "cn=admin,dc=enterprise,dc=com" -w AdminLdapPassword123 \
@@ -260,7 +260,7 @@ Act as an enterprise PKI: build a private Root Certificate Authority (CA), issue
 ### 2. Step-by-Step Setup
 
 #### Step 1: Build the Private Root CA
-```bash`
+```bash
 mkdir -p mtls-lab && cd mtls-lab
 
 # 1. Generate Root CA Private Key & Self-Signed Cert
@@ -282,7 +282,7 @@ openssl x509 -req -in client.csr -CA rootCA.crt -CAkey rootCA.key \
 ```
 
 #### Step 2: Configure NGINX for Strict mTLS (`nginx.conf`)
-```nginx`
+```nginx
 server {
     listen 8443 ssl;
     server_name api.internal.local;
@@ -301,7 +301,7 @@ server {
 ```
 
 #### Step 3: Verification
-```bash`
+```bash
 # 1. Test without client cert (MUST FAIL)
 curl -k https://localhost:8443
 # Response: 400 Bad Request (No required SSL certificate was sent)
@@ -321,12 +321,12 @@ Deploy an edge API Gateway backed by Redis, configure route predicates to upstre
 ### 2. Step-by-Step Setup
 
 #### Step 1: Run Redis Container
-```bash`
+```bash
 docker run -d --name gateway-redis -p 6379:6379 redis:7.2-alpine
 ```
 
 #### Step 2: Spring Cloud Gateway Configuration (`application.yml`)
-```yaml`
+```yaml
 server:
   port: 8080
 
@@ -350,7 +350,7 @@ spring:
                 redis-rate-limiter.burstCapacity: 20
                 key-resolver: "#{@ipKeyResolver}"
 ```
-```java`
+```java
 // RateLimiterConfig.java
 package com.enterprise.gateway;
 
@@ -372,7 +372,7 @@ public class RateLimiterConfig {
 
 #### Step 3: Verification
 Execute 25 rapid requests using a bash loop:
-```bash`
+```bash
 for i in {1..25}; do curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/api/v1/orders; done
 # Output:
 # 200 (first 20 requests)
@@ -389,7 +389,7 @@ Deploy **HAProxy** simulating an F5 BIG-IP LTM. Configure Layer 7 content routin
 ### 2. Step-by-Step Setup
 
 #### Step 1: HAProxy Configuration (`haproxy.cfg`)
-```haproxy`
+```haproxy
 global
     log stdout format raw local0
 
@@ -424,7 +424,7 @@ backend web_cluster_pool
 ```
 
 #### Step 2: Verification
-```bash`
+```bash
 # Verify Cookie Insertion
 curl -i -k https://localhost/
 # Response Headers:
@@ -442,7 +442,7 @@ Deploy **CoreDNS** configured as an authoritative GSLB nameserver to dynamically
 ### 2. Step-by-Step Setup
 
 #### Step 1: CoreDNS Configuration (`Corefile`)
-```text`
+```text
 enterprise.com:53 {
     log
     errors
@@ -459,7 +459,7 @@ enterprise.com:53 {
 ```
 
 #### Step 2: Verification with `dig` ECS Queries
-```bash`
+```bash
 # Query simulating London client (EU)
 dig @localhost -p 53 +subnet=185.10.0.0/16 app.enterprise.com A +short
 # Output: 185.10.20.10 (EU Datacenter VIP)
@@ -507,7 +507,7 @@ Understand and construct the deployment topology of **Avi Networks**: separating
 2. **Cloud Infrastructure Connector**: In the Avi UI, select **Infrastructure $\to$ Clouds $\to$ Create Cloud**. Provide vCenter or AWS IAM credentials. Avi Controller automatically discovers networks and hypervisor clusters.
 3. **Service Engine Group (SEG)**: Configure autoscaling parameters: `Min SEs = 2`, `Max SEs = 8`, `Scale-Out Threshold = 80% CPU`.
 4. **Deploy Avi Kubernetes Operator (AKO)**:
-```bash`
+```bash
 helm repo add ako https://projects.registry.vmware.com/chartrepo/ako
 helm install ako/ako --generate-name \
   --set ControllerSettings.controllerHost="10.10.10.100" \
@@ -517,7 +517,7 @@ helm install ako/ako --generate-name \
   --namespace avi-system
 ```
 1. **Declare Kubernetes Ingress**:
-```yaml`
+```yaml
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -547,7 +547,7 @@ Deploy two microservices on Kubernetes, inject **Envoy sidecars**, enforce **STR
 ### 2. Step-by-Step Setup
 
 #### Step 1: Enable Sidecar Injection & Deploy Services
-```bash`
+```bash
 # Enable automatic Envoy sidecar injection
 kubectl label namespace default istio-injection=enabled
 
@@ -559,7 +559,7 @@ kubectl expose deployment payment-service --port=80
 ```
 
 #### Step 2: Enforce STRICT Zero-Trust mTLS
-```yaml`
+```yaml
 apiVersion: security.istio.io/v1beta1
 kind: PeerAuthentication
 metadata:
@@ -569,13 +569,13 @@ spec:
   mtls:
     mode: STRICT
 ```
-```bash`
+```bash
 kubectl apply -f strict-mtls.yaml
 ```
 
 #### Step 3: Enforce Service-to-Service Authorization Policy
 Allow **ONLY** `order-service` to call `payment-service`:
-```yaml`
+```yaml
 apiVersion: security.istio.io/v1beta1
 kind: AuthorizationPolicy
 metadata:
@@ -593,7 +593,7 @@ spec:
 ```
 
 #### Step 4: Verification
-```bash`
+```bash
 # Exec into order-service and call payment-service (MUST SUCCEED)
 kubectl exec $(kubectl get pod -l app=order-service -o jsonpath='{.items[0].metadata.name}') \
   -- curl -s http://payment-service
@@ -632,7 +632,7 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **Root Cause**: Natural NTP drift between physical servers in a Kubernetes cluster.
 - **How Tech Solves It**: Add a **Clock Skew Tolerance** (typically 30–60 seconds) in the JWT validator.
 - **Concrete Solution**: In Spring Security:
-  ```java`
+  ```java
   JwtTimestampValidator validator = new JwtTimestampValidator(Duration.ofSeconds(60));
   ```
 - **How It Helps**: Tolerates normal millisecond-level server clock drift without compromising security.
@@ -670,7 +670,7 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **Root Cause**: Microservices validated cryptographic signature but ignored the `aud` (Audience) and `tenant_id` claims.
 - **How Tech Solves It**: Strict **Audience & Tenant Claim Validation** in the resource server security filter.
 - **Concrete Solution**:
-  ```java`
+  ```java
   OAuth2TokenValidator<Jwt> audienceValidator = new JwtClaimValidator<List<String>>(
       "aud", aud -> aud.contains("tenant-b-api")
   );
@@ -796,7 +796,7 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **Root Cause**: The service verified that User 101 was authenticated, but never checked if User 101 *owned* Order 999.
 - **How Tech Solves It**: Data-layer authorization checks (`WHERE order_id = :id AND user_id = :current_user`).
 - **Concrete Solution**:
-  ```java`
+  ```java
   @Query("SELECT o FROM Order o WHERE o.id = :orderId AND o.userId = :#{principal.id}")
   Optional<Order> findByIdAndCurrentUser(Long orderId);
   ```
@@ -861,7 +861,7 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **Root Cause**: Tight synchronous blocking coupling without timeouts or **Circuit Breakers**.
 - **How Tech Solves It**: Circuit Breaker pattern with **Resilience4j** + Non-blocking thread isolation.
 - **Concrete Solution**:
-  ```yaml`
+  ```yaml
   resilience4j.circuitbreaker:
     instances:
       paymentService:
@@ -970,7 +970,7 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **Root Cause**: Missing `Access-Control-Max-Age` header in Gateway CORS responses.
 - **How Tech Solves It**: Configure CORS Preflight caching at the API Gateway.
 - **Concrete Solution**:
-  ```yaml`
+  ```yaml
   spring.cloud.gateway.globalcors.cors-configurations:
     '[/**]':
       max-age: 86400 # Cache preflight for 24 hours
@@ -1041,7 +1041,7 @@ kubectl exec hacker-pod -- curl -s http://payment-service
 - **Root Cause**: The backend servers had the VIP IP address configured on a physical network interface, causing them to respond to ARP broadcasts for the VIP, colliding with the LTM!
 - **How Tech Solves It**: Bind the VIP to a **Dummy / Loopback interface (`lo:0`)** and disable ARP announcements on the backend servers.
 - **Concrete Solution**: On Linux backend servers:
-  ```bash`
+  ```bash
   sysctl -w net.ipv4.conf.all.arp_ignore=1
   sysctl -w net.ipv4.conf.all.arp_announce=2
   ip addr add 198.51.100.50/32 dev lo

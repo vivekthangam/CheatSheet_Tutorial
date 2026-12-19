@@ -76,7 +76,7 @@ Every single term in this guide strictly follows the **6-Part Zero-Ambiguity Bre
 5. Repeat from Step 2!
 ```
 - **How To Verify It in Code:**
-```javascript`
+```javascript
 console.log('1. Synchronous Main'); // Step 1: Call stack executes immediately
 
 setTimeout(() => {
@@ -111,7 +111,7 @@ Promise.resolve().then(() => {
   - When the outer function returns an inner function, V8 detects that the inner function references outer variables.
   - Instead of discarding the outer scope on stack pop, V8 moves those referenced variables to the **Heap Memory** and attaches a hidden `[[Scopes]]` property to the inner function instance!
 - **How To Use It (Encapsulated Factory Blueprint):**
-```javascript`
+```javascript
 function createSecureWallet(initialBalance) {
   // Private variable: unreachable from outside!
   let balance = initialBalance;
@@ -146,7 +146,7 @@ console.log(wallet.balance); // undefined (Completely private!)
   - `prototype`: A property that exists **ONLY on constructor functions / classes**. It defines the blueprint of properties that will be shared by instances created with `new`.
   - `__proto__` (or `Object.getPrototypeOf()`): A property that exists on **EVERY object instance**. It points directly to the prototype object it inherited from!
 - **Under-the-Hood Traversal:**
-```javascript`
+```javascript
 const user = { name: "Alice" };
 user.toString(); 
 
@@ -166,7 +166,7 @@ user.toString();
 - **The WeakMap Solution:**
   - A standard `Map` holds a **strong reference**to its keys. If you store a DOM element as a key in a standard `Map`, that DOM node will**NEVER be garbage collected**, even if removed from the HTML document!
   - A **`WeakMap`**holds only**weak references** to its keys. If no other part of the application references that DOM node, V8 will garbage collect it automatically, preventing memory leaks!
-```javascript`
+```javascript
 // Memory Leak Prevention with WeakMap
 const clickMetadata = new WeakMap();
 
@@ -191,7 +191,7 @@ button.remove();
 - **Structural Typing / "Duck Typing" (TypeScript):**
   - Type compatibility is based **strictly on the shape of the data**, not its name!
   - *"If it walks like a duck and quacks like a duck, it is a duck."*
-```typescript`
+```typescript
 type User = { id: string; name: string };
 type Customer = { id: string; name: string; age: number };
 
@@ -219,7 +219,7 @@ user = customer;
   A **Discriminated Union** (or Tagged Union) is a union of object types that all share a single common literal field (the "discriminant tag").
   * Real-World Analogy:* Packages with different colored labels: Red = fragile glassware, Blue = heavy books. Just looking at the label tells you exactly how to handle the box safely.
 - **Production Pattern Blueprint:**
-```typescript`
+```typescript
 interface LoadingState {
   status: 'loading'; // Discriminant tag
 }
@@ -265,7 +265,7 @@ function renderUI(state: NetworkState) {
 - **Generics (`<T>`):** Type variables that allow writing reusable, type-safe functions and classes without losing type information.
 - **Mapped Types:** Transforming an existing type into a new type by iterating over its keys (`[K in keyof T]`).
 - **Conditional Types (`T extends U ? X : Y`):** Selecting types based on relationships:
-```typescript`
+```typescript
 // Unwrapping a Promise return type using 'infer'
 type Await<T> = T extends Promise<infer U> ? U : T;
 
@@ -310,7 +310,7 @@ type ResolvedUser = Await<UserPromise>; // Resolves to { id: string }!
   - **Urgent:** Typing into a search input, clicking a tab button (expects immediate 16ms visual feedback).
   - **Non-Urgent / Transition:** Filtering a list of 5,000 search results based on that text input.
 - **`useTransition` in Action:**
-```jsx`
+```jsx
 function SearchPage() {
   const [query, setQuery] = useState("");
   const [filteredList, setFilteredList] = useState([]);
@@ -347,7 +347,7 @@ function SearchPage() {
   - Execute **ONLY on the Node.js server**.
   - **Zero JavaScript shipped to the client!** Eliminates massive dependencies (like Markdown parsers or date formatters) from the client bundle.
   - Can directly query databases via SQL or read files from the server filesystem safely:
-```jsx`
+```jsx
 // React Server Component: Runs ONLY on server! Zero client bundle weight!
 export default async function ProductPage({ params }) {
   const product = await db.products.findUnique({ where: { id: params.id } });
@@ -413,7 +413,7 @@ export default async function ProductPage({ params }) {
   - A Signal is a reactive value wrapper (`signal(10)`).
   - When a component template reads a Signal, Angular creates a **direct dependency subscription**.
   - When `mySignal.set(20)` is called, Angular updates **ONLY that specific DOM text node directly**, without needing Zone.js or checking any other component in the tree!
-```typescript`
+```typescript
 @Component({
   selector: 'app-counter',
   standalone: true,

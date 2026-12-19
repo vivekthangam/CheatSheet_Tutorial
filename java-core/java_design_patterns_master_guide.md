@@ -108,7 +108,7 @@ Sometimes your entire application needs **exactly one shared instance** of somet
 - Spring Beans (Default bean scope is Singleton).
 
 #### 💻 Complete Java Code (Thread-Safe Bill Pugh Holder & Volatile DCL)
-```java`
+```java
 // Option A: The Bill Pugh Singleton (The cleanest, fastest, lock-free way in Java)
 public class DatabaseConnectionManager {
     // Step 1: Private constructor prevents 'new DatabaseConnectionManager()'
@@ -189,7 +189,7 @@ If your code has `new Van()` scattered across 50 different files, and tomorrow y
 - Spring's `FactoryBean<T>` interface
 
 #### 💻 Complete Java Code
-```java`
+```java
 // 1. The Product Interface
 interface Notification {
     void send(String recipient, String message);
@@ -267,7 +267,7 @@ When your application needs to create **entire families of matching products** (
 - `javax.xml.transform.TransformerFactory.newInstance()`
 
 #### 💻 Complete Java Code
-```java`
+```java
 // Product Families: Button & Checkbox
 interface Button { void render(); }
 interface Checkbox { void render(); }
@@ -346,7 +346,7 @@ When a class has 6, 10, or 20 attributes (some mandatory, many optional), using 
 - Guava `CacheBuilder`
 
 #### 💻 Complete Java Code
-```java`
+```java
 public class Computer {
     // Required parameters
     private final String cpu;
@@ -448,7 +448,7 @@ Creating a brand new object can be **very expensive** (e.g. requires 5 database 
 - Copy constructors in Java collections (`new ArrayList<>(existingList)`).
 
 #### 💻 Complete Java Code (Clean Copy Constructor Prototype)
-```java`
+```java
 import java.util.ArrayList;
 import java.util.List;
 
@@ -527,7 +527,7 @@ You have an existing class or a 3rd-party library with great functionality, but 
 - `java.io.InputStreamReader(InputStream)` (Adapts raw byte stream to character stream)
 
 #### 💻 Complete Java Code
-```java`
+```java
 // 1. Target interface expected by modern system
 interface PaymentGateway {
     void processPayment(String customerId, double amountInDollars);
@@ -589,7 +589,7 @@ When a class varies along **two independent dimensions** (e.g. Shapes: Circle, S
 - `java.sql.DriverManager` and `java.sql.Driver` (JDBC bridge connecting Java apps to MySQL, PostgreSQL, Oracle drivers).
 
 #### 💻 Complete Java Code
-```java`
+```java
 // 1. Implementation Hierarchy (The Device)
 interface Device {
     boolean isEnabled();
@@ -676,7 +676,7 @@ When you have tree structures or hierarchies of objects (like UI component trees
 - DOM XML tree nodes (`org.w3c.dom.Node`)
 
 #### 💻 Complete Java Code
-```java`
+```java
 import java.util.ArrayList;
 import java.util.List;
 
@@ -775,7 +775,7 @@ If you use standard inheritance to handle every possible combination of features
 - `java.util.Collections.unmodifiableList(list)`
 
 #### 💻 Complete Java Code
-```java`
+```java
 // 1. Base Component Interface
 interface Beverage {
     String getDescription();
@@ -849,7 +849,7 @@ Complex enterprise systems consist of dozens of intricate subsystems (audio code
 - Spring's `JdbcTemplate` (A facade hiding raw JDBC Connection, Statement, and ResultSet boilerplate).
 
 #### 💻 Complete Java Code
-```java`
+```java
 // Complex Subsystems
 class Lights {
     public void dim() { System.out.println("💡 Lights dimmed to 10%"); }
@@ -915,7 +915,7 @@ When an application needs to create hundreds of thousands or millions of similar
 - `java.lang.Integer.valueOf(int)` (The JVM caches numbers between -128 and 127).
 
 #### 💻 Complete Java Code
-```java`
+```java
 import java.util.HashMap;
 import java.util.Map;
 
@@ -1006,7 +1006,7 @@ You want to control, secure, cache, or delay access to an expensive or sensitive
 - Hibernate lazy-loaded entity proxies.
 
 #### 💻 Complete Java Code
-```java`
+```java
 // 1. Service Interface
 interface VideoDownloader {
     void playVideo(String videoId);
@@ -1083,7 +1083,7 @@ Avoids tying the sender of a request to one concrete receiver. You can string to
 - `java.util.logging.Logger.log()` parent handler escalation.
 
 #### 💻 Complete Java Code
-```java`
+```java
 // The Request
 record UserRequest(String username, String role, boolean hasValidToken) {}
 
@@ -1169,7 +1169,7 @@ Turns a request or action into a self-contained object. This allows you to param
 - UI frameworks like JavaFX `EventHandler`
 
 #### 💻 Complete Java Code (With Undo Functionality)
-```java`
+```java
 import java.util.Stack;
 
 // 1. Command Interface
@@ -1265,7 +1265,7 @@ When a problem occurs repeatedly in a well-defined domain, you can express it as
 - Spring Expression Language (SpEL).
 
 #### 💻 Complete Java Code (Simple Math Rule Evaluator)
-```java`
+```java
 // 1. Expression Interface
 interface Expression {
     int interpret();
@@ -1337,7 +1337,7 @@ Allows you to traverse elements of a complex data structure (trees, graphs, list
 - `java.lang.Iterable` (Powers the Java `for (Item x : collection)` enhanced for-loop).
 
 #### 💻 Complete Java Code
-```java`
+```java
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 
@@ -1410,7 +1410,7 @@ When classes communicate directly with each other in an $M:N$ web of dependencie
 - Spring `ApplicationEventPublisher`.
 
 #### 💻 Complete Java Code
-```java`
+```java
 import java.util.ArrayList;
 import java.util.List;
 
@@ -1501,7 +1501,7 @@ You want to capture and restore an object's previous state (for undo, checkpoint
 - Spring Web Flow state management.
 
 #### 💻 Complete Java Code
-```java`
+```java
 // 1. Memento (Holds the immutable snapshot)
 class DocumentMemento {
     private final String content;
@@ -1588,7 +1588,7 @@ When a change to one object requires changing others, and you don't know ahead o
 - Spring Application Events (`@EventListener`).
 
 #### 💻 Complete Java Code
-```java`
+```java
 import java.util.ArrayList;
 import java.util.List;
 
@@ -1683,7 +1683,7 @@ Eliminates massive, fragile, 50-line `switch (state)` or `if-else` blocks that c
 - Thread lifecycle in the JVM (`NEW, RUNNABLE, BLOCKED, WAITING, TERMINATED`).
 
 #### 💻 Complete Java Code
-```java`
+```java
 // 1. State Interface
 interface PackageState {
     void next(DeliveryContext ctx);
@@ -1770,7 +1770,7 @@ When you have multiple ways of performing the same operation (e.g. calculating t
 - Spring `ResourceLoader` strategies.
 
 #### 💻 Complete Java Code
-```java`
+```java
 // 1. Strategy Interface
 @FunctionalInterface
 interface PaymentStrategy {
@@ -1853,7 +1853,7 @@ When multiple algorithms have almost the exact same steps in the exact same orde
 - Spring `JdbcTemplate`.
 
 #### 💻 Complete Java Code
-```java`
+```java
 // Abstract Base Template
 abstract class DataMiner {
     // The Template Method: Marked final so subclasses cannot break the step sequence!
@@ -1922,7 +1922,7 @@ You have a stable hierarchy of classes (e.g. geometric shapes: Circle, Dot, Rect
 - Compilers & AST traversal (Java compiler `com.sun.source.util.TreeVisitor`).
 
 #### 💻 Complete Java Code (Double-Dispatch Architecture)
-```java`
+```java
 // 1. Element Interface
 interface Shape {
     void accept(ShapeVisitor visitor); // The Double Dispatch hook
@@ -2015,7 +2015,7 @@ public class VisitorDemo {
 Instead of handing someone an empty box that blows up when they open it (`NullPointerException`), you hand them a harmless dummy box that safely does nothing when pressed.
 
 #### 💻 Complete Java Code
-```java`
+```java
 interface Customer {
     boolean isNull();
     String getName();

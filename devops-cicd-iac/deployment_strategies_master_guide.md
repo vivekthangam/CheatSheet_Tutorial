@@ -82,7 +82,7 @@ Imagine an airline running commercial flights:
 
 In college or hobby projects, deployment is simple:
 
-```bash`
+```bash
 # The Hobbyist Anti-Pattern
 ssh production-server
 systemctl stop my-app       # ⚠️ Users experience immediate connection refused!
@@ -105,7 +105,7 @@ systemctl start my-app
 
 In elite engineering organizations (Google, Netflix, Amazon), **Deploying**and**Releasing** are two completely different operations:
 
-```text`
+```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                             DEPLOYMENT vs RELEASE                           │
 ├──────────────────────────────────────┬──────────────────────────────────────┤
@@ -134,7 +134,7 @@ Here are all 8 primary deployment strategies, ranked from simplest to most advan
 
 The simplest possible deployment. All active version 1 (v1) instances are terminated simultaneously, and version 2 (v2) instances are booted in their place.
 
-```text`
+```text
 Time ──►
 [ v1 ] [ v1 ] [ v1 ] (Live Traffic)
        ▼ (Kill all instances)
@@ -166,14 +166,14 @@ Time ──►
 
 The industry standard default for container orchestrators like **Kubernetes**and**AWS ECS**. Instead of replacing everything at once, instances are phased in one by one.
 
-```text`
+```text
 Step 1 (Start):   [ v1 ] [ v1 ] [ v1 ] [ v1 ]  (100% v1)
 Step 2 (Surge):   [ v1 ] [ v1 ] [ v1 ] [ v2 ]  (75% v1, 25% v2)
 Step 3 (Halfway): [ v1 ] [ v1 ] [ v2 ] [ v2 ]  (50% v1, 50% v2)
 Step 4 (Complete):[ v2 ] [ v2 ] [ v2 ] [ v2 ]  (100% v2)
 ```
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     participant LB as 🔀 Load Balancer
@@ -220,7 +220,7 @@ In Blue-Green deployment, you maintain **two identical physical production envir
 - **Blue**: Currently active environment serving 100% of live production traffic.
 - **Green**: Idle standby environment running the new software version.
 
-```text`
+```text
                        ┌────────────────────────────────┐
                        │  🔀 Router / CDN / DNS / LB     │
                        └───────────────┬────────────────┘
@@ -263,7 +263,7 @@ In Blue-Green deployment, you maintain **two identical physical production envir
 
 People frequently confuse **Blue-Green**with**Active-Passive**. While Blue-Green is a *software deployment strategy*, Active-Passive and Active-Active are primarily **High Availability (HA) and Disaster Recovery (DR)** architectural topologies.
 
-```text`
+```text
 1. ACTIVE-PASSIVE (Warm / Cold Standby):
    [ Primary Region: US-East ] ◄════ 100% Traffic (Serving all users)
    [ Secondary Region: US-West ] ◄── 0% Traffic (Synchronizing DB logs; idle until disaster strikes)
@@ -289,7 +289,7 @@ Named after the historic practice of coal miners bringing a caged canary into un
 
 In software, a **Canary Deployment** routes a tiny fraction of real production traffic (e.g., 1% to 5%) to the new version while 95% remains safely on the stable version.
 
-```text`
+```text
 All Live Traffic (10,000 Users/sec)
            │
            ▼
@@ -302,7 +302,7 @@ All Live Traffic (10,000 Users/sec)
     (Stable)  (New)
 ```
 
-```mermaid`
+```mermaid
 graph TD
     A[Deploy v2.0 Canary to 2% Traffic] --> B[Monitor Telemetry for 15 Mins]
     B --> C{Error Rate < 0.1% AND P99 Latency < 150ms?}
@@ -342,7 +342,7 @@ graph TD
 
 Engineers often confuse **Canary**with**A/B Testing**. They use similar traffic-splitting technology, but their purposes are fundamentally different:
 
-```text`
+```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                         CANARY vs A/B TESTING                               │
 ├──────────────────────────────────────┬──────────────────────────────────────┤
@@ -367,7 +367,7 @@ Engineers often confuse **Canary**with**A/B Testing**. They use similar traffic-
 
 In Shadow Deployment, production traffic is duplicated at the load balancer level. Version 1 processes the request and sends the response back to the real user. Simultaneously, an asynchronous clone of the exact same request is sent to Version 2 in the dark.
 
-```text`
+```text
 Real Customer ──► [ Load Balancer (Envoy / Istio) ]
                         │                    │
         (Primary Request)│                    │ (Asynchronous Shadow Copy)
@@ -405,7 +405,7 @@ Real Customer ──► [ Load Balancer (Envoy / Istio) ]
 
 Instead of relying on infrastructure routers to manage releases, **Feature Flags** (also called Feature Toggles) wrap new code paths in runtime conditional checks:
 
-```typescript`
+```typescript
 export async function calculateShipping(cart: Cart, user: User): Promise<number> {
   // Runtime evaluation via LaunchDarkly / Unleash / custom Redis config
   const useNextGenShippingEngine = await featureFlags.isEnabled('next_gen_shipping', {
@@ -451,7 +451,7 @@ export async function calculateShipping(cart: Cart, user: User): Promise<number>
 
 Many engineers set up Blue-Green deployments, flip traffic, and watch their entire cluster crash. Why? **Because both environments almost always share the same underlying database!**
 
-```text`
+```text
    [ Blue Web App (v1) ] ────────┐
                                  ├─► [ SHARED DATABASE ]
    [ Green Web App (v2) ] ───────┘
@@ -470,7 +470,7 @@ Many engineers set up Blue-Green deployments, flip traffic, and watch their enti
 
 To achieve true zero-downtime deployments involving databases, every schema change must be split into **3 distinct, backward-compatible phases across multiple releases**:
 
-```mermaid`
+```mermaid
 graph TD
     subgraph Release 1: Expand
         A1[Add new column 'full_name' alongside old columns] --> A2[Deploy App: Writes to BOTH old & new; Reads from old]
@@ -510,7 +510,7 @@ graph TD
 
 Save as `k8s-rolling-deployment.yaml`:
 
-```yaml`
+```yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -557,7 +557,7 @@ spec:
 
 Save as `/etc/nginx/conf.d/canary.conf`:
 
-```nginx`
+```nginx
 # Define upstream clusters
 upstream backend_stable {
     server 10.0.1.10:8080;
@@ -593,7 +593,7 @@ server {
 
 Save as `argo-canary-rollout.yaml`:
 
-```yaml`
+```yaml
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
 metadata:

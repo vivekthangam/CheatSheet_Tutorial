@@ -2,14 +2,15 @@
   "name": "cheat-sheet-tutorial",
   "private": true,
   "scripts": {
-    "docs:dev": "vitepress dev",
-    "docs:build": "vitepress build",
+    "docs:dev": "node --max-old-space-size=8192 ./node_modules/vitepress/bin/vitepress.js dev",
+    "docs:build": "node --max-old-space-size=8192 ./node_modules/vitepress/bin/vitepress.js build",
     "docs:preview": "vitepress preview",
-    "docs:deploy": "vitepress build && npx gh-pages -d .vitepress/dist"
+    "docs:deploy": "node --max-old-space-size=8192 ./node_modules/vitepress/bin/vitepress.js build && npx gh-pages -d .vitepress/dist"
   },
   "devDependencies": {
     "gh-pages": "^6.3.0",
     "mermaid": "^12.1.0",
+    "shiki": "^4.6.0",
     "vitepress": "^1.6.4",
     "vitepress-plugin-mermaid": "^2.0.17",
     "vue": "^3.5.0"

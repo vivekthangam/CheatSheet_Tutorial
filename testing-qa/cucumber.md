@@ -30,7 +30,7 @@ A comprehensive, production-ready guide to Behavior Driven Development (BDD) wit
 
 Behavior Driven Development (BDD) bridges the communication gap between Business Stakeholders (Product Owners), Developers, and Quality Assurance (QA) engineers using a shared, human-readable Domain Specific Language (Gherkin).
 
-```mermaid`
+```mermaid
 flowchart LR
     A[Business Requirement] --> B[Gherkin Feature File\n.feature]
     B --> C[Cucumber Engine]
@@ -74,7 +74,7 @@ Imagine building a high-end restaurant:
 ## 3. Beginner Code Walkthrough: Clean Step Definition & State Sharing
 
 ### Step 1: Feature File (`login.feature`)
-```gherkin`
+```gherkin
 Feature: Customer Authentication
   As an online shopper
   I want to log in with valid credentials
@@ -92,7 +92,7 @@ Feature: Customer Authentication
 ```
 
 ### Step 2: Java Step Definition (`LoginSteps.java`)
-```java`
+```java
 package com.example.bdd.steps;
 
 import io.cucumber.java.en.Given;
@@ -227,7 +227,7 @@ Gherkin uses plain-text formatting with structured keywords:
 | `Data Tables`       | Tabular data passed directly into a step             | Passing lists or maps of test entities                                |
 
 ### Example Feature File: `shopping_cart.feature`
-```gherkin`
+```gherkin
 @Regression @Cart
 Feature: Shopping Cart & Discount Processing
   As a customer
@@ -277,7 +277,7 @@ Modern Cucumber (v3+) uses **Cucumber Expressions** by default because they are 
 | Custom Objects  | `{product}`         | Custom Registered Type     | Converts JSON/String to POJO |
 
 ### Example Comparison
-```java`
+```java
 // ✅ Modern: Cucumber Expression (Clean, Readable)
 @Given("user has {int} items in their cart with total {float}")
 public void userHasItemsInCart(int count, float total) {
@@ -296,7 +296,7 @@ public void userHasItemsInCartRegex(int count, double total) {
 ## ☕ 3. Java Step Definitions & State Management
 
 ### 3.1 Step Definition Implementation
-```java`
+```java
 package com.example.bdd.steps;
 
 import io.cucumber.java.en.Given;
@@ -337,7 +337,7 @@ public class CartStepDefinitions {
 ### 3.2 State Sharing with PicoContainer (No Static Variables!)
 Never use `static` fields to pass state between step definition classes—it causes race conditions during parallel test runs. Use `cucumber-picocontainer`:
 
-```java`
+```java
 // TestContext.java (Shared across step definitions)
 public class TestContext {
     private User currentUser;
@@ -354,7 +354,7 @@ public class TestContext {
 
 Hooks run automatically before and after scenarios or steps to manage test setup and teardown.
 
-```mermaid`
+```mermaid
 sequenceDiagram
     participant Runner as Test Runner
     participant Hook as @Before / @After Hooks
@@ -372,7 +372,7 @@ sequenceDiagram
 ```
 
 ### Hook Implementation Code
-```java`
+```java
 package com.example.bdd.hooks;
 
 import io.cucumber.java.Before;
@@ -425,7 +425,7 @@ public class TestHooks {
 ## 📊 5. Advanced Test Data: Data Tables & Custom Type Registry
 
 ### 5.1 Mapping Data Tables to Java POJOs
-```gherkin`
+```gherkin
 Given the following users exist in the system:
   | email              | role       | active |
   | admin@fintech.com  | SUPER_ADMIN| true   |
@@ -433,7 +433,7 @@ Given the following users exist in the system:
   | user@fintech.com   | GUEST      | false  |
 ```
 
-```java`
+```java
 public record UserDTO(String email, String role, boolean active) {}
 
 // Step Definition: Cucumber automatically transforms the table into List<UserDTO>
@@ -450,7 +450,7 @@ public void createUsers(List<UserDTO> users) {
 ### 🧩 Scenario 1: REST API Testing with RestAssured & Cucumber
 **Problem:** Test an Order Creation REST API endpoint including status code, JSON path validation, and auth header.
 
-```gherkin`
+```gherkin
 @API @Orders
 Scenario: Create a new customer order via REST API
   Given user has valid bearer authentication token
@@ -467,7 +467,7 @@ Scenario: Create a new customer order via REST API
   And the response body should contain a valid UUID "orderId"
 ```
 
-```java`
+```java
 public class OrderApiSteps {
     private Response response;
     private String authToken;
@@ -503,7 +503,7 @@ public class OrderApiSteps {
 ### 🧩 Scenario 2: Dynamic Data Table with Calculations & Summaries
 **Problem:** Verify that a multi-currency tax calculation engine computes tax for different US states accurately.
 
-```gherkin`
+```gherkin
 Scenario: Multi-state sales tax calculation
   When the invoice is calculated for the following line items:
     | item         | state | netAmount | taxRate |
@@ -518,7 +518,7 @@ Scenario: Multi-state sales tax calculation
 ### 🧩 Scenario 3: Database Verification After Async Event (Polling Assertion)
 **Problem:** After placing an order, Kafka fires an event. The notification worker asynchronously writes a record to `notification_audit` table. We need a polling assertion.
 
-```java`
+```java
 @Then("a notification record for user {string} should appear in database within {int} seconds")
 public void verifyDatabaseRecordWithPolling(String userEmail, int timeoutSeconds) {
     org.awaitility.Awaitility.await()
@@ -533,7 +533,7 @@ public void verifyDatabaseRecordWithPolling(String userEmail, int timeoutSeconds
 ## 🏃 7. Test Runners & Parallel Execution
 
 ### 7.1 Modern JUnit 5 Platform Suite Runner
-```java`
+```java
 package com.example.bdd;
 
 import org.junit.platform.suite.api.ConfigurationParameter;
@@ -554,7 +554,7 @@ public class RunCucumberTest {
 ```
 
 ### 7.2 Parallel Execution in `pom.xml`
-```xml`
+```xml
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-surefire-plugin</artifactId>
@@ -604,7 +604,7 @@ public class RunCucumberTest {
 > **Answer & Explanation:**
 > - Rather than manually parsing `Map<String, String>` inside step definitions, define a custom transformer:
 >
-```java`
+```java
 > @DataTableType
 > public UserAccount userAccountEntry(Map<String, String> entry) {
 >     return new UserAccount(
@@ -632,7 +632,7 @@ public class RunCucumberTest {
 > - Never use static `Thread.sleep()`.
 > - Use **Awaitility** with polling and exponential backoff:
 >
-```java`
+```java
 > @Then("the order status should be {string}")
 > public void verifyOrderStatus(String expectedStatus) {
 >     org.awaitility.Awaitility.await()

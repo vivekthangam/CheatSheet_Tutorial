@@ -134,7 +134,7 @@ Below is a complete, production-grade Terraform configuration defining a secure 
 
 Create `main.tf`:
 
-```hcl`
+```hcl
 # ==============================================================================
 # Terraform: Production Multi-Tier VPC Infrastructure
 # ==============================================================================
@@ -289,21 +289,21 @@ terraform apply ──> [Error: Provider Auth Failed] ──> Expired AWS STS cr
 
 ### The Triage Toolkit:
 1. **Force Unlocking State Locks**: If a teammate's CI runner crashes midway through a run, DynamoDB leaves the state file locked:
-   ```bash`
+   ```bash
    terraform force-unlock <LOCK_ID>
    ```
 1. **State Inspection & Surgery**: Query or remove corrupted resources from state without deleting them in the cloud:
-   ```bash`
+   ```bash
    terraform state list
    terraform state show aws_vpc.main
    terraform state rm aws_security_group.web
    ```
 1. **Adopting Existing Cloud Infrastructure (`import`)**: Import a manually created cloud resource into Terraform management:
-   ```bash`
+   ```bash
    terraform import aws_vpc.imported vpc-0987abcdef1234567
    ```
 1. **Targeted Execution (`-target`)**: Emergency operations for fixing single resources (Use sparingly! Bypasses global DAG):
-   ```bash`
+   ```bash
    terraform apply -target=aws_security_group.web
    ```
 
@@ -446,11 +446,11 @@ At its core, Terraform is a **Graph Execution Engine**. When you execute `terraf
 
 ### Implicit vs Explicit Dependencies:
 - **Implicit Dependency**: Created automatically when an attribute references another resource:
-  ```hcl`
+  ```hcl
   vpc_id = aws_vpc.main.id # Terraform automatically creates Edge: Subnet -> VPC
   ```
 - **Explicit Dependency**: Manually declared using `depends_on`:
-  ```hcl`
+  ```hcl
   depends_on = [aws_iam_role_policy_attachment.eks_worker]
   ```
   Forces the DAG compiler to draw an edge even when no direct attribute interpolation exists.
@@ -476,7 +476,7 @@ Terraform does **not**compile cloud provider SDKs directly into its main binary.
 
 When configuring an Amazon S3 backend with DynamoDB locking:
 
-```hcl`
+```hcl
 terraform {
   backend "s3" {
     bucket         = "enterprise-terraform-state-prod"
@@ -493,7 +493,7 @@ When `terraform plan` or `apply` runs:
 1. Terraform executes a `PutItem` API call against the DynamoDB table with a unique partition key:
    - `LockID`: `"enterprise-terraform-state-prod/core-infra/terraform.tfstate-md5"`
 2. The payload contains lock metadata:
-   ```json`
+   ```json
    {
      "ID": "a1b2c3d4-e5f6-7890-1234-56789abcdef0",
      "Operation": "OperationTypeApply",
@@ -516,7 +516,7 @@ When `terraform plan` or `apply` runs:
 An enterprise requires a production VPC spanning 3 Availability Zones (AZs) with isolated public, application, and database subnets. The architecture must automatically calculate non-overlapping CIDR blocks, attach NAT Gateways across all AZs for high availability, and enforce strict database network isolation.
 
 ### Production Implementation (`vpc.tf`):
-```hcl`
+```hcl
 # ==============================================================================
 # Blueprint 1: Enterprise Multi-AZ VPC Architecture
 # ==============================================================================
@@ -611,7 +611,7 @@ resource "aws_route_table_association" "private" {
 Platform security requires provisioning an AWS EKS Cluster with managed node groups, cluster control-plane logging enabled, envelope encryption of Kubernetes secrets via AWS KMS, and an OpenID Connect (OIDC) provider for IAM Roles for Service Accounts (IRSA).
 
 ### Production Implementation (`eks.tf`):
-```hcl`
+```hcl
 # ==============================================================================
 # Blueprint 2: Production EKS Cluster with KMS Encryption & IRSA
 # ==============================================================================
@@ -694,7 +694,7 @@ resource "aws_eks_node_group" "workers" {
 An enterprise needs to publish an internal reusable S3 bucket module used by 200 developers. The module must enforce encryption at rest, block all public access, enforce lifecycle expiration, and use HCL variable validations to reject non-compliant inputs at compile time.
 
 ### Production Implementation (`modules/secure_bucket/main.tf`):
-```hcl`
+```hcl
 # ==============================================================================
 # Blueprint 3: Enterprise Secure S3 Bucket Module
 # ==============================================================================
@@ -772,7 +772,7 @@ output "bucket_arn" {
 An organization manages 10 separate AWS accounts (Security, Network, Staging, Production). Storing all state in a single account risks privilege escalation. The architecture must provision a centralized, isolated Security/Log AWS account housing encrypted state storage with KMS customer-managed keys, DynamoDB locking, and cross-account IAM AssumeRole policies.
 
 ### Production Implementation (`backend_setup.tf`):
-```hcl`
+```hcl
 # ==============================================================================
 # Blueprint 4: Dedicated Centralized Remote Backend Architecture
 # ==============================================================================
@@ -848,7 +848,7 @@ resource "aws_dynamodb_table" "state_locks" {
 An existing production AWS Launch Template and Auto Scaling Group must have their AMI updated. Changing the Launch Template attribute normally causes Terraform to destroy the old launch template before the new one is created, crashing live auto-scaling events. The architecture must enforce **Create Before Destroy** semantics and ignore transient auto-scaling capacity fluctuations.
 
 ### Production Implementation (`asg.tf`):
-```hcl`
+```hcl
 # ==============================================================================
 # Blueprint 5: Zero-Downtime Lifecycle Management
 # ==============================================================================
@@ -904,7 +904,7 @@ resource "aws_autoscaling_group" "app" {
 ## Incident 1: DynamoDB State Lock Deadlock Post-Runner SIGKILL
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P1-CRITICAL] [CI/CD Deployment Failure]
 Pipeline: Production Infrastructure Release
 Error Output:
@@ -921,7 +921,7 @@ by multiple users at the same time.
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash`
+```bash
 # Sifting CI runner Kubernetes logs:
 Pod: runner-worker-98
 Event: OOMKilled (Container exceeded memory limit of 2Gi during docker build)
@@ -937,7 +937,7 @@ Unlike graceful terminations (`SIGINT`/`SIGTERM`), a process killed via `SIGKILL
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation (War Room Emergency)**:
   Extract the Lock ID from the error message and execute `force-unlock`:
-  ```bash`
+  ```bash
   terraform force-unlock a1b2c3d4-e5f6-7890-1234-56789abcdef0
   ```
 - **Permanent Architectural Fix**:
@@ -950,7 +950,7 @@ Unlike graceful terminations (`SIGINT`/`SIGTERM`), a process killed via `SIGKILL
 ## Incident 2: The Catastrophic Database Recreation (`Forces Replacement`)
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P1-CRITICAL] [Outage War Room]
 Service: Core Payment Database (Amazon RDS PostgreSQL - 40TB)
 Alert: PagerDuty: Database Connection Pool Refused (Host Unreachable).
@@ -958,7 +958,7 @@ AWS Event Stream: RDS DB Instance 'payments-db-prod' is in 'DELETING' status!
 ```
 
 ### 2. Log Traces & Failure Forensics
-```text`
+```text
 # Git Diff in merged Pull Request #891:
 resource "aws_db_instance" "postgres" {
 -  identifier = "payments-db-prod"
@@ -982,7 +982,7 @@ A developer renamed the resource in HCL, opened a PR, and merged it. The automat
   3. Update application connection strings to point to the restored RDS instance endpoint.
 - **Permanent Architectural Fix**:
   1. **Enforce `prevent_destroy`**: Add `prevent_destroy = true` in the `lifecycle` block of all production databases:
-     ```hcl`
+     ```hcl
      lifecycle {
        prevent_destroy = true
      }
@@ -995,7 +995,7 @@ A developer renamed the resource in HCL, opened a PR, and merged it. The automat
 ## Incident 3: Cyclic Dependency Graph Deadlock
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P2-HIGH] [Build Blocker]
 Command: terraform plan
 Error Output:
@@ -1004,7 +1004,7 @@ Error: Cycle in graph:
 ```
 
 ### 2. Log Traces & Failure Forensics
-```hcl`
+```hcl
 # Code inspection of security_groups.tf:
 resource "aws_security_group" "app" {
   name = "app-sg"
@@ -1035,7 +1035,7 @@ Because `aws_security_group.app` referenced `aws_security_group.db.id` inside it
 - **Immediate Mitigation & Permanent Fix**:
   **Never use inline `ingress` and `egress` blocks inside `aws_security_group`**.
   Decompose rules into standalone **`aws_security_group_rule`** resources:
-  ```hcl`
+  ```hcl
   # 1. Create Base Security Groups (Zero mutual dependencies)
   resource "aws_security_group" "app" {
     name   = "app-sg"
@@ -1064,7 +1064,7 @@ Because `aws_security_group.app` referenced `aws_security_group.db.id` inside it
 ## Incident 4: AWS API Rate Limit Throttling on Monolithic State Graphs
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P1-CRITICAL] [CI Pipeline Failure]
 Command: terraform plan (Monolithic Repository: 3,800 resources)
 Duration: 42 minutes
@@ -1074,7 +1074,7 @@ status code: 503, request id: a1b2c3d4-e5f6...
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash`
+```bash
 # AWS CloudTrail Telemetry:
 Service: ec2.amazonaws.com
 Event: DescribeSecurityGroups, DescribeSubnets, DescribeInstances
@@ -1089,7 +1089,7 @@ AWS enforces token bucket rate limiting on EC2 `Describe*` API endpoints. The bu
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   Bypass the automatic refresh phase for targeted emergency deployments:
-  ```bash`
+  ```bash
   terraform plan -refresh=false -target=aws_instance.critical_node
   ```
 - **Permanent Architectural Fix**:
@@ -1106,7 +1106,7 @@ AWS enforces token bucket rate limiting on EC2 `Describe*` API endpoints. The bu
 ## Incident 5: State File Desynchronization after Out-of-Band Cloud Console Modification
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P2-HIGH] [Terraform Apply Failure]
 Error: Error creating S3 bucket: BucketAlreadyOwnedByYou: 
 Your previous request to create the named bucket succeeded and you already own it.
@@ -1114,7 +1114,7 @@ status code: 409
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash`
+```bash
 # Sifting AWS CloudTrail:
 User: admin-john (AWS Management Console)
 Event: CreateBucket
@@ -1133,7 +1133,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   Import the existing cloud resource into the Terraform state file:
-  ```bash`
+  ```bash
   terraform import aws_s3_bucket.analytics enterprise-analytics-prod-bucket
   ```
   Verify with `terraform plan` that the plan outputs `0 to add, 0 to change, 0 to destroy`.
@@ -1153,7 +1153,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Standout Technical Answer**:
   - **The Mechanics**: `count` tracks resources by sequential numerical indices: `aws_subnet.this[0]`, `[1]`, `[2]`, `[3]`, `[4]`. If you delete item `[1]` from the input list, the resource that was previously index `[2]` now shifts to index `[1]`, `[3]` shifts to `[2]`, and so on. Terraform's diff engine detects that the configuration attributes of `[1]` have changed to match `[2]`, forcing destructive updates or recreations down the entire list.
   - **The Solution**: Refactor from `count` to **`for_each`** using a map or set:
-    ```hcl`
+    ```hcl
     resource "aws_subnet" "this" {
       for_each   = to_set(var.subnet_cidrs)
       cidr_block = each.key
@@ -1163,7 +1163,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "How do you migrate an existing production `count` resource to `for_each` without destroying live cloud infrastructure?"
   - *Winning Answer*: Use Terraform’s **`moved`** block (introduced in Terraform 1.1) or `terraform state mv`:
-    ```hcl`
+    ```hcl
     moved {
       from = aws_subnet.this[0]
       to   = aws_subnet.this["10.0.1.0/24"]
@@ -1176,7 +1176,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: Cross-state references, decoupled architectures, and `terraform_remote_state`.
 - **Standout Technical Answer**:
   Use the **`terraform_remote_state`** data source:
-  ```hcl`
+  ```hcl
   data "terraform_remote_state" "vpc" {
     backend = "s3"
     config = {
@@ -1211,7 +1211,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Standout Technical Answer**:
   - **Legacy Method**: `terraform taint aws_instance.web`. It marked the resource as corrupted in the state file, forcing recreation on the next apply. (Deprecated in Terraform 0.15+).
   - **Modern Production Standard**: Use the **`-replace`** flag during plan or apply:
-    ```bash`
+    ```bash
     terraform apply -replace="aws_instance.web"
     ```
     This non-destructively plans the replacement in memory without mutating the state file on disk before you are ready to apply.
@@ -1224,7 +1224,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: HCL metaprogramming, programmatic block generation, and readability.
 - **Standout Technical Answer**:
   Use a `dynamic` block when repeated nested configuration blocks must be generated dynamically from a list or map variable:
-  ```hcl`
+  ```hcl
   variable "ingress_rules" {
     default = [
       { port = 80, desc = "HTTP" },
@@ -1257,7 +1257,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Standout Technical Answer**:
   1. Add the new `backend "s3"` configuration block to your `terraform.tf` file.
   2. Execute:
-     ```bash`
+     ```bash
      terraform init -migrate-state
      ```
   1. Terraform detects the backend change, checks that the remote S3 bucket exists, compares cryptographic hashes, prompts for confirmation (`Do you want to copy existing state to the new backend?`), copies the state to S3, and removes local state.
@@ -1272,7 +1272,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
   1. **Verify No Process is Running**: Check GitHub Actions and developer terminals to 100% guarantee that no other runner or operator is actively applying changes.
   2. **Inspect Lock Metadata**: The error output displays the `Lock Info` containing the `Lock ID` (e.g., `a1b2c3d4-...`), operator identity, and timestamp.
   3. **Release Lock**: Execute:
-     ```bash`
+     ```bash
      terraform force-unlock a1b2c3d4-e5f6-7890-1234-56789abcdef0
      ```
   1. Verify that the lock item is deleted from DynamoDB and re-run the pipeline.
@@ -1285,7 +1285,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: Drift exception handling, runtime modifications, and the `lifecycle` block.
 - **Standout Technical Answer**:
   Add `ignore_changes` to the resource’s `lifecycle` block:
-  ```hcl`
+  ```hcl
   resource "aws_autoscaling_group" "app" {
     # ...
     desired_capacity = 2
@@ -1307,7 +1307,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: Output masking, secret management, and log sanitization.
 - **Standout Technical Answer**:
   Whenever an output exports an attribute containing credentials, private keys, database passwords, or auth tokens:
-  ```hcl`
+  ```hcl
   output "db_master_password" {
     value     = aws_db_instance.main.password
     sensitive = true
@@ -1324,7 +1324,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Standout Technical Answer**:
   - **Workspaces**: A single set of `.tf` files with multiple state files managed via `terraform workspace select prod`. Advantage: Minimal code duplication. Fatal Disadvantage: **High blast radius**. Code changes apply to all environments simultaneously; hard to use different backend buckets or different provider versions per environment.
   - **Directory-Based Separation (Enterprise Standard)**:
-    ```text`
+    ```text
     live/
       prod/
         terragrunt.hcl (or backend.tf)
@@ -1343,13 +1343,13 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: State adoption, HCL resource parity, and the import lifecycle.
 - **Standout Technical Answer**:
   1. Write the matching HCL resource block in your code:
-     ```hcl`
+     ```hcl
      resource "aws_s3_bucket" "legacy" {
        bucket = "my-legacy-bucket"
      }
      ```
   1. Execute the import command:
-     ```bash`
+     ```bash
      terraform import aws_s3_bucket.legacy my-legacy-bucket
      ```
   1. Run `terraform plan`.
@@ -1358,7 +1358,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "Does `terraform import` automatically generate the HCL code for you in Terraform 1.5+?"
   - *Winning Answer*: Yes! Using the new **`import` block** introduced in Terraform 1.5:
-    ```hcl`
+    ```hcl
     import {
       to = aws_s3_bucket.legacy
       id = "my-legacy-bucket"
@@ -1371,7 +1371,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: Provider version constraints, lock file updates, and breaking change validation.
 - **Standout Technical Answer**:
   1. Update the version constraint in `required_providers`:
-     ```hcl`
+     ```hcl
      aws = {
        source  = "hashicorp/aws"
        version = "~> 5.0"
@@ -1389,11 +1389,11 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: State address manipulation, refactoring, and zero-downtime renames.
 - **Standout Technical Answer**:
   - **CLI Method**:
-    ```bash`
+    ```bash
     terraform state mv aws_instance.web aws_instance.frontend
     ```
   - **HCL Code Method (Modern Standard)**:
-    ```hcl`
+    ```hcl
     moved {
       from = aws_instance.web
       to   = aws_instance.frontend
@@ -1403,7 +1403,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "Can you use `moved` blocks to move resources into child modules?"
   - *Winning Answer*: Yes! You can move a resource into a module cleanly:
-    ```hcl`
+    ```hcl
     moved {
       from = aws_instance.web
       to   = module.compute.aws_instance.this
@@ -1415,7 +1415,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: Least-privilege IAM security, DynamoDB locking actions, and backend configuration.
 - **Standout Technical Answer**:
   The IAM policy requires:
-  ```json`
+  ```json
   {
     "Effect": "Allow",
     "Action": [
@@ -1451,7 +1451,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: Multiple provider configurations, `alias` directives, and cross-region architectures.
 - **Standout Technical Answer**:
   Use **Provider Aliases**:
-  ```hcl`
+  ```hcl
   provider "aws" {
     region = "us-east-1"
   }
@@ -1473,7 +1473,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "How do you pass an aliased provider into a child module?"
   - *Winning Answer*: Using the `providers` map in the module call:
-    ```hcl`
+    ```hcl
     module "s3_replica" {
       source    = "./modules/s3"
       providers = {
@@ -1492,7 +1492,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Standout Technical Answer**:
   1. In each AWS member account, create an IAM Role (`TerraformDeploymentRole`) with an IAM Trust Policy trusting the master CI account (`111122223333`).
   2. In the Terraform configuration, define the provider with an `assume_role` block:
-     ```hcl`
+     ```hcl
      provider "aws" {
        region = "us-east-1"
        assume_role {
@@ -1511,7 +1511,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: Refresh mechanics, parallel walk worker pools, and architectural decoupling.
 - **Standout Technical Answer**:
   1. **Tuning Parallelism**: Increase the number of concurrent API requests (default is 10):
-     ```bash`
+     ```bash
      terraform plan -parallelism=30
      ```
      This queries 30 resources simultaneously across cloud APIs (ensure you do not exceed cloud rate limits).
@@ -1529,7 +1529,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
   - **Mitigation Architecture**:
     1. **Encrypt State at Rest**: Mandate server-side encryption on the S3 bucket using a Customer Managed Key (CMK) in **AWS KMS** with strict IAM access policies.
     2. **Bypass State for Secrets**: Never generate master passwords in Terraform HCL! Use AWS Secrets Manager native generation:
-       ```hcl`
+       ```hcl
        resource "aws_db_instance" "db" {
          manage_master_user_password   = true
          master_user_secret_kms_key_id = aws_kms_key.rds.arn
@@ -1546,12 +1546,12 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Standout Technical Answer**:
   Implement **Policy-as-Code**using**Open Policy Agent (OPA) / Rego**or**HashiCorp Sentinel**:
   1. In the CI pipeline, generate the execution plan in JSON:
-     ```bash`
+     ```bash
      terraform plan -out=tfplan.binary
      terraform show -json tfplan.binary > tfplan.json
      ```
   1. Run Conftest / OPA against the plan JSON:
-     ```rego`
+     ```rego
      package terraform.s3
 
      deny[msg] {
@@ -1589,7 +1589,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
   **Terragrunt Solutions**:
   1. **DRY Backends**: Define remote backend S3 and DynamoDB configurations once in a root `terragrunt.hcl`. Child environments inherit it automatically.
   2. **Module Reusability**: Environments only declare input variables:
-     ```hcl`
+     ```hcl
      terraform {
        source = "git::git@github.com:corp/modules.git//vpc?ref=v2.1.0"
      }
@@ -1607,7 +1607,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: Multi-provider graph synthesis and cross-cloud dependency management.
 - **Standout Technical Answer**:
   Yes. Terraform’s core engine is completely cloud-agnostic. You can declare multiple providers in the same root module:
-  ```hcl`
+  ```hcl
   resource "aws_s3_bucket" "static_site" {
     bucket = "docs.mycorp.com"
   }
@@ -1635,7 +1635,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: Plugin caching, local filesystem mirrors, and air-gapped CI/CD.
 - **Standout Technical Answer**:
   Configure a **Local Plugin Filesystem Mirror** via the CLI configuration file (`~/.terraformrc` or `/etc/terraform.rc`):
-  ```hcl`
+  ```hcl
   provider_installation {
     filesystem_mirror {
       path    = "/usr/share/terraform/providers"
@@ -1654,7 +1654,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Standout Technical Answer**:
   - **Variable Validation (`validation`)**: Executes at compile time *before* infrastructure is created. Validates syntax and static inputs.
   - **`check` Block**: Executes **after** infrastructure is provisioned during `plan` and `apply`. It queries real-world live resources using data sources and asserts runtime health without blocking infrastructure provisioning:
-    ```hcl`
+    ```hcl
     check "health_check" {
       data "http" "endpoint" {
         url = "https://${aws_lb.web.dns_name}/health"
@@ -1711,7 +1711,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Standout Technical Answer**:
   - **The Cause**: AWS IAM is an **eventually consistent** distributed database. When a role is created via API in `us-east-1`, it takes several seconds to propagate across all AWS regional STS endpoints. If EKS queries STS before replication completes, it rejects the role.
   - **The Solution**: Insert a delay using the `time_sleep` resource:
-    ```hcl`
+    ```hcl
     resource "aws_iam_role" "cluster" { ... }
 
     resource "time_sleep" "wait_30_seconds" {
@@ -1746,7 +1746,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: Vault AWS Secrets Engine, ephemeral credentials, and provider authentication.
 - **Standout Technical Answer**:
   Use the **Vault Provider** to generate dynamic AWS credentials:
-  ```hcl`
+  ```hcl
   provider "vault" {
     address = "https://vault.corp.internal:8200"
   }
@@ -1787,7 +1787,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Standout Technical Answer**:
   1. Provision application stacks in `us-east-1` (Provider 1) and `eu-west-1` (Provider 2).
   2. Create Route 53 Health Checks monitoring both regional endpoints:
-     ```hcl`
+     ```hcl
      resource "aws_route53_health_check" "us" {
        fqdn              = aws_lb.us.dns_name
        port              = 443
@@ -1797,7 +1797,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
      }
      ```
   1. Define Route 53 Latency Routing Records:
-     ```hcl`
+     ```hcl
      resource "aws_route53_record" "us" {
        zone_id = var.zone_id
        name    = "api.mycorp.com"
@@ -1829,7 +1829,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
   - **The Fix**:
     1. **Never upload multi-gigabyte data files via Terraform**. Terraform is an infrastructure orchestrator, not a data transport pipeline.
     2. Provision the S3 bucket via Terraform, and upload the 5GB file out-of-band using the AWS CLI:
-       ```bash`
+       ```bash
        aws s3 cp large_file.tar.gz s3://my-bucket/ --multipart-chunk-size-mb 64
        ```
 - **Follow-Up Trap & Winning Answer**:
@@ -1842,7 +1842,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Standout Technical Answer**:
   - In modern Terraform, **child modules should NEVER declare their own `provider` blocks**; they should only declare `required_providers`.
   - To override an existing module, define a regional provider in your root module and pass it via the `providers` argument:
-    ```hcl`
+    ```hcl
     provider "aws" {
       alias  = "frankfurt"
       region = "eu-central-1"
@@ -1883,14 +1883,14 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Standout Technical Answer**:
   1. **Lock Old Backend**: Lock the workspace in Terraform Cloud UI or add an invalid lock token, halting all pending CI runs and preventing concurrent writes.
   2. **Extract Authoritative State**:
-     ```bash`
+     ```bash
      terraform state pull > production-final.tfstate
      ```
   1. **Verify Checksum**: Record the SHA-256 digest of the downloaded state JSON.
   2. **Initialize New Backend**:
      - Update the code to declare `backend "s3"`.
      - Initialize and push the state file:
-       ```bash`
+       ```bash
        terraform init -force-copy
        ```
   1. **Verify Lock Engine**: Run `terraform plan` to confirm that DynamoDB acquires and releases the lock cleanly.
@@ -1917,7 +1917,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Question**: How do you write a production Rego policy that inspects a speculative `plan.json` and automatically fails any Pull Request that attempts to delete an AWS KMS Key, RDS Database, or S3 Bucket?
 - **Interviewer Evaluates**: Open Policy Agent, Rego v1 syntax, plan schema inspection, and automated compliance.
 - **Standout Technical Answer**:
-  ```rego`
+  ```rego
   package terraform.guardrails
 
   import future.keywords.in
@@ -2011,7 +2011,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: Conditional resource creation, ternary operators, and feature toggles.
 - **Standout Technical Answer**:
   Use the `count` ternary pattern or `for_each`:
-  ```hcl`
+  ```hcl
   variable "enable_aurora_canary" {
     type        = bool
     default     = false
@@ -2060,7 +2060,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
   1. Attach the `AmazonSSMManagedInstanceCore` policy to the EC2 instance’s IAM Instance Profile.
   2. The instance runs the AWS SSM Agent, maintaining an outbound WebSocket connection to the AWS SSM endpoint.
   3. In Terraform, execute commands using the `aws_ssm_association` resource or an AWS CLI SSM send-command step in your deployment pipeline:
-     ```hcl`
+     ```hcl
      resource "aws_ssm_association" "bootstrap" {
        name = "AWS-RunShellScript"
        targets {
@@ -2082,7 +2082,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Interviewer Evaluates**: Binary subnet math, IP address allocation, and the `cidrsubnets` function.
 - **Standout Technical Answer**:
   Use the **`cidrsubnets`** function, which accepts relative prefix bit extensions:
-  ```hcl`
+  ```hcl
   locals {
     # Base: 10.0.0.0/20 (4,096 total IPs)
     # Want: 3 large private subnets (/22 - 1,024 IPs each) -> Add 2 bits (20 + 2 = 22)
@@ -2107,7 +2107,7 @@ The next day, a developer wrote HCL code to declare the bucket and ran `terrafor
 - **Standout Technical Answer**:
   1. **Run Triggers**: Configure a Run Trigger in Terraform Cloud linking Workspace B to Workspace A. Whenever Workspace A completes an apply, Workspace B triggers automatically.
   2. **Sentinel Policy Check**: Implement a Sentinel policy on Workspace B:
-     ```sentinel`
+     ```sentinel
      import "tfc"
 
      # Fetch the run status of the upstream database workspace

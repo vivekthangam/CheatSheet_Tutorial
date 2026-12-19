@@ -187,7 +187,7 @@ PROXY CONCURRENCY ARCHITECTURAL COMPARISON:
 
 ### Step 1: Standalone Hardened Configuration (`envoy.yaml`)
 Create `/etc/envoy/envoy.yaml`:
-```yaml`
+```yaml
 # ==============================================================================
 # Production Standalone Envoy L4/L7 Edge Proxy with Circuit Breaking & Metrics
 # ==============================================================================
@@ -289,7 +289,7 @@ static_resources:
 ```
 
 ### Step 2: Terminal Commands to Run
-```bash`
+```bash
 # 1. Create a log directory
 mkdir -p /tmp/envoy-logs
 
@@ -307,7 +307,7 @@ curl -i http://localhost:10000/api/v1/get
 
 ### Step 3: Verification Step
 Inspect the response headers:
-```text`
+```text
 HTTP/1.1 200 OK
 date: Tue, 08 Sep 2026 07:15:00 GMT
 content-type: application/json
@@ -315,11 +315,11 @@ server: envoy
 x-envoy-upstream-service-time: 42
 ```
 Query the internal Admin interface on port 9901 to inspect active connection pools and circuit breakers:
-```bash`
+```bash
 curl http://localhost:9901/clusters | grep microservice_cluster
 ```
 Output confirms endpoint health and active TCP connections:
-```text`
+```text
 microservice_cluster::httpbin.org:80::health_flags::healthy
 microservice_cluster::httpbin.org:80::cx_active::1
 microservice_cluster::httpbin.org:80::rq_total::1
@@ -370,7 +370,7 @@ ENVOY OUTLIER DETECTION & EJECTION STATE MACHINE:
 
 ### Mistake 2: Exposing the Envoy Admin Interface (`9901`) to the Public Internet
 - **The Anti-Pattern:**
-  ```yaml`
+  ```yaml
   admin:
     address:
       socket_address:
@@ -548,7 +548,7 @@ MAGLEV LOAD BALANCING TOPOLOGY:
 ```
 
 ### Production Configuration
-```yaml`
+```yaml
 clusters:
 - name: stateful_cache_cluster
   connect_timeout: 0.25s
@@ -576,7 +576,7 @@ clusters:
 
 ## Blueprint 2: Zero-Downtime Secret Discovery Service (SDS) Automated TLS Rotation
 
-```yaml`
+```yaml
 # TLS Listener using dynamic Secret Discovery Service (SDS)
 filter_chains:
 - transport_socket:
@@ -605,7 +605,7 @@ filter_chains:
 - **PagerDuty Severity:** P1 (Critical Outage).
 - **Symptoms:** During a marketing push, mobile users receive instant `503 Service Unavailable`.
 - **Log Excerpt:**
-  ```text`
+  ```text
   [2026-09-08T06:12:00.123Z] "POST /api/v1/checkout HTTP/1.1" 503 UO 0 19 0 - "10.0.1.5" "App-iOS" "req-991" "-"
   ```
 - **Prometheus Metric Signals:**
@@ -617,7 +617,7 @@ A backend microservice database connection pool stalled, causing latency to rise
 
 ### 3. Emergency Mitigation Runbook (<15 Minutes)
 1. Dynamically increase pending request thresholds via xDS or runtime admin override:
-   ```bash`
+   ```bash
    curl -X POST "http://localhost:9901/runtime_modify?circuit_breakers.default.max_pending_requests=20000"
    ```
 1. Trigger Kubernetes HPA to scale out backend pods.

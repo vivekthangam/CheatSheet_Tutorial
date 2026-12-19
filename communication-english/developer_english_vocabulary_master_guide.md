@@ -115,7 +115,7 @@ Every root word in technical English appears in 4 primary grammatical forms. Mas
   - **எளிய உதாரணம்:** சட்டையை உள்பக்கமாக தலைகீழாக திருப்பிப் போடுவது போல; அல்லது கண்ணாடியில் பார்க்கும் போது இடது கை வலது கையாக தெரிவது போல.
 
 - **💻 Code / Command in Action:**
-  ```bash`
+  ```bash
   # Standard grep matches "ERROR"
   grep "ERROR" production.log
 
@@ -158,7 +158,7 @@ Every root word in technical English appears in 4 primary grammatical forms. Mas
   - **எளிய உதாரணம்:** ஒரு பெரிய வீட்டில் ஒரு சிறிய ஆணி மாற்றுவது போன்ற மிக அற்பமான வேலை.
 
 - **💻 Code / Command in Action:**
-  ```typescript`
+  ```typescript
   // A trivial helper function (Zero complexity)
   const isPositive = (n: number): boolean => n > 0;
   ```
@@ -198,7 +198,7 @@ Every root word in technical English appears in 4 primary grammatical forms. Mas
   - **எளிய உதாரணம்:** ஒரு நீண்ட மரத்தின் கிளையை நுனியில் வெட்டி ஒழுங்குபடுத்துவது போல.
 
 - **💻 Code / Command in Action:**
-  ```bash`
+  ```bash
   # Zero out a 50GB log file instantly without restarting the service!
   truncate -s 0 /var/log/my_heavy_app.log
   ```
@@ -237,7 +237,7 @@ Every root word in technical English appears in 4 primary grammatical forms. Mas
   - **எளிய உதாரணம்:** ஒரு தியேட்டரில் நண்பர்கள் இடைவெளியின்றி அடுத்தடுத்த சீட்டுகளில் அமர்வது போல.
 
 - **💻 Code / Command in Action:**
-  ```c`
+  ```c
   // An array stores data in CONTIGUOUS memory addresses:
   int arr[3] = {10, 20, 30};
   // Addresses: 0x1000, 0x1004, 0x1008 (Strictly contiguous!)
@@ -277,7 +277,7 @@ Every root word in technical English appears in 4 primary grammatical forms. Mas
   - **எளிய உதாரணம்:** ஒரு குலுக்கல் பெட்டியில் இருந்து கண்ணை மூடிக்கொண்டு ஏதோ ஒரு சீட்டை எடுப்பது போல.
 
 - **💻 Code / Command in Action:**
-  ```bash`
+  ```bash
   # DANGER: Running untrusted input allows Remote Arbitrary Code Execution!
   eval "$UNTRUSTED_USER_INPUT"
   ```
@@ -319,7 +319,7 @@ Every root word in technical English appears in 4 primary grammatical forms. Mas
   - **எளிய உதாரணம்:** காய்கறிகளை சமைக்கும் முன் தண்ணீரில் கழுவி பூச்சிக்கொல்லி நஞ்சை நீக்குவது போல.
 
 - **💻 Code / Command in Action:**
-  ```javascript`
+  ```javascript
   // Sanitizing user input to prevent SQL Injection & XSS attacks
   const cleanInput = validator.escape(userInput.trim());
   ```
@@ -359,7 +359,7 @@ Every root word in technical English appears in 4 primary grammatical forms. Mas
   - **எளிய உதாரணம்:** ஒரு தபால்காரர் தெருவில் உள்ள ஒவ்வொரு வீட்டுக்கும் வரிசையாக சென்று தபால் கொடுப்பது போல.
 
 - **💻 Code / Command in Action:**
-  ```python`
+  ```python
   # Traversing a directory tree recursively in Python
   import os
   for root, dirs, files in os.walk("/var/log"):
@@ -403,7 +403,7 @@ Every root word in technical English appears in 4 primary grammatical forms. Mas
 
 | --- | --- |
 - **💻 Code / Command in Action:**
-  ```cpp`
+  ```cpp
   int value = 100;
   int* ptr = &value; // ptr holds the memory address (Reference)
   int result = *ptr; // DEREFERENCING: Fetches the actual value 100!
@@ -487,7 +487,7 @@ Every root word in technical English appears in 4 primary grammatical forms. Mas
 
 | --- | --- |
 - **💻 Code / Command in Action:**
-  ```bash`
+  ```bash
   # Launches an EPHEMERAL container that deletes itself upon exit!
   docker run -it --rm ubuntu:latest bash
   ```
@@ -528,7 +528,7 @@ Every root word in technical English appears in 4 primary grammatical forms. Mas
 
 | --- | --- |
 - **💻 Code / Command in Action:**
-  ```javascript`
+  ```javascript
   // Immutable Object: Cannot be modified!
   const config = Object.freeze({ port: 8080, env: "production" });
   config.port = 9000; // Silently fails or throws error in strict mode!
@@ -606,7 +606,7 @@ Every root word in technical English appears in 4 primary grammatical forms. Mas
 
 | --- | --- |
 - **💻 Code / Command in Action:**
-  ```javascript`
+  ```javascript
   // TYPE COERCION IN JAVASCRIPT:
   console.log("5" * 2); // 10 (String coerced to Number)
   console.log(false == 0); // true (Boolean coerced to Number)
@@ -747,7 +747,7 @@ Every root word in technical English appears in 4 primary grammatical forms. Mas
 
 | --- | --- |
 - **💻 Code / Command in Action:**
-  ```bash`
+  ```bash
   # IDEMPOTENT COMMAND: No error if folder exists; safe to run 1,000 times!
   mkdir -p /tmp/my_app/cache
 ## 18. Latency vs. Throughput `[LAY-tuhn-see]` vs `[THROO-put]`
@@ -976,7 +976,7 @@ Every root word in technical English appears in 4 primary grammatical forms. Mas
 | --- | --- |
 | --- | --- |
 - **💻 Code / Command in Action:**
-  ```java`
+  ```java
   /**
    * @deprecated Use calculateTaxV2() instead.
    */

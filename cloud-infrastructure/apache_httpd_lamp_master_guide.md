@@ -96,7 +96,7 @@ Every request passing through Apache goes through a sequence of phase hooks:
 In `mpm_event`, worker threads handle active request processing. When a client finishes a request but keeps the TCP connection open via **HTTP Keep-Alive**, the connection is handed off to a lightweight **epoll listener thread**, freeing the worker thread to process other active clients immediately!
 
 ### Production `mpm_event` Configuration (`/etc/apache2/mods-available/mpm_event.conf`):
-```apache`
+```apache
 <IfModule mpm_event_module>
     StartServers             4
     MinSpareThreads         75
@@ -123,7 +123,7 @@ $$\text{Max Child Processes} = \frac{\text{MaxRequestWorkers}}{\text{ThreadsPerC
 
 ## 3.1 Directory Security, Symlinks & FilesMatch Hardening
 
-```apache`
+```apache
 <Directory />
     AllowOverride None
     Require all denied
@@ -170,7 +170,7 @@ $$\text{Max Child Processes} = \frac{\text{MaxRequestWorkers}}{\text{ThreadsPerC
 
 ## 3.3 Modern Name-Based VirtualHosts with TLS 1.3 & HTTP/2
 
-```apache`
+```apache
 # HTTP to HTTPS Global Redirect
 <VirtualHost *:80>
     ServerName portal.enterprise.com
@@ -207,7 +207,7 @@ $$\text{Max Child Processes} = \frac{\text{MaxRequestWorkers}}{\text{ThreadsPerC
 
 ## 4.1 `RewriteEngine` Mechanics & Syntax
 
-```apache`
+```apache
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteBase /
@@ -235,7 +235,7 @@ $$\text{Max Child Processes} = \frac{\text{MaxRequestWorkers}}{\text{ThreadsPerC
 ## 4.3 Production Front Controller Rewriting
 
 Used by modern web frameworks (Laravel, Symfony, WordPress):
-```apache`
+```apache
 <Directory /var/www/portal/public>
     Options -Indexes +FollowSymLinks
     AllowOverride None
@@ -268,7 +268,7 @@ Apache runs `mpm_event` as a lean, asynchronous static file server and reverse p
 
 ## 5.2 Configuring `mod_proxy_fcgi` with Event MPM
 
-```apache`
+```apache
 <VirtualHost *:443>
     DocumentRoot /var/www/app/public
 
@@ -290,7 +290,7 @@ Configured in `/etc/php/8.2/fpm/pool.d/www.conf`:
 2. Measure average memory footprint of your PHP application process under peak load (e.g., 50 MB):
    $$\text{pm.max\_children} = \frac{\text{Dedicated RAM (MB)}}{\text{Avg Process Size (MB)}} = \frac{4096}{50} \approx 80$$
 
-```ini`
+```ini
 [www]
 user = www-data
 group = www-data
@@ -319,7 +319,7 @@ request_slowlog_timeout = 5s
 
 # 6. Complete Production Blueprint: Enterprise High-Throughput LAMP Stack
 
-```apache`
+```apache
 # /etc/apache2/sites-available/enterprise-lamp.conf
 # ==============================================================================
 # Production High-Performance LAMP VirtualHost (Apache Event + PHP-FPM)
@@ -432,7 +432,7 @@ request_slowlog_timeout = 5s
 #### Q10: How do you harden Apache against Slowloris Denial of Service attacks?
 > **Answer**: Enable `mod_reqtimeout` and configure strict header and body read limits:
 >
-```apache`
+```apache
 > RequestReadTimeout header=20-40,MinRate=500 body=20,MinRate=500
 > ```
 > This forces Apache to terminate slow-drip HTTP client sockets that fail to transmit at least 500 bytes per second, preventing attackers from tying up connection slots indefinitely.

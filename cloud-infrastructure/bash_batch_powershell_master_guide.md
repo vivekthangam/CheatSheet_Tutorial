@@ -85,7 +85,7 @@ Every systems administrator and cloud engineer must navigate three distinct term
 
 ### The PowerShell Mental Model: Object Pipelines
 In PowerShell, a pipe does **not** send raw text. It sends rich .NET objects with properties and methods:
-```powershell`
+```powershell
 # In PowerShell: No text parsing needed!
 Get-Service | Where-Object Status -eq 'Running' | Select-Object -Property Name, StartType
 ```
@@ -197,7 +197,7 @@ Bash is the lingua franca of Linux servers, Kubernetes containers, and cloud inf
 Never write a production shell script that begins with just `#!/bin/bash`. If a command fails or an environment variable is unset, standard Bash will blindly continue executing, often destroying files.
 
 ### The "Unofficial Bash Strict Mode"
-```bash`
+```bash
 #!/usr/bin/env bash
 # ==============================================================================
 # SCRIPT: deploy.sh
@@ -218,7 +218,7 @@ IFS=$'\n\t'
 ```
 
 ### Why `pipefail` is Critical:
-```bash`
+```bash
 # WITHOUT pipefail:
 grep "CRITICAL" /nonexistent/file.log | awk '{print $1}'
 echo $?  # OUTPUT: 0! Because awk succeeded, masking grep's catastrophic exit code 2!
@@ -232,7 +232,7 @@ echo $?  # OUTPUT: 2! The pipeline properly registers grep's failure.
 ## 3.2 Variables, Arrays & Advanced Parameter Expansion
 
 ### Variable Assignment & Quoting Rules
-```bash`
+```bash
 SERVER_NAME="prod-api-01"
 PORT=8080
 
@@ -259,7 +259,7 @@ Bash parameter expansion runs inside the shell engine with zero subshell overhea
 | `${VAR,,}`             | Convert to lowercase (Bash 4+)                 | `STR="DEV"; echo "${STR,,}"`         | `dev`                     |
 
 ### Indexed and Associative Arrays
-```bash`
+```bash
 # Indexed Array
 SERVICES=("nginx" "postgres" "redis")
 echo "${SERVICES[0]}"      # "nginx"
@@ -288,7 +288,7 @@ echo "Postgres port is: ${PORT_MAP["postgres"]}"
 ### Always Prefer `[[ ... ]]` over `[ ... ]`
 `[[ ... ]]` is a Bash keyword that handles empty strings safely, supports regex matching (`=~`), and prevents accidental word splitting.
 
-```bash`
+```bash
 # Numeric Comparisons: -eq, -ne, -lt, -le, -gt, -ge
 COUNT=10
 if [[ "${COUNT}" -ge 5 ]]; then
@@ -327,7 +327,7 @@ fi
 ### The Bulletproof `while read` Loop
 Never parse lines with `for line in $(cat file.txt)`. It breaks on spaces and chokes on huge files.
 
-```bash`
+```bash
 # Read a file line-by-line safely
 CONFIG_FILE="/etc/hosts"
 
@@ -343,7 +343,7 @@ done < "${CONFIG_FILE}"
 ## 3.5 File Descriptors, Redirection, Process Substitution & HereDocs
 
 ### Deep File Descriptor Architecture
-```bash`
+```bash
 # Discard stdout, keep stderr visible
 command > /dev/null
 
@@ -363,14 +363,14 @@ exec 3>&-  # Close FD 3
 
 ### Process Substitution `<( ... )`
 Avoid creating temporary files on disk when comparing outputs of two commands:
-```bash`
+```bash
 # Diff active running processes between two remote servers
 diff -u <(ssh server1 "ps aux | awk '{print \$11}' | sort") \
         <(ssh server2 "ps aux | awk '{print \$11}' | sort")
 ```
 
 ### HereDoc with Variable Expansion vs Literal HereDoc
-```bash`
+```bash
 # Expand variables inside HereDoc:
 cat << EOF > /etc/motd
 Welcome to ${HOSTNAME}!
@@ -391,7 +391,7 @@ EOF
 
 In production automation, scripts often generate lock files (`/tmp/deploy.lock`) or temporary staging directories. If someone presses `Ctrl + C` (SIGINT) or the process is terminated (SIGTERM), the cleanup must run.
 
-```bash`
+```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -427,7 +427,7 @@ sleep 2
 
 ## 3.7 Text Surgery Trio: `grep`, `sed`, `awk`, `xargs` & `jq`
 
-```bash`
+```bash
 # 1. GREP: Fast filtering with context
 grep -rnE "NullPointer|OutOfMemory" /var/log/app/ --color=auto
 
@@ -452,7 +452,7 @@ curl -s http://api.internal/servers | jq -r '.servers[] | select(.status == "RUN
 
 ## 3.8 Production Bash Blueprint: Robust Service Health Monitor with Backoff
 
-```bash`
+```bash
 #!/usr/bin/env bash
 # ==============================================================================
 # SCRIPT: check_service.sh
@@ -524,7 +524,7 @@ By default, `cmd.exe` echoes every command to the terminal before executing it.
 - **`@` prefix**: Suppresses echoing for that single command line.
 - **`@echo off`**: Suppresses echoing for all subsequent commands in the script.
 
-```bat`
+```bat
 @echo off
 rem This is a comment in Batch
 :: This double-colon syntax is also commonly used as a comment
@@ -541,7 +541,7 @@ echo Initializing Enterprise Windows Backup Task...
 > Any variable enclosed in `%VAR%` is replaced with its value **before the loop starts**.
 
 ### The Bug Demonstrated:
-```bat`
+```bat
 @echo off
 set COUNT=0
 for /l %%i in (1,1,3) do (
@@ -559,7 +559,7 @@ rem Final: 3
 * Why did it print 0? Because `%COUNT%` was evaluated at line parse time when COUNT was 0!*
 
 ### The Fix: `setlocal enabledelayedexpansion` and `!VAR!`
-```bat`
+```bat
 @echo off
 setlocal enabledelayedexpansion
 
@@ -593,7 +593,7 @@ When a batch script is invoked, positional parameters `%1` through `%9` contain 
 | `%*`            | All command-line arguments combined into a single string                  |
 
 ### Directory Self-Resolution (Bulletproof Pathing):
-```bat`
+```bat
 @echo off
 rem Never assume the user is running the script from its own folder!
 set "SCRIPT_DIR=%~dp0"
@@ -611,7 +611,7 @@ if not exist "%CONFIG_FILE%" (
 
 ## 4.4 Conditionals & ERRORLEVEL Branching
 
-```bat`
+```bat
 @echo off
 set "ENVIRONMENT=%1"
 
@@ -641,7 +641,7 @@ if %ERRORLEVEL% NEQ 0 (
 Batch `for` loops are unexpectedly powerful:
 
 ### 1. Loop Over Files (`for`)
-```bat`
+```bat
 @echo off
 for %%F in (C:\logs\*.log) do (
     echo Archiving: %%~nxF (Size: %%~zF bytes)
@@ -649,7 +649,7 @@ for %%F in (C:\logs\*.log) do (
 ```
 
 ### 2. Recursive Search (`for /r`)
-```bat`
+```bat
 @echo off
 for /r "C:\projects" %%F in (*.tmp) do (
     del /f /q "%%F"
@@ -657,7 +657,7 @@ for /r "C:\projects" %%F in (*.tmp) do (
 ```
 
 ### 3. Parsing Command Output & Text Files (`for /f`)
-```bat`
+```bat
 @echo off
 rem Parse CSV: tokens 1 and 3 separated by comma
 for /f "tokens=1,3 delims=," %%A in (C:\data\servers.csv) do (
@@ -677,7 +677,7 @@ echo Captured host: %LOCAL_HOST%
 
 Batch allows subroutines using `:Label` and `call :Label`:
 
-```bat`
+```bat
 @echo off
 setlocal
 
@@ -705,7 +705,7 @@ goto :eof
 
 ## 4.7 Production Batch Blueprint: Automated Backup & Service Maintenance
 
-```bat`
+```bat
 @echo off
 setlocal enabledelayedexpansion
 
@@ -772,7 +772,7 @@ PowerShell is built directly on Microsoft's .NET Common Language Runtime (CLR). 
 
 Cmdlets adhere strictly to an approved **`Verb-Noun`** naming standard (e.g., `Get-Process`, `Set-Content`, `Invoke-WebRequest`).
 
-```powershell`
+```powershell
 # Inspecting an object's properties and methods:
 Get-Process -Name chrome | Get-Member
 
@@ -787,7 +787,7 @@ Get-Process |
 
 ## 5.2 Collections, HashTables & PSCustomObject
 
-```powershell`
+```powershell
 # 1. Array
 $Servers = @("web-01", "web-02", "db-01")
 $Servers += "redis-01"
@@ -820,7 +820,7 @@ $ClusterNode | ConvertTo-Json -Depth 3
 
 Turning a simple script into an enterprise-grade PowerShell tool with built-in `-Verbose`, `-Debug`, `-WhatIf`, and parameter validation:
 
-```powershell`
+```powershell
 function Restart-ClusterNode {
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
     param (
@@ -859,7 +859,7 @@ function Restart-ClusterNode {
 > A `try/catch` block will NOT intercept non-terminating errors unless you tell PowerShell to treat them as terminating.
 
 ### The Production Strict Setting:
-```powershell`
+```powershell
 # Force all cmdlet errors to throw terminating exceptions
 $ErrorActionPreference = 'Stop'
 
@@ -888,7 +888,7 @@ finally {
 
 `Invoke-RestMethod` automatically deserializes JSON responses into native PowerShell custom objects:
 
-```powershell`
+```powershell
 $Headers = @{
     "Authorization" = "Bearer eyJhbGciOi..."
     "Content-Type"  = "application/json"
@@ -919,7 +919,7 @@ Execution policies prevent users from accidentally double-clicking untrusted scr
 - `RemoteSigned`: Scripts written locally run; scripts downloaded from internet must be signed by a trusted certificate.
 - `Bypass`: Nothing is blocked; no warnings or prompts.
 
-```powershell`
+```powershell
 # Check current policy:
 Get-ExecutionPolicy -List
 
@@ -928,7 +928,7 @@ Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process -Force
 ```
 
 ### Remote Execution over WinRM / SSH (`Invoke-Command`)
-```powershell`
+```powershell
 # Execute script block across 10 servers simultaneously in parallel
 $ServerList = @("srv-01", "srv-02", "srv-03")
 
@@ -941,7 +941,7 @@ Invoke-Command -ComputerName $ServerList -ScriptBlock {
 
 ## 5.7 Production PowerShell Blueprint: Multi-Target System Health & Security Auditor
 
-```powershell`
+```powershell
 <#
 .SYNOPSIS
     Production System Health and Security Auditor for Windows Servers.
@@ -1137,7 +1137,7 @@ catch {
 #### Q8: How do you capture both standard output and standard error into a single variable in Bash?
 > **Answer**: Using command substitution with `2>&1`:
 >
-```bash`
+```bash
 > OUTPUT=$(my_command 2>&1)
 > ```
 
@@ -1147,7 +1147,7 @@ catch {
 #### Q10: How do you run background tasks in parallel in Bash and wait for all of them to finish?
 > **Answer**: Append `&` to each command to spawn it in the background, and invoke `wait`:
 >
-```bash`
+```bash
 > task1 &
 > task2 &
 > wait
@@ -1241,6 +1241,6 @@ catch {
 #### Q35: In PowerShell, how do you dynamically construct custom objects using the pipeline?
 > **Answer**:
 >
-```powershell`
+```powershell
 > Get-Service | Select-Object -Property Name, Status, @{Name="UptimeHours"; Expression={(New-TimeSpan -Start $_.StartTime).TotalHours}}
 > ```

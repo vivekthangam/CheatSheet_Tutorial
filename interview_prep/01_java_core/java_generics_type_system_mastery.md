@@ -159,7 +159,7 @@ Type erasure is executed entirely by `javac` before the `.class` file is emitted
 
 #### Rule 1: Unbounded Type Variables Erase to `Object`
 If a type parameter has no explicit bounds, it is replaced by `java.lang.Object`.
-```java`
+```java
 // Source Code
 public class Node<T> {
     private T data;
@@ -177,7 +177,7 @@ public class Node {
 
 #### Rule 2: Bounded Type Variables Erase to Their First Bound
 If a type parameter is bounded (`<T extends Comparable<T>>` or `<T extends Number & Serializable>`), it erases to the **first bound specified**:
-```java`
+```java
 // Source Code
 public class NumericHolder<T extends Number & Serializable> {
     private T value;
@@ -194,13 +194,13 @@ public class NumericHolder {
 
 #### Rule 3: Client Calls Receive Synthetic `checkcast` Instructions
 Wherever a client invokes a method returning a generic type variable, the compiler inserts a bytecode `checkcast` instruction at the call site:
-```java`
+```java
 Node<String> node = new Node<>();
 node.setData("Order_1001");
 String id = node.getData();
 ```
 Disassembling the caller bytecode via `javap -c` reveals:
-```bytecode`
+```bytecode
 0: new           #2      // class Node
 3: dup
 4: invokespecial #3      // Method Node."<init>":()V
@@ -256,7 +256,7 @@ Local variable signatures inside method bodies are generally discarded during co
 When a generic class is inherited or implemented by a subtype that specifies a concrete type parameter, method overriding creates a binary conflict.
 
 Consider the classic hierarchy:
-```java`
+```java
 public class GenericProcessor<T> {
     public void process(T item) {
         System.out.println("Processing generic item: " + item);
@@ -273,17 +273,17 @@ public class StringProcessor extends GenericProcessor<String> {
 
 #### The Conflict
 After erasure, `GenericProcessor` contains:
-```java`
+```java
 public void process(Object item); // Descriptor: (Ljava/lang/Object;)V
 ```
 `StringProcessor` defines:
-```java`
+```java
 public void process(String item); // Descriptor: (Ljava/lang/String;)V
 ```
 In the JVM bytecode model, a method signature consists of its name **plus parameter descriptors**. Therefore, `process(Object)` and `process(String)` are **two completely distinct methods**! They do not override each other in bytecode; `StringProcessor` merely overloads `process`.
 
 If a client executes:
-```java`
+```java
 GenericProcessor processor = new StringProcessor();
 processor.process("hello"); // invokevirtual GenericProcessor.process:(Ljava/lang/Object;)V
 ```
@@ -291,14 +291,14 @@ HotSpot would invoke `GenericProcessor.process(Object)` because `StringProcessor
 
 #### The Compiler's Solution: The Synthetic Bridge Method
 To preserve polymorphic overriding, `javac` automatically generates a **synthetic bridge method** in `StringProcessor`:
-```java`
+```java
 // Emitted behind the scenes by javac:
 public synthetic bridge void process(Object item) {
     this.process((String) item); // Delegates to the specific method with a cast!
 }
 ```
 Inspection with `javap -v StringProcessor.class` confirms:
-```bytecode`
+```bytecode
 public void process(java.lang.Object);
   descriptor: (Ljava/lang/Object;)V
   flags: (0x1041) ACC_PUBLIC, ACC_BRIDGE, ACC_SYNTHETIC
@@ -323,12 +323,12 @@ Subtyping variance defines how subtyping between complex types relates to subtyp
 
 #### Java Generics are Invariant
 In Java:
-```java`
+```java
 Integer is a subtype of Number;
 However: List<Integer> is NOT a subtype of List<Number>!
 ```
 Why? Because if `List<Integer>` were a subtype of `List<Number>`, type safety would collapse:
-```java`
+```java
 List<Integer> ints = new ArrayList<>();
 List<Number> nums = ints; // COMPILE ERROR! If allowed:
 nums.add(3.14159);        // A Double added to a List of Numbers!
@@ -375,7 +375,7 @@ In Java, **arrays are reified and covariant**, whereas **generic collections are
 
 #### The Array Covariance Flaw
 Java arrays have been covariant since Java 1.0 (to allow utility methods like `Arrays.sort(Object[])` before generics existed):
-```java`
+```java
 String[] strings = new String[5];
 Object[] objects = strings; // Legal! Arrays are covariant: String[] is an Object[]
 objects[0] = 42;            // Throws java.lang.ArrayStoreException at runtime!
@@ -384,7 +384,7 @@ The JVM runtime must verify the actual component type during every array store b
 
 #### Why Generic Arrays Break the System
 If Java permitted generic arrays:
-```java`
+```java
 // HYPOTHETICAL CODE (Illegal in Java):
 List<String>[] stringLists = new List<String>[1]; // Assume this compiled
 Object[] objects = stringLists;                   // Legal by array covariance
@@ -402,11 +402,11 @@ Because `List<String>` erases to `List`, the `aastore` instruction cannot distin
 
 #### The Varargs Array Trap
 When a method defines generic varargs:
-```java`
+```java
 public static <T> void addToList(List<T> list, T... items) { ... }
 ```
 The Java compiler translates `T... items` into `T[] items`, which erases to `Object[] items`. The caller constructs an `Object[]` array at runtime:
-```java`
+```java
 // Caller
 addToList(myList, "Alpha", "Beta", "Gamma");
 // Bytecode generates:
@@ -414,7 +414,7 @@ addToList(myList, "Alpha", "Beta", "Gamma");
 ```
 If the varargs array is exposed or passed to another method, heap pollution is guaranteed:
 
-```java`
+```java
 public static Object[] faultyVarargs(List<String>... lists) {
     Object[] arr = lists; // Array covariance
     arr[0] = List.of(999); // Heap pollution! lists[0] is now List<Integer>
@@ -433,20 +433,20 @@ Introduced in Java 7, `@SafeVarargs` suppresses compiler warnings if and only if
 
 In advanced domain modeling and fluent APIs, an entity often needs to compare or chain methods with instances of its own concrete subtype. This is modeled using **Recursive Type Bounds** (also known as *F-Bounded Polymorphism* or the *Curiously Recurring Template Pattern (CRTP)* in C++).
 
-```java`
+```java
 public interface Comparable<T> {
     int compareTo(T o);
 }
 ```
 If we define:
-```java`
+```java
 public static <T extends Comparable<T>> T findMax(List<T> list) { ... }
 ```
 The bound `<T extends Comparable<T>>` ensures that `T` can be compared specifically to itself, not merely to arbitrary objects.
 
 #### Fluent API Inheritance Problem
 Without recursive bounds, method chaining in class hierarchies breaks return types:
-```java`
+```java
 public class BaseBuilder {
     public BaseBuilder setName(String name) { ... return this; }
 }
@@ -459,7 +459,7 @@ new AdvancedBuilder().setName("foo").setOption(1); // COMPILE ERROR!
 // setName() returned BaseBuilder, which lacks setOption()!
 ```
 By utilizing F-bounded polymorphism:
-```java`
+```java
 public abstract class BaseBuilder<T extends BaseBuilder<T>> {
     @SuppressWarnings("unchecked")
     protected T self() { return (T) this; }
@@ -480,14 +480,14 @@ public class AdvancedBuilder extends BaseBuilder<AdvancedBuilder> {
 ### 1.9 Intersection Types
 
 An **Intersection Type** expresses a compound type that satisfies multiple bounds simultaneously:
-```java`
+```java
 <T extends Number & Comparable<T> & Serializable>
 ```
 Rules for intersection types:
 1. Only **one class**can be specified, and it must appear**first**.
 2. Multiple **interfaces** can follow, separated by `&`.
 3. In Java 8+, intersection types can be expressed in casts:
-```java`
+```java
 Runnable r = (Runnable & Serializable) () -> System.out.println("Serializable Lambda");
 ```
 1. At bytecode level, the variable erases to the **first bound**. For any method call belonging to subsequent bounds, the compiler generates an inline `checkcast`.
@@ -497,7 +497,7 @@ Runnable r = (Runnable & Serializable) () -> System.out.println("Serializable La
 ### 1.10 Wildcards vs. Type Variables: Capture Conversion & Helper Methods
 
 A frequent dilemma for Java developers is choosing between a bounded wildcard and a named type parameter:
-```java`
+```java
 // Option A: Type Parameter
 public static <T> void swap(List<T> list, int i, int j);
 
@@ -505,7 +505,7 @@ public static <T> void swap(List<T> list, int i, int j);
 public static void swap(List<?> list, int i, int j);
 ```
 Option B is cleaner for public API design because callers do not need to supply or think about the type variable. However, inside Option B, writing elements is prohibited:
-```java`
+```java
 public static void swap(List<?> list, int i, int j) {
     // COMPILE ERROR: Cannot write Object to capture of ?
     list.set(i, list.get(j)); 
@@ -515,7 +515,7 @@ public static void swap(List<?> list, int i, int j) {
 #### Capture Conversion and Helper Idiom
 The compiler performs **Capture Conversion** by assigning a synthetic type variable (e.g., `capture#1-of ?`) to the wildcard. Because two wildcards might capture different types, `list.set(i, list.get(j))` fails.
 The solution is a private generic **helper method**:
-```java`
+```java
 public static void swap(List<?> list, int i, int j) {
     swapHelper(list, i, j);
 }
@@ -532,7 +532,7 @@ private static <E> void swapHelper(List<E> list, int i, int j) {
 ### Engine 1: `SuperTypeTokenRegistryEngine`
 * Dynamic Generic Type Capture, Canonical ParameterizedType Resolution & High-Concurrency Metadata Cache*
 
-```java`
+```java
 package com.enterprise.generics.engine;
 
 import java.lang.reflect.GenericArrayType;
@@ -814,7 +814,7 @@ public final class SuperTypeTokenRegistryEngine {
 ### Engine 2: `TypeSafeHeterogeneousContainerEngine`
 * High-Throughput Concurrent Type-Safe Heterogeneous Map with Support for Parameterized Keys*
 
-```java`
+```java
 package com.enterprise.generics.engine;
 
 import java.util.Collections;
@@ -966,7 +966,7 @@ public final class TypeSafeHeterogeneousContainerEngine {
 ### Engine 3: `SyntheticBridgeMethodDecompilerEngine`
 * Bytecode Signature, Reflection Bridge Inspector, and Method Dispatch Analyzer*
 
-```java`
+```java
 package com.enterprise.generics.engine;
 
 import java.lang.reflect.Method;
@@ -1100,7 +1100,7 @@ public final class SyntheticBridgeMethodDecompilerEngine {
 ### Engine 4: `PecsDataPipelineStreamEngine`
 * High-Throughput Covariant / Contravariant Data Pipeline with Capture Conversion Helpers*
 
-```java`
+```java
 package com.enterprise.generics.engine;
 
 import java.util.ArrayList;
@@ -1224,7 +1224,7 @@ public final class PecsDataPipelineStreamEngine<T> {
 ### Engine 5: `RecursiveBoundedFluentBuilderEngine`
 * Curiously Recurring Template Pattern (CRTP) Hierarchical Fluent Builder with Zero Unchecked Casts*
 
-```java`
+```java
 package com.enterprise.generics.engine;
 
 import java.time.Duration;
@@ -1389,7 +1389,7 @@ public final class RecursiveBoundedFluentBuilderEngine {
 ### Engine 6: `HeapPollutionSafeVarargsQuarantineEngine`
 * Varargs Array Safety Quarantine, Element Type Reification Validator, and Defensiveness Engine*
 
-```java`
+```java
 package com.enterprise.generics.engine;
 
 import java.lang.reflect.Array;
@@ -1492,7 +1492,7 @@ public final class HeapPollutionSafeVarargsQuarantineEngine {
 ### Engine 7: `IntersectionTypeDynamicProxyEngine`
 * Dynamic Multi-Bound Runtime Proxy Composition & Compound Interface Invocation Dispatcher*
 
-```java`
+```java
 package com.enterprise.generics.engine;
 
 import java.io.Serializable;
@@ -1596,7 +1596,7 @@ public final class IntersectionTypeDynamicProxyEngine {
 ### Engine 8: `GenericEntityRepositoryEngine`
 * Enterprise Generic ORM Repository with Deep Class Hierarchy Type Introspection & Predicate Engine*
 
-```java`
+```java
 package com.enterprise.generics.engine;
 
 import java.io.Serializable;
@@ -1773,7 +1773,7 @@ public abstract class GenericEntityRepositoryEngine<T, ID extends Serializable> 
 #### Scenario 01: Invariance Violation and the Heap Corruption Attack
 * Why `List<Dog>` is not a `List<Animal>`.*
 
-```java`
+```java
 // Compilation Error Breakdown
 List<Dog> dogs = new ArrayList<>();
 List<Animal> animals = dogs; // COMPILE ERROR: Incompatible types!
@@ -1798,7 +1798,7 @@ List<Animal> animals = dogs; // COMPILE ERROR: Incompatible types!
 #### Scenario 06: Synthetic Bridge Method Collision in Polymorphic Dispatch
 * How covariant return types and bounded parameters generate hidden bytecode methods.*
 
-```java`
+```java
 public class Producer<T> {
     public T produce() { return null; }
 }
@@ -1809,7 +1809,7 @@ public class StringProducer extends Producer<String> {
 ```
 **Bytecode Disassembly Analysis:**
 When `javap -p -v StringProducer.class` is executed:
-```bytecode`
+```bytecode
 public java.lang.String produce();
   descriptor: ()Ljava/lang/String;
   flags: (0x0001) ACC_PUBLIC
@@ -1829,7 +1829,7 @@ The JVM cannot permit `StringProducer` to satisfy `Producer` unless it implement
 #### Scenario 08: Why Generic Exceptions are Strictly Forbidden
 * Why `public class CustomException<T> extends Exception` fails compilation.*
 
-```java`
+```java
 // COMPILE ERROR: A generic class may not extend 'java.lang.Throwable'
 public class ValidationException<T> extends Exception {
     private final T errorDetails;
@@ -1844,7 +1844,7 @@ Exception table:
      0     8    11   Class com/example/ValidationException
 ```
 Because generic type arguments are erased, the JVM runtime cannot determine whether the thrown exception is a `ValidationException<String>` or a `ValidationException<Integer>`. If generic exceptions were allowed, a catch block like:
-```java`
+```java
 try {
     throw new ValidationException<Integer>(404);
 } catch (ValidationException<String> e) {
@@ -1859,7 +1859,7 @@ To preserve the absolute reliability of Java exception handling, the language sp
 #### Scenario 16: Varargs Array Heap Pollution & The `@SafeVarargs` Guarantee
 * How `T...` arrays silently corrupt heap memory.*
 
-```java`
+```java
 public static void leakVarargs() {
     List<String> list1 = List.of("A", "B");
     List<String> list2 = List.of("C", "D");
@@ -1883,7 +1883,7 @@ Adding `@SafeVarargs` tells the compiler: *"I promise I will not write to or exp
 #### Scenario 21: Recursive Type Bounds & F-Bounded Polymorphism in Comparables
 * Why `Comparable<? super T>` is essential in sorting utilities.*
 
-```java`
+```java
 // Suboptimal Signature:
 public static <T extends Comparable<T>> void sort(List<T> list);
 
@@ -1892,7 +1892,7 @@ public static <T extends Comparable<? super T>> void sort(List<T> list);
 ```
 **The Architectural Difference:**
 Consider a class hierarchy:
-```java`
+```java
 public class Animal implements Comparable<Animal> {
     private final int weight;
     public int compareTo(Animal other) { return Integer.compare(this.weight, other.weight); }
@@ -1912,7 +1912,7 @@ Under the JDK signature `<T extends Comparable<? super T>>`:
 #### Scenario 26: Super Type Tokens and the Anonymous Subclass Trick
 * How `new TypeReference<List<String>>() {}` bypasses erasure.*
 
-```java`
+```java
 // Target: Retrieve the Type of List<String> at runtime
 TypeReference<List<String>> token = new TypeReference<List<String>>() {};
 Type capturedType = token.getType(); // Returns ParameterizedType: List<String>
@@ -1939,7 +1939,7 @@ Type capturedType = token.getType(); // Returns ParameterizedType: List<String>
 #### Scenario 42: Sneaky Throws via Generics Type Erasure
 * Bypassing Java checked exception compile-time verification.*
 
-```java`
+```java
 public final class SneakyThrowUtil {
     @SuppressWarnings("unchecked")
     private static <T extends Throwable> void sneakyThrow0(Throwable t) throws T {
@@ -1966,13 +1966,13 @@ The JVM does not distinguish between checked and unchecked exceptions; only `jav
 - **Severity:** SEV-1 (Production Data Pipeline Failure)
 - **Root Cause Analysis:** A microservice deserialized a JSON payload into `List<OrderEvent>` using `objectMapper.readValue(json, List.class)` instead of Neal Gafter's Super Type Token `new TypeReference<List<OrderEvent>>() {}`. Because `List.class` is a raw type, Jackson defaulted inner elements to `LinkedHashMap`. When downstream code called `OrderEvent event = events.get(0)`, the compiler-inserted `checkcast OrderEvent` failed with `ClassCastException: LinkedHashMap cannot be cast to OrderEvent`.
 - **Faulty Code:**
-  ```java`
+  ```java
   // FAULTY: Jackson deserializes elements to Map instances!
   List<OrderEvent> events = objectMapper.readValue(payloadJson, List.class);
   OrderEvent first = events.get(0); // Crashes with ClassCastException!
   ```
 - **Hotfix & Remediation:**
-  ```java`
+  ```java
   // PRODUCTION HOTFIX: Preserves generic ParameterizedType signature
   List<OrderEvent> events = objectMapper.readValue(
       payloadJson, 
@@ -1988,7 +1988,7 @@ The JVM does not distinguish between checked and unchecked exceptions; only `jav
 - **Severity:** SEV-1 (StackOverflowError on Checkout Path)
 - **Root Cause Analysis:** A custom Spring AOP interceptor applied transaction profiling to `@Service` methods matching name patterns using `clazz.getDeclaredMethods()`. For a generic repository implementation `UserRepoImpl extends BaseRepo<User>`, the compiler generated a synthetic bridge method `save(Object)` that delegates to `save(User)`. The proxy intercepted both methods independently; during runtime invocation, the proxy intercepted `save(Object)`, wrapped it, which invoked `save(User)`, which intercepted again, creating an infinite circular AOP chain until `StackOverflowError`.
 - **Faulty Code:**
-  ```java`
+  ```java
   // FAULTY: Matches both bridge and actual methods
   for (Method m : targetClass.getDeclaredMethods()) {
       if (m.getName().equals("save")) {
@@ -1997,7 +1997,7 @@ The JVM does not distinguish between checked and unchecked exceptions; only `jav
   }
   ```
 - **Hotfix & Remediation:**
-  ```java`
+  ```java
   // PRODUCTION HOTFIX: Filter out synthetic and bridge methods
   for (Method m : targetClass.getDeclaredMethods()) {
       if (m.getName().equals("save") && !m.isBridge() && !m.isSynthetic()) {
@@ -2013,7 +2013,7 @@ The JVM does not distinguish between checked and unchecked exceptions; only `jav
 - **Severity:** SEV-2 (Silent Data Corruption)
 - **Root Cause Analysis:** A high-throughput batching utility passed generic varargs `List<String>... batches` into an internal helper that assigned the array to `Object[]` and placed a `List<Long>` into slot 0. Downstream consumers iterating over `List<String>` suffered intermittent runtime crashes on random worker nodes hours later.
 - **Faulty Code:**
-  ```java`
+  ```java
   // FAULTY: Leaking and mutating varargs array
   @SafeVarargs
   public static <T> void batchProcess(List<T>... lists) {
@@ -2022,7 +2022,7 @@ The JVM does not distinguish between checked and unchecked exceptions; only `jav
   }
   ```
 - **Hotfix & Remediation:**
-  ```java`
+  ```java
   // PRODUCTION HOTFIX: Strict immutability and defensive copying
   @SafeVarargs
   public static <T> void batchProcess(List<T>... lists) {
@@ -2041,13 +2041,13 @@ The JVM does not distinguish between checked and unchecked exceptions; only `jav
 - **Severity:** SEV-2 (Application Boot Failure)
 - **Root Cause Analysis:** A payment system declared two Spring beans: `Processor<CreditCard>` and `Processor<Crypto>`. An injection site declared `@Autowired private Processor processor;` using a raw type. Spring's `DefaultListableBeanFactory` was unable to disambiguate the beans because raw type injection strips parameterized qualifiers, throwing `NoUniqueBeanDefinitionException`.
 - **Faulty Code:**
-  ```java`
+  ```java
   // FAULTY: Raw type strips generic qualifier
   @Autowired
   private Processor paymentProcessor; // Fails: expected single matching bean but found 2
   ```
 - **Hotfix & Remediation:**
-  ```java`
+  ```java
   // PRODUCTION HOTFIX: Explicit generic type parameterization
   @Autowired
   private Processor<CreditCard> paymentProcessor; // Spring ResolvableType resolves bean
@@ -2060,12 +2060,12 @@ The JVM does not distinguish between checked and unchecked exceptions; only `jav
 - **Severity:** SEV-3 (Logic Error & NullPointer in Reporting Service)
 - **Root Cause Analysis:** A developer attempted to create a list from an `int[]` using `Arrays.asList(new int[]{1, 2, 3})`. Because `int` is a primitive and cannot substitute for type variable `T`, the compiler inferred `T` as `int[]`! The returned list was `List<int[]>` with size 1, rather than a list of 3 integers. When downstream code called `list.size()`, it processed only 1 item, corrupting metric aggregates.
 - **Faulty Code:**
-  ```java`
+  ```java
   int[] ids = new int[] { 101, 102, 103 };
   List<?> list = Arrays.asList(ids); // list.size() == 1, containing the int[] array!
   ```
 - **Hotfix & Remediation:**
-  ```java`
+  ```java
   int[] ids = new int[] { 101, 102, 103 };
   List<Integer> list = Arrays.stream(ids).boxed().toList(); // list.size() == 3
   ```
@@ -2077,13 +2077,13 @@ The JVM does not distinguish between checked and unchecked exceptions; only `jav
 - **Severity:** SEV-2 (Build Pipeline Blocker)
 - **Root Cause Analysis:** An event bus interface declared `void publish(EventBusTopic<? extends Event> topic, Event event)`. Because the topic used `? extends Event`, the compiler prevented calling `topic.enqueue(event)` because `? extends Event` is an upper-bounded wildcard that forbids insertions. Developers attempted unsafe casts to raw types, triggering compiler warnings and eventual `ClassCastException`.
 - **Faulty Code:**
-  ```java`
+  ```java
   public void publish(EventBusTopic<? extends Event> topic, Event event) {
       ((EventBusTopic) topic).enqueue(event); // Unchecked raw cast!
   }
   ```
 - **Hotfix & Remediation:**
-  ```java`
+  ```java
   // PRODUCTION HOTFIX: Use capture conversion helper or type parameter
   public <E extends Event> void publish(EventBusTopic<E> topic, E event) {
       topic.enqueue(event); // 100% Compile-time validated
@@ -2275,7 +2275,7 @@ The JVM does not distinguish between checked and unchecked exceptions; only `jav
 
 ## Track 9: Enterprise JUnit 5 Test & Stress Verification Suite
 
-```java`
+```java
 package com.enterprise.generics.test;
 
 import com.enterprise.generics.engine.GenericEntityRepositoryEngine;

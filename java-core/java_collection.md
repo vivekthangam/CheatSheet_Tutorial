@@ -46,7 +46,7 @@ In early Java (JDK 1.0 & 1.1), developers had no unified framework to store and 
 2. **Type Safety Bankruptcy:** There were no Generics. Collections stored raw `Object` references. A developer could insert a `String` into a list expected to contain `Integer`. The code compiled cleanly, only to detonate with a fatal `ClassCastException` at 2:00 AM in production.
 3. **No Common Interface:** An array used `.length`, a `Vector` used `.size()`, and an enumeration used `.hasMoreElements()`. Algorithms could not be reused across data structures, forcing teams to write bespoke sorting, searching, and iteration logic for every internal component.
 
-```mermaid`
+```mermaid
 graph TD
     Iterable["Iterable&lt;T&gt;"] --> Collection["Collection&lt;E&gt;"]
 
@@ -114,7 +114,7 @@ graph TD
 <details>
 <summary>Text Representation (ASCII Paradigm Comparison)</summary>
 
-```text`
+```text
 LEGACY PARADIGM (JDK 1.0/1.1 Vector & Hashtable):
 Thread 1 ──► [ synchronized get() ] ──► (Holds Monitor Lock) ──► Reads Value
 Thread 2 ──► [ synchronized get() ] ──► [ BLOCKED at Kernel Gate! ]
@@ -185,7 +185,7 @@ Think of the Java Collections Framework as a multi-modal logistics sorting depot
 - **Physical Analogy:** A wall of mailboxes where letters are placed based on a mathematical formula calculated from the recipient's name.
 - **Technical Definition:** An array of bucket nodes (`Node<K,V>[] table`) indexed by `(n - 1) & hash(key)`. Collisions resolve via separate chaining (singly-linked list), upgrading to a Red-Black tree at 8 collisions. `HashSet` is simply an instance of `HashMap` backed by a dummy constant value (`PRESENT`).
 - **Topology Diagram:**
-  ```mermaid`
+  ```mermaid
 graph LR
     subgraph Bucket_Array ["Node&lt;K,V&gt;[] table (Length = 2^n)"]
         B0["table[0]"]
@@ -245,7 +245,7 @@ graph LR
 
 ::: details Text Representation (ASCII Topology Diagram)
 
-```text`
+```text
 Bucket Index:
 [0] ──► null
 [1] ──► [Key1:Val1] ──► [Key2:Val2] ──► null
@@ -358,7 +358,7 @@ ARCHITECTURAL PARADIGM COMPARISON:
 ### Step 1: Project Setup & Dependency Declaration (`pom.xml`)
 We use modern Java 21 LTS with standard enterprise Maven configuration:
 
-```xml`
+```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -385,7 +385,7 @@ We use modern Java 21 LTS with standard enterprise Maven configuration:
 ### Step 2: Minimal Implementation Code with Production Annotations
 This fully runnable program demonstrates immutable collections, thread-safe concurrent maps, sequenced collections, and safe modifications:
 
-```java`
+```java
 package com.enterprise.collections;
 
 import java.util.*;
@@ -458,7 +458,7 @@ public final class CollectionsMasterclass {
 ```
 
 ### Step 3: Exact Terminal Commands to Run and Observe Execution
-```powershell`
+```powershell
 # Compile the program
 javac -d target/classes src/main/java/com/enterprise/collections/CollectionsMasterclass.java
 
@@ -468,7 +468,7 @@ java -cp target/classes -XX:+PrintCommandLineFlags com.enterprise.collections.Co
 
 ### Step 4: Verification Step Explaining How to Inspect Execution
 Observe the terminal output:
-```text`
+```text
 Allowed Currencies: [USD, EUR, GBP]
 First: ORD-101, Last: ORD-103
 Reversed First: ORD-103
@@ -477,7 +477,7 @@ Mouse Stock: 50
 Remaining Filtered Orders Count: 2
 ```
 To verify the internal memory footprint and heap allocations, attach `jcmd` or run with object allocation profiling:
-```powershell`
+```powershell
 # Inspect thread details and memory allocation
 jcmd <PID> VM.flags
 ```
@@ -513,7 +513,7 @@ This catalog provides an exhaustive, hands-on operational breakdown of the 13 fo
   - Secondary inserts: `"AMZN"` at index 1, `"TSLA"` append
   - Predicate filter target: Strings starting with `"A"`
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.collections.catalog;
 
 import java.util.ArrayList;
@@ -551,7 +551,7 @@ public class ArrayListOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Initial List: [AAPL, GOOGL, MSFT]
 After insert at index 1: [AAPL, AMZN, GOOGL, MSFT]
 Element at index 2: GOOGL
@@ -570,7 +570,7 @@ Parent List after mutating SubList view: [NVDA, MSFT]
 - **Sample Input Data**:
   - Processing pipeline events: `"PACKET_HEAD"`, `"PAYLOAD_BODY"`, `"PACKET_TAIL"`
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.collections.catalog;
 
 import java.util.LinkedList;
@@ -602,7 +602,7 @@ public class LinkedListOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Initial LinkedList Buffer: [PACKET_HEAD, PAYLOAD_BODY, PACKET_TAIL]
 Peek First: PACKET_HEAD
 Peek Last: PACKET_TAIL
@@ -622,7 +622,7 @@ Final Buffer: [PACKET_TAIL]
 - **Sample Input Data**:
   - Task batch: `"JOB_101"`, `"JOB_102"`, `"JOB_103"`, `"HIGH_PRIORITY_URGENT"`
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.collections.catalog;
 
 import java.util.ArrayDeque;
@@ -652,7 +652,7 @@ public class ArrayDequeOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Initial Queue: [JOB_101, JOB_102, JOB_103]
 After VIP Preemption: [HIGH_PRIORITY_URGENT, JOB_101, JOB_102, JOB_103]
 Dispatched -> HIGH_PRIORITY_URGENT (Remaining in Queue: 3)
@@ -671,7 +671,7 @@ Dispatched -> JOB_103 (Remaining in Queue: 0)
 - **Sample Input Data**:
   - Server alert tickets with severity levels: `[Ticket("MINOR", 4), Ticket("CRITICAL", 1), Ticket("MAJOR", 2), Ticket("BLOCKER", 0)]`
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.collections.catalog;
 
 import java.util.PriorityQueue;
@@ -705,7 +705,7 @@ public class PriorityQueueOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Top Priority Item: IncidentTicket[description=Total Data Center Outage, severityLevel=0]
 
 --- Emergency Incident Dispatch Order ---
@@ -725,7 +725,7 @@ Resolving [Severity 4]: Disk capacity 85%
 - **Sample Input Data**:
   - API request counter by route: `"/api/v1/orders"`, `"/api/v1/auth"`, `"/api/v1/products"`
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.collections.catalog;
 
 import java.util.HashMap;
@@ -763,7 +763,7 @@ public class HashMapOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Initial Traffic Map: {/api/v1/auth=450, /api/v1/orders=120}
 Orders count: 120
 Unknown endpoint count: 0
@@ -782,7 +782,7 @@ Service Configs: {OrderService={timeoutMs=2500}}
 - **Sample Input Data**:
   - Memory cache keys accessed in sequence: `K1`, `K2`, `K3`, access `K1`, insert `K4` into a cache of max size 3.
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.collections.catalog;
 
 import java.util.LinkedHashMap;
@@ -832,7 +832,7 @@ public class LinkedHashMapOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Insertion Order Preserved: [Beta, Alpha, Gamma]
 Initial LRU State: [User_A, User_B, User_C]
 After accessing User_A: [User_B, User_C, User_A]
@@ -849,7 +849,7 @@ After inserting User_D (User_B evicted): [User_C, User_A, User_D]
 - **Sample Input Data**:
   - Historical audit log events keyed by integer timestamps: `1000`, `1050`, `1100`, `1150`, `1200`
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.collections.catalog;
 
 import java.util.NavigableMap;
@@ -885,7 +885,7 @@ public class TreeMapOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Sorted Timeline: {1000=INIT_SYSTEM, 1050=LOAD_MODULES, 1100=START_NETWORK, 1150=CONNECT_DATABASE, 1200=READY_SERVING}
 First Key: 1000
 Last Key: 1200
@@ -905,7 +905,7 @@ Descending Order: [1200, 1150, 1100, 1050, 1000]
 - **Sample Input Data**:
   - IP Address access log: `["10.0.0.1", "10.0.0.2", "10.0.0.1", "10.0.0.3", "10.0.0.2"]`
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.collections.catalog;
 
 import java.util.HashSet;
@@ -938,7 +938,7 @@ public class SetOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 HashSet (Deduplicated, Unordered): [10.0.0.1, 10.0.0.2, 10.0.0.3]
 LinkedHashSet (Deduplicated, Order-Preserved): [10.0.0.1, 10.0.0.2, 10.0.0.3]
 Contains 10.0.0.3? true
@@ -955,7 +955,7 @@ Intersection with allowed IPs: [10.0.0.1]
 - **Sample Input Data**:
   - System roles: `READ`, `WRITE`, `EXECUTE`, `ADMIN`
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.collections.catalog;
 
 import java.util.EnumMap;
@@ -991,7 +991,7 @@ public class EnumCollectionsOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 User Permissions: [READ, WRITE]
 Workstation Permissions: [READ, WRITE, EXECUTE]
 All Permissions: [READ, WRITE, EXECUTE, ADMIN]
@@ -1009,7 +1009,7 @@ Admin Description: Full tenant configuration access
 - **Sample Input Data**:
   - Multi-threaded inventory counters for warehouse SKUs: `"SKU-MACBOOK"`, `"SKU-KEYBOARD"`
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.collections.catalog;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -1043,7 +1043,7 @@ public class ConcurrentHashMapOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Updated MacBook Stock: 99
 PutIfAbsent returned: null (Added: 250)
 Keyboard stock after restocking 200 units: 700
@@ -1060,7 +1060,7 @@ Found SKU with stock > 600: SKU-KEYBOARD
 - **Sample Input Data**:
   - Registered listener topics: `"ON_ORDER_CREATED"`, `"ON_PAYMENT_FAILED"`
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.collections.catalog;
 
 import java.util.Iterator;
@@ -1089,7 +1089,7 @@ public class CopyOnWriteArrayListOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 List state after adding new listener: [ON_ORDER_CREATED, ON_PAYMENT_FAILED, ON_USER_REGISTERED]
 
 --- Traversing Snapshot View ---
@@ -1107,7 +1107,7 @@ Snapshot Listener: ON_PAYMENT_FAILED
 - **Sample Input Data**:
   - Time-series metrics logged concurrently: `[100ms: 12MB], [200ms: 18MB], [300ms: 32MB], [400ms: 45MB]`
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.collections.catalog;
 
 import java.util.concurrent.ConcurrentNavigableMap;
@@ -1134,7 +1134,7 @@ public class ConcurrentSkipListMapOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Concurrent Sorted Map: {100=Memory: 12MB, 200=Memory: 18MB, 300=Memory: 32MB, 400=Memory: 45MB}
 Range Slice [150ms - 350ms]: {200=Memory: 18MB, 300=Memory: 32MB}
 Initial Metric: 100=Memory: 12MB
@@ -1150,7 +1150,7 @@ Latest Metric: 400=Memory: 45MB
 - **Sample Input Data**:
   - Breadcrumb trail: `["HOME", "CATALOG", "ELECTRONICS", "LAPTOPS"]`
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.collections.catalog;
 
 import java.util.ArrayList;
@@ -1194,7 +1194,7 @@ public class SequencedCollectionsJava21Demo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Original Breadcrumbs: [HOME, CATALOG, ELECTRONICS, LAPTOPS]
 First element: HOME
 Last element: LAPTOPS
@@ -1271,14 +1271,14 @@ THE LIFECYCLE OF COLLECTION FAILURES:
 
 ### Mistake 1: Defaulting to `LinkedList` for "Fast Insertions"
 - **Anti-Pattern:**
-  ```java`
+  ```java
   // INCORRECT: Using LinkedList believing it provides O(1) insertions
   List<Transaction> transactions = new LinkedList<>();
   transactions.add(txn);
   ```
 - **Why It Crashes Production Under the Hood:** While inserting an already-located node is $O(1)$, reaching an arbitrary index in `LinkedList` requires traversing pointers ($O(n)$). Furthermore, every node incurs 24 bytes of object header and pointer overhead. The fragmented heap allocation causes continuous CPU L1/L2 cache misses. In real-world benchmarks, `ArrayList` beats `LinkedList` by up to $50\times$ due to CPU hardware prefetching.
 - **Corrected Production Baseline:**
-  ```java`
+  ```java
   // CORRECT: ArrayList with pre-sized capacity
   List<Transaction> transactions = new ArrayList<>(expectedBatchSize);
   transactions.add(txn);
@@ -1289,7 +1289,7 @@ THE LIFECYCLE OF COLLECTION FAILURES:
 
 ### Mistake 2: Violating the `equals()` and `hashCode()` Symmetry Contract
 - **Anti-Pattern:**
-  ```java`
+  ```java
   public class UserSession {
       private String sessionId;
       private long lastActive;
@@ -1305,7 +1305,7 @@ THE LIFECYCLE OF COLLECTION FAILURES:
   ```
 - **Why It Crashes Production Under the Hood:** Two distinct instances with identical `sessionId` will return `equals() == true`, but generate different default memory-address hash codes from `System.identityHashCode()`. When inserted into a `HashSet`, both instances will be stored in different buckets as duplicates. Calling `set.contains(new UserSession("id-123"))` returns `false`, causing authorization bypasses or duplicate billing entries.
 - **Corrected Production Baseline:**
-  ```java`
+  ```java
   // CORRECT: Modern immutable Java record auto-generates perfect equals/hashCode
   public record UserSession(String sessionId, long lastActive) {}
   ```
@@ -1315,7 +1315,7 @@ THE LIFECYCLE OF COLLECTION FAILURES:
 
 ### Mistake 3: Un-Sized Dynamic Resizing Storm
 - **Anti-Pattern:**
-  ```java`
+  ```java
   // INCORRECT: Default capacity (10) for a 500,000 item import
   List<String> records = new ArrayList<>();
   for (String row : csvRows) { // 500,000 rows
@@ -1324,7 +1324,7 @@ THE LIFECYCLE OF COLLECTION FAILURES:
   ```
 - **Why It Crashes Production Under the Hood:**The list starts with capacity 10 and resizes by 1.5x (10 $\to$ 15 $\to$ 22 $\dots$ $\to$ 500,000). This triggers**28 array re-allocations** and massive `System.arraycopy()` operations, allocating over 25 MB of temporary garbage arrays. This saturates the Eden space, forcing early tenuring into Old Generation and triggering major GC pauses.
 - **Corrected Production Baseline:**
-  ```java`
+  ```java
   // CORRECT: Pre-size the collection with expected volume
   List<String> records = new ArrayList<>(csvRows.size());
   for (String row : csvRows) {
@@ -1337,14 +1337,14 @@ THE LIFECYCLE OF COLLECTION FAILURES:
 
 ### Mistake 4: Calling `List.remove(int)` Instead of `List.remove(Object)`
 - **Anti-Pattern:**
-  ```java`
+  ```java
   List<Integer> scores = new ArrayList<>(List.of(10, 20, 30, 40));
   // INCORRECT: Attempting to remove the value 20
   scores.remove(20); // 💥 Throws IndexOutOfBoundsException!
   ```
 - **Why It Crashes Production Under the Hood:** `List` has overloaded methods: `remove(int index)` and `remove(Object o)`. When passing primitive `20`, the compiler resolves to `remove(int index)`. Since index 20 does not exist in a 4-element list, it throws `IndexOutOfBoundsException`.
 - **Corrected Production Baseline:**
-  ```java`
+  ```java
   // CORRECT: Explicitly box the integer or use removeIf
   scores.remove(Integer.valueOf(20));
   // Or:
@@ -1356,14 +1356,14 @@ THE LIFECYCLE OF COLLECTION FAILURES:
 
 ### Mistake 5: Modifying Fixed-Size `Arrays.asList()`
 - **Anti-Pattern:**
-  ```java`
+  ```java
   List<String> roles = Arrays.asList("ADMIN", "USER");
   // INCORRECT: Attempting to add a new role at runtime
   roles.add("SUPERUSER"); // 💥 Throws UnsupportedOperationException!
   ```
 - **Why It Crashes Production Under the Hood:** `Arrays.asList()` returns a private static nested class inside `java.util.Arrays` that wraps the original array directly. It does not implement `add()` or `remove()`. Attempting structural modifications throws `UnsupportedOperationException`.
 - **Corrected Production Baseline:**
-  ```java`
+  ```java
   // CORRECT: If mutable, wrap in ArrayList; if immutable, use List.of()
   List<String> mutableRoles = new ArrayList<>(Arrays.asList("ADMIN", "USER"));
   mutableRoles.add("SUPERUSER");
@@ -1374,7 +1374,7 @@ THE LIFECYCLE OF COLLECTION FAILURES:
 
 ### Mistake 6: Non-Atomic Composite Operations on `ConcurrentHashMap`
 - **Anti-Pattern:**
-  ```java`
+  ```java
   // INCORRECT: Check-then-act anti-pattern is NOT atomic!
   if (!cache.containsKey(userId)) {
       cache.put(userId, loadUserFromDb(userId));
@@ -1382,7 +1382,7 @@ THE LIFECYCLE OF COLLECTION FAILURES:
   ```
 - **Why It Crashes Production Under the Hood:** Between the check `containsKey()` and the execution `put()`, another concurrent thread can execute the exact same sequence. Both threads execute expensive database calls (`loadUserFromDb`), causing connection pool exhaustion and cache stampedes.
 - **Corrected Production Baseline:**
-  ```java`
+  ```java
   // CORRECT: computeIfAbsent is atomic per bucket
   cache.computeIfAbsent(userId, this::loadUserFromDb);
   ```
@@ -1635,7 +1635,7 @@ STEP-BY-STEP INSTRUCTION FLOW OF HashMap.put(Key, Value):
 ### Memory Visibility & The Java Memory Model (JMM)
 `ConcurrentHashMap` guarantees visibility without coarse locking by declaring the internal table array and node pointers `volatile`:
 
-```java`
+```java
 // Inside ConcurrentHashMap:
 transient volatile Node<K,V>[] table;
 
@@ -1672,7 +1672,7 @@ COMPONENT TOPOLOGY:
 A high-throughput API gateway caching decrypted JWT user claims. Must enforce a strict bound of 50,000 active sessions with zero global lock contention and automated LRU eviction.
 
 ### Production-Ready Implementation
-```java`
+```java
 package com.enterprise.collections.blueprints;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -1762,7 +1762,7 @@ STREAM INGESTION TOPOLOGY:
 E-commerce telemetry ingestion service receiving 100,000 audit events/sec. Avoids writing individual records to PostgreSQL; accumulates micro-batches of 1,000 records or drains every 50ms.
 
 ### Production-Ready Implementation
-```java`
+```java
 package com.enterprise.collections.blueprints;
 
 import java.util.ArrayList;
@@ -1819,7 +1819,7 @@ SLIDING WINDOW TOPOLOGY:
 Multi-tenant payment gateway limiting API keys to 5,000 requests per 60-second rolling sliding window.
 
 ### Production-Ready Implementation
-```java`
+```java
 package com.enterprise.collections.blueprints;
 
 import java.time.Instant;
@@ -1880,7 +1880,7 @@ POISON PILL ROUTING TOPOLOGY:
 High-concurrency order engine isolating failing/malformed order payloads without blocking healthy traffic.
 
 ### Production-Ready Implementation
-```java`
+```java
 package com.enterprise.collections.blueprints;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -1941,7 +1941,7 @@ DirectByteBuffer / Off-Heap Memory Segment:
 LMAX-style order matching pipeline executing 2,000,000 trade matches per second with zero JVM heap garbage generation.
 
 ### Production-Ready Implementation
-```java`
+```java
 package com.enterprise.collections.blueprints;
 
 import java.nio.ByteBuffer;
@@ -2002,7 +2002,7 @@ public final class OffHeapRingBuffer {
 - **PagerDuty Severity:** P1 (Critical Outage)
 - **Symptoms:** API Gateway CPU jumps to 100% across all Kubernetes pods. p99 latency spikes from 12ms to 45,000ms. Health checks fail, triggering pod eviction cascades.
 - **Log Excerpt:**
-  ```text`
+  ```text
   [WARN] [2026-09-07T12:04:12Z] [http-nio-8080-exec-42] Thread stuck for 38,400ms:
   java.lang.Thread.State: RUNNABLE
       at java.util.HashMap.putVal(HashMap.java:635)
@@ -2019,15 +2019,15 @@ An attacker submitted HTTP POST requests with a 2MB JSON body containing 40,000 
 
 ### 3. Emergency Mitigation Runbook (<15 Minutes)
 1. Apply immediate rate-limiting and payload inspection at the WAF / NGINX layer to reject requests with $>1,000$ parameters:
-   ```nginx`
+   ```nginx
    client_max_body_size 100k;
    ```
 1. Inject JVM parameter override to restrict Spring / Tomcat parameter parsing:
-   ```bash`
+   ```bash
    -Dserver.tomcat.max-parameter-count=1000
    ```
 1. Perform rolling restart of the API Gateway pods:
-   ```bash`
+   ```bash
    kubectl rollout restart deployment api-gateway
    ```
 
@@ -2043,7 +2043,7 @@ An attacker submitted HTTP POST requests with a 2MB JSON body containing 40,000 
 - **PagerDuty Severity:** P1 (Critical)
 - **Symptoms:** Payment worker pods killed with Linux kernel exit code 137 (`OOMKilled`). JVM GC pause times surge to 14 seconds before crashing.
 - **Log Excerpt:**
-  ```text`
+  ```text
   [FATAL] [2026-09-07T14:22:01Z] [BatchExecutor-1] 
   java.lang.OutOfMemoryError: Java heap space
       at java.util.Arrays.copyOf(Arrays.java:3512)
@@ -2060,7 +2060,7 @@ During a 12:00 PM flash sale, a backend report worker pulled 5,000,000 rows from
 
 ### 3. Emergency Mitigation Runbook (<15 Minutes)
 1. Increase container memory limit and heap allocation temporarily:
-   ```bash`
+   ```bash
    kubectl set resources deployment report-worker --limits=memory=8Gi --requests=memory=8Gi
    ```
 1. Restart workers to restore traffic flow.
@@ -2068,7 +2068,7 @@ During a 12:00 PM flash sale, a backend report worker pulled 5,000,000 rows from
 ### 4. Permanent Architectural Fix
 1. Refactor batch ingestion to stream results using pagination or cursor processing (`Stream<T>`) rather than buffering 5,000,000 items in heap.
 2. Initialize all unavoidable batch collections with explicit capacities:
-   ```java`
+   ```java
    List<ReportRow> buffer = new ArrayList<>(batchSize);
    ```
 
@@ -2089,14 +2089,14 @@ A developer wrote `UserSessionKey` as a mutable POJO. After storing the key in a
 
 ### 3. Emergency Mitigation Runbook (<15 Minutes)
 1. Trigger heap dump generation for forensic evidence:
-   ```bash`
+   ```bash
    jcmd <PID> GC.heap_dump /tmp/heap_dump.hprof
    ```
 1. Restart application instances to recover RAM.
 
 ### 4. Permanent Architectural Fix
 1. Convert `UserSessionKey` into an immutable Java 17 `record`:
-   ```java`
+   ```java
    public record UserSessionKey(String userId, String tenantId) {}
    ```
 1. Replace ad-hoc `HashMap` with a production caching library enforcing automated TTLs (Caffeine Cache).
@@ -2109,7 +2109,7 @@ A developer wrote `UserSessionKey` as a mutable POJO. After storing the key in a
 - **PagerDuty Severity:** P1 (Critical Outage)
 - **Symptoms:** Checkout service returns HTTP 500 on 45% of customer transactions. Database records show incomplete orders.
 - **Log Excerpt:**
-  ```text`
+  ```text
   [ERROR] [2026-09-07T16:11:02Z] [catalina-exec-112] 
   java.util.ConcurrentModificationException: null
       at java.util.ArrayList$Itr.checkForComodification(ArrayList.java:1013)
@@ -2125,7 +2125,7 @@ An `Order` instance containing an `ArrayList<Item>` was stored in a shared appli
 
 ### 4. Permanent Architectural Fix
 1. Never share mutable collections across threads. Return immutable unmodifiable defensive copies:
-   ```java`
+   ```java
    public List<Item> getItems() {
        return List.copyOf(this.items);
    }

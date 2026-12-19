@@ -254,7 +254,7 @@ If the C2 compilation queue is saturated under heavy system load, the JVM dynami
 
 What happens when a method contains a massive, long-running loop that executes millions of times without returning?
 
-```java`
+```java
 public void computeLargeDataset() {
     // Method is only called ONCE!
     // Regular invocation counter = 1 (Never hits Tier 4 threshold!)
@@ -323,7 +323,7 @@ C2 generates ultra-fast machine code by making **speculative assumptions** based
 A **Safepoint** is a cooperative pause where all application threads suspend execution so the JVM can perform stop-the-world operations (GC phase switches, lock revoking, deoptimization frame rewriting).
 - **Pre-Java 10**: HotSpot protected a global memory page (`SafepointPollingPage`) with permissions `PROT_NONE`. When a safepoint was initiated, threads reading this page triggered a `SIGSEGV` signal, caught by HotSpot signal handlers to pause the thread.
 - **Java 10+ (Thread-Local Handshakes - JEP 312)**: Replaced global page faults with per-thread safepoint polls. C2 emits an explicit poll instruction at method returns and loop backedges:
-  ```assembly`
+  ```assembly
   test %eax, 0x160(%r15)   ; Test thread-local polling word against register %r15 (current Thread*)
   ```
 
@@ -402,7 +402,7 @@ Escape Analysis (introduced in C2 via JSR-292 / JEP 202) statically analyzes the
 
 ### The Scalar Replacement Transformation Proof
 Consider this code:
-```java`
+```java
 public long calculateDistance(int x1, int y1, int x2, int y2) {
     Point p1 = new Point(x1, y1); // Candidate for Escape Analysis
     Point p2 = new Point(x2, y2);
@@ -509,7 +509,7 @@ The C2 Server Compiler represents methods internally as an **Ideal Graph** based
 3. **PhaseMacroExpand**:
    - High-level abstract nodes (e.g., `AllocateNode`, `LockNode`, `UnlockNode`) are expanded into concrete runtime sequences.
    - `AllocateNode` is expanded into an inline Thread-Local Allocation Buffer (TLAB) bump-pointer increment:
-     ```assembly`
+     ```assembly
      mov    0x10(%r15),%rax       ; Read thread-local TLAB top pointer
      lea    0x20(%rax),%rcx       ; Calculate new top pointer (+32 bytes)
      cmp    0x18(%r15),%rcx       ; Compare against TLAB end pointer
@@ -564,7 +564,7 @@ HotSpot includes a comprehensive diagnostic logging pipeline enabled via `-XX:+U
 
 ### Decoding HotSpot XML Compilation Events
 Inside `jit.log`:
-```xml`
+```xml
 <!-- Compilation Task Initiated -->
 <task compile_id='421' compile_kind='osr' method='com/enterprise/TradeEngine matchOrders ()V' 
       bytes='184' count='10000' backedge_count='142000' level='4'>
@@ -612,7 +612,7 @@ Inside `jit.log`:
 
 A production-grade harness that demonstrates HotSpot C2 Escape Analysis, proving how scalar replacement eliminates heap allocations and showing the exact JIT compilation threshold triggers.
 
-```java`
+```java
 package com.enterprise.jit.engine.escape;
 
 import java.util.Objects;
@@ -733,7 +733,7 @@ public final class EscapeAnalysisScalarReplacementEngine {
 
 Demonstrates how HotSpot transitions call sites through Monomorphic, Bimorphic, and Megamorphic states, measuring the exact throughput collapse when inline caching fails and triggering uncommon traps.
 
-```java`
+```java
 package com.enterprise.jit.engine.inlining;
 
 import java.util.List;
@@ -845,7 +845,7 @@ public final class PolymorphicInliningDeoptHarness {
 
 A compute engine demonstrating HotSpot On-Stack Replacement (OSR) compilation, where a long-running interpreted loop is compiled and replaced on the execution stack without method exit.
 
-```java`
+```java
 package com.enterprise.jit.engine.osr;
 
 import java.util.concurrent.atomic.AtomicLong;
@@ -901,7 +901,7 @@ public final class OnStackReplacementLoopEngine {
 
 Contrasts scalar Java loops with automatic HotSpot C2 SuperWord SIMD vectorization and modern explicit Java 22+ Panama Vector API (`jdk.incubator.vector`).
 
-```java`
+```java
 package com.enterprise.jit.engine.simd;
 
 import java.util.Objects;
@@ -971,7 +971,7 @@ public final class SimdVectorizedComputeEngine {
 
 Examines how HotSpot's MethodDataObjects (MDO) capture branch frequency profiles, how test warmup data can poison production profiles (Profile Pollution), and demonstrates branch-free bit-twiddling refactorings.
 
-```java`
+```java
 package com.enterprise.jit.engine.branch;
 
 import java.util.concurrent.ThreadLocalRandom;
@@ -1032,7 +1032,7 @@ public final class BranchPredictionProfilePollutionEngine {
 
 Demonstrates HotSpot C2 lock elision on non-escaping objects and lock coarsening across repetitive critical sections.
 
-```java`
+```java
 package com.enterprise.jit.engine.lock;
 
 import java.util.Objects;
@@ -1090,7 +1090,7 @@ public final class LockElisionCoarseningEngine {
 
 Explores the Graal JIT compiler, SubstrateVM ahead-of-time (AOT) static compilation constraints, and runtime reflection metadata configuration.
 
-```java`
+```java
 package com.enterprise.jit.engine.graal;
 
 import java.lang.reflect.Method;
@@ -1155,7 +1155,7 @@ public final class GraalAotCompilerOptimizationEngine {
 
 A diagnostic tooling engine that verifies JIT machine code compilation, configures HotSpot diagnostic flags, and inspects native disassembly output.
 
-```java`
+```java
 package com.enterprise.jit.engine.disasm;
 
 import java.lang.management.ManagementFactory;
@@ -1214,7 +1214,7 @@ public final class HsdisAssemblyInspectorHarness {
 
 When `-XX:CompileCommand=print,*HsdisAssemblyInspectorHarness.computeCriticalPath` is passed to HotSpot with `hsdis-amd64.dll`, C2 outputs the following native assembly:
 
-```assembly`
+```assembly
 [Verified Entry Point]
   # Method Prologue & Receiver Type Checking
   0x00007f8b91a0c440:   mov    0x8(%rsi),%r10d       ; Load compressed class pointer (Klass*) from receiver
@@ -1265,7 +1265,7 @@ When `-XX:CompileCommand=print,*HsdisAssemblyInspectorHarness.computeCriticalPat
 ### Critical HotSpot Machine Code Patterns
 1. **Implicit Null Checks**: HotSpot does NOT emit explicit `cmp $0x0, %rdx` branches in hot code! Instead, it performs the memory read directly (`mov 0xc(%rdx), %r8d`). If `%rdx` is null, the CPU hardware generates a `SIGSEGV` page fault. HotSpot's signal handler catches this, inspects the faulting program counter, identifies it as an implicit null check, and jumps to the deoptimization stub. This saves a branch instruction on every method invocation!
 2. **Card-Table Marking (GC Write Barrier)**: Whenever an object reference field is updated (`obj.field = newRef`), C2 emits a post-write barrier marking the card table:
-   ```assembly`
+   ```assembly
    shr    $0x9,%rax             ; Divide object address by 512 (card size = 512 bytes)
    movb   $0x0,(%r11,%rax)      ; Write dirty byte (0x0) into Card Table pointed by %r11
    ```
@@ -1351,7 +1351,7 @@ When `-XX:CompileCommand=print,*HsdisAssemblyInspectorHarness.computeCriticalPat
 - **Symptom**: A developer benchmarks a heavy cryptographic hashing or mathematical loop, observing throughput of 500,000,000 ops/second (sub-nanosecond execution).
 - **Root Cause**: The method computed values into a local variable that was never subsequently read, printed, or returned. HotSpot C2 builds the Sea-of-Nodes graph, traverses nodes backwards from the return statement, identifies the entire loop graph as having zero live consumers (dead code), and completely removes the loop from generated machine code.
 - **Production Mitigation**: Always use JMH (Java Microbenchmark Harness) and feed results into `Blackhole.consume(result)` or return the computed value:
-```java`
+```java
 @Benchmark
 public void benchmarkHash(Blackhole bh) {
     long hash = computeComplexHash(inputData);
@@ -1364,7 +1364,7 @@ public void benchmarkHash(Blackhole bh) {
 ### Scenario 12: Loop Invariant Hoisting Causing Infinite Loop on Non-Volatile Flag
 - **Symptom**: An asynchronous worker thread running `while (!stopped)` never terminates, even after another thread sets `stopped = true`.
 - **Root Cause**: Because `stopped` is a plain (non-volatile) boolean, C2's Loop Invariant Code Motion (LICM) assumes that no other thread can legally modify the variable without synchronization (data-race-free guarantee under JMM). C2 hoists the read outside the loop:
-```assembly`
+```assembly
 # C2 Assembly Hoisting:
 cmpb $0x0, stopped(%rsi)
 jne  exit_loop
@@ -1380,7 +1380,7 @@ jmp  loop_head
 - **Symptom**: Code with explicit `if (holder.field != null)` crashes with `NullPointerException` inside the `if` block.
 - **Root Cause**: If `holder.field` is a non-volatile reference, C2 assumes single-threaded program order. It checks null once, loads the field, and eliminates subsequent redundant null checks. If a concurrent thread sets `holder.field = null` between the check and dereference, the second read reads null and crashes.
 - **Production Mitigation**: Always copy mutable fields to a local stack variable before performing checks:
-```java`
+```java
 final FieldType localRef = holder.field; // Local snapshot
 if (localRef != null) {
     localRef.doSomething(); // Immune to concurrent nullification
@@ -1399,7 +1399,7 @@ if (localRef != null) {
 ### Scenario 15: Lock Coarsening Over Blocking I/O Causing Latency Amplification
 - **Symptom**: Thread holding an internal monitor lock stalls for 200 milliseconds, blocking all other worker threads.
 - **Root Cause**: C2 observed two consecutive synchronized blocks on the same monitor with a small method call between them:
-```java`
+```java
 synchronized (lock) { count++; }
 sendAuditNonBlockingSocket(); // Thought to be quick
 synchronized (lock) { total++; }
@@ -1413,7 +1413,7 @@ C2's Ideal Graph optimization pass coarsened the locks into a single block enclo
 - **Symptom**: A parsing loop processes unsorted input arrays 3x slower than sorted input arrays.
 - **Root Cause**: Modern CPU pipelines are 15-20 stages deep. When branch outcomes alternate unpredictably (50% true / 50% false), the hardware branch predictor mispredicts, forcing the CPU to flush the entire speculative execution pipeline on every second instruction.
 - **Production Mitigation**: Use branch-free bitwise arithmetic or sort data before filtering:
-```java`
+```java
 // Branch-Free Conditional Accumulation:
 // Computes accumulator += (val > 128) ? val : 0 without conditional jumps
 int mask = (128 - val) >> 31; // -1 if val > 128, 0 otherwise
@@ -1602,7 +1602,7 @@ accumulator += (val & mask);
 ## Anti-Pattern 1: Giant Monolithic Methods Defeating Inlining Budgets
 ### Anti-Pattern 1: Giant Monolithic Methods Defeating Inlining Budgets
 - **Flawed Code**:
-```java`
+```java
 public class OrderProcessor {
     // ANTI-PATTERN: 450 bytes of bytecode! Exceeds FreqInlineSize (325 bytes).
     // HotSpot C2 will NEVER inline this method into calling loops.
@@ -1619,7 +1619,7 @@ public class OrderProcessor {
 ```
 - **Architectural Failure**: Giant methods cannot be inlined. This blocks Escape Analysis, loop unrolling, and constant propagation across callers.
 - **Refactored Production Solution**:
-```java`
+```java
 public class OrderProcessor {
     // Refactored into discrete, cohesive methods under 35 bytes of bytecode
     public void processOrder(Order order) {
@@ -1644,7 +1644,7 @@ public class OrderProcessor {
 
 ### Anti-Pattern 2: Accidental Object Escape in Hot Loops
 - **Flawed Code**:
-```java`
+```java
 public double calculateTotalDistance(List<Point> points) {
     double total = 0.0;
     for (int i = 0; i < points.size() - 1; i++) {
@@ -1657,7 +1657,7 @@ public double calculateTotalDistance(List<Point> points) {
 ```
 - **Architectural Failure**: Passing short-lived objects to third-party or un-inlined methods causes `ArgEscape` or `GlobalEscape`, forcing millions of heap allocations.
 - **Refactored Production Solution**:
-```java`
+```java
 public double calculateTotalDistance(List<Point> points) {
     double total = 0.0;
     int size = points.size();
@@ -1677,7 +1677,7 @@ public double calculateTotalDistance(List<Point> points) {
 
 ### Anti-Pattern 3: Uncounted Loops in Long-Running Processing
 - **Flawed Code**:
-```java`
+```java
 // ANTI-PATTERN: Uses 'long' index. C2 treats this as uncounted loop.
 // Safepoint polling checks are omitted at backedges, delaying GC STW pauses!
 for (long i = 0; i < batchSize; i++) {
@@ -1686,7 +1686,7 @@ for (long i = 0; i < batchSize; i++) {
 ```
 - **Architectural Failure**: Safepoint polls are omitted from loop backedges, causing the JVM to stall on Stop-The-World GC pauses until the entire loop terminates.
 - **Refactored Production Solution**:
-```java`
+```java
 // Use standard 'int' loops. C2 inserts loop backedges safepoints or unrolls safely.
 int outerBatches = (int) (batchSize / 10_000);
 int remainder = (int) (batchSize % 10_000);
@@ -1702,7 +1702,7 @@ for (int b = 0; b < outerBatches; b++) {
 
 ### Anti-Pattern 4: Writing Non-Vectorizable Loops with Data Dependencies
 - **Flawed Code**:
-```java`
+```java
 // ANTI-PATTERN: Read-after-write dependency prevents C2 SuperWord SIMD vectorization!
 for (int i = 1; i < length; i++) {
     results[i] = data[i] + results[i - 1];
@@ -1710,7 +1710,7 @@ for (int i = 1; i < length; i++) {
 ```
 - **Architectural Failure**: Loop iterations cannot execute concurrently on AVX2/AVX-512 registers; CPU executes scalar instructions at 1/8th potential throughput.
 - **Refactored Production Solution**:
-```java`
+```java
 // Decouple independent calculations into parallel vector operations
 for (int i = 0; i < length; i++) {
     temp[i] = data[i] * multiplier; // Fully vectorizable by C2!
@@ -1722,7 +1722,7 @@ for (int i = 0; i < length; i++) {
 
 ### Anti-Pattern 5: Dead Code Elimination in Microbenchmarks
 - **Flawed Code**:
-```java`
+```java
 // ANTI-PATTERN: Computation result is never read!
 // C2 proves this code has no side-effects and COMPLETELY DELETES IT!
 public void benchmarkCompute() {
@@ -1735,7 +1735,7 @@ public void benchmarkCompute() {
 ```
 - **Architectural Failure**: C2's Dead Code Elimination (DCE) removes the entire loop, reporting false sub-nanosecond speeds.
 - **Refactored Production Solution**:
-```java`
+```java
 @Benchmark
 public void benchmarkCompute(Blackhole bh) {
     long result = 0;
@@ -1750,7 +1750,7 @@ public void benchmarkCompute(Blackhole bh) {
 
 ### Anti-Pattern 6: Modifying Final Fields via Reflection
 - **Flawed Code**:
-```java`
+```java
 // ANTI-PATTERN: C2 constant-folds final fields into machine code!
 Field field = Config.class.getDeclaredField("TIMEOUT_MS");
 field.setAccessible(true);
@@ -1758,7 +1758,7 @@ field.set(null, 5000L); // C2-compiled code still executes with old constant!
 ```
 - **Architectural Failure**: Machine code contains hardcoded constants; reflective modifications are ignored by JIT-compiled methods.
 - **Refactored Production Solution**:
-```java`
+```java
 public class Config {
     // Use volatile or AtomicReference for dynamically reconfigurable state
     private static volatile long timeoutMs = 1000L;
@@ -1771,14 +1771,14 @@ public class Config {
 
 ### Anti-Pattern 7: Ignoring CodeCache Sizing in Container Environments
 - **Flawed Code**:
-```dockerfile`
+```dockerfile
 # ANTI-PATTERN: Container limits RAM to 512MB; default JVM CodeCache is 240MB!
 # Leaves insufficient heap memory, or CodeCache fills up and JIT disables permanently!
 CMD ["java", "-jar", "app.jar"]
 ```
 - **Architectural Failure**: Either the JVM triggers native OOM or CodeCache fills up, disabling JIT compilation.
 - **Refactored Production Solution**:
-```dockerfile`
+```dockerfile
 CMD ["java", \
      "-XX:ReservedCodeCacheSize=128m", \
      "-XX:+UseCodeCacheFlushing", \
@@ -1790,7 +1790,7 @@ CMD ["java", \
 
 ### Anti-Pattern 8: Creating Megamorphic Call Sites Through Premature Abstraction
 - **Flawed Code**:
-```java`
+```java
 // ANTI-PATTERN: In hot loop, 6 different implementations are passed
 public void processItems(List<Item> items, Validator validator) {
     for (Item item : items) {
@@ -1800,7 +1800,7 @@ public void processItems(List<Item> items, Validator validator) {
 ```
 - **Architectural Failure**: Call site is megamorphic; inlining fails, causing indirect calls and branch mispredictions on every iteration.
 - **Refactored Production Solution**:
-```java`
+```java
 // Group items by concrete validator type before processing
 public void processBatch(List<Item> items, SpecificValidator validator) {
     for (Item item : items) {
@@ -1917,7 +1917,7 @@ When a long-running interpreted loop triggers an OSR compilation:
 - **`invokevirtual` (Class Inheritance Dispatch)**:
   Every loaded Java class has a **vtable** (Virtual Method Table) stored at a fixed offset inside its C++ `Klass` structure. Methods in subclasses occupy the exact same array index as in parent classes.
   * Assembly*: Only **two memory dereferences**:
-  ```assembly`
+  ```assembly
   mov 0x8(%rsi), %rax       ; Load Klass* from object header in %rsi (Compressed OOP)
   mov 0x1a0(%rax), %r10     ; Load method pointer from fixed vtable index (e.g. slot 52)
   callq *%r10               ; Direct indirect call!
@@ -1934,7 +1934,7 @@ When a long-running interpreted loop triggers an OSR compilation:
 In bytecode, synchronization generates `monitorenter` and `monitorexit`. When compiled by C2:
 1. **Uncontended Thin Lock (Lightweight)**:
    - Emits an x86 atomic CAS instruction (`lock cmpxchg`):
-   ```assembly`
+   ```assembly
    lea    0x10(%rsp),%rax      ; Address of Lock Record on current thread stack
    mov    (%rsi),%rdx          ; Read object's Mark Word
    or     $0x1,%rdx            ; Set unlocked bit pattern
@@ -2038,7 +2038,7 @@ Intrinsics execute with zero JNI native bridge overhead and zero bytecode interp
 
 The following comprehensive test harness includes both functional JUnit 5 assertions and a production-grade JMH microbenchmark suite configured to prevent dead code elimination and evaluate JIT compilation efficiency.
 
-```java`
+```java
 package com.enterprise.jit.benchmark;
 
 import com.enterprise.jit.engine.escape.EscapeAnalysisScalarReplacementEngine;
@@ -2128,7 +2128,7 @@ public class JitCompilerPerformanceBenchmark {
 }
 ```
 
-```java`
+```java
 package com.enterprise.jit.test;
 
 import com.enterprise.jit.engine.escape.EscapeAnalysisScalarReplacementEngine;

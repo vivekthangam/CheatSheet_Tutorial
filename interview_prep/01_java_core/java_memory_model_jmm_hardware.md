@@ -64,7 +64,7 @@
 
 The following diagram captures the physical and logical reality of concurrency in Java: from the bare-metal CPU silicon registers, store buffers, and multi-tier caches through the cache coherence bus down to the **Java Memory Model (JMM)** abstraction layer, memory fences, and application threads.
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph SiliconHardware ["Bare-Metal Silicon Architecture"]
         subgraph CPU_Core_0 ["CPU Core 0"]
@@ -150,7 +150,7 @@ Here, every foundational concept is explained using:
   * **Parallelism**: A restaurant hires three separate chefs standing side-by-side. Chef 1 stirs soup, Chef 2 fries garlic, and Chef 3 bakes bread simultaneously.
 * 🔍 **How It Works in Java**: If your machine has a single CPU core, Java threads run *concurrently* via time-slicing (the CPU pauses one thread and switches to another). On a modern 8-core CPU, up to 8 threads can execute in *parallel* on separate physical silicon cores.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // Multiple tasks submitted to a thread pool
   ExecutorService pool = Executors.newFixedThreadPool(4); // 4 worker threads
   pool.submit(() -> System.out.println("Task 1 on " + Thread.currentThread().getName()));
@@ -168,7 +168,7 @@ Here, every foundational concept is explained using:
 * 🏠 **Real-World Mental Picture**: Imagine an office where a giant whiteboard hangs on the wall with the company budget written on it: `$10,000`. Instead of walking over to the whiteboard every time you do math, you copy `$10,000` onto a small sticky note at your desk. You cross out `$10,000` and write `$12,000` on your note. Unless you walk over to the whiteboard and update it, nobody else in the company knows the budget changed!
 * 🔍 **How It Works in Java**: Modern CPU cores have ultra-fast L1/L2 caches. When a thread reads a variable, the CPU pulls it into its local cache. If Thread A changes that variable in its local cache, Thread B (running on another CPU core) might continue reading its own old cached copy forever unless instructed otherwise.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class VisibilityDemo {
       // Non-volatile: Thread B might keep reading its private cache and NEVER stop!
       private boolean running = true; 
@@ -192,7 +192,7 @@ Here, every foundational concept is explained using:
 * 🏠 **Real-World Mental Picture**: You agree with your roommate that whoever finishes the milk will write *"Buy Milk"* on the refrigerator door. If your roommate instead writes *"Buy Milk"* in their secret personal diary inside their backpack, you will never see it, and you'll come home without milk!
 * 🔍 **How It Works in Java**: When a variable is marked with the keyword `volatile`, Java forces any write to be flushed straight through the CPU caches to shared memory, and forces any read to bypass local stale caches and pull the fresh value.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class ServerSwitch {
       // 'volatile' guarantees that every thread sees updates instantly!
       private volatile boolean active = true;
@@ -220,7 +220,7 @@ Here, every foundational concept is explained using:
   3. Write the new value back to memory (`istore`)
   If two threads do this at the same time, both read `5`, both calculate `6`, and both write back `6`. The count increased by 1 instead of 2!
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class UnsafeCounter {
       private int count = 0;
       // RACE CONDITION: If 2 threads call this 1,000 times, count will NOT be 2,000!
@@ -241,13 +241,13 @@ Here, every foundational concept is explained using:
   2. Chop strawberries for the topping.
   A smart baker will put the cake in the oven *first*, and then chop strawberries while the cake bakes, rather than standing around. To the single baker, everything finishes perfectly. But if a helper was told *"When the strawberries are chopped, assume the cake is finished and eaten"*, the helper will be terribly confused!
 * 🔍 **How It Works in Java**: The HotSpot JIT compiler and the CPU processor freely reorder operations that don't depend on each other. If Thread A writes:
-  ```java`
+  ```java
   data = "Loaded"; // Step 1
   ready = true;    // Step 2
   ```
   The CPU might execute `ready = true` *before* `data = "Loaded"`. If Thread B checks `if (ready)`, it might read `ready == true` while `data` is still `null`!
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class SharedState {
       int data = 0;
       volatile boolean ready = false; // volatile PREVENTS reordering across this line!
@@ -275,7 +275,7 @@ Here, every foundational concept is explained using:
 * 🏠 **Real-World Mental Picture**: Instead of whispering an update to a coworker who might forget to tell anyone, you turn on a giant neon sign mounted on the ceiling. Every person in the entire building sees the neon sign change the instant the switch is flipped.
 * 🔍 **How It Works in Java**: A `volatile` write emits a **StoreLoad memory barrier** (on x86: `lock addl`), flushing the CPU store buffer to cache. A `volatile` read prevents the compiler from hoisting the variable into a CPU register.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class WorkerThread extends Thread {
       private volatile boolean keepRunning = true;
 
@@ -300,7 +300,7 @@ Here, every foundational concept is explained using:
 * 🏠 **Real-World Mental Picture**: Think of flipping a light switch on the wall. The switch is either completely UP (ON) or completely DOWN (OFF). There is no stable state where the switch is "halfway up" and the light bulb is half-powered. You can never catch the switch in an incomplete state.
 * 🔍 **How It Works in Java**: In Java, reading and writing primitive references and 32-bit values (like `int`, `boolean`, `short`) is atomic. But `long` and `double` on 32-bit JVMs are **not** atomic by default (they take two 32-bit operations). Classes like `AtomicInteger` use native CPU instructions (`CMPXCHG`) to make updates 100% atomic without locks.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   import java.util.concurrent.atomic.AtomicInteger;
 
   class SafeCounter {
@@ -324,7 +324,7 @@ Here, every foundational concept is explained using:
 * 🏠 **Real-World Mental Picture**: Imagine a coffee shop with a single single-stall restroom and a brass key attached to a heavy wooden block on the counter. If Alice takes the key and unlocks the bathroom door, Bob must sit at his table and wait. Even if 10 people want to use the restroom, they must form a single-file line. Once Alice returns the key to the counter, the next person can take it.
 * 🔍 **How It Works in Java**: When a thread enters a `synchronized(obj)` block, HotSpot executes the `monitorenter` bytecode instruction, locking the object's header (Mark Word). When leaving, it executes `monitorexit`, releasing the lock and flushing all changes to main memory.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class SafeAccount {
       private int balance = 100;
 
@@ -354,7 +354,7 @@ Here, every foundational concept is explained using:
   Thread 2: Holds Lock B ───────┘ Wants Lock A (Blocked!)
   ```
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   Object lockA = new Object();
   Object lockB = new Object();
 
@@ -385,7 +385,7 @@ Here, every foundational concept is explained using:
 * 🏠 **Real-World Mental Picture**: You are walking down a narrow hallway and meet someone walking toward you. You politely step to your right to let them pass; at the exact same moment, they step to their left. You both block each other. You quickly step back to your left; they step back to their right. You keep dancing back and forth for 5 minutes without either person taking a step forward!
 * 🔍 **How It Works in Java**: Common in retry algorithms where both threads detect a collision, release their resources, wait a fixed amount of time, and retry at the exact same moment, repeatedly colliding again.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // Two threads constantly releasing and retrying without exponential backoff
   while (!tryAcquireBoth(resourceA, resourceB)) {
       // Both threads detect contention, release everything, and immediately retry!
@@ -403,7 +403,7 @@ Here, every foundational concept is explained using:
 * 🏠 **Real-World Mental Picture**: A teacher asks questions in class. Five loud students shout and wave their hands wildly in the front row. One quiet student in the back raises their hand politely. The teacher only calls on the loud students. The quiet student never gets a turn to speak all semester.
 * 🔍 **How It Works in Java**: In Java, standard `synchronized` locks are **unfair**: when a lock is released, any waiting thread (or even a thread that just arrived!) can grab it, starving threads that have been waiting in the queue for a long time. Using `ReentrantLock(true)` creates a fair lock that serves threads in first-come, first-served order.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // Fair lock: guarantees threads are granted access in the order they arrived!
   ReentrantLock fairLock = new ReentrantLock(true);
 
@@ -425,7 +425,7 @@ Here, every foundational concept is explained using:
 * 🏠 **Real-World Mental Picture**: You send an important legal document via registered courier. The recipient signs a return receipt with the exact timestamp. When you hold that signed receipt in your hands, you have mathematical proof that the document was delivered before you received the receipt.
 * 🔍 **How It Works in Java**: Defined in JSR-133. If action $X$ *happens-before* action $Y$ ($X \to\_{hb} Y$), then the memory state resulting from $X$ is completely visible to $Y$. Without a happens-before relationship, the JVM is free to reorder or hide updates between threads.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   Thread t = new Thread(() -> {
       System.out.println("Processing data: " + sharedData); // Guaranteed to see 100!
   });
@@ -444,7 +444,7 @@ Here, every foundational concept is explained using:
 * 🏠 **Real-World Mental Picture**: A restaurant is under construction. The painters are painting the walls and electricians are wiring live cables. You keep the front door locked with a *"Grand Opening Tomorrow"* sign. If you leave the front door unlocked today, an early customer might walk in, trip over exposed wires, and get hurt.
 * 🔍 **How It Works in Java**: When `new User("Alex", 25)` runs, Java: (1) Allocates memory, (2) Runs the constructor, (3) Assigns the reference pointer. Because of CPU instruction reordering, Step 3 can happen *before* Step 2! Another thread can grab the non-null `User` reference and read fields that are still `null` or `0`!
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // SAFE PUBLICATION using a final field:
   public final class ImmutableUser {
       private final String name; // 'final' guarantees safe publication!
@@ -467,7 +467,7 @@ Here, every foundational concept is explained using:
 * 🏠 **Real-World Mental Picture**: Workers pour wet concrete for a new sidewalk. While it's wet, someone could step in it and ruin it. But once the concrete cures and sets completely hard, it is permanently frozen. Anyone walking on it 10 years later sees the exact same solid stone sidewalk.
 * 🔍 **How It Works in Java**: JSR-133 mandates a special **StoreStore barrier** at the end of every constructor containing `final` fields. This ensures that the writes to all final fields are committed to memory before the reference to the object itself becomes visible to other threads.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class Configuration {
       private final String dbUrl; // Immutable and safely frozen!
 
@@ -489,7 +489,7 @@ Here, every foundational concept is explained using:
 * 🏠 **Real-World Mental Picture**: Two college roommates share a single narrow gym locker. Roommate A wants to put their shoes in the locker; Roommate B wants to grab their gym towel. Even though they don't care about each other's items, they keep bumping shoulders and slamming the locker door in each other's faces because they have to share the same physical locker door!
 * 🔍 **How It Works in Java**: Modern CPUs read memory in chunks of **64 bytes**called a**Cache Line**. If Core 0 writes to Variable $X$ and Core 1 writes to Variable $Y$, and both variables sit on the same 64-byte line, the hardware coherence protocol forces both cores to constantly invalidate each other's L1 caches, destroying performance by 10x-50x!
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // BAD: x and y share the same 64-byte cache line!
   class ContendedData {
       volatile long x; // 8 bytes
@@ -516,7 +516,7 @@ Here, every foundational concept is explained using:
 * 🏠 **Real-World Mental Picture**: You go to a grocery store to buy a single grape. The store doesn't sell individual grapes; they only sell sealed pre-packaged 1-pound bags of grapes. Whether you eat 1 grape or all 50 grapes, you must carry the entire bag home in your shopping cart.
 * 🔍 **How It Works in Java**: Because data is loaded in 64-byte lines, traversing an array linearly (`arr[0], arr[1], arr[2]...`) is lightning-fast because loading `arr[0]` automatically brings the next 7 `long` values into L1 cache for free (Spatial Locality). Traversing a scattered linked list is 20x slower because every node requires a new RAM trip!
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // Cache-friendly: Sequential memory access (Fast!)
   long[] array = new long[1_000_000];
   long sum = 0;
@@ -539,7 +539,7 @@ Here, every foundational concept is explained using:
   * `LoadStore`: Ensures previous reads happen before subsequent writes.
   * `StoreLoad`: The heavyweight fence. Ensures previous writes are visible to all cores before subsequent reads proceed.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // In Java 9+, VarHandle allows you to emit explicit memory fences:
   import java.lang.invoke.VarHandle;
 
@@ -557,7 +557,7 @@ Here, every foundational concept is explained using:
 * 🏠 **Real-World Mental Picture**: You find a jacket on sale with a price tag of `$50`. You walk up to the cashier and say: *"I will buy this jacket for $50, but if your computer says the price changed to $80 while I was walking over, cancel my purchase immediately!"* The cashier checks the system and executes the sale in one atomic glance.
 * 🔍 **How It Works in Java**: Supported natively on modern CPUs by instructions like `LOCK CMPXCHG` (x86). If another thread modified the variable in the millisecond between your read and write, the CAS fails. Your code simply reads the new value and loops to try again (Optimistic Locking).
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   AtomicInteger balance = new AtomicInteger(100);
 
   // Atomically updates only if current balance is still 100:
@@ -577,7 +577,7 @@ Here, every foundational concept is explained using:
   * **Lock-free**: A modern revolving door. People push the door and walk through smoothly. Even if one person walks slowly, the door keeps spinning and everyone else keeps moving forward.
 * 🔍 **How It Works in Java**: Instead of `synchronized`, lock-free algorithms use `AtomicReference`, `VarHandle`, and non-blocking retry loops (`while(!cas(...))`). Threads never put themselves to sleep, eliminating OS thread context-switch penalties.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class LockFreeStack<T> {
       private final AtomicReference<Node<T>> head = new AtomicReference<>(null);
 
@@ -601,7 +601,7 @@ Here, every foundational concept is explained using:
 * 🏠 **Real-World Mental Picture**: A group of 10 hikers goes camping. Instead of having one shared water bottle that all 10 people fight over, every hiker carries their own private water bottle inside their personal backpack. Nobody has to wait in line, and nobody can contaminate anyone else's water!
 * 🔍 **How It Works in Java**: Each `Thread` object internally maintains a map called `threadLocals`. When you call `threadLocal.get()`, Java looks up the current thread (`Thread.currentThread()`) and retrieves that specific thread's private value.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class DateFormatterUtil {
       // SimpleDateFormat is NOT thread-safe, but ThreadLocal makes it 100% safe!
       private static final ThreadLocal<SimpleDateFormat> FORMATTER = 
@@ -623,7 +623,7 @@ Here, every foundational concept is explained using:
 ### 1.1 The Multi-Core Hardware Reality: Why Computers Cheat
 
 In a single-threaded world, programming is simple. If you write:
-```java`
+```java
 int a = 1;
 int b = 2;
 int c = a + b;
@@ -659,7 +659,7 @@ To a **single thread**, the hardware guarantees the **As-If-Serial**illusion: yo
 
 Let us witness the JMM visibility crisis with a real Java experiment:
 
-```java`
+```java
 public class VisibilityCrisisDemo {
     private static boolean stopRequested = false; // NON-VOLATILE!
 
@@ -691,14 +691,14 @@ public class VisibilityCrisisDemo {
 
 #### What Happens Under HotSpot C2 JIT Compilation?
 When the `worker` loop executes millions of times, the HotSpot C2 compiler applies **Loop Invariant Code Motion (Hoisting)**. The compiler examines the loop:
-```java`
+```java
 while (!stopRequested) {
     count++;
 }
 ```
 The compiler reasons: *"Inside this loop, the variable `stopRequested` is never modified. Because it is not marked `volatile`, no other thread is legally guaranteed to modify it with synchronization according to JSR-133. Therefore, I can transform this loop into:"*
 
-```java`
+```java
 if (!stopRequested) {
     while (true) { // INFINITE LOOP IN MACHINE CODE!
         count++;
@@ -715,7 +715,7 @@ The compiled assembly tests the register once. Even though the main thread modif
 
 Let us examine why simple arithmetic operations are fatal in concurrent Java:
 
-```java`
+```java
 public class AtomicityTrapDemo {
     private static int counter = 0;
 
@@ -743,7 +743,7 @@ public class AtomicityTrapDemo {
 
 #### Bytecode Disassembly Proof (`javap -c`)
 Let us inspect what the Java compiler generates for `counter++`:
-```bytecode`
+```bytecode
 0: getstatic     #2 // Field counter:I   (Step 1: Read from memory to operand stack)
 3: iconst_1                             (Push constant 1)
 4: iadd                                 (Step 2: Add 1 in CPU ALU)
@@ -768,7 +768,7 @@ Both threads performed an increment, but `counter` only increased from `0` to `1
 
 Consider this classic concurrency test with two shared variables:
 
-```java`
+```java
 public class ClassicReorderingTest {
     static int x = 0, y = 0;
     static int r1 = 0, r2 = 0;
@@ -858,7 +858,7 @@ The specification establishes the following 8 fundamental rules:
 #### The Power of Transitivity: "Piggybacking" on a Volatile Write
 Because of transitivity (Rule 8), you can publish non-volatile data safely by letting it "piggyback" on a subsequent volatile write:
 
-```java`
+```java
 class PiggybackDemo {
     private int nonVolatileData = 0;
     private volatile boolean ready = false;
@@ -888,7 +888,7 @@ class PiggybackDemo {
 Double-Checked Locking is one of the most famous concurrency anti-patterns in software history. Prior to Java 5's JSR-133 revision, DCL was fundamentally broken at the hardware level.
 
 #### The Broken Implementation
-```java`
+```java
 public class BrokenDCLSingleton {
     private static BrokenDCLSingleton instance; // BUG: Not volatile!
 
@@ -913,7 +913,7 @@ public class BrokenDCLSingleton {
 #### Why Does This Fail? Bytecode Disassembly of `new`
 When Java executes `instance = new BrokenDCLSingleton()`, the compiler emits three distinct bytecode instructions:
 
-```bytecode`
+```bytecode
 17: new           #2  // class BrokenDCLSingleton  (1: Allocate memory space)
 20: dup
 21: invokespecial #3  // Method "<init>":()V        (2: Execute constructor)
@@ -933,7 +933,7 @@ Now imagine Thread B calls `getInstance()` while Thread A is between Step 3 and 
 * **DISASTER**: The constructor has not finished executing! Thread B crashes with `NullPointerException` or operates on corrupted partially initialized fields!
 
 #### The Fix: The `volatile` Modifier
-```java`
+```java
 public class SafeDCLSingleton {
     // Adding 'volatile' enforces a StoreStore and StoreLoad barrier:
     // Guarantees constructor FINISHES before pointer assignment is published!
@@ -959,7 +959,7 @@ public class SafeDCLSingleton {
 #### The Modern Idiomatic Alternative: Bill Pugh Initialization-on-Demand Holder
 If you do not need dynamic reloading, use the JVM class loader's innate synchronization:
 
-```java`
+```java
 public class BillPughSingleton {
     private BillPughSingleton() {}
 
@@ -981,7 +981,7 @@ public class BillPughSingleton {
 
 Java guarantees that any properly constructed object with `final` fields will appear fully initialized to all other threads, even if published without locks or `volatile`.
 
-```java`
+```java
 public class SafePublicationFinal {
     private final int x;
     private final int y;
@@ -998,7 +998,7 @@ public class SafePublicationFinal {
 #### The "This-Escape" Vulnerability
 The safe publication guarantee of `final` fields is **voided** if the `this` reference escapes the constructor before it completes:
 
-```java`
+```java
 public class ThisEscapeHazard {
     private final int status;
 
@@ -1020,7 +1020,7 @@ public class ThisEscapeHazard {
 ```
 **Fix**: Never pass `this` to any collection, listener, or external thread inside a constructor. Use a static factory method:
 
-```java`
+```java
 public class SafeEventListener {
     private final int status;
 
@@ -1173,7 +1173,7 @@ On x86-64, **Acquire/Release requires ZERO hardware fence instructions**! It run
 
 Below is an enterprise-grade, zero-allocation, ultra-low-latency Single-Producer Single-Consumer (SPSC) Ring Buffer. It uses `VarHandle` with Acquire/Release access modes and manual cache-line padding to completely eliminate false sharing:
 
-```java`
+```java
 package com.vortex.concurrency;
 
 import java.lang.invoke.MethodHandles;
@@ -1318,7 +1318,7 @@ public final class VortexLockFreeRingBuffer<T> {
 ```
 ### JMH Microbenchmark: RingBuffer vs `ArrayBlockingQueue`
 #### JMH Microbenchmark: RingBuffer vs `ArrayBlockingQueue`
-```java`
+```java
 package com.vortex.concurrency.bench;
 
 import com.vortex.concurrency.VortexLockFreeRingBuffer.RingBuffer;
@@ -1394,7 +1394,7 @@ public class RingBufferBenchmark {
 * **Question**: "If I declare `private volatile int count = 0;`, is `count++` thread-safe? Why or why not?"
 * **Architectural Answer**: No. `volatile` guarantees **visibility**(reads/writes hit L1 cache coherence directly) and**ordering** (prevents JIT and CPU instruction reordering via StoreLoad barriers). However, `count++` is not a single instruction; it decomposes into three bytecodes: `getstatic` (read), `iadd` (increment), and `putstatic` (write). Two threads can execute `getstatic` concurrently, read the same value, increment it in their respective registers, and write back the same number.
 * **Production Code**:
-  ```java`
+  ```java
   // INCORRECT:
   private volatile int count = 0;
   public void add() { count++; } // Lost updates!
@@ -1410,7 +1410,7 @@ public class RingBufferBenchmark {
 * **Question**: "In high-throughput queues like LMAX Disruptor or Aeron, why do developers surround sequence numbers with 7 `long` variables (`p1, p2... p7`)?"
 * **Architectural Answer**: To eliminate **False Sharing**. Modern CPUs fetch memory in 64-byte cache lines. If the Producer's `tail` (8 bytes) and Consumer's `head` (8 bytes) reside within the same 64-byte chunk, both CPU cores will continuously invalidate each other's L1 caches via the MESI protocol whenever either updates their pointer. Placing 56 bytes of padding on either side ensures `head` and `tail` occupy physically distinct cache lines.
 * **Production Code**:
-  ```java`
+  ```java
   // Guaranteed distinct cache lines in HotSpot:
   abstract static class PaddedHead {
       protected long p1, p2, p3, p4, p5, p6, p7; // 56 bytes
@@ -1424,7 +1424,7 @@ public class RingBufferBenchmark {
 * **Question**: "When should an architect use `setRelease()` over `setVolatile()` on a `VarHandle`?"
 * **Architectural Answer**: `setVolatile()` provides full Sequential Consistency by emitting a heavyweight bidirectional memory fence (`StoreLoad` / `lock addl` on x86), which stalls the CPU pipeline until the store buffer is fully drained. `setRelease()` provides a one-way StoreStore/LoadStore barrier: it guarantees that all previous stores and loads complete before this write, but allows subsequent reads to float above it. On x86-64, `setRelease()` generates **zero hardware fence instructions**, executing at raw assembly speed.
 * **Production Code**:
-  ```java`
+  ```java
   // In SPSC queues, producer only needs Release:
   SEQUENCE_VH.setRelease(this, nextSequence); // Zero fence on x86!
   ```
@@ -1435,7 +1435,7 @@ public class RingBufferBenchmark {
 * **Question**: "Explain the exact machine-code sequence that causes a thread to read non-null `instance` with uninitialized fields in broken DCL."
 * **Architectural Answer**: Yes. Object creation in JVM bytecode involves: (1) memory allocation, (2) constructor execution (`invokespecial`), (3) assigning memory address to static reference (`putstatic`). Without `volatile`, the JIT compiler and CPU can reorder step 3 before step 2. Thread B checks `if (instance != null)`, sees the address assigned by Thread A in step 3, and accesses fields before Thread A's constructor in step 2 has written to them.
 * **Production Code**:
-  ```java`
+  ```java
   private static volatile DatabaseManager instance; // volatile prevents step 2/3 reordering!
   ```
 
@@ -1445,7 +1445,7 @@ public class RingBufferBenchmark {
 * **Question**: "What is the ABA problem in `AtomicReference`, and in what real-world scenarios does it cause data corruption?"
 * **Architectural Answer**: The ABA problem occurs when Thread 1 reads value `A`, gets preempted, Thread 2 changes `A` to `B` and back to `A`. Thread 1 resumes and performs `compareAndSet(A, C)`. The CAS succeeds because the memory address is `A`, but the state of the system or underlying nodes may have completely changed (e.g., node `B` was recycled in a lock-free stack, causing a dangling pointer). Java solves this with `AtomicStampedReference`, which pairs the pointer with an integer version stamp.
 * **Production Code**:
-  ```java`
+  ```java
   AtomicStampedReference<Node> stack = new AtomicStampedReference<>(initialNode, 0);
   int[] stampHolder = new int[1];
   Node current = stack.get(stampHolder);
@@ -1461,7 +1461,7 @@ public class RingBufferBenchmark {
 * **Question**: "Why should you invoke `Thread.onSpinWait()` inside busy-wait spin loops?"
 * **Architectural Answer**: `Thread.onSpinWait()` is an intrinsic method that compiles down to the x86 `PAUSE` instruction (or ARM `YIELD`). It signals to the CPU core that the thread is in a spin-wait loop. This: (1) prevents pipeline flushes caused by speculative execution upon loop exit, (2) throttles CPU core power consumption, and (3) reduces memory bus arbitration pressure.
 * **Production Code**:
-  ```java`
+  ```java
   while (!ready) {
       Thread.onSpinWait(); // Emits PAUSE instruction; eliminates CPU pipeline thrashing!
   }
@@ -1473,7 +1473,7 @@ public class RingBufferBenchmark {
 * **Question**: "What happens when multiple threads share a single `SimpleDateFormat` instance?"
 * **Architectural Answer**: Internally, `SimpleDateFormat` inherits from `DateFormat`, which uses a shared `Calendar` instance field (`calendar.setTime()`). When Thread A parses a date, it writes into the calendar field. If Thread B simultaneously parses a date, it overwrites the calendar before Thread A reads the result, leading to bizarrely corrupted dates or `NumberFormatException`. Wrapping it in `ThreadLocal` gives every thread its own independent instance.
 * **Production Code**:
-  ```java`
+  ```java
   private static final ThreadLocal<SimpleDateFormat> FORMATTER = 
       ThreadLocal.withInitial(() -> new SimpleDateFormat("yyyy-MM-dd"));
   ```
@@ -1484,7 +1484,7 @@ public class RingBufferBenchmark {
 * **Question**: "What is Word Tearing and why does the Java Virtual Machine Specification forbid it on modern JVMs?"
 * **Architectural Answer**: Word Tearing occurs when modifying one field in an object or array overwrites an adjacent field because the CPU operates on larger word boundaries (e.g. reading 4 bytes, modifying 1 byte, and writing back 4 bytes). Section 17.6 of the JVM specification explicitly mandates that writes to adjacent fields or array elements (such as `byte[]` elements) must not interfere with each other. HotSpot guarantees that byte arrays do not suffer word tearing.
 * **Production Code**:
-  ```java`
+  ```java
   byte[] flags = new byte[8];
   // Core 0 writing flags[0] and Core 1 writing flags[1] concurrently
   // is GUARANTEED not to corrupt adjacent bytes in JVM spec!
@@ -1496,7 +1496,7 @@ public class RingBufferBenchmark {
 * **Question**: "Can a 32-bit JVM tear a `long` variable write into two separate operations?"
 * **Architectural Answer**: Yes. Section 17.7 of the JSR-133 specification states that writes to non-volatile 64-bit `long` and `double` values may be treated as two separate 32-bit writes (high 32 bits and low 32 bits). If Thread A writes `0xFFFFFFFF00000000L` and Thread B reads concurrently, Thread B may observe the high 32 bits of Thread A combined with the low 32 bits of the previous value, reading completely fabricated numbers! Declaring the field `volatile` forces atomic 64-bit writes even on 32-bit hardware.
 * **Production Code**:
-  ```java`
+  ```java
   // Non-volatile long on 32-bit JVM can tear!
   private volatile long safeTransactionId; // Guaranteed atomic 64-bit write!
   ```
@@ -1507,7 +1507,7 @@ public class RingBufferBenchmark {
 * **Question**: "Why does `LongAdder` scale significantly better than `AtomicLong` when hundreds of threads increment a metric?"
 * **Architectural Answer**: `AtomicLong` uses a single shared `volatile long` field updated via CAS (`compareAndSet`). Under high contention, hundreds of threads hammer the same memory address with CAS instructions. Only one thread succeeds; the other 99 fail and retry, flooding the CPU cache coherence bus with invalidations. `LongAdder` dynamically maintains an array of internal cell counters (`Cell[]`). Different threads hash to different cells and update them independently with zero contention. When `sum()` is called, it simply adds up all the cells.
 * **Production Code**:
-  ```java`
+  ```java
   // High-throughput telemetry counter:
   private final LongAdder requestCounter = new LongAdder();
   public void record() { requestCounter.increment(); } // Uncontended stripe write!
@@ -1544,7 +1544,7 @@ public class RingBufferBenchmark {
 * **Question**: "How does `StampedLock.tryOptimisticRead()` avoid lock contention completely?"
 * **Architectural Answer**: `tryOptimisticRead()` returns a non-zero version stamp without acquiring any lock or writing to memory. The thread reads the fields into local variables and then calls `validate(stamp)`. If no writer acquired the write lock during the read window, the stamp remains valid and the read is complete with zero memory barrier overhead! If invalid, the thread falls back to a standard read lock.
 * **Production Code**:
-  ```java`
+  ```java
   StampedLock sl = new StampedLock();
   long stamp = sl.tryOptimisticRead();
   int currentX = x, currentY = y;
@@ -1588,7 +1588,7 @@ public class RingBufferBenchmark {
 * **Question**: "Why must `Object.wait()` always be invoked inside a `while` loop rather than an `if` statement?"
 * **Architectural Answer**: Operating system threading libraries (such as POSIX pthreads) permit threads to wake up from a wait condition without any call to `notify()` or `notifyAll()`. This is known as a **spurious wakeup**. If tested with `if`, the thread would proceed with its work even though the condition is still false. Wrapping it in `while(condition)` ensures the condition is re-verified upon waking.
 * **Production Code**:
-  ```java`
+  ```java
   synchronized (lock) {
       while (!conditionMet) { // MUST BE WHILE!
           lock.wait();
@@ -1943,7 +1943,7 @@ Different CPU architectures provide drastically different ordering guarantees at
 
 Standard JUnit tests cannot reliably verify concurrency correctness because race conditions and hardware instruction reorderings occur probabilistically (often once in 100,000 loop iterations). OpenJDK provides **`jcstress`** (Java Concurrency Stress), a specialized harness that forces compiler deoptimization, CPU core affinity pinning, and cache thrashing to catch JMM violations:
 
-```java`
+```java
 package com.vortex.concurrency.stress;
 
 import org.openjdk.jcstress.annotations.*;
@@ -2027,13 +2027,13 @@ public class ClassicReorderingStressTest {
 #### ❓ Question 2: What exact assembly code does HotSpot emit for a `volatile` write on x86 vs. ARM64?
 * **Staff-Level Answer**:
   * **On x86-64**: x86 hardware is a Total Store Order (TSO) architecture where stores cannot pass prior stores. Therefore, `StoreStore` is free. To enforce sequential consistency, HotSpot emits a standard `mov` store followed by a `StoreLoad` barrier:
-    ```assembly`
+    ```assembly
     movq   %rax, 0x10(%rbx)       ; Write the value to object field
     lock addl $0x0, 0(%rsp)       ; Full StoreLoad barrier (locks the bus/flushes Store Buffer)
     ```
     * (Note: HotSpot prefers `lock addl $0x0, 0(%rsp)` over `mfence` because it has lower micro-architectural latency on Intel Skylake/Cascade Lake processors).*
   * **On ARM64**: ARM64 is weakly ordered. HotSpot emits a `StoreStore` barrier, stores the value, and follows with a full barrier or uses load-acquire/store-release instructions:
-    ```assembly`
+    ```assembly
     dmb    ishst                  ; Data Memory Barrier Inner Shareable Store-Store
     str    x0, [x1, #16]          ; Store value
     dmb    ish                    ; Full System Data Memory Barrier
@@ -2046,7 +2046,7 @@ public class ClassicReorderingStressTest {
 #### ❓ Question 3: Why can `new Object()` leak uninitialized fields before the constructor finishes?
 * **Staff-Level Answer**:
   In JVM bytecode, object instantiation consists of:
-  ```bytecode`
+  ```bytecode
   new           #2 // Allocates heap memory (e.g. at 0x7FA0)
   dup
   invokespecial #3 // Executes constructor <init>()
@@ -2086,7 +2086,7 @@ public class ClassicReorderingStressTest {
 #### ❓ Question 7: Why does `while(!flag)` turn into an infinite loop under C2 JIT compilation?
 * **Staff-Level Answer**:
   Under the JSR-133 specification, if a variable is not marked `volatile` and is not accessed within a `synchronized` block, the compiler is legally entitled to assume that no other thread will concurrently modify it. During Tier 4 C2 compilation, HotSpot performs **Loop Invariant Code Motion (LICM)**. Since `flag` is not modified inside the body of the `while` loop, the compiler hoists the read outside:
-  ```java`
+  ```java
   // Original Java:
   while (!flag) { work(); }
 
@@ -2103,7 +2103,7 @@ public class ClassicReorderingStressTest {
 * **Staff-Level Answer**:
   In a lock-free stack (Treiber stack), Thread 1 prepares to pop node $A$ (which points to $B$). Thread 1 is preempted right before calling `cas(A, B)`. Thread 2 pops $A$, pops $B$, and frees $B$'s memory. Thread 3 then pushes $A$ back onto the stack (reusing the same memory address). Thread 1 wakes up and checks: *"Does top still equal A?"*. The pointer matches $A$, so the CAS succeeds and sets the new top to $B$. But node $B$ was already deleted and recycled! The stack is now corrupted with a dangling pointer.
   `AtomicStampedReference` solves this by pairing the object reference with an integer version stamp:
-  ```java`
+  ```java
   // Increments version stamp on every modification:
   stack.compareAndSet(expectedNode, newNode, expectedStamp, expectedStamp + 1);
   ```

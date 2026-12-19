@@ -59,7 +59,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.security.config;
 
 import com.production.security.filter.JwtAuthenticationFilter;
@@ -104,7 +104,7 @@ public class ModernSecurityFilterChainConfig {
 - **Sample Input & Output:**
   - **Input Request**: `GET /api/v1/admin/audit` with header `Authorization: Bearer <valid_admin_jwt>`.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:35:10.015 DEBUG [http-nio-8080-exec-1] o.s.s.w.FilterChainProxy: Securing GET /api/v1/admin/audit
     2026-09-13 23:35:10.020 DEBUG [http-nio-8080-exec-1] c.p.s.f.JwtAuthenticationFilter: Validated Bearer JWT for principal: admin_user. Roles: [ROLE_ADMIN]
     2026-09-13 23:35:10.025 DEBUG [http-nio-8080-exec-1] o.s.s.w.a.i.FilterSecurityInterceptor: Authorized request for [ROLE_ADMIN]
@@ -176,7 +176,7 @@ public class ModernSecurityFilterChainConfig {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.security.filter;
 
 import jakarta.servlet.FilterChain;
@@ -242,7 +242,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 - **Sample Input & Output:**
   - **Input Request**: `GET /api/v1/orders` with token for user `alice` having role `ROLE_USER`.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:38:12.110 DEBUG [exec-2] c.p.s.f.JwtAuthenticationFilter: Validated token for user alice. Context set with authorities: [ROLE_USER].
     2026-09-13 23:38:12.135 DEBUG [exec-2] c.p.s.f.JwtAuthenticationFilter: Request completed. SecurityContextHolder cleared successfully.
     ```
@@ -312,7 +312,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.security.service;
 
 import org.springframework.security.access.prepost.PostAuthorize;
@@ -354,7 +354,7 @@ public class AccountReportService {
 - **Sample Input & Output:**
   - **Input Invocation**: User `john_doe` invokes `getActiveAccounts()`.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:41:00.010 DEBUG [exec-4] o.s.s.a.i.AuthorizationManagerAfterMethodInterceptor: Applying @PostFilter on return collection of size 3.
     Filtered out 1 record belonging to jane_smith. Returned 2 records belonging to john_doe.
     ```
@@ -380,7 +380,7 @@ public class AccountReportService {
 - **Standout Technical Answer:**
   - `@PostFilter` loads the entire dataset into JVM memory and then removes unauthorized elements. On 100,000 records, this consumes massive heap memory and triggers high GC pressure.
   - **Database-Level Filtering via SpEL:**
-    ```java`
+    ```java
     public interface OrderRepository extends JpaRepository<Order, Long> {
         @Query("SELECT o FROM Order o WHERE o.tenantId = ?#{principal.tenantId}")
         List<Order> findAllForCurrentTenant();
@@ -427,7 +427,7 @@ public class AccountReportService {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.security.cors;
 
 import org.springframework.context.annotation.Bean;
@@ -462,7 +462,7 @@ public class ProductionCorsConfig {
 - **Sample Input & Output:**
   - **Input Preflight**: `OPTIONS /api/v1/payments` with header `Origin: https://app.enterprise.com`.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:44:02.100 DEBUG [exec-1] o.s.w.c.CorsFilter: Handling CORS preflight request for Origin [https://app.enterprise.com]
     2026-09-13 23:44:02.105 DEBUG [exec-1] o.s.w.c.CorsFilter: Preflight request matched. Returning HTTP 200 with Access-Control-Allow-Origin: https://app.enterprise.com
     Preflight completed without requiring authentication.
@@ -516,7 +516,7 @@ public class ProductionCorsConfig {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.security.oauth2;
 
 import com.nimbusds.jwt.SignedJWT;
@@ -587,7 +587,7 @@ public class MultiTenantOAuth2Config {
 - **Sample Input & Output:**
   - **Input Request**: Request with token from issuer `https://company.okta.com/oauth2/default`.
   - **Console Output**:
-    ```text`
+    ```text
     Discovered new tenant issuer: https://company.okta.com/oauth2/default. Caching JWKS provider.
     JWKS keys retrieved and cached. Token signature validated successfully against tenant certificate!
     ```
@@ -621,7 +621,7 @@ public class MultiTenantOAuth2Config {
 - **Incident Summary:** Under high load on Java 21, Customer B intermittently received HTTP responses containing sensitive financial accounts belonging to Customer A.
 - **Root Cause Forensics:**
   The service enabled Virtual Threads (`spring.threads.virtual.enabled=true`). A custom logging filter set a tenant context in a static `ThreadLocal<String>`:
-  ```java`
+  ```java
   public class TenantFilter extends OncePerRequestFilter {
       public static final ThreadLocal<String> TENANT = new ThreadLocal<>();
       @Override
@@ -645,7 +645,7 @@ public class MultiTenantOAuth2Config {
 - **Incident Summary:** An external security researcher extracted plain-text database credentials and cloud secrets from `/actuator/env` without providing any authentication.
 - **Root Cause Forensics:**
   A developer attempted to allow unauthenticated access to the health check probe:
-  ```java`
+  ```java
   // ANTI-PATTERN: Wildcard matchers overriding sensitive actuator endpoints
   http.authorizeHttpRequests(auth -> auth
       .requestMatchers("/**").permitAll() // Intended for health, opened EVERYTHING!

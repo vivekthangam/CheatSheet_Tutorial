@@ -87,7 +87,7 @@ Imagine you manage an international airport logistics warehouse:
 
 ## 3. Beginner Code Walkthrough: Your First Route
 
-```java`
+```java
 package com.example.camel.routes;
 
 import org.apache.camel.builder.RouteBuilder;
@@ -172,7 +172,7 @@ public class FileToKafkaRoute extends RouteBuilder {
 
 ## 2.1 Core Routing: Java Fluent DSL & Content-Based Router
 
-```java`
+```java
 package com.example.camel.routes;
 
 import org.apache.camel.builder.RouteBuilder;
@@ -204,7 +204,7 @@ public class PaymentRoutingHub extends RouteBuilder {
 
 When processing large datasets (e.g. 500MB CSV files), never read the entire file into memory at once! Use **tokenized streaming**:
 
-```java`
+```java
 package com.example.camel.routes;
 
 import org.apache.camel.AggregationStrategy;
@@ -258,7 +258,7 @@ class ListAggregationStrategy implements AggregationStrategy {
 
 ## 2.3 Error Handling, Retries & Dead Letter Channels (DLC)
 
-```java`
+```java
 package com.example.camel.routes;
 
 import org.apache.camel.builder.RouteBuilder;
@@ -299,7 +299,7 @@ public class ResilientOrderRoute extends RouteBuilder {
 
 Prevent duplicate processing during network retry storms:
 
-```java`
+```java
 package com.example.camel.config;
 
 import org.apache.camel.component.redis.processor.idempotent.RedisIdempotentRepository;
@@ -317,7 +317,7 @@ public class CamelRedisConfig {
 }
 ```
 
-```java`
+```java
 // Route Usage
 from("kafka:payment-events")
     .idempotentConsumer(header("orderId"), orderIdempotentRepo)
@@ -329,7 +329,7 @@ from("kafka:payment-events")
 
 ## 2.5 Circuit Breakers & Resilience4j EIP
 
-```java`
+```java
 from("direct:invokeExternalPartner")
     .circuitBreaker()
         .resilience4jConfiguration()
@@ -382,7 +382,7 @@ Subsequent conversions bypass reflection and execute directly as compiled method
 
 Prevent thread exhaustion by tuning Camel thread pools in `application.yml`:
 
-```yaml`
+```yaml
 camel:
   threadpool:
     pool-size: 20
@@ -403,7 +403,7 @@ camel:
 - **Root Cause:** A developer wrote `from("kafka:orders").to("seda:orderProcessing")`. The `seda:` queue defaults to an unbounded queue (`size=1000` or infinite). The producer ingested 15,000 orders/sec while downstream payment processing could only handle 500/sec, accumulating millions of `Exchange` objects in heap memory until the JVM crashed.
 - **The Permanent Fix:**
   1. Enforce bounded queue sizes with `blockWhenFull=true`:
-  ```java`
+  ```java
   from("kafka:orders").to("seda:orderProcessing?size=2000&blockWhenFull=true");
   ```
   1. Scale consumers horizontally using Kafka partition consumer groups.
@@ -417,7 +417,7 @@ camel:
 - **Root Cause:** The route used `.split(body())` without enabling `.streaming()`. Camel converted the entire 800MB file into an in-memory Java `ArrayList` of objects before starting processing.
 - **The Permanent Fix:**
   Add `.streaming()` and use line-tokenized streams:
-  ```java`
+  ```java
   .split(body().tokenize("\n")).streaming()
   ```
 

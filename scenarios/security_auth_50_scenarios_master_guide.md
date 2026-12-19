@@ -140,7 +140,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   Wildcard redirect URIs completely break the OAuth security trust boundary.
   **The Exploitation Chain:**
   1. The attacker creates a phishing link targeting the Authorization Server:
-     ```http`
+     ```http
      GET /authorize?client_id=my_client
        &response_type=code
        &redirect_uri=https://promo.example.com/redirect?url=https://attacker.com/sinkhole
@@ -187,7 +187,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   Flat string scopes (`scope="read write email transfers"`) are fundamentally coarse-grained. A scope tells you **what category of action**is permitted, but cannot express**fine-grained transactional boundaries** (e.g., how much money, to which recipient, in which currency, for how long).
   **The RAR Solution (RFC 9396):**
   RAR introduces the `authorization_details` parameter, allowing clients to request structured, strongly-typed JSON authorization requests:
-  ```json`
+  ```json
   {
     "type": "customer_payment",
     "actions": ["initiate"],
@@ -225,7 +225,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
      - Payload: Contains HTTP method (`htm: "POST"`), target URI (`htu: "https://auth.com/token"`), timestamp (`iat`), and unique nonce (`jti`).
      - Signed with the client's private key.
   3. **Thumbprint Binding**: The Authorization Server validates the DPoP proof, hashes the client's public key to compute its JWK thumbprint (`jkt`), and binds this thumbprint into the issued access token:
-     ```json`
+     ```json
      { "sub": "usr-42", "cnf": { "jkt": "0ZcOCORZTXCrZcBlUeaQht61_IIvGD..." } }
      ```
   1. **API Request Verification**: Every subsequent API call must include both the DPoP access token and a fresh DPoP proof signed by the client's private key matching the specific HTTP method and URL.
@@ -268,7 +268,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   JWT specification history (RFC 7519 Section 8.5), library-level parser execution paths, algorithm negotiation vulnerabilities, and strict whitelisting in production code.
 - **Standout Technical Answer:**
   RFC 7519 permitted an algorithm called `"none"` for unauthenticated debugging contexts where integrity was already guaranteed by transport protocols. Flawed JWT libraries implemented token verification by reading the algorithm directly from the untrusted token header:
-  ```javascript`
+  ```javascript
   // VULNERABLE RUNTIME LOGIC:
   const algorithm = parseHeader(token).alg;
   if (algorithm === 'none') {
@@ -278,7 +278,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   Because the parser trusts the incoming token to tell it how to verify itself, setting `alg: "none"` causes the library to bypass all cryptographic validation, accepting forged admin payloads with trailing empty signatures (`header.payload.`).
   **Battle-Tested Defense:**
   Never allow the token header to dictate verification algorithms. The verification engine must enforce a **strict algorithm whitelist**:
-  ```java`
+  ```java
   // Production Spring Security / Nimbus Defense:
   DefaultJWTProcessor<SecurityContext> jwtProcessor = new DefaultJWTProcessor<>();
   JWSKeySelector<SecurityContext> keySelector = new JWSVerificationKeySelector<>(
@@ -302,7 +302,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   - **HS256** is symmetric: A single secret key signs and verifies.
   **How the Flaw Executes:**
   1. The vulnerable server code looks like:
-     ```javascript`
+     ```javascript
      // VULNERABLE:
      jwt.verify(token, keyStore.getPublicKey());
      ```
@@ -325,7 +325,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
 - **Standout Technical Answer:**
   The root cause is treating the JWT header's `kid` claim as a trusted system identifier rather than **untrusted user input**.
   1. The application code executed:
-     ```javascript`
+     ```javascript
      const secret = fs.readFileSync('/etc/keys/' + header.kid);
      jwt.verify(token, secret);
      ```
@@ -337,7 +337,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   **Bulletproof Defenses:**
   - **Strict Regex Validation**: Allow only sanitized alphanumeric characters: `^[a-zA-Z0-9_-]{1,64}$`.
   - **In-Memory Map Lookup**: Never dynamically fetch keys directly from raw file paths or database string interpolation. Map `kid` against a pre-loaded, static in-memory lookup table:
-    ```java`
+    ```java
     RSAPublicKey key = keyMap.get(header.getKeyID());
     if (key == null) throw new BadJWTException("Unknown Key ID");
     ```
@@ -475,7 +475,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   **How XSW Executes:**
   1. In XMLDSig, a signature references an element by its ID: `<ds:Reference URI="#valid-assertion-id">`. The signature engine searches the XML document for the element matching `valid-assertion-id`, computes its SHA-1/256 digest, and validates the cryptographic signature.
   2. An attacker takes a legitimate signed assertion for a low-privilege user (`user@corp.com`), but alters the XML structure:
-     ```xml`
+     ```xml
      <samlp:Response>
        <!-- FORGED WRAPPER ASSERTION (Read by Application Logic) -->
        <saml:Assertion ID="forged-assertion">
@@ -542,7 +542,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   The directory returns the `admin` user record, allowing the attacker to log in without knowing the password!
   **The Parameterized Defense:**
   Never concatenate user strings into LDAP filters. Use parameterized search controls:
-  ```java`
+  ```java
   // Secure JNDI Parameterized Query:
   String filter = "(&(uid={0})(userPassword={1}))";
   Object[] filterArgs = new Object[] { userInput, password };
@@ -607,7 +607,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   **The Solution: Query Pushdown (Partial Evaluation):**
   Authorization rules must be pushed into the database query engine before execution.
   - Modern policy engines (like **OPA Compile API**or**Cerbos Plan Resources API**) accept the policy and known request context (User ID, Role, Department), treat the resource attributes as **unknowns**, and compile the policy into an **Abstract Syntax Tree (AST)** of SQL boolean predicates:
-    ```sql`
+    ```sql
     SELECT * FROM medical_records 
     WHERE clinic_id = 42
       AND (assigned_doctor_id = 'usr-bob' OR classification = 'PUBLIC')
@@ -671,7 +671,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   3. **Action Attributes**: `action.type = "READ"`.
   4. **Environment Attributes**: `device.is_managed = true`, `device.disk_encrypted = true`, `network.geo_fence = "US_BASE_COLORADO"`, `time.current_hour between (0800, 1700)`.
   **The ABAC Policy Expression (Pseudocode):**
-  ```text`
+  ```text
   PERMIT request IF:
     subject.clearance_level in ["SECRET", "TOP_SECRET"] AND
     resource.classification <= subject.clearance_level AND
@@ -695,7 +695,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   **Google Zanzibar / ReBAC (Relationship-Based Access Control)**models the entire authorization universe as a directed graph of**immutable relation tuples**:
   $$\langle \text{object} \rangle \# \langle \text{relation} \rangle @ \langle \text{subject} \rangle$$
   **Real-World Tuple Graph Example:**
-  ```text`
+  ```text
   1. doc:quarterly_financials#parent@folder:finance_2026
   2. folder:finance_2026#parent@folder:executive_board
   3. folder:executive_board#viewer@group:c_suite#member
@@ -932,7 +932,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   2. **Privilege Over-Scoping**: The original token may contain broad scopes (`scope: "profile email reports:generate billing:admin"`). If the Reporting Service is compromised, an attacker can use that forwarded token to drain the user's bank account via the Billing Service!
   **The Solution: RFC 8693 Token Exchange (On-Behalf-Of):**
   Each microservice exchanges the incoming token for a **new, tightly scoped token** targeting the next downstream hop:
-  ```http`
+  ```http
   POST /oauth/token HTTP/1.1
   Host: auth.company.com
   Content-Type: application/x-www-form-urlencoded
@@ -944,7 +944,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   &scope=storage:read
   ```
   **The Issued Token Contains the `act` (Actor) Claim:**
-  ```json`
+  ```json
   {
     "sub": "usr-alice",
     "aud": "https://storage-service.internal",
@@ -969,7 +969,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   1. **Hardware-Isolated Asymmetric Keys**: During registration, the user's hardware device (Apple Secure Enclave, Android Titan, or YubiKey) generates a unique private/public key pair. The private key **never leaves the physical silicon**.
   2. **Browser-Enforced Origin Binding**:
      - When the attacker's phishing site (`https://bank-secure-login.com`) calls `navigator.credentials.get()`, the **browser itself** injects the current domain into the cryptographic client data structure:
-       ```json`
+       ```json
        { "type": "webauthn.get", "challenge": "xyz...", "origin": "https://bank-secure-login.com" }
        ```
      - The hardware authenticator looks up its internal secure storage for credentials registered under `https://bank-secure-login.com`. **None exist!** The real passkey was registered under `https://bank.com`.
@@ -989,7 +989,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   1. **Sliding Window Counter (Redis Sorted Sets / Hashes)**:
      - Fixed-window algorithms suffer from "bursting at the boundaries" (10 requests at 00:59 and 10 requests at 01:00 = 20 requests in 2 seconds).
      - A sliding window counter computes velocity over a moving 60-second window:
-       ```lua`
+       ```lua
        -- Lua Script executed atomically in Redis:
        local key = KEYS[1]
        local now = tonumber(ARGV[1])
@@ -1026,7 +1026,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   1. **Enforce Tenant / Owner Scoping at the Database Layer**:
      - Never query by ID alone: `SELECT * FROM trips WHERE id = :tripId` ❌ (Vulnerable!)
      - Always scope queries to the authenticated user ID extracted from the verified JWT:
-       ```sql`
+       ```sql
        SELECT * FROM trips WHERE id = :tripId AND rider_id = :authenticatedUserId;
        ```
      If the trip belongs to someone else, the query returns 0 rows, resulting in a safe HTTP 404 Not Found.
@@ -1051,7 +1051,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
      - Configure the public edge gateway to immediately drop any incoming request with path prefix `/api/v1/admin/**` with HTTP 403.**
   2. **Declarative Backend Method Security**:
      Enforce role constraints at the controller and service layer in code:
-     ```java`
+     ```java
      @RestController
      @RequestMapping("/api/v1/admin/users")
      @PreAuthorize("hasRole('SUPER_ADMIN')") // Hard server-side enforcement
@@ -1074,7 +1074,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   - If browsers allowed `Access-Control-Allow-Origin: *` with `credentials: include`, any malicious site (`https://evil-hacker.com`) could execute a background `fetch('https://your-bank.com/api/balance', { credentials: 'include' })`. The browser would attach the user's active session cookies, the server would return the financial data, and because origin was `*`, the attacker's script could read the user's private balance!
   **The Browser Rule:**
   If an application requires credentials (cookies or HTTP Authorization headers), the server **MUST explicitly declare the exact origin of the requesting application**:
-  ```http`
+  ```http
   Access-Control-Allow-Origin: https://app.company.com
   Access-Control-Allow-Credentials: true
   ```
@@ -1094,18 +1094,18 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   **PostgreSQL Row-Level Security (RLS) Solution:**
   PostgreSQL can enforce data isolation at the database storage engine layer:
   1. **Enable RLS on Sensitive Tables**:
-     ```sql`
+     ```sql
      ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
      ```
   1. **Define the Tenant Policy**:
-     ```sql`
+     ```sql
      CREATE POLICY tenant_isolation_policy ON documents
      FOR ALL
      USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', true), '')::UUID);
      ```
   1. **Inject Tenant ID from JWT in Database Connection Middleware**:
      When a microservice checks out a database connection from the HikariCP pool, it extracts the `tenant_id` claim from the verified JWT and sets a session-local variable:
-     ```java`
+     ```java
      // Spring / JDBC Transaction Filter:
      jdbcTemplate.execute("SET LOCAL app.current_tenant_id = '" + jwt.getClaim("tenant_id") + "'");
      ```
@@ -1130,7 +1130,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   - Vault completely eliminates static database passwords.
   - When a pod requires database access, it authenticates to Vault using its **Kubernetes Service Account Token (JWT)**.
   - **Dynamic Generation on Demand**: Vault talks to PostgreSQL and dynamically generates a brand-new, unique database user with an ephemeral password:
-    ```sql`
+    ```sql
     CREATE USER "v_app_pod_8f91" WITH PASSWORD 'ephemeral_pass_xyz...' VALID UNTIL '2026-09-14 14:00:00';
     GRANT SELECT, INSERT ON ALL TABLES TO "v_app_pod_8f91";
     ```
@@ -1149,7 +1149,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   **Why CSWSH Occurs:**
   - RFC 6455 states that browsers will happily open a WebSocket connection to **any domain**, automatically attaching the user's cookies for that target domain.
   - Unlike standard HTTP, WebSockets are **not restricted by CORS**. The browser sends the initial HTTP Upgrade request:
-    ```http`
+    ```http
     GET /ws HTTP/1.1
     Host: trade.platform.com
     Upgrade: websocket
@@ -1180,7 +1180,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   - When the client's request arrives at the EU gateway 500ms later, the gateway compares the token's `nbf` (`12:00:00`) against its local clock (`11:59:59`), concludes that the token is from the "future", and throws `JWTNotYetValidException`!
   **The Solution: Clock Skew Tolerance (Leeway Window):**
   Every production JWT verification library must be configured with a **Clock Skew Tolerance Window** (typically 30 to 60 seconds):
-  ```java`
+  ```java
   // Nimbus / Spring Security Clock Skew Configuration:
   DefaultJWTProcessor<SecurityContext> jwtProcessor = new DefaultJWTProcessor<>();
   // Allow a 60-second window for clock drift across cloud regions:

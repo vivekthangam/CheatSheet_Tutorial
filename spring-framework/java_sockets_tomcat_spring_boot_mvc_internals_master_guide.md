@@ -50,7 +50,7 @@ The new flagship guide has been seamlessly indexed across the repository:
 ## 1.1 What is an Operating System Socket?
 In Linux, **everything is a file**. When a program opens a network connection, the kernel allocates a **File Descriptor (fd)** pointing to an internal kernel structure:
 
-```c`
+```c
 // Linux Kernel Berkeley Socket Primitives
 int server_fd = socket(AF_INET, SOCK_STREAM, 0); // 1. Create TCP socket
 bind(server_fd, (struct sockaddr*)&addr, sizeof(addr)); // 2. Bind to IP:Port (0.0.0.0:8080)
@@ -71,7 +71,7 @@ close(client_fd);                                // 7. Close file descriptor
 
 In early Java (Java 1.0–1.3), network programming used **Blocking I/O (BIO)**:
 
-```java`
+```java
 // Traditional Java BIO Server
 ServerSocket serverSocket = new ServerSocket(8080);
 while (true) {
@@ -106,7 +106,7 @@ Java 1.4 introduced **New I/O (NIO)**, based on non-blocking channels and kernel
 * On macOS / BSD: Powered by **`kqueue`**.
 * On Windows: Powered by **`IOCP`**.
 
-```java`
+```java
 // Java NIO Reactor Pattern
 ServerSocketChannel serverChannel = ServerSocketChannel.open();
 serverChannel.configureBlocking(false); // NON-BLOCKING!
@@ -276,7 +276,7 @@ How do raw binary bytes on a socket become an annotated `@RequestBody MyDto requ
 ## 3.2 Layer 2: RequestFacade (The Servlet Standard Wrapper)
 * The Servlet specification defines standard `jakarta.servlet.http.HttpServletRequest` and `HttpServletResponse`.
 * Tomcat passes the Coyote request to `CoyoteAdapter.service()`. It wraps the internal objects into standard Servlet interfaces:
-  ```java`
+  ```java
   // Wraps internal Coyote Request to hide Tomcat internals from application code
   RequestFacade requestFacade = new RequestFacade(catalinaRequest); // implements HttpServletRequest
   ResponseFacade responseFacade = new ResponseFacade(catalinaResponse); // implements HttpServletResponse
@@ -288,7 +288,7 @@ How do raw binary bytes on a socket become an annotated `@RequestBody MyDto requ
 
 ## 3.3 Layer 3: The ApplicationFilterChain (Servlet Filters)
 * Tomcat invokes `StandardWrapperValve`, which builds an `ApplicationFilterChain`:
-  ```java`
+  ```java
   public class ApplicationFilterChain implements FilterChain {
       private Filter[] filters;
       private int pos = 0;
@@ -334,7 +334,7 @@ When the controller method specifies `@RequestBody OrderRequest body`:
 5. Invokes `@RestController` method via reflection.
 6. The return object is serialized back to JSON bytes and written to `HttpServletResponse.getOutputStream()`.
 
-```java`
+```java
 @PostMapping("/orders")
 public ResponseEntity<OrderResponse> create(@RequestBody @Valid OrderRequest req) {
     OrderResponse response = orderService.process(req);
@@ -401,7 +401,7 @@ What happens when a client sends a WebSocket handshake (`Upgrade: websocket`) to
 
 ## 6.1 Production Multi-Read Request Caching Filter
 
-```java`
+```java
 package com.enterprise.realtime.infra.filter;
 
 import jakarta.servlet.*;
@@ -462,7 +462,7 @@ public class PayloadCachingFilter extends OncePerRequestFilter {
 
 ## 6.2 Production HandlerInterceptor with ThreadLocal Cleanup
 
-```java`
+```java
 package com.enterprise.realtime.infra.interceptor;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -526,7 +526,7 @@ public class CorrelationAuditInterceptor implements HandlerInterceptor {
 
 ## 6.3 Registering the Interceptor in Spring MVC
 
-```java`
+```java
 package com.enterprise.realtime.infra.config;
 
 import com.enterprise.realtime.infra.interceptor.CorrelationAuditInterceptor;
@@ -554,7 +554,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
 ## 6.4 The `@RestController` Endpoint
 
-```java`
+```java
 package com.enterprise.realtime.controller;
 
 import org.springframework.http.ResponseEntity;
@@ -608,7 +608,7 @@ public class OrderController {
 * **Fix**:
   1. Offload long tasks using Spring `@Async` or WebFlux reactive streams.
   2. In Spring Boot 3.2+, enable **Virtual Threads**:
-     ```properties`
+     ```properties
      spring.threads.virtual.enabled=true
      ```
      Virtual threads unmount from the carrier OS thread on blocking socket I/O, allowing millions of concurrent requests on Tomcat.
@@ -648,7 +648,7 @@ public class OrderController {
 * **Company**: Global E-Commerce Checkout API.
 * **Incident**: Following the deployment of an audit logging filter, 100% of checkout `POST` requests failed with HTTP 400 `HttpMessageNotReadableException`.
 * **Root Cause**: The developer implemented a new `AuditLoggingFilter`:
-  ```java`
+  ```java
   // INCORRECT CODE THAT BROKE PRODUCTION
   String body = new String(request.getInputStream().readAllBytes());
   logger.info("Checkout payload: {}", body);

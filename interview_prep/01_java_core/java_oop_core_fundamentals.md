@@ -62,7 +62,7 @@
 
 ## 2. 🏛️ Master Architecture Blueprint: Memory Topologies & Dynamic Dispatch Engine
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph MemoryTopology ["1. Java Memory Topologies (Stack vs Heap)"]
         subgraph StackFrame ["Thread Stack Frame (LIFO execution)"]
@@ -134,7 +134,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
 * 🏠 **Real-World Mental Picture**: Think of an architect's blueprint for a 3-bedroom house. You cannot sleep inside a blueprint, nor can you hang a television on paper walls. But when a construction team follows the blueprint, they build an actual physical house at `42 Oak Street`. You can use that single blueprint to build 100 different houses across town—each with its own furniture and paint color.
 * 🔍 **How It Works in Java**: You write `class House { String paintColor; }` once in a file. When your program runs and executes `new House()`, Java reserves fresh memory space on the Heap and gives you an actual house you can interact with.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // The Blueprint (Class)
   class House {
       String paintColor;
@@ -166,7 +166,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
   Reference: [ user = 0x7FA1 ] ───► [ Heap Object: User(name="Alice") ]
   ```
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // Primitive: Directly holds the number 42
   int age = 42; 
 
@@ -191,7 +191,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
   * Every time a method is called, Java creates a small "frame" on the **Stack** for that method's local variables. When the method finishes (returns), that entire frame instantly disappears.
   * Objects created with `new` are always placed in the **Heap**. They stay there as long as at least one variable is pointing to them.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   void calculate() {
       int localScore = 95;            // Stored directly on the Stack (scratchpad)
       User player = new User("Sam");  // 'player' address is on Stack; the actual User object is in Heap!
@@ -209,7 +209,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
 * 🏠 **Real-World Mental Picture**: When a car rolls off the factory assembly line, the factory technician must install the engine and set the initial odometer to 0 before the car can be driven (The Constructor). When the car's internal computer says *"check my current fuel level"*, it is talking about itself, not another car down the street (That's `this`!).
 * 🔍 **How It Works in Java**: A constructor has the exact same name as the class and no return type. The keyword `this` resolves ambiguity between a method's incoming parameter names and the object's internal fields.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class Player {
       String name; // Field belonging to the object
 
@@ -238,7 +238,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
   Callee Frame: [ p = 0x1A4F ] ───┘
   ```
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   void reassign(User u) {
       u = new User("Changed"); // Only changes the local photocopy! Caller sees NO change!
   }
@@ -264,7 +264,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
   * `protected`: Accessible in the same package, plus any child subclasses anywhere.
   * `public`: Accessible by any class in the entire application.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class BankAccount {
       private double balance; // Hidden! Nobody can set balance = -999999 directly.
 
@@ -290,7 +290,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
 * 🏠 **Real-World Mental Picture**: Your grandmother has a secret recipe for chocolate chip cookies. You inherit her recipe book. You don't have to re-invent how to mix flour, eggs, and sugar from scratch—you already have that. But you decide to add crushed sea salt on top to make it your own special version.
 * 🔍 **How It Works in Java**: A child class uses the `extends` keyword. The child inherits all non-private fields and methods from the parent. If the child wants to run the parent's constructor or parent's method, it calls `super()`.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class Animal {
       void eat() { System.out.println("Eating food..."); }
   }
@@ -316,7 +316,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
 * 🏠 **Real-World Mental Picture**: Think of a Universal Remote Control with a `"Power"` button. You point it at a Sony TV and press `"Power"`: the screen lights up. You point it at the air conditioner and press `"Power"`: the fan starts blowing cold air. You point it at a robotic vacuum and press `"Power"`: it starts cleaning the floor. One single button, but each device knows how to do its own job!
 * 🔍 **How It Works in Java**: You write code that talks to a general type (like `Animal` or `PaymentMethod`). At runtime, Java automatically looks at the actual object in memory and runs that specific object's method. This is called **Dynamic Dispatch**.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   abstract class Notification {
       abstract void send(String msg);
   }
@@ -350,7 +350,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
   * Use an **Interface** when defining a capability or contract across unrelated classes.
   * Use an **Abstract Class** when several closely related classes share substantial common code.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // The Contract (Interface):
   interface Printable {
       void print(); // Any class implementing this MUST provide a print() method
@@ -376,7 +376,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
 * 🏠 **Real-World Mental Picture**: If you want to build a camper van, you don't take a biological snail and genetically modify it into a motorized vehicle just because a snail carries its house on its back! Instead, you take a regular van and place a bed and refrigerator inside it. You *compose* the van using existing tools.
 * 🔍 **How It Works in Java**: Instead of writing `class CustomList extends ArrayList`, make `class CustomList` hold an internal `private final List<T> list` and delegate calls to it. This protects your class from breaking when the parent class changes in future updates.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // BAD: Fragile inheritance
   // class SuperEngine extends Car { ... } // Makes no sense! An engine is not a car!
 
@@ -410,7 +410,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
   * **Overloading**: Same class, same method name, different parameter types or counts. Decided at **compile-time**.
   * **Overriding**: Subclass provides a new body for a method already defined in the parent class with the exact same parameters. Decided at **runtime**. Always annotate with `@Override`.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class Calculator {
       // OVERLOADING: Same name 'add', different parameters
       int add(int a, int b) { return a + b; }
@@ -446,7 +446,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
   s1.equals(s2) --> true  (Same characters: 'J','a','v','a')
   ```
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   String s1 = new String("Java");
   String s2 = new String("Java");
 
@@ -466,7 +466,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
   * Whenever you override `equals()`, you **MUST** also override `hashCode()`.
   * **The Golden Contract**: If two objects are equal according to `.equals()`, their `hashCode()` **MUST** produce the exact same integer number!
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class User {
       int id;
       String name;
@@ -499,7 +499,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
   * Every method that seems to change a String (`s.toUpperCase()`, `s.replace()`) does **not** change `s`. It builds and returns a brand-new `String` object!
   * Literal strings written in quotes (like `"hello"`) are stored in the **String Constant Pool**. If 500 classes use `"hello"`, they all share the exact same single object in memory.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   String greeting = "hello";
   greeting.toUpperCase(); // TRAP: Does NOT change 'greeting'!
   System.out.println(greeting); // Still prints "hello"!
@@ -519,7 +519,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
 * 🏠 **Real-World Mental Picture**: If a job application asks for your birth certificate, you don't hand them the original government document. If they spill coffee on it or write notes with a pen, your original is ruined forever! You hand them a photocopy.
 * 🔍 **How It Works in Java**: If your class has a private list or array, never return it directly from a getter. If an outside caller calls `getList().clear()`, your internal data is wiped out! Return an unmodifiable copy (`List.copyOf(internalList)`).
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   public final class ShoppingCart {
       private final List<String> items;
 
@@ -551,7 +551,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
   * If a variable has `static`, Java creates exactly one copy in memory when the class loads. Every object shares that same single copy.
   * If a method has `static`, you can call it without creating any object with `new` (e.g. `Math.max(5, 10)`).
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class User {
       String username;            // Instance: each user has their own personal name
       static int totalUsers = 0;  // Static: shared counter for ALL users
@@ -577,7 +577,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
 * 🏠 **Real-World Mental Picture**: Imagine a gift-wrapping service. If you hand them a small item (under 128), they grab a pre-made gift box from a shelf behind the counter. Because they grab the exact same box from the shelf, comparing the two boxes says they are identical. But for larger items (over 127), they custom-build a brand-new box from scratch every time!
 * 🔍 **How It Works in Java**: Java caches `Integer` objects from `-128` to `127`. For numbers in that range, `Integer.valueOf(100)` returns a reused object from the cache. Above 127, it creates a fresh object in the Heap every time!
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   Integer a = 100;
   Integer b = 100;
   System.out.println(a == b); // TRUE! Both point to the cached box in memory.
@@ -602,7 +602,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
   * If you have a general reference (`Object obj`), you cannot call specific methods on it directly.
   * Modern Java (Java 16+) provides **Pattern Matching for `instanceof`**: it checks the type and creates a typed variable in a single clean step.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // The Modern, Clean Way (Java 16+):
   void process(Object obj) {
       if (obj instanceof String s) {
@@ -624,7 +624,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
 * 🏠 **Real-World Mental Picture**: Before Records, if you wanted to send a letter with a recipient name and address, you had to hire a lawyer to write a 4-page legal agreement stating how the letter is packed, how to read the address, how to verify if two envelopes are identical, etc. A Record is a pre-printed postal envelope: you just write the fields on the front and you're done!
 * 🔍 **How It Works in Java**: Writing `record Point(int x, int y) {}` automatically gives you immutable fields, a constructor, accessor methods `x()` and `y()`, and correct `equals()` and `hashCode()` implementations in a single line of code.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // Replaces 50 lines of boilerplate getters, setters, equals, and hashCode:
   public record UserProfile(long id, String email, boolean isActive) {}
 
@@ -644,7 +644,7 @@ Instead of throwing compiler flags, bit shifts, or memory registers at you, this
 * 🏠 **Real-World Mental Picture**: Imagine an autonomous robotic vacuum cleaner (like a Roomba) driving through a living room. If a child leaves a juice box on the floor and walks away, and nobody in the house is touching or using that juice box anymore, the cleaning robot sweeps it up and recycles it so the floor stays clean and spacious.
 * 🔍 **How It Works in Java**: In older languages like C++, you had to manually delete every object yourself. If you forgot, your computer ran out of memory. In Java, as soon as an object has zero variables pointing to it, the **Garbage Collector (GC)** identifies it as unreachable and frees its memory automatically.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   User user = new User("Alice"); // User object created in Heap
   user = null; // We dropped the sticky note! Nobody points to Alice anymore.
 
@@ -715,7 +715,7 @@ Stack Frame Allocation Mechanics:
 #### Step 1: The Classic "Pass-by-Value" Swap Trap Proved
 Let us write the definitive swap demonstration that proves Java never passes by reference:
 
-```java`
+```java
 public class PassByValueProof {
 
     static class Account {
@@ -761,7 +761,7 @@ public class PassByValueProof {
 ```
 
 #### Step 2: The String Constant Pool & String Mutation Reality
-```java`
+```java
 public class StringPoolInternals {
 
     public static void main(String[] args) {
@@ -795,7 +795,7 @@ public class StringPoolInternals {
 ```
 
 #### Step 3: The Fatal `equals()` and `hashCode()` Contract Trap
-```java`
+```java
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -842,7 +842,7 @@ public class EqualsHashCodeContract {
 ```
 
 #### Step 4: IEEE 754 Floating-Point Decomposition & Precision Trap
-```java`
+```java
 public class FloatingPointTrap {
 
     public static void main(String[] args) {
@@ -911,7 +911,7 @@ Every single reference type in Java extends `java.lang.Object`. Understanding th
 * **`>>` (Signed Right Shift)**: Shifts bits right, preserves the sign bit (fills high-order bits with `1` if negative, `0` if positive). Arithmetic shift.
 * **`>>>` (Unsigned Right Shift)**: Shifts bits right, **always fills high-order bits with `0`**, regardless of sign! Logical shift.
 
-```java`
+```java
 public class BitwiseShiftDemo {
     public static void main(String[] args) {
         int negative = -8; // 32-bit: 11111111 11111111 11111111 11111000
@@ -949,7 +949,7 @@ This framework models an immutable Domain-Driven Design (DDD) Entity and Value O
 5. An Asynchronous Domain Event Bus with subscriber error handling.
 6. A Functional `Result<T, E>` monad replacing exception-driven control flow.
 
-```java`
+```java
 package io.enterprise.nanodomain;
 
 import java.io.Serializable;
@@ -994,7 +994,7 @@ public abstract class ValueObject implements Serializable {
 }
 ```
 
-```java`
+```java
 package io.enterprise.nanodomain;
 
 import java.util.Currency;
@@ -1041,7 +1041,7 @@ public final class Money extends ValueObject {
 }
 ```
 
-```java`
+```java
 package io.enterprise.nanodomain;
 
 import java.util.Objects;
@@ -1077,7 +1077,7 @@ public final class OrderItem extends ValueObject {
 }
 ```
 
-```java`
+```java
 package io.enterprise.nanodomain;
 
 import java.time.Instant;
@@ -1134,7 +1134,7 @@ public abstract class AggregateRoot<ID> {
 }
 ```
 
-```java`
+```java
 package io.enterprise.nanodomain;
 
 import java.time.Instant;
@@ -1152,7 +1152,7 @@ record OrderPaidEvent(String eventId, String orderId, String transactionRef, Ins
 record OrderCancelledEvent(String eventId, String orderId, String reason, Instant timestamp) implements DomainEvent {}
 ```
 
-```java`
+```java
 package io.enterprise.nanodomain;
 
 import java.time.Instant;
@@ -1224,7 +1224,7 @@ public final class Order extends AggregateRoot<String> {
 }
 ```
 
-```java`
+```java
 package io.enterprise.nanodomain;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -1258,7 +1258,7 @@ public class InMemoryAggregateRepository<ID, T extends AggregateRoot<ID>> {
 }
 ```
 
-```java`
+```java
 package io.enterprise.nanodomain;
 
 import java.util.List;
@@ -1297,7 +1297,7 @@ public class DomainEventBus {
 }
 ```
 
-```java`
+```java
 package io.enterprise.nanodomain;
 
 import java.util.function.Function;
@@ -1340,7 +1340,7 @@ public sealed interface Result<T, E> permits Result.Success, Result.Failure {
 
 The HotSpot Execution Engine differentiates method invocations into four distinct bytecode opcodes:
 
-```mermaid`
+```mermaid
 flowchart LR
     Invokevirtual["invokevirtual<br/>Standard Class Dynamic Dispatch<br/>Uses vtable offset"]
     Invokeinterface["invokeinterface<br/>Interface Dynamic Dispatch<br/>Uses itable lookup & stub scan"]
@@ -1353,7 +1353,7 @@ flowchart LR
 
 Let us inspect the compiled bytecode with `javap -c -v`:
 
-```java`
+```java
 public class DispatchDemo {
     public void execute() {
         List<String> list = new ArrayList<>();
@@ -1367,7 +1367,7 @@ public class DispatchDemo {
 ```
 
 Disassembly from `javap -c DispatchDemo.class`:
-```bytecode`
+```bytecode
 public void execute();
   Code:
      0: new           #2      // class java/util/ArrayList
@@ -1439,7 +1439,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
   - Modifying the contents of the heap object affects the caller because both reference copies point to the same heap address.
   - However, reassigning the parameter reference inside the method (`obj = new Object()`) overwrites only the local stack copy. The caller's variable remains unchanged.
 * **Production Code**:
-  ```java`
+  ```java
   public class PassByValueProof {
       public static void test(StringBuilder sb) {
           sb.append(" Modified"); // Mutates heap object
@@ -1464,7 +1464,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
   - `String s = new String("test")`: Creates **two objects**if `"test"` is not already in the SCP (one in SCP, and one explicit copy in general Heap). If `"test"` is already pooled, it creates**one object** on the heap.
   - The heap instance points to its own internal `byte[] value` array, duplicating memory.
 * **Production Code**:
-  ```java`
+  ```java
   String literal = "apple";
   String heapAllocated = new String("apple");
   System.out.println(literal == heapAllocated); // false
@@ -1510,7 +1510,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
   4. **Consistent**: Multiple invocations return the same result unless state is mutated.
   5. **Non-nullity**: `x.equals(null)` must return `false` (never throw `NullPointerException`).
 * **Production Code (Symmetry Violation Trap)**:
-  ```java`
+  ```java
   // Fragile class trying to interoperate with String
   public class CaseInsensitiveString {
       private final String s;
@@ -1579,7 +1579,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
     2. **Sub-Interfaces Win**: If interface `B extends A`, and both define `default void run()`, `B.run()` wins.
     3. **Explicit Disambiguation Required**: If two unrelated interfaces provide the same signature, the compiler throws `class inherits unrelated defaults for method()`. The developer **MUST explicitly override** the method in the class and disambiguate using `InterfaceName.super.method()`.
 * **Production Code**:
-  ```java`
+  ```java
   interface LoggerA { default void log(String msg) { System.out.println("A: " + msg); } }
   interface LoggerB { default void log(String msg) { System.out.println("B: " + msg); } }
 
@@ -1613,7 +1613,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
   - However, inside JDK's `HashSet.addAll()`, the internal implementation iterates and calls `this.add()`.
   - Because of dynamic dispatch, `this.add()` calls the **subclass's overridden `add()` method**, which increments the count a second time!
 * **Production Code (Composition Fix)**:
-  ```java`
+  ```java
   // Composition wrapper pattern (Forwarding Set)
   public class InstrumentedSet<E> implements Set<E> {
       private final Set<E> delegate;
@@ -1676,7 +1676,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
     - Registered actions **must not refer to the target object** (avoids resurrection).
     - Backed by phantom references.
 * **Production Code**:
-  ```java`
+  ```java
   public class NativeResource implements AutoCloseable {
       private static final Cleaner CLEANER = Cleaner.create();
       private static class State implements Runnable {
@@ -1721,7 +1721,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
   - If return types are incompatible (e.g., `void run()` in interface vs `int run()` in abstract class), the class **cannot compile**. Java does not support method overloading based solely on return type.
   - If return types are covariant (e.g., `Object get()` in superclass vs `String get()` in interface), the subclass can compile by implementing the most specific return type (`String get()`).
 * **Production Code**:
-  ```java`
+  ```java
   abstract class BaseService {
       public abstract CharSequence getStatus();
   }
@@ -1747,7 +1747,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
   - If an inner class instance is retained (e.g., passed to an event listener or background thread), the entire outer class (which may hold large collections, HTTP sessions, or bitmaps) cannot be garbage-collected, creating a massive memory leak.
   - A `static` nested class does **not** maintain an enclosing instance pointer.
 * **Production Code**:
-  ```java`
+  ```java
   public class WindowManager {
       private byte[] heavyBuffer = new byte[50 * 1024 * 1024]; // 50MB
 
@@ -1781,7 +1781,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
     - JVM lazily spins a dynamic `CallSite` using `MethodHandles`.
     - Non-capturing lambdas are **cached as singletons**by HotSpot, allocating**zero heap memory** on subsequent invocations!
 * **Production Code**:
-  ```java`
+  ```java
   public class LambdaBytecodeProof {
       public void test() {
           // Emits: new LambdaBytecodeProof$1; invokespecial
@@ -1808,7 +1808,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
   - **The Fatal Flaw**: If the superclass constructor calls an overridden method, the method executes **before the subclass instance fields have been initialized**!
   - Primitive fields read their default values (`0`, `false`), and reference fields read `null`, causing `NullPointerException`.
 * **Production Code**:
-  ```java`
+  ```java
   class SuperClass {
       SuperClass() { printState(); } // NEVER CALL OVERRIDABLE METHODS IN CONSTRUCTORS!
       void printState() { System.out.println("Super default"); }
@@ -1833,7 +1833,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
   - The compiler can mathematically prove that all possibilities are covered, making the `switch` **exhaustive** without requiring a dummy `default -> throw new IllegalStateException()`.
   - If a new permitted subclass is added in the future, the compiler immediately flags all unhandled `switch` expressions across the codebase!
 * **Production Code**:
-  ```java`
+  ```java
   public sealed interface Command permits StartCommand, StopCommand, RestartCommand {}
   final class StartCommand implements Command {}
   final class StopCommand implements Command {}
@@ -1868,7 +1868,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
     - Is implicitly `final`.
     - Serialization does **not** invoke `readObject()`; it reconstructs records strictly using the canonical constructor, immune to serialization gadget attacks!
 * **Production Code**:
-  ```java`
+  ```java
   public record Point(int x, int y) {
       // Compact constructor for validation
       public Point {
@@ -1889,7 +1889,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
   - Only *after* the overflow occurs is the 32-bit result widened to a 64-bit `long` via `i2l` instruction!
   - **Fix**: Perform widening before the operation: `long c = (long) a * b;` or use `Math.multiplyExact(a, b)`.
 * **Production Code**:
-  ```java`
+  ```java
   public class NumericOverflowAudit {
       public static void main(String[] args) {
           int a = 1_000_000_000;
@@ -1928,7 +1928,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
 | - `&` and ``                | ` are **logical and bitwise operators**:` | -                                                       |
     - **Both operands are ALWAYS evaluated**, regardless of the left operand's value.
 * **Production Code**:
-  ```java`
+  ```java
   User user = null;
   // Short-circuit: safe from NullPointerException
   if (user != null && user.isActive()) { /* Safe */ }
@@ -1964,7 +1964,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
     - Decoupled from the domain class: `Comparator.comparing(User::getAge).thenComparing(User::getLastName)`.
     - Can define infinite different sorting strategies (by price, by timestamp, descending, nulls-first).
 * **Production Code**:
-  ```java`
+  ```java
   public record Employee(String name, int salary, int age) implements Comparable<Employee> {
       @Override
       public int compareTo(Employee o) {
@@ -1984,7 +1984,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
 * **Architecture Answer**:
   - LSP states: *Objects of a superclass should be replaceable with objects of a subclass without breaking application correctness.*
   - A `Rectangle` allows independent mutation of `width` and `height`:
-    ```java`
+    ```java
     void resize(Rectangle r) {
         r.setWidth(5);
         r.setHeight(10);
@@ -2005,7 +2005,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
   - If a getter returns `this.roles`, the external caller can write `getRoles()[0] = "SUPER_ADMIN"`, silently modifying internal class state without validation.
   - **Resolution**: Always return a cloned array (`roles.clone()`) or expose as an immutable list (`List.of(roles)`).
 * **Production Code**:
-  ```java`
+  ```java
   public final class SecurityContext {
       private final String[] permissions;
       public SecurityContext(String[] permissions) {
@@ -2024,12 +2024,12 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
 * **Architecture Answer**:
   - **Fields CANNOT be overridden polymorphically in Java**. Fields are resolved at **compile-time based on the declared reference type**, not the runtime object type!
   - If `SubClass` declares `public int count = 20`, and `SuperClass` declares `public int count = 10`:
-    ```java`
+    ```java
     SuperClass obj = new SubClass();
     System.out.println(obj.count); // Prints 10! (SuperClass field)
     ```
   - Methods, conversely, are resolved at **runtime via dynamic dispatch (vtable)**:
-    ```java`
+    ```java
     System.out.println(obj.getCount()); // Prints 20! (SubClass overridden method)
     ```
 
@@ -2042,7 +2042,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
   - Example: `SuperClass` defines `Object clone()`, and `SubClass` defines `User clone()`.
   - **Bytecode Implementation**: The Java Virtual Machine specification requires matching exact method descriptors.
   - To maintain compatibility, `javac` generates a **synthetic bridge method** (`ACC_BRIDGE, ACC_SYNTHETIC`):
-    ```bytecode`
+    ```bytecode
     public java.lang.Object clone();
       Code:
          0: aload_0
@@ -2059,7 +2059,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
   - When a concrete subclass constructor executes, its first statement is an explicit or implicit call to `super()`.
   - The abstract class constructor initializes the abstract class's private final fields, verifies non-null arguments, and establishes base invariants before the subclass constructor executes.
 * **Production Code**:
-  ```java`
+  ```java
   public abstract class BaseEntity {
       private final String id;
       private final Instant createdAt;
@@ -2082,7 +2082,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
     - Generates $O(N^2)$ memory copying overhead and massive GC allocation churn.
   - Always use an explicit `StringBuilder` allocated outside the loop with a pre-sized capacity.
 * **Production Code**:
-  ```java`
+  ```java
   // HORRIBLE: Allocates N StringBuilders and N byte arrays
   String result = "";
   for (int i = 0; i < 10000; i++) result += i;
@@ -2125,7 +2125,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
   - Exact signature matches **always win over varargs**.
   - Calling a varargs method allocates a new heap array (`new String[]{...}`) on every call unless empty or cached!
 * **Production Code**:
-  ```java`
+  ```java
   public class VarargsOverload {
       public static void print(String s) { System.out.println("Exact String: " + s); }
       public static void print(String... s) { System.out.println("Varargs String Array"); }
@@ -2186,7 +2186,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
   - Two distinct `String` objects with identical text `"token"` will be treated as two independent, unique keys in an `IdentityHashMap`.
   - Primary use case: Graph traversal algorithms to track visited object nodes and prevent circular cycles during serialization.
 * **Production Code**:
-  ```java`
+  ```java
   Map<String, String> identityMap = new IdentityHashMap<>();
   String k1 = new String("key");
   String k2 = new String("key");
@@ -2199,7 +2199,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
 
 ### Scenario 41: Defensive Copying with Date and Array Mutability
 * **Interview Question**: Spot the security bug:
-  ```java`
+  ```java
   public final class UserSession {
       private final String userId;
       private final Date loginTime;
@@ -2231,7 +2231,7 @@ Under a 64-bit JVM with default flags (`-XX:+UseCompressedOops -XX:+UseCompresse
 ### Scenario 43: Staff Architectural Design: Domain Event Publisher without Reflection
 * **Interview Question**: Design a zero-reflection, type-safe Domain Event Bus leveraging Java 21 Record Pattern Matching.
 * **Architecture Answer**:
-  ```java`
+  ```java
   public class DomainEventDispatcher {
       public void dispatch(DomainEvent event) {
           switch (event) {

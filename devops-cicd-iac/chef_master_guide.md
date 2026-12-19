@@ -170,7 +170,7 @@ cookbooks/enterprise_webserver/
 ```
 
 ### 2. Metadata Definition (`metadata.rb`)
-```ruby`
+```ruby
 name 'enterprise_webserver'
 maintainer 'Enterprise Platform Engineering'
 maintainer_email 'platforms@enterprise.internal'
@@ -182,7 +182,7 @@ supports 'redhat', '>= 8.0'
 ```
 
 ### 3. Default Attributes (`attributes/default.rb`)
-```ruby`
+```ruby
 # Deep-mergeable default attributes. Never hardcode inside recipes!
 default['enterprise_webserver']['port'] = 80
 default['enterprise_webserver']['worker_processes'] = node['cpu']['total'].to_i rescue 2
@@ -202,7 +202,7 @@ end
 ```
 
 ### 4. The Idempotent Recipe (`recipes/default.rb`)
-```ruby`
+```ruby
 # Step 1: Ensure system user exists with isolated shell
 user node['enterprise_webserver']['service_user'] do
   comment 'Isolated Web Service Account'
@@ -256,7 +256,7 @@ end
 ```
 
 ### 5. The Template (`templates/default/nginx.conf.erb`)
-```erb`
+```erb
 # Generated automatically by Chef Infra Client. Local edits will be clobbered!
 user <%= @service_user %>;
 worker_processes <%= @worker_processes %>;
@@ -307,13 +307,13 @@ A hallmark of a senior Chef engineer is diagnosing the exact lifecycle phase of 
 | **Phase 2: Converge Phase** | Breaks**during** active system mutation. Preceding resources in run-list have already taken effect. | Package dependency conflicts, bad template syntax causing daemon crashes, port conflicts, missing users. | Partial convergence; target node left in intermediate state requiring remediation. |
 
 ### Compile Phase Failure Example:
-```text`
+```text
 Chef::Exceptions::ValidationFailed: Proposed attribute is not valid: port must be an Integer!
 [Cookbook Trace]: /var/chef/cache/cookbooks/enterprise_webserver/recipes/default.rb:14:in `from_file'
 ```
 
 #### Converge Phase Failure Example:
-```text`
+```text
 Mixlib::ShellOut::ShellCommandFailed: Expected process to exit with [0], but received '1'
 ---- Begin output of systemctl start nginx ----
 Job for nginx.service failed because the control process exited with error code.
@@ -468,7 +468,7 @@ The central engine of `chef-client` is fundamentally different from a sequential
 ### The Subtle Compile vs Converge Execution Race
 Consider this lethal junior bug:
 
-```ruby`
+```ruby
 # FATAL FLAW IN LOGIC:
 package 'curl' do
   action :install
@@ -488,7 +488,7 @@ end
 ### The Corrected Production Implementation
 To defer logic to the Converge Phase, wrap it inside a `ruby_block` or use lazy attribute evaluation:
 
-```ruby`
+```ruby
 package 'curl' do
   action :install
 end
@@ -606,7 +606,7 @@ An enterprise manages 3,000 edge web proxies. Developers need a clean, declarati
 ### Production Implementation: Custom Resource Definition
 Create `cookbooks/enterprise_security/resources/tls_certificate.rb`:
 
-```ruby`
+```ruby
 # Custom Resource: enterprise_tls_certificate
 unified_mode true # Chef Infra 17+ Modern Unified Execution Mode
 
@@ -664,7 +664,7 @@ end
 ```
 
 ### Usage Inside Application Recipe (`cookbooks/my_app/recipes/web.rb`)
-```ruby`
+```ruby
 enterprise_tls_certificate 'api.enterprise.internal' do
   owner 'nginx'
   group 'nginx'
@@ -685,7 +685,7 @@ end
 A banking platform must pass strict PCI-DSS and CIS Level 1 OS hardening across 12,000 Linux compute instances. The team must eliminate Berkshelf version drift, enforce immutable cookbook locks, disable insecure kernel parameters, enforce SSH ciphers, and audit compliance continuously.
 
 ### 1. The Immutable Policyfile (`Policyfile.rb`)
-```ruby`
+```ruby
 name 'pci_hardened_node'
 default_source :supermarket
 default_source :chef_server, 'https://chef.infra.bank.internal/organizations/pci'
@@ -714,7 +714,7 @@ default['ssh_hardening']['ssh']['server']['password_authentication'] = 'no'
 ```
 
 ### 2. Kernel Hardening Recipe (`recipes/kernel_sysctl.rb`)
-```ruby`
+```ruby
 # Immutable CIS Benchmark Kernel Parameter Table
 sysctl_settings = {
   'net.ipv4.ip_forward' => 0,
@@ -740,7 +740,7 @@ end
 ```
 
 ### 3. Automated InSpec Verification Profile (`test/integration/default/cis_spec.rb`)
-```ruby`
+```ruby
 control 'cis-kernel-aslr-check' do
   impact 1.0
   title 'Ensure ASLR is fully enabled'
@@ -797,7 +797,7 @@ Every node authenticates dynamically against HashiCorp Vault using its local AWS
 ### Production Implementation: Custom Library Helper
 Create `cookbooks/enterprise_vault/libraries/vault_helper.rb`:
 
-```ruby`
+```ruby
 require 'net/http'
 require 'json'
 require 'uri'
@@ -838,7 +838,7 @@ end
 ```
 
 ### Usage in Application Recipe (`cookbooks/my_api/recipes/database.rb`)
-```ruby`
+```ruby
 # Retrieve dynamic credential at runtime during CONVERGE phase
 db_creds = lazy {
   Enterprise::VaultHelper.fetch_database_credential(
@@ -890,7 +890,7 @@ Provision an automated 3-node PostgreSQL replication cluster. The primary node m
 ```
 
 ### Recipe Implementation (`cookbooks/enterprise_postgres/recipes/cluster.rb`)
-```ruby`
+```ruby
 # Step 1: Detect Primary vs Replica status using Chef Search
 is_primary = node['enterprise_postgres']['is_primary']
 
@@ -977,7 +977,7 @@ Prevent broken cookbooks from merging into production. Create a fully automated 
 ```
 
 ### 1. Test Kitchen Configuration (`kitchen.yml`)
-```yaml`
+```yaml
 ---
 driver:
   name: docker
@@ -1013,7 +1013,7 @@ suites:
 ```
 
 ### 2. GitHub Actions Automation Workflow (`.github/workflows/kitchen.yml`)
-```yaml`
+```yaml
 name: Chef Cookbook CI (Test Kitchen)
 
 on:
@@ -1092,7 +1092,7 @@ NoMethodError: undefined method `[]' for nil:NilClass
 5. Because Chef exited non-zero, the cloud-init bootstrap script aborted, causing the AWS EC2 Autoscaling Health Check to mark the instance unhealthy and terminate it, triggering an infinite auto-scaling death spiral.
 
 ### Emergency Mitigation (War-Room Fix)
-```bash`
+```bash
 # 1. Immediately rollback policyfile lock in Chef Server
 knife policyfile rollback payment_api_prod --to-version 3.9.0
 
@@ -1104,7 +1104,7 @@ aws autoscaling suspend-processes --auto-scaling-group-name payment-api-asg \
 ### Permanent Architectural Fix
 Rewrite the recipe to defer the secret fetch to the Converge Phase and leverage native Ruby libraries rather than shelling out to unverified binaries:
 
-```ruby`
+```ruby
 # Secure, deferred evaluation:
 package 'vault' do
   action :install
@@ -1157,7 +1157,7 @@ Impact: Entire fleet unable to converge; configuration freeze across 15,000 serv
 
 ### Low-Level Systems Root Cause Analysis (RCA)
 1. **The Trigger**: A data analytics cookbook executed:
-   ```ruby`
+   ```ruby
    all_nodes = search(:node, '*:*') # Fetched all 15,000 node JSON records!
    ```
 1. **The Cascade**: This search query ran inside a loop for 200 microservice nodes scheduled via cron at `:00`.
@@ -1166,7 +1166,7 @@ Impact: Entire fleet unable to converge; configuration freeze across 15,000 serv
 4. In seconds, Erchef's `poolboy` connection pool exhausted all available PostgreSQL sockets. All subsequent standard node convergence runs crashed with HTTP 500.
 
 ### Emergency Mitigation (War-Room Fix)
-```bash`
+```bash
 # 1. Terminate orphaned PostgreSQL backend queries
 sudo -u postgres psql -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE state = 'active' AND query ILIKE '%nodes%';"
 
@@ -1179,7 +1179,7 @@ chef-server-ctl reconfigure
 ### Permanent Architectural Fix
 1. **Filter Query Restrictions**: Forbid unconstrained `*:*` queries. Mandate `filter_result` in all searches to extract only required attributes, slashing network payload size by 99%:
 
-```ruby`
+```ruby
 # BEFORE: Downloads 15,000 massive multi-megabyte JSON blobs
 # nodes = search(:node, 'role:analytics_worker')
 
@@ -1206,11 +1206,11 @@ Trigger: Standby replica nodes executing DROP DATABASE commands; massive replica
 ### Low-Level Systems Root Cause Analysis (RCA)
 1. A developer intended to test database auto-vacuuming parameters in the `development` Chef environment.
 2. Instead of committing to `environments/dev.json`, they mistakenly edited `environments/production.json` and executed:
-   ```bash`
+   ```bash
    knife environment from file environments/production.json
    ```
 1. Inside `production.json`, they had set:
-   ```json`
+   ```json
    "override_attributes": {
      "postgresql": {
        "data_dir": "/mnt/temp_scratch"
@@ -1222,7 +1222,7 @@ Trigger: Standby replica nodes executing DROP DATABASE commands; massive replica
 3. The next `chef-client` run on all production primary and replica databases created a blank directory at `/mnt/temp_scratch`, initialized an empty database via `initdb`, pointed `systemd` to it, and restarted PostgreSQL, wiping access to all active transaction logs.
 
 ### Emergency Mitigation & Recovery
-```bash`
+```bash
 # 1. Stop chef-client across the entire fleet instantly via Ansible emergency ad-hoc command:
 ansible all -m shell -a "systemctl stop chef-client"
 
@@ -1264,7 +1264,7 @@ Requests/sec
 
 ### Low-Level Systems Root Cause Analysis (RCA)
 1. Golden AMIs had `chef-client` installed via standard cron:
-   ```cron`
+   ```cron
    0,30 * * * * root /usr/bin/chef-client > /dev/null 2>&1
    ```
 1. When the fleet scaled past 10,000 instances, exactly at minute `00` and `30`, all 10,000 servers woke up within the exact same clock second (synced via NTP) and initiated SSL handshakes against the Chef Server load balancer.
@@ -1273,7 +1273,7 @@ Requests/sec
 ### Permanent Architectural Fix: Splay and Jitter
 Never run `chef-client` via raw cron. Use the daemonized client or systemd timers with explicit **splay**:
 
-```ruby`
+```ruby
 # cookbooks/base_system/recipes/chef_client.rb
 # Configure systemd timer with randomized RandomizedDelaySec (Splay)
 
@@ -1320,7 +1320,7 @@ end
 
 ### Low-Level Systems Root Cause Analysis (RCA)
 1. A team wrote a custom Ohai plugin to capture Docker container metadata:
-   ```ruby`
+   ```ruby
    # Bad Ohai Plugin:
    Ohai.plugin(:DockerTelemetry) do
      provides 'docker_containers'
@@ -1338,13 +1338,13 @@ end
 
 ### Mitigation & Prevention: Attribute Blacklisting
 1. Purge dead data immediately:
-   ```bash`
+   ```bash
    knife node edit build-worker-01.internal
    # Manually remove 'docker_containers' attribute tree
    ```
 1. Blacklist massive custom attributes from saving to the Chef Server:
    Add to `/etc/chef/client.rb`:
-   ```ruby`
+   ```ruby
    # Blacklist node attributes from being persisted to Chef Server:
    blocked_attributes [
      ['docker_containers'],
@@ -1362,7 +1362,7 @@ end
 **Question**: You need to ensure that a directory exists before writing a configuration file to it, but you also want to delete the file if an environment variable `DECOMMISSION=true` is present. How do you implement this cleanly in a Chef recipe?
 * **Evaluator Criteria**: Tests understanding of basic resource actions, ordering, and dynamic condition guards (`only_if`/`not_if`).
 * **Standout Technical Answer**:
-  ```ruby`
+  ```ruby
   directory '/etc/enterprise_app' do
     owner 'app_user'
     group 'app_user'
@@ -1540,7 +1540,7 @@ end
 **Question**: You need to execute an `apt-get update` only when an APT repository source file changes, but never on every single Chef run. How do you construct this dependency graph?
 * **Evaluator Criteria**: Advanced resource wiring and idempotency architecture.
 * **Standout Technical Answer**:
-  ```ruby`
+  ```ruby
   # Register the update action as dormant (:nothing)
   execute 'apt_get_update' do
     command 'apt-get update'
@@ -1686,7 +1686,7 @@ end
 **Question**: You need to manage 20 microservices that share 90% of their systemd unit configuration, differing only in port and binary path. How do you design this cleanly without duplicating code?
 * **Evaluator Criteria**: Modular resource architecture and DRY principles.
 * **Standout Technical Answer**: Create a single Custom Resource named `enterprise_microservice` inside a core library cookbook:
-  ```ruby`
+  ```ruby
   # resources/microservice.rb
   unified_mode true
   property :app_name, String, name_property: true
@@ -1710,7 +1710,7 @@ end
   end
   ```
   Application recipes simply call:
-  ```ruby`
+  ```ruby
   enterprise_microservice 'auth_service' do
     binary_path '/opt/bin/auth'
     port 8081
@@ -1736,7 +1736,7 @@ end
 **Question**: How does `chef-client` authenticate against an HTTP proxy when communicating with the Chef Server or downloading external packages?
 * **Evaluator Criteria**: Enterprise networking and proxy configurations.
 * **Standout Technical Answer**: In `/etc/chef/client.rb`, configure the proxy properties:
-  ```ruby`
+  ```ruby
   http_proxy 'http://proxy.corp.internal:8080'
   https_proxy 'http://proxy.corp.internal:8080'
   no_proxy 'localhost,127.0.0.1,*.internal,chef-server.corp.internal'
@@ -1764,7 +1764,7 @@ end
 **Question**: How do you prevent a Chef run from executing if a system reboot is currently pending on a Windows or Linux server?
 * **Evaluator Criteria**: Safe orchestration and reboot handling.
 * **Standout Technical Answer**: Use the built-in `reboot` resource in conjunction with platform-specific checks:
-  ```ruby`
+  ```ruby
   # Check for pending reboots on Linux (e.g., Ubuntu kernel updates)
   if ::File.exist?('/var/run/reboot-required')
     reboot 'post_kernel_update_reboot' do
@@ -1794,7 +1794,7 @@ end
 **Question**: How do you test that your Chef recipes correctly raise an error when given invalid input parameters?
 * **Evaluator Criteria**: Unit testing proficiency using ChefSpec.
 * **Standout Technical Answer**: Use **ChefSpec**, which executes recipes in-memory using an abstracted FakeFS without touching real hardware:
-  ```ruby`
+  ```ruby
   # spec/unit/recipes/default_spec.rb
   require 'chefspec'
 
@@ -1865,7 +1865,7 @@ end
   1. **The Code Fix**: Write an emergency remediation cookbook containing a single recipe that targets the file hash and replaces the vulnerable JAR with the patched binary, followed by a graceful service reload.
   2. **Compile & Push Policy**: Compile the policy lock and push to the `production` policy group.
   3. **Fleet Orchestration & Throttling**: Do **not**wait for normal 30-minute cron runs, and do**not** trigger a global `pssh` that restarts all services simultaneously. Use an orchestrator (like Ansible, Rundeck, or AWS SSM) to trigger `chef-client` in rolling batches:
-     ```bash`
+     ```bash
      aws ssm send-command \
        --document-name "AWS-RunShellScript" \
        --targets "Key=tag:Environment,Values=production" \
@@ -1888,7 +1888,7 @@ end
   2. **Investigate Filesystem Checks**: Look for `file`, `directory`, or `remote_directory` resources managing deep directory structures containing tens of thousands of files (e.g., inspecting permissions on `/var/lib/data/` with `recursive true`).
   3. **Kernel Call Mechanics**: A `directory` resource with `recursive true` performs recursive `stat(2)` and `chown(2)` syscalls across every single inode on disk. On a 10-million-file directory, this thrashes page caches and takes 10+ minutes.
   4. **Optimization**: Replace recursive Chef file resources with custom shell guards or state files:
-     ```ruby`
+     ```ruby
      execute 'chown_large_data_dir' do
        command 'chown -R db:db /var/lib/data && touch /var/lib/data/.chef_perms_applied'
        not_if { ::File.exist?('/var/lib/data/.chef_perms_applied') }
@@ -1938,7 +1938,7 @@ end
 * **Standout Technical Answer**:
   1. **Audit as Code**: Author compliance profiles in Chef InSpec, mapping directly to CIS benchmarks.
   2. **Dual-Loop Execution**: Run `chef-client` on a 15-minute systemd timer. The run-list pairs the remediation cookbook with the InSpec audit cookbook:
-     ```ruby`
+     ```ruby
      # First: Remediate state
      include_recipe 'enterprise_hardening::remediate'
      # Second: Audit and verify
@@ -1966,7 +1966,7 @@ end
 **Question**: How would you build a custom Chef Provider from scratch using pure Ruby to interact with a proprietary hardware appliance via a local Unix domain socket?
 * **Evaluator Criteria**: Deep internals of Chef::Provider, Custom Resources, and IPC mechanisms.
 * **Standout Technical Answer**:
-  ```ruby`
+  ```ruby
   # libraries/appliance_provider.rb
   require 'socket'
 
@@ -2049,7 +2049,7 @@ end
 * **Evaluator Criteria**: Cryptographic isolation and memory hygiene.
 * **Standout Technical Answer**:
   Never assign secrets to `node.default` or `node.override`. Use `node.run_state` or local Ruby variables fetched directly within the recipe, and pass them explicitly into the template's `variables` property with `sensitive true`:
-  ```ruby`
+  ```ruby
   # Fetched dynamically; never assigned to node attributes!
   secret_token = fetch_token_from_vault()
 

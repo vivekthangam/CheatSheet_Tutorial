@@ -131,7 +131,7 @@ In `server.xml`, the HTTP Connector thread pool is governed by three critical pa
   - When all `maxThreads` are busy processing requests, incoming connections wait in the OS `acceptCount` queue.
   - If the `acceptCount` queue is full, Tomcat immediately rejects incoming connections with **"Connection Refused"**!
 
-```xml`
+```xml
 <!-- High-Throughput Production Tomcat Connector (server.xml) -->
 <Connector port="8080"
            protocol="org.apache.coyote.http11.Http11Nio2Protocol"

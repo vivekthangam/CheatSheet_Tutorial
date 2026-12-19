@@ -77,7 +77,7 @@ A production-grade engineering handbook for building ultra-high-throughput, non-
 ## 3. Beginner Code Walkthrough: Spring WebFlux & WebClient
 
 ### Step 1: Clean Reactive Controller (`ProductReactiveController.java`)
-```java`
+```java
 package com.example.webflux.controller;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -128,7 +128,7 @@ record ProductDto(String id, String name, Double price) {}
 ## 4. What Happens When Things Break? (The Deadly `.block()` Trap)
 
 1. **Calling `.block()` on an Event Loop Thread:**
-   ```java`
+   ```java
    // ❌ THE PRODUCTION DEATH TRAP:
    @GetMapping("/{id}")
    public ProductDto badMethod(@PathVariable String id) {
@@ -227,7 +227,7 @@ record ProductDto(String id, String name, Double price) {}
    - **The Golden Rule of Reactive**: A Netty thread **must NEVER sleep, wait on a lock, or call blocking I/O**. Blocking one thread freezes 25% to 50% of the entire application!
 
 3. **Production Server Sizing**:
-   ```yaml`
+   ```yaml
    server:
      port: 8080
      netty:
@@ -249,7 +249,7 @@ record ProductDto(String id, String name, Double price) {}
    - `.zip()`: Combines multiple independent Monos concurrently and emits a joined tuple.
 
 3. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java`
+   ```java
    @Service
    public class OrderEnrichmentService {
 
@@ -269,7 +269,7 @@ record ProductDto(String id, String name, Double price) {}
    }
    ```
    - **Sample Output**:
-     ```text`
+     ```text
      EnrichedOrder[id="ORD-99", finalAmount=118.0, customerRating="GOLD"]
      ```
 
@@ -282,7 +282,7 @@ record ProductDto(String id, String name, Double price) {}
    - Backpressure enables the subscriber to dictate throughput via `request(n)` signals.
 
 2. **Reactor Overflow Strategies**:
-   ```java`
+   ```java
    public Flux<StockPrice> consumeHighSpeedTicker(Flux<StockPrice> marketStream) {
        return marketStream
            // Buffer up to 1000 items; drop oldest if capacity breached
@@ -312,7 +312,7 @@ record ProductDto(String id, String name, Double price) {}
    - `publishOn(scheduler)`: Switches execution to a new thread for all **downstream operators** following the call.
 
 3. **Safe Legacy Blocking Wrapper Blueprint**:
-   ```java`
+   ```java
    public Mono<byte[]> readLegacyReportFromDisk(String filePath) {
        // Offload blocking disk read from Netty thread to boundedElastic thread
        return Mono.fromCallable(() -> Files.readAllBytes(Path.of(filePath)))
@@ -328,7 +328,7 @@ record ProductDto(String id, String name, Double price) {}
    - Non-blocking, reactive HTTP client replacing legacy blocking `RestTemplate`. Backed by Reactor Netty with connection pooling and DNS caching.
 
 2. **Production WebClient Blueprint with Non-Blocking Retries**:
-   ```java`
+   ```java
    @Configuration
    public class WebClientConfig {
 
@@ -345,7 +345,7 @@ record ProductDto(String id, String name, Double price) {}
        }
    }
    ```
-   ```java`
+   ```java
    @Service
    public class PaymentGatewayService {
        private final WebClient client;
@@ -374,7 +374,7 @@ record ProductDto(String id, String name, Double price) {}
    - **R2DBC (Reactive Relational Database Connectivity)** provides a 100% non-blocking protocol driver for PostgreSQL, MySQL, SQL Server, and Oracle.
 
 2. **Reactive Entity & Repository**:
-   ```java`
+   ```java
    @Table("accounts")
    public record Account(@Id Long id, String accountNumber, Double balance) {}
 
@@ -386,7 +386,7 @@ record ProductDto(String id, String name, Double price) {}
    ```
 
 1. **Transactional Demarcation with `TransactionalOperator`**:
-   ```java`
+   ```java
    @Service
    public class ReactiveAccountTransferService {
        private final AccountReactiveRepository repo;
@@ -420,7 +420,7 @@ record ProductDto(String id, String name, Double price) {}
      - `application/x-ndjson`: Newline Delimited JSON for high-throughput service-to-service streaming.
 
 2. **Production SSE Controller Blueprint**:
-   ```java`
+   ```java
    @GetMapping(value = "/api/v1/telemetry", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
    public Flux<ServerSentEvent<TelemetryData>> streamTelemetry() {
        return Flux.interval(Duration.ofSeconds(1))
@@ -439,7 +439,7 @@ record ProductDto(String id, String name, Double price) {}
 
 1. **Architectural Overview**:
    - A lightweight, functional alternative to `@RestController` annotation reflection, offering faster startup and zero annotation overhead:
-   ```java`
+   ```java
    @Configuration
    public class ProductRouter {
 
@@ -461,7 +461,7 @@ record ProductDto(String id, String name, Double price) {}
    - Instruments JVM bytecode at runtime. If any thread starting with `reactor-http-epoll` or `parallel` attempts to call a blocking method (`Thread.sleep()`, `SocketInputStream.read()`, `ReentrantLock.lock()`), BlockHound intercepts the call and immediately throws `BlockingOperationError` with a full stack trace!
 
 2. **Integration in Unit Tests**:
-   ```java`
+   ```java
    @Test
    void shouldVerifyNoBlockingCalls() {
        BlockHound.install();
@@ -481,7 +481,7 @@ record ProductDto(String id, String name, Double price) {}
 
 2. **The Solution: Reactor Context**:
    - Context is an immutable key-value dictionary tied to the **Subscriber**, propagated upwards across all thread switches.
-   ```java`
+   ```java
    public Mono<String> processWithTenant() {
        return Mono.deferContextual(ctx -> {
            String tenantId = ctx.get("TENANT_ID");
@@ -501,7 +501,7 @@ record ProductDto(String id, String name, Double price) {}
 - **The Fix:**
   1. Never call `.block()` or `.toStream()` on reactive types.
   2. Use **BlockHound** in unit tests to detect blocking calls during CI/CD:
-  ```java`
+  ```java
   @BeforeAll
   static void setupBlockHound() {
       BlockHound.install();

@@ -89,7 +89,7 @@ Customer 3 ──> [ Cashier ] ──> Prints Ticket ──> [                ]
 ## 4. Beginner Code Walkthrough: Sending & Receiving Your First Message
 
 ### Step 1: The Producer (Sending an Order)
-```java`
+```java
 package com.example.messaging.producer;
 
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -118,7 +118,7 @@ public class OrderProducer {
 ```
 
 ### Step 2: The Consumer (Background Worker)
-```java`
+```java
 package com.example.messaging.consumer;
 
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -685,7 +685,7 @@ Direct point-to-point connections require producers to know downstream topologie
   Messages with identical keys are guaranteed to land on the same partition in strict sequential order.
 
 ### Production Code Example (RabbitMQ Topic Exchange with Dead Letter Route)
-```java`
+```java
 package com.enterprise.messaging.config;
 
 import org.springframework.amqp.core.*;
@@ -754,7 +754,7 @@ A single consumer thread cannot process 100,000 events/second if each event requ
 - In Kafka, **Partitions are the atomic unit of parallelism**. If a topic has 12 partitions, a Consumer Group can scale up to 12 active consumer threads. A 13th thread sits completely idle.
 - Consumer Group rebalances occur when a worker dies or joins. The Group Coordinator reassigns partitions using algorithms like **Cooperative Sticky Assignor** to prevent full-cluster "stop-the-world" consumer pauses.
 
-```java`
+```java
 package com.enterprise.messaging.consumer;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -851,7 +851,7 @@ Networks are unreliable. A producer sends a payment; the broker persists it and 
 - **Transactional Outbox Pattern:**
   Solves the dual-write problem: Updating a database and publishing a message cannot be atomic across separate systems without distributed two-phase commit (2PC). Instead, write the event into an `outbox` table in the *same* database transaction, then tail it to the broker via Debezium (CDC) or a polling publisher.
 
-```java`
+```java
 package com.enterprise.messaging.outbox;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -921,7 +921,7 @@ public class OrderService {
 ```
 
 ### Production Critical-Path Code
-```java`
+```java
 package com.enterprise.messaging.blueprints;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -1010,7 +1010,7 @@ public class ResilientPaymentProcessor {
 ```
 
 ### Production Critical-Path Code
-```java`
+```java
 package com.enterprise.messaging.blueprints;
 
 import org.apache.kafka.clients.consumer.ConsumerRecords;
@@ -1078,7 +1078,7 @@ public class HighThroughputBatchStreamer {
 ```
 
 ### Production Critical-Path Code
-```java`
+```java
 package com.enterprise.messaging.blueprints;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -1137,7 +1137,7 @@ public class ThirdPartyRateLimitedWorker {
 ```
 
 ### Production Critical-Path Code
-```java`
+```java
 package com.enterprise.messaging.blueprints;
 
 import org.springframework.amqp.core.Message;
@@ -1214,7 +1214,7 @@ public class PoisonPillSafeWorker {
 ```
 
 ### Production Critical-Path Code
-```java`
+```java
 package com.enterprise.messaging.blueprints;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -1277,15 +1277,15 @@ public class CdcCacheInvalidationService {
 
 ### Concrete Production Fix
 1. **Clamp `max.poll.records`:**
-   ```yaml`
+   ```yaml
    spring.kafka.consumer.max-poll-records: 50
    ```
 1. **Increase poll timeout ceiling:**
-   ```yaml`
+   ```yaml
    spring.kafka.consumer.properties.max.poll.interval.ms: 600000
    ```
 1. **Decouple fetching from processing (Worker Thread Pool):**
-   ```java`
+   ```java
    // The poller thread immediately deposits records into an internal bounded Disrupter/BlockingQueue
    // poll() is invoked every 50ms regardless of downstream processing speed!
    ```
@@ -1310,11 +1310,11 @@ public class CdcCacheInvalidationService {
 ### Concrete Production Fix
 1. **Enable Lazy Queues (Crucial for RabbitMQ):**
    Lazy queues bypass RAM entirely and stream incoming messages directly to disk, loading them into memory only when consumers request them:
-   ```bash`
+   ```bash
    rabbitmqctl set_policy Lazy "^payment\\." '{"queue-mode":"lazy"}' --apply-to queues
    ```
 1. **Set strict TTL and Max Length boundaries on queues:**
-   ```yaml`
+   ```yaml
    x-max-length: 500000
    x-overflow: reject-publish # Backpressures publishers immediately rather than killing broker
    ```
@@ -1337,7 +1337,7 @@ public class CdcCacheInvalidationService {
 
 ### Concrete Production Fix
 Set strict enterprise durability invariants across producers and brokers:
-```properties`
+```properties
 # 1. Producer Configuration
 acks=all
 enable.idempotence=true
@@ -1371,7 +1371,7 @@ unclean.leader.election.enable=false
    Pause the partition on failure using `SeekToCurrentErrorHandler` or Spring Kafka's `DefaultErrorHandler(backOff)`:
    The consumer stops advancing the partition offset until Message 1 succeeds or is intentionally skipped to DLQ after manual triage.
 3. **Database State Guard (Optimistic Versioning):**
-   ```sql`
+   ```sql
    UPDATE orders SET status = 'CANCELLED', version = version + 1 
    WHERE id = ? AND status != 'CANCELLED' AND version = ?;
    ```

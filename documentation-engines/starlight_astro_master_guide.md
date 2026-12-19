@@ -76,7 +76,7 @@ Starlight includes **Pagefind**, a static search engine written in Rust:
 
 Save this file as `astro.config.mjs` in your project root:
 
-```javascript`
+```javascript
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
@@ -156,7 +156,7 @@ Starlight includes **Expressive Code** by default, enabling rich code annotation
 
 Create `.github/workflows/deploy-starlight.yml`:
 
-```yaml`
+```yaml
 name: Deploy Starlight Documentation to GitHub Pages
 
 on:

@@ -101,7 +101,7 @@ Imagine you are an accountant inspecting a client's paper invoice:
 ## 3. Beginner Code Walkthrough: Clean Entity & Dirty Checking
 
 ### Step 1: Declare the Entity (`UserAccount.java`)
-```java`
+```java
 package com.example.jpa.entity;
 
 import jakarta.persistence.*;
@@ -130,7 +130,7 @@ public class UserAccount {
 ```
 
 ### Step 2: Service Layer Demonstrating Dirty Checking (`UserService.java`)
-```java`
+```java
 package com.example.jpa.service;
 
 import com.example.jpa.entity.UserAccount;
@@ -271,7 +271,7 @@ A JPA entity exists in one of four states within the `EntityManager` boundary:
 ### High-Performance Identifier Generators: Pooled-lo Optimizer
 Never use `GenerationType.IDENTITY` in high-throughput enterprise systems because it forces immediate SQL `INSERT` execution to fetch the generated key, completely disabling Hibernate's JDBC batching engine. Instead, utilize `GenerationType.SEQUENCE` configured with the **`pooled-lo`** optimizer:
 
-```java`
+```java
 package com.example.jpa.entity;
 
 import jakarta.persistence.*;
@@ -314,7 +314,7 @@ public class Invoice {
 2. **Defend against `CascadeType.ALL` and `CascadeType.REMOVE`**: Never cascade removals across aggregate roots (e.g. deleting a `Customer` must not cascade-delete `Order` or `Invoice` records).
 3. **Synchronize Bidirectional Links**: Always provide helper methods (`addChild`, `removeChild`) to keep both sides of the relationship in sync in memory.
 
-```java`
+```java
 package com.example.jpa.entity;
 
 import jakarta.persistence.*;
@@ -352,7 +352,7 @@ public class Customer {
 }
 ```
 
-```java`
+```java
 @Entity
 @Table(name = "customer_orders")
 public class CustomerOrder {
@@ -381,7 +381,7 @@ $$\text{Queries} = 1\text{ (customers)} + 100\text{ (individual order queries)} 
 
 ### Strategy Comparison & Code Blueprints
 
-```java`
+```java
 package com.example.jpa.repository;
 
 import com.example.jpa.entity.Customer;
@@ -406,7 +406,7 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
 ### Strategy 3: Global Batch Fetching (`application.yml`)
 When dynamic query paths make `JOIN FETCH` unwieldy, configure batch fetching to coalesce lazy requests into batched `IN` queries:
-```yaml`
+```yaml
 spring:
   jpa:
     properties:
@@ -414,7 +414,7 @@ spring:
         default_batch_fetch_size: 50
 ```
 * Resulting Query:* Instead of 100 queries, Hibernate executes:
-```sql`
+```sql
 SELECT * FROM customer_orders WHERE customer_id IN (?, ?, ?, ... 50 IDs);
 ```
 Total queries drops from 101 to 3!
@@ -425,7 +425,7 @@ Total queries drops from 101 to 3!
 
 When reading data for REST APIs, loading managed JPA entities into the `PersistenceContext` causes massive CPU and memory bloat from snapshot creation and dirty check tracking. Projections bypass this entirely.
 
-```java`
+```java
 package com.example.jpa.dto;
 
 import java.math.BigDecimal;
@@ -439,7 +439,7 @@ public record CustomerSummaryDto(
 ) {}
 ```
 
-```java`
+```java
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
     // JPQL Constructor Expression mapping directly to Record
@@ -468,7 +468,7 @@ Using `PageRequest.of(10000, 20)` emits `LIMIT 20 OFFSET 200000`. The database e
 ### Keyset (Seek) Pagination Blueprint (Spring Data 3.1+ `ScrollPosition`)
 Keyset pagination executes `WHERE id > :lastSeenId ORDER BY id ASC LIMIT 20`, achieving consistent $O(1)$ sub-millisecond execution regardless of page depth.
 
-```java`
+```java
 package com.example.jpa.repository;
 
 import com.example.jpa.entity.CustomerOrder;
@@ -484,7 +484,7 @@ public interface OrderScrollRepository extends JpaRepository<CustomerOrder, Long
 }
 ```
 
-```java`
+```java
 @Service
 public class OrderStreamService {
 
@@ -527,7 +527,7 @@ Transaction B: SELECT ... FOR UPDATE (BLOCKS & WAITS) ────────�
 ```
 
 ### Optimistic Lock Blueprint
-```java`
+```java
 @Entity
 @Table(name = "wallets")
 public class Wallet {
@@ -542,7 +542,7 @@ public class Wallet {
 ```
 
 ### Pessimistic Lock Blueprint (High-Contention Rows)
-```java`
+```java
 public interface WalletRepository extends JpaRepository<Wallet, Long> {
 
     // Emits SQL: SELECT * FROM wallets WHERE id = ? FOR UPDATE
@@ -573,7 +573,7 @@ Applying `@Transactional(readOnly = true)` activates three crucial optimizations
 
 JPA `Specification<T>` wraps the Criteria API into reusable, type-safe functional predicate building blocks:
 
-```java`
+```java
 package com.example.jpa.spec;
 
 import com.example.jpa.entity.CustomerOrder;
@@ -601,7 +601,7 @@ public final class OrderSpecs {
 }
 ```
 
-```java`
+```java
 // Service execution with dynamic composition
 Specification<CustomerOrder> spec = Specification
     .where(OrderSpecs.hasStatus(filter.status()))
@@ -617,7 +617,7 @@ Page<CustomerOrder> orders = orderRepository.findAll(spec, pageable);
 
 ### 1. Native JSON Mapping via `@JdbcTypeCode`
 Hibernate 6 eliminates clumsy custom JSON `AttributeConverter` classes with native SQL JSON support:
-```java`
+```java
 @Entity
 @Table(name = "user_profiles")
 public class UserProfile {
@@ -634,7 +634,7 @@ public class UserProfile {
 
 ### 2. Soft Deletes with `@SQLRestriction`
 Hibernate 6 replaces the deprecated `@Where` annotation with `@SQLRestriction`:
-```java`
+```java
 @Entity
 @Table(name = "organizations")
 @SQLDelete(sql = "UPDATE organizations SET deleted = true WHERE id = ?")
@@ -649,7 +649,7 @@ public class Organization {
 
 ### 3. Native Discriminator Multi-Tenancy (`@TenantId`)
 Hibernate 6 provides first-class partition-based multi-tenancy:
-```java`
+```java
 @Entity
 @Table(name = "subscriptions")
 public class Subscription {
@@ -669,7 +669,7 @@ public class Subscription {
 Default JPA `saveAll()` with 10,000 entities can trigger an `OutOfMemoryError` and execute 10,000 sequential single-row SQL inserts if batching is not explicitly enabled.
 
 ### Configuration (`application.yml`)
-```yaml`
+```yaml
 spring:
   jpa:
     properties:
@@ -682,7 +682,7 @@ spring:
 ```
 
 ### Enterprise Bulk Insert Blueprint
-```java`
+```java
 @Service
 public class BulkIngestionService {
 
@@ -743,7 +743,7 @@ While the First-Level (L1) Cache is scoped to a single `EntityManager` transacti
 | **Second-Level (L2)** | Process/Cluster-wide scoped across all `EntityManagerFactory` instances | Shared in-memory or distributed cache (Caffeine, Redis, Hazelcast, Ehcache) | Shared across concurrent threads using soft-locks or read-only guarantees | Intercepts L1 cache misses; serves hits without database I/O |
 | **Database Tier**     | Persistent disk-backed storage (PostgreSQL, MySQL, Oracle)              | RDBMS Tables & B-Tree / WAL Indexes                                         | ACID transactions, row-level locks, MVCC isolation                        | Terminal data source queried only on L1 + L2 cache misses    |
 
-```java`
+```java
 @Entity
 @Table(name = "tax_rates")
 @Cacheable
@@ -770,7 +770,7 @@ When an entity association is marked `FetchType.LAZY`, Hibernate injects a Byte 
 - If false, it invokes `session.immediateLoad()` over the JDBC connection.
 - If the session is closed, it throws `LazyInitializationException`.
 
-```java`
+```java
 // Checking proxy initialization without triggering SQL load:
 boolean isInitialized = Persistence.getPersistenceUtil().isLoaded(customer, "orders");
 ```
@@ -789,7 +789,7 @@ $$\text{Pool Size} = (\text{Core Count} \times 2) + \text{Effective Spindle Coun
 $$\text{Pool Size} = (8 \times 2) + 1 = 17 \text{ connections}$$
 
 ### Production `application.yml` HikariCP Configuration
-```yaml`
+```yaml
 spring:
   datasource:
     hikari:
@@ -807,7 +807,7 @@ spring:
 
 ## 4.2 Statement Caching & Query Logging Hygiene
 Enable client-side prepared statement caching to eliminate query compilation latency on the database server:
-```yaml`
+```yaml
 spring:
   datasource:
     hikari:
@@ -819,7 +819,7 @@ spring:
 ```
 
 * Never* use `spring.jpa.show-sql: true` in production! It writes directly to `stdout`, causing severe thread blocking. Use logging categories instead:
-```yaml`
+```yaml
 logging:
   level:
     org.hibernate.SQL: DEBUG
@@ -866,7 +866,7 @@ PHASE 3 (Contract):
 - **Severity:** P0 Crash (JVM heap crashed with `java.lang.OutOfMemoryError: Java heap space`)
 - **Symptoms:** Pods repeatedly crashed with OOM kills upon generating monthly billing reports.
 - **Root Cause:** A developer wrote the following query:
-  ```java`
+  ```java
   @Query("SELECT c FROM Customer c JOIN FETCH c.orders JOIN FETCH c.addresses")
   List<Customer> findAllBillingData();
   ```
@@ -882,14 +882,14 @@ PHASE 3 (Contract):
 - **Root Cause:** Inconsistent entity update order in concurrent transactions. Transaction A locked `Product #101` and attempted to lock `Product #102`. Concurrently, Transaction B locked `Product #102` and attempted to lock `Product #101`.
 - **The Permanent Fix:**
   1. Enforce strict deterministic sorting on primary keys before acquiring locks:
-  ```java`
+  ```java
   items.sort(Comparator.comparing(OrderItem::getProductId));
   for (OrderItem item : items) {
       productRepository.findByIdForUpdate(item.getProductId());
   }
   ```
   1. Enable Hibernate statement ordering:
-  ```yaml`
+  ```yaml
   spring.jpa.properties.hibernate.order_updates: true
   ```
 

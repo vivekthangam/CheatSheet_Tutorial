@@ -101,7 +101,7 @@ Look at a modern video game with multiple timeline save slots (The Marvel Multiv
 
 Open your terminal and follow this exact sequence:
 
-```bash`
+```bash
 # 1. Initialize a brand-new Git repository
 mkdir payment-service && cd payment-service
 git init
@@ -188,7 +188,7 @@ const TIMEOUT_MS = 10000; // Feature branch set 10 seconds
 4. Stage the resolved file: `git add app.js`.
 5. Finalize the merge: `git commit -m "merge: resolve timeout conflict between main and stripe branch"`.
 6. *Emergency Escape Hatch:* If you panicked and want to abort completely:
-   ```bash`
+   ```bash
    git merge --abort
    # Restores working directory to the exact state before you typed 'git merge'
    ```
@@ -198,7 +198,7 @@ const TIMEOUT_MS = 10000; // Feature branch set 10 seconds
 - When you run `git checkout <commit-sha>`, `HEAD` points **directly to a commit** rather than a branch.
 - **The Danger:**If you make commits in a detached HEAD state and switch branches (`git switch main`), those new commits become**orphaned** and will eventually be permanently deleted by Git's garbage collector!
 - **The Fix:** If you made commits in detached HEAD that you want to save, create a branch right now:
-  ```bash`
+  ```bash
   git switch -c rescue-my-commits
   # Turns the detached state into a real, permanent branch!
   ```
@@ -210,7 +210,7 @@ const TIMEOUT_MS = 10000; // Feature branch set 10 seconds
 ### Mistake 1: Blindly Running `git push --force` on Shared Branches
 - **The Disaster:** A developer runs `git push -f origin main`. This forcefully overwrites the remote commit history with their local history, wiping out 2 weeks of merged commits made by 15 other engineers.
 - **The Fix:** Never use `--force` on shared branches. Always use `--force-with-lease`:
-  ```bash`
+  ```bash
   git push --force-with-lease origin feature-branch
   ```
   `--force-with-lease` is a **conditional atomic check**: it only forces the push if nobody else has pushed commits to that remote branch since you last fetched!
@@ -226,14 +226,14 @@ const TIMEOUT_MS = 10000; // Feature branch set 10 seconds
 ### Mistake 4: Running `git reset --hard` Without Understanding Data Loss
 - **The Disaster:** Running `git reset --hard HEAD~1` to undo a commit, inadvertently destroying uncommitted local changes on the workbench.
 - **The Fix:**`git reset --hard` wipes both the commit**and** unstaged working directory changes. If you want to undo a commit while keeping your code intact in your editor, use soft reset:
-  ```bash`
+  ```bash
   git reset --soft HEAD~1
   ```
 
 ### Mistake 5: Accumulating Stale Branches for Years
 - **The Disaster:** A repository accumulates 4,000 stale remote branches over 3 years, slowing down `git fetch` and confusing developers about which branches are active.
 - **The Fix:** Prune stale remote tracking branches automatically during fetch:
-  ```bash`
+  ```bash
   git fetch --prune
   # Or configure globally: git config --global fetch.prune true
   ```
@@ -455,7 +455,7 @@ $$\text{Header} = \text{type} + \text{" "} + \text{sizeInBytes} + \text{"\0"}$$
 $$\text{SHA-1} = \text{SHA1}(\text{Header} + \text{RawData})$$
 
 **Example in Bash:**
-```bash`
+```bash
 # Calculate the exact Git SHA of the string "hello world\n"
 echo "hello world" | git hash-object --stdin
 # Output: 3b18e512dba79e4c8300dd08aeb37f8e728b8dad
@@ -544,7 +544,7 @@ GitFlow leads to "Merge Hell". Teams maintain long-lived `develop`, `release`, a
 ```
 
 ### Branch Protection Configuration Rules
-```yaml`
+```yaml
 # GitHub / GitLab Policy Standard
 Enforce:
   - Require pull request reviews before merging (1 approval minimum)
@@ -567,7 +567,7 @@ A developer committed a production AWS secret access key (`AKIAIOSFODNN7EXAMPLE`
 ### The Solution: Complete History Rewrite via `git-filter-repo`
 We rewrite the entire DAG, stripping the sensitive strings or deleting the file from all historical trees and packfiles.
 
-```bash`
+```bash
 # 1. Install modern git-filter-repo (Replaces obsolete, dangerous git filter-branch)
 pip install git-filter-repo
 
@@ -609,7 +609,7 @@ Using `git stash` risks stash conflicts, breaks local running dev servers, and r
 ### The Solution: Git Worktrees
 A **Worktree**allows checking out multiple branches**simultaneously into separate physical directories on your disk**, all sharing the exact same local `.git` repository!
 
-```bash`
+```bash
 # 1. Inspect your current repository
 pwd
 # /Users/alice/projects/payment-service (On branch feature/checkout-v2)
@@ -647,7 +647,7 @@ Developers accidentally commit debug statements (`console.log`, `debugger`), bro
 ### The Solution: Automated Git Pre-Commit Hooks
 Run automated quality gates on staged files *before* the commit object is written to disk.
 
-```yaml`
+```yaml
 # .pre-commit-config.yaml (pre-commit framework)
 repos:
   # 1. Security: Block accidental credential commits
@@ -694,7 +694,7 @@ An enterprise monorepo reaches 80 GB with 500,000 files. A full `git clone` take
 1. **Blobless Partial Clone (`--filter=blob:none`):**Clones all commits and directory trees, but**zero file blobs**. Downloads a file blob from the server *only when you open or edit that specific file*.
 2. **Sparse-Checkout:** Tells Git to project only the specific microservice folder you care about into your working directory, hiding the other 499 microservices.
 
-```bash`
+```bash
 # 1. Perform a blobless partial clone (Downloads in 30 seconds instead of 45 minutes!)
 git clone --filter=blob:none --no-checkout https://github.com/enterprise/giant-monorepo.git
 cd giant-monorepo
@@ -729,7 +729,7 @@ git checkout main
 3. **The Lifesaver:**The commits were**NOT deleted from GitHub's disk!** In Git's content-addressable database, commit objects and their trees remain on disk as unreferenced objects until garbage collected.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash`
+```bash
 # 1. OPTION A: If another developer has an up-to-date local copy of 'main'
 # Simply push their local main back to remote:
 git checkout main
@@ -759,7 +759,7 @@ Navigate to repository settings in GitHub/GitLab:
 ### Incident Telemetry & Alert
 - **Severity:** P2 Developer Blocker (Local Git commands fail with I/O error)
 - **Terminal Error Trace:**
-  ```text`
+  ```text
   error: object file .git/objects/8a/9b0c1d... is empty
   fatal: loose object 8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a (stored in .git/objects/8a/9b0c1d...) is corrupt
   ```
@@ -770,7 +770,7 @@ Navigate to repository settings in GitHub/GitLab:
 3. When Git encounters a 0-byte object file, its SHA-1 hash validation fails, and it aborts immediately to prevent silent repository corruption.
 
 ### Immediate Mitigation & Forensic Repair
-```bash`
+```bash
 # 1. Identify which file or commit the corrupt object corresponds to
 git fsck --full
 # Output lists: dangling commit, missing blob 8a9b0c1d...
@@ -804,7 +804,7 @@ git fsck --full
 3. Other developers repeatedly branched off those commits, replicating references to the massive blob throughout history.
 
 ### Immediate Mitigation & Permanent Fix
-```bash`
+```bash
 # 1. Identify the largest historical objects in the repository
 git rev-list --objects --all | \
   git cat-file --batch-check='%(objecttype) %(objectname) %(objectsize) %(rest)' | \
@@ -837,7 +837,7 @@ git gc --prune=now --aggressive
 3. Commits that were already resolved in past merge commits are replayed as raw patches, re-introducing already-fixed conflicts at every single historical step.
 
 ### Immediate Mitigation & Permanent Fix
-```bash`
+```bash
 # 1. Abort the broken rebase immediately!
 git rebase --abort
 
@@ -864,7 +864,7 @@ git rebase --rebase-merges main
 4. The **Reflog (`.git/logs/HEAD`)** records every single movement of the `HEAD` pointer for the last 90 days.
 
 ### Immediate Mitigation (The 30-Second Recovery)
-```bash`
+```bash
 # 1. Inspect the Reflog history
 git reflog
 # Output:
@@ -1170,7 +1170,7 @@ git switch rescue-billing-work
   "Standard Git commits store the entire binary content inside `.git/objects/`, causing repository clones to balloon exponentially.
   **Git LFS Architecture:**
   1. In Git, the large file is replaced by a tiny **130-byte Text Pointer File**:
-     ```text`
+     ```text
      version https://git-lfs.github.com/spec/v1
      oid sha256:4b5e6f7a8b9c...
      size 52428800
@@ -1462,7 +1462,7 @@ git switch rescue-billing-work
   `git push origin main v2.0.0`
   By default, Git pushes references independently. If the branch succeeds but the tag fails (e.g., due to a permissions check or tag collision), the remote is left in an inconsistent, half-deployed state.
   **The Solution: Atomic Push:**
-  ```bash`
+  ```bash
   git push --atomic origin main v2.0.0
   ```
   **Under the Hood:**
@@ -1506,7 +1506,7 @@ git switch rescue-billing-work
   "When importing an external library via Git Subtree:
   Using standard `git subtree add` imports the **entire commit history** of the external project, cluttering your repository with thousands of irrelevant commits.
   **The Solution: Squashed Subtree:**
-  ```bash`
+  ```bash
   git subtree add --prefix=vendor/awesome-lib https://github.com/external/lib.git main --squash
   ```
   **Under the Hood:**
@@ -1537,7 +1537,7 @@ git switch rescue-billing-work
   This fragments contributions in audit reports and `git shortlog`.
   **The `.mailmap` Solution:**
   Check in a `.mailmap` file at the repository root mapping all aliases to a single canonical identity:
-  ```text`
+  ```text
   # Canonical Name <Canonical Email>   Alias Email
   Alice Engineer <alice@corp.com>      <alice@personal.me>
   Alice Engineer <alice@corp.com>      <alice@users.noreply.github.com>

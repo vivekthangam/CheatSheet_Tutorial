@@ -50,7 +50,7 @@ Most tools require you to connect to a running process.
 JFR is built into the JDK and is famous for its extremely low overhead (usually $< 1\%$), making it safe for production.
 
 1.  **Start a recording via command line:**
-    ```bash`
+    ```bash
     java -XX:StartFlightRecording=duration=60s,filename=my_profile.jfr -jar myApp.jar
     ```
 1.  **Analyze the file:**
@@ -168,7 +168,7 @@ To properly learn profiling, you need a program that fails in predictable ways. 
 ## 1. The "Performance Nightmare" Code
 Copy this into a file named `ProfilingDemo.java`.
 
-```java`
+```java
 import java.util.*;
 
 public class ProfilingDemo {
@@ -288,7 +288,7 @@ Below is the **Optimized Version**of the previous program. We will use the**Siev
 ## 1. The Optimized Code
 Replace your `ProfilingDemo.java` with this version:
 
-```java`
+```java
 import java.util.*;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -523,7 +523,7 @@ This allows you to use VisualVM or JDK Mission Control on your laptop to "see" i
 ### Step A: Start the Remote Java App with JMX Flags
 You must tell the JVM to open a "mailbox" for the profiler to talk to. Add these arguments to your startup script:
 
-```bash`
+```bash
 java -Dcom.sun.management.jmxremote \
      -Dcom.sun.management.jmxremote.port=9010 \
      -Dcom.sun.management.jmxremote.local.only=false \
@@ -547,7 +547,7 @@ In high-traffic production environments, JMX can sometimes be too "heavy." Profe
 
 ### Step A: Run the Profiler on the Server
 You don't need to restart your app. Just find the Process ID (PID) and run:
-```bash`
+```bash
 # Profile CPU for 30 seconds and save as an interactive Flame Graph
 ./profiler.sh -d 30 -f /tmp/flamegraph.html [PID]
 ```
@@ -563,11 +563,11 @@ You don't need to restart your app. Just find the Process ID (PID) and run:
 If a problem only happens "sometimes" (e.g., once a week), you can't sit and watch a live graph. Instead, use **Java Flight Recorder** to record continuously in the background.
 
 1. **Start a continuous recording:**
-   ```bash`
+   ```bash
    jcmd [PID] JFR.start name=my_recording settings=profile delay=20s
    ```
 1. **Dump the data when the "slowness" occurs:**
-   ```bash`
+   ```bash
    jcmd [PID] JFR.dump name=my_recording filename=incident_report.jfr
    ```
 1. **Analyze:**Open that `.jfr` file in**JDK Mission Control** later to see exactly what happened at that specific minute.
@@ -607,7 +607,7 @@ An SSH Tunnel acts like a secure "pipe" from your local machine to the server, m
 ## 1. How to Set Up the Secure Tunnel
 On your local machine (laptop), run this command in your terminal:
 
-```bash`
+```bash
 ssh -L 9010:localhost:9010 -L 9011:localhost:9011 user@your-production-server-ip
 ```
 
@@ -622,7 +622,7 @@ ssh -L 9010:localhost:9010 -L 9011:localhost:9011 user@your-production-server-ip
 ## 2. Updated Server Startup Flags
 For the tunnel to work, you need to tell the JVM on the server to listen to itself (`127.0.0.1`), not the public IP.
 
-```bash`
+```bash
 java -Dcom.sun.management.jmxremote \
      -Dcom.sun.management.jmxremote.port=9010 \
      -Dcom.sun.management.jmxremote.rmi.port=9010 \
@@ -647,7 +647,7 @@ If your Java app is running in a **Docker container**inside**Kubernetes**, you d
 
 1.  Find your pod: `kubectl get pods`
 2.  Forward the port:
-    ```bash`
+    ```bash
     kubectl port-forward pod-name-12345 9010:9010
     ```
 1.  Connect VisualVM to `localhost:9010`.
@@ -1276,7 +1276,7 @@ Since you want to master the "Before vs. After" for **all** of them, I have prep
 **Scenario:** Storing user data in a static `HashMap` for a "session" but never removing it.
 
 ### **The Broken Code**
-```java`
+```java
 // Objects stay here forever, even after the user leaves.
 private static Map<String, UserData> cache = new HashMap<>(); 
 
@@ -1288,7 +1288,7 @@ public void processUser(String id) {
 
 
 ### **The Optimized Fix**
-```java`
+```java
 // Use a library like Caffeine or an LRU (Least Recently Used) Map
 private static Map<String, UserData> cache = Collections.synchronizedMap(
     new LinkedHashMap<String, UserData>(100, 0.75f, true) {
@@ -1306,7 +1306,7 @@ private static Map<String, UserData> cache = Collections.synchronizedMap(
 **Scenario:** Searching for a user in a large, unsorted `ArrayList` every time an API is called.
 
 ### **The Broken Code**
-```java`
+```java
 public User findUser(String name) {
     for (User u : userList) { // O(n) complexity
         if (u.getName().equals(name)) return u;
@@ -1318,7 +1318,7 @@ public User findUser(String name) {
 
 
 ### **The Optimized Fix**
-```java`
+```java
 // Use a HashSet or HashMap for O(1) lookups
 private Map<String, User> userMap = new HashMap<>();
 
@@ -1334,7 +1334,7 @@ public User findUser(String name) {
 **Scenario:** Making a database call inside a loop to fetch details for 100 different items.
 
 ### **The Broken Code**
-```java`
+```java
 for (Order order : orders) {
     // 100 orders = 100 separate database network trips!
     Item details = database.fetchItem(order.getItemId()); 
@@ -1344,7 +1344,7 @@ for (Order order : orders) {
 
 
 ### **The Optimized Fix**
-```java`
+```java
 // Fetch everything in ONE trip using an "IN" clause
 List<Integer> ids = orders.stream().map(Order::getItemId).toList();
 List<Item> allDetails = database.fetchAllItems(ids); // SELECT * FROM items WHERE id IN (...)
@@ -1357,7 +1357,7 @@ List<Item> allDetails = database.fetchAllItems(ids); // SELECT * FROM items WHER
 **Scenario:** Using a single `synchronized` keyword to update a global hit counter.
 
 ### **The Broken Code**
-```java`
+```java
 private long counter = 0;
 public synchronized void increment() { // Only ONE thread can enter at a time
     counter++;
@@ -1367,7 +1367,7 @@ public synchronized void increment() { // Only ONE thread can enter at a time
 
 
 ### **The Optimized Fix**
-```java`
+```java
 // Use a lock-free atomic classes
 private LongAdder counter = new LongAdder();
 
@@ -1408,7 +1408,7 @@ Since you're ready to master the **"Before vs. After"** for every major bottlene
 **Scenario:** Storing user data in a static `HashMap` for a "session" but never removing it when they log out.
 
 ### **The Broken Code**
-```java`
+```java
 // Objects stay here forever, consuming heap space.
 private static Map<String, UserData> cache = new HashMap<>(); 
 
@@ -1426,7 +1426,7 @@ public void processUser(String id) {
 **Scenario:** Searching for a user in a large, unsorted `ArrayList` every time an API is called, leading to $O(n)$ complexity.
 
 ### **The Broken Code**
-```java`
+```java
 public User findUser(String name) {
     for (User u : userList) { 
         if (u.getName().equals(name)) return u;
@@ -1444,7 +1444,7 @@ public User findUser(String name) {
 **Scenario:** Making a database call inside a loop to fetch details for 100 different items.
 
 ### **The Broken Code**
-```java`
+```java
 for (Order order : orders) {
     // 100 orders = 100 separate network round-trips!
     Item details = database.fetchItem(order.getItemId()); 
@@ -1460,7 +1460,7 @@ for (Order order : orders) {
 **Scenario:** Using a single `synchronized` keyword to update a global hit counter, causing every other thread to wait in line.
 
 ### **The Broken Code**
-```java`
+```java
 private long counter = 0;
 public synchronized void increment() { 
     counter++; // Only ONE thread can enter this method at a time
@@ -1501,7 +1501,7 @@ Since you're ready to put this into practice, let's look at the "Before vs. Afte
 **Scenario:** Storing user data in a static `HashMap` for a "session" but never removing it when they log out.
 
 ### **The Broken Code**
-```java`
+```java
 private static Map<String, UserData> cache = new HashMap<>(); 
 
 public void processUser(String id) {
@@ -1519,7 +1519,7 @@ public void processUser(String id) {
 **Scenario:** Searching for a user in a large, unsorted `ArrayList` every time an API is called, leading to $O(n)$ complexity.
 
 ### **The Broken Code**
-```java`
+```java
 public User findUser(String name) {
     for (User u : userList) { 
         if (u.getName().equals(name)) return u; // CPU spins here
@@ -1537,7 +1537,7 @@ public User findUser(String name) {
 **Scenario:** Making a database call inside a loop to fetch details for 100 different items.
 
 ### **The Broken Code**
-```java`
+```java
 for (Order order : orders) {
     // 100 orders = 100 separate network round-trips!
     Item details = database.fetchItem(order.getItemId()); 
@@ -1553,7 +1553,7 @@ for (Order order : orders) {
 **Scenario:** Using a single `synchronized` keyword to update a global hit counter, causing every other thread to wait in line.
 
 ### **The Broken Code**
-```java`
+```java
 private long counter = 0;
 public synchronized void increment() { 
     counter++; // Only ONE thread can enter this method at a time
@@ -1594,7 +1594,7 @@ Since you're ready to master the **"Before vs. After"** for every major bottlene
 **Scenario:** Storing user data in a static `HashMap` for a "session" but never removing it.
 
 ### **The Broken Code**
-```java`
+```java
 // Objects stay here forever, even after the user leaves.
 private static Map<String, UserData> cache = new HashMap<>(); 
 
@@ -1606,7 +1606,7 @@ public void processUser(String id) {
 
 
 ### **The Optimized Fix**
-```java`
+```java
 // Use a library like Caffeine or an LRU (Least Recently Used) Map
 private static Map<String, UserData> cache = Collections.synchronizedMap(
     new LinkedHashMap<String, UserData>(100, 0.75f, true) {
@@ -1624,7 +1624,7 @@ private static Map<String, UserData> cache = Collections.synchronizedMap(
 **Scenario:** Searching for a user in a large, unsorted `ArrayList` every time an API is called.
 
 ### **The Broken Code**
-```java`
+```java
 public User findUser(String name) {
     for (User u : userList) { // O(n) complexity - very slow as list grows
         if (u.getName().equals(name)) return u;
@@ -1636,7 +1636,7 @@ public User findUser(String name) {
 
 
 ### **The Optimized Fix**
-```java`
+```java
 // Use a HashSet or HashMap for O(1) lookups
 private Map<String, User> userMap = new HashMap<>();
 
@@ -1652,7 +1652,7 @@ public User findUser(String name) {
 **Scenario:** Making a database call inside a loop to fetch details for 100 different items.
 
 ### **The Broken Code**
-```java`
+```java
 for (Order order : orders) {
     // 100 orders = 100 separate network round-trips!
     Item details = database.fetchItem(order.getItemId()); 
@@ -1662,7 +1662,7 @@ for (Order order : orders) {
 
 
 ### **The Optimized Fix**
-```java`
+```java
 // Fetch everything in ONE trip using an "IN" clause
 List<Integer> ids = orders.stream().map(Order::getItemId).toList();
 List<Item> allDetails = database.fetchAllItems(ids); // SELECT * FROM items WHERE id IN (...)
@@ -1675,7 +1675,7 @@ List<Item> allDetails = database.fetchAllItems(ids); // SELECT * FROM items WHER
 **Scenario:** Using a single `synchronized` keyword to update a global hit counter.
 
 ### **The Broken Code**
-```java`
+```java
 private long counter = 0;
 public synchronized void increment() { // Only ONE thread can enter at a time
     counter++;
@@ -1685,7 +1685,7 @@ public synchronized void increment() { // Only ONE thread can enter at a time
 
 
 ### **The Optimized Fix**
-```java`
+```java
 // Use lock-free atomic classes
 private LongAdder counter = new LongAdder();
 
@@ -1726,7 +1726,7 @@ Since you're ready to master the **"Before vs. After"** for every major bottlene
 **Scenario:** Storing user data in a static `HashMap` for a "session" but never removing it.
 
 ### **The Broken Code**
-```java`
+```java
 // Objects stay here forever, even after the user leaves.
 private static Map<String, UserData> cache = new HashMap<>(); 
 
@@ -1738,7 +1738,7 @@ public void processUser(String id) {
 
 
 ### **The Optimized Fix**
-```java`
+```java
 // Use a library like Caffeine or an LRU (Least Recently Used) Map
 private static Map<String, UserData> cache = Collections.synchronizedMap(
     new LinkedHashMap<String, UserData>(100, 0.75f, true) {
@@ -1757,7 +1757,7 @@ private static Map<String, UserData> cache = Collections.synchronizedMap(
 **Scenario:** Searching for a user in a large, unsorted `ArrayList` every time an API is called.
 
 ### **The Broken Code**
-```java`
+```java
 public User findUser(String name) {
     for (User u : userList) { // O(n) complexity - very slow as list grows
         if (u.getName().equals(name)) return u;
@@ -1769,7 +1769,7 @@ public User findUser(String name) {
 
 
 ### **The Optimized Fix**
-```java`
+```java
 // Use a HashSet or HashMap for O(1) lookups
 private Map<String, User> userMap = new HashMap<>();
 
@@ -1785,7 +1785,7 @@ public User findUser(String name) {
 **Scenario:** Making a database call inside a loop to fetch details for 100 different items.
 
 ### **The Broken Code**
-```java`
+```java
 for (Order order : orders) {
     // 100 orders = 100 separate network round-trips!
     Item details = database.fetchItem(order.getItemId()); 
@@ -1795,7 +1795,7 @@ for (Order order : orders) {
 
 
 ### **The Optimized Fix**
-```java`
+```java
 // Fetch everything in ONE trip using an "IN" clause
 List<Integer> ids = orders.stream().map(Order::getItemId).toList();
 List<Item> allDetails = database.fetchAllItems(ids); // SELECT * FROM items WHERE id IN (...)
@@ -1808,7 +1808,7 @@ List<Item> allDetails = database.fetchAllItems(ids); // SELECT * FROM items WHER
 **Scenario:** Using a single `synchronized` keyword to update a global hit counter.
 
 ### **The Broken Code**
-```java`
+```java
 private long counter = 0;
 public synchronized void increment() { // Only ONE thread can enter at a time
     counter++;
@@ -1818,7 +1818,7 @@ public synchronized void increment() { // Only ONE thread can enter at a time
 
 
 ### **The Optimized Fix**
-```java`
+```java
 // Use lock-free atomic classes
 private LongAdder counter = new LongAdder();
 
@@ -2075,7 +2075,7 @@ In **VisualVM**or**JConsole**, you will see a bright red tab or a button that sa
 ## 2. The Anatomy of a Deadlock (Thread Dump)
 In the raw output, look for the **"Found one Java-level deadlock"** section. It will look like this:
 
-```text`
+```text
 "Thread-1" (prio=5, tid=0x01, state=BLOCKED)
   - waiting to lock <0x000000071111> (a java.lang.Object) 
   - locked <0x000000072222> (a java.lang.Object)
@@ -2251,7 +2251,7 @@ Here is **Set 3: The Thread Blockers (Scenarios 21–30)**. These focus on concu
 
 **The Problem:**Using `synchronized` on a method locks the**entire** object. If Thread A is updating the "Username," Thread B cannot even read the "User Profile Picture," even though they are unrelated.
 
-```java`
+```java
 // BROKEN: One lock for everything
 public class UserProfile {
     public synchronized void updateName(String name) { /* long task */ }
@@ -2261,7 +2261,7 @@ public class UserProfile {
 
 **The Solution:** Use separate lock objects for unrelated data so threads can work in parallel.
 
-```java`
+```java
 // OPTIMIZED: Striped Locking
 public class UserProfile {
     private final Object nameLock = new Object();
@@ -2283,7 +2283,7 @@ public class UserProfile {
 
 **The Problem:** Creating a new thread for every request. Eventually, the OS says "java.lang.OutOfMemoryError: unable to create new native thread."
 
-```java`
+```java
 // BROKEN: Thread per request
 public void handleRequest(Request req) {
     new Thread(() -> process(req)).start(); 
@@ -2292,7 +2292,7 @@ public void handleRequest(Request req) {
 
 **The Solution:** Use a fixed-size `ExecutorService` to reuse threads.
 
-```java`
+```java
 // OPTIMIZED: Thread Pool
 private final ExecutorService pool = Executors.newFixedThreadPool(10);
 
@@ -2331,12 +2331,12 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** Adding objects to a `static` List/Map and never removing them. Since the collection is `static`, it lives as long as the JVM, preventing GC.
 * **Profiler View:** **Monitor Tab** shows a "Staircase" heap that never drops.
 * **Broken Code:**
-    ```java`
+    ```java
     private static List<Object> cache = new ArrayList<>();
     public void process(Object data) { cache.add(data); } // Never cleared
     ```
 * **Fixed Code:**
-    ```java`
+    ```java
     private static List<Object> cache = Collections.synchronizedList(new ArrayList<>());
     public void process(Object data) { 
         cache.add(data);
@@ -2348,12 +2348,12 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** `ThreadLocal` variables in thread pools (like Tomcat) persist after the request ends, keeping large objects alive in the worker thread.
 * **Profiler View:** **Heap Dump** shows many `ThreadLocalMap` entries.
 * **Broken Code:**
-    ```java`
+    ```java
     private static ThreadLocal<byte[]> context = new ThreadLocal<>();
     public void start() { context.set(new byte[1024*1024]); } // Never removed
     ```
 * **Fixed Code:**
-    ```java`
+    ```java
     try {
         context.set(new byte[1024*1024]);
         doWork();
@@ -2366,12 +2366,12 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** Registering a listener to a long-lived service but never unregistering it when the short-lived object is destroyed.
 * **Profiler View:** **Heap Histogram** shows thousands of "Listener" instances.
 * **Broken Code:**
-    ```java`
+    ```java
     public void init() { eventService.register(this); } 
     // No unregister method exists
     ```
 * **Fixed Code:**
-    ```java`
+    ```java
     public void destroy() { eventService.unregister(this); }
     ```
 
@@ -2379,7 +2379,7 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** Non-static inner classes (including anonymous ones) hold an implicit reference to the outer class.
 * **Profiler View:** **Heap Dump** shows "OuterClass" is held by an "InnerClass" in a thread pool.
 * **Broken Code:**
-    ```java`
+    ```java
     public void doAsync() {
         executor.submit(new Runnable() { // Anonymous inner class
             public void run() { /* uses outer class fields */ }
@@ -2392,12 +2392,12 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** Database resources (ResultSets/Statements) stay open, leaking memory in the driver.
 * **Profiler View:** **Sampler** shows an increasing count of `OracleResultSet` objects.
 * **Broken Code:**
-    ```java`
+    ```java
     ResultSet rs = stmt.executeQuery(sql);
     while(rs.next()) { /* process */ } // rs.close() is missing
     ```
 * **Fixed Code:**
-    ```java`
+    ```java
     try (ResultSet rs = stmt.executeQuery(sql)) { // Try-with-resources
         while(rs.next()) { /* process */ }
     }
@@ -2407,12 +2407,12 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** `String.substring()` used to share the internal `char[]` of the original string.
 * **Profiler View:** Small strings taking up massive "Retained Size."
 * **Broken Code:**
-    ```java`
+    ```java
     String large = readHugeFile(); // 100MB
     String small = large.substring(0, 5); // Still holds 100MB array
     ```
 * **Fixed Code:**
-    ```java`
+    ```java
     String small = new String(large.substring(0, 5)); // Forces new array
     ```
 
@@ -2420,7 +2420,7 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** Storing massive objects in `HttpSession`. Memory grows per user.
 * **Profiler View:** **Monitor Tab** shows heap usage scaling linearly with "active users."
 * **Broken Code:**
-    ```java`
+    ```java
     session.setAttribute("user_history", hugeList); // Grows with every click
     ```
 * **Fixed Code:** Store only the ID in the session; fetch data from a database or cache (Redis).
@@ -2429,7 +2429,7 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** If an object's fields used in `hashCode()` change after being added to a Map, you can't `remove()` it. It's an "orphan."
 * **Profiler View:** **Heap Dump** shows "unreachable" entries in a Map.
 * **Broken Code:**
-    ```java`
+    ```java
     User u = new User("Bob");
     map.put(u, data);
     u.setName("Alice"); // hashCode changes!
@@ -2441,7 +2441,7 @@ Here is **Set 1: Memory & Heap Leaks (1-10)**.
 * **Problem:** Memory-based log appenders that grow indefinitely if the disk/network is slow.
 * **Profiler View:** **Monitor Tab** shows a sudden spike in memory under load.
 * **Broken Code:**
-    ```java`
+    ```java
     private List<String> logBuffer = new ArrayList<>(); // No limit
     ```
 * **Fixed Code:** Use a `CircularFifoBuffer` or a bounded queue.
@@ -2477,7 +2477,7 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** Comparing every item in a list against every other item. As the list grows to 10,000 items, you perform 100,000,000 operations.
 * **Profiler View:** **CPU Sampler** shows one business method with 90%+ "Self Time."
 * **Broken Code:**
-    ```java`
+    ```java
     for (User u1 : users) {
         for (User u2 : users) {
             if (u1.getId().equals(u2.getId())) { /* duplicate logic */ }
@@ -2485,7 +2485,7 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
     }
     ```
 * **Fixed Code:** Use a `HashSet` to reduce complexity to $O(n)$.
-    ```java`
+    ```java
     Set<String> ids = new HashSet<>();
     for (User u : users) {
         if (!ids.add(u.getId())) { /* duplicate logic */ }
@@ -2496,12 +2496,12 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** A "greedy" regular expression trying to match a long string that almost, but doesn't quite, match, causing the engine to try millions of permutations.
 * **Profiler View:** **Flame Graph** shows deep stacks inside `java.util.regex.Pattern`.
 * **Broken Code:**
-    ```java`
+    ```java
     String regex = "(a+)+$"; // Dangerous nested repetition
     Pattern.compile(regex).matcher("aaaaaaaaaaaaaaaaaaaaaaaaab").matches();
     ```
 * **Fixed Code:** Use non-backtracking patterns or simple `String` methods.
-    ```java`
+    ```java
     if (str.endsWith("b") && str.contains("a")) { /* logic */ }
     ```
 
@@ -2509,12 +2509,12 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** Strings are immutable. Each `+` creates a new `String` object and copies the old data, leading to massive CPU and memory churn.
 * **Profiler View:**High time in `StringBuilder.append` or `Arrays.copyOf` in the**CPU Sampler**.
 * **Broken Code:**
-    ```java`
+    ```java
     String s = "";
     for (String part : parts) { s += part; } 
     ```
 * **Fixed Code:** Use `StringBuilder`.
-    ```java`
+    ```java
     StringBuilder sb = new StringBuilder();
     for (String part : parts) { sb.append(part); }
     String s = sb.toString();
@@ -2524,13 +2524,13 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** Converting large objects to JSON inside a loop or a high-frequency "Getter" without caching the result.
 * **Profiler View:** **Flame Graph** shows wide bars for `Jackson` or `Gson` methods.
 * **Broken Code:**
-    ```java`
+    ```java
     public String getJson() {
         return new ObjectMapper().writeValueAsString(this.data); // Expensive!
     }
     ```
 * **Fixed Code:** Cache the JSON string or use a faster binary format like Protobuf.
-    ```java`
+    ```java
     private String cachedJson;
     public String getJson() {
         if (cachedJson == null) { cachedJson = mapper.writeValueAsString(data); }
@@ -2542,12 +2542,12 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** Using `Long` (Object) instead of `long` (Primitive) in a loop performing millions of calculations.
 * **Profiler View:** **Sampler (Memory)** shows millions of `java.lang.Long` objects created per second.
 * **Broken Code:**
-    ```java`
+    ```java
     Long sum = 0L;
     for (int i = 0; i < 1000000; i++) { sum += i; } // Boxes/Unboxes 1M times
     ```
 * **Fixed Code:** Use primitives.
-    ```java`
+    ```java
     long sum = 0L;
     for (int i = 0; i < 1000000; i++) { sum += i; }
     ```
@@ -2556,11 +2556,11 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** A thread checking a status flag in a loop as fast as possible, consuming 100% of a CPU core.
 * **Profiler View:** **Threads Tab** shows the thread always "Green" (Running), but it’s doing nothing.
 * **Broken Code:**
-    ```java`
+    ```java
     while (!ready) { /* no-op */ } // Burns 100% CPU
     ```
 * **Fixed Code:** Use `CountDownLatch` or a short `Thread.sleep()`.
-    ```java`
+    ```java
     latch.await(); // Or Thread.sleep(10);
     ```
 
@@ -2568,14 +2568,14 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** Calculating values like Fibonacci using pure recursion, recalculating the same values millions of times.
 * **Profiler View:**The same method name appears hundreds of times in a single**CPU Stack Trace**.
 * **Broken Code:**
-    ```java`
+    ```java
     int fib(int n) {
         if (n <= 1) return n;
         return fib(n-1) + fib(n-2);
     }
     ```
 * **Fixed Code:** Use an array to store results (Memoization).
-    ```java`
+    ```java
     int fib(int n, int[] memo) {
         if (memo[n] != 0) return memo[n];
         return memo[n] = fib(n-1, memo) + fib(n-2, memo);
@@ -2586,11 +2586,11 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** Compiling an XML Schema (`XSD`) every time you validate a request.
 * **Profiler View:** **CPU Sampler** shows high time in `SchemaFactory.newSchema`.
 * **Broken Code:**
-    ```java`
+    ```java
     SchemaFactory.newInstance(XML).newSchema(xsdFile).newValidator().validate(xml);
     ```
 * **Fixed Code:** Reuse the `Schema` object (it is thread-safe).
-    ```java`
+    ```java
     private static final Schema SCHEMA = factory.newSchema(xsdFile);
     SCHEMA.newValidator().validate(xml);
     ```
@@ -2599,7 +2599,7 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** Using `method.invoke()` inside a high-traffic loop instead of direct method calls.
 * **Profiler View:** High time spent in `java.lang.reflect` package.
 * **Broken Code:**
-    ```java`
+    ```java
     for (Object obj : list) {
         Method m = obj.getClass().getMethod("getName");
         m.invoke(obj);
@@ -2611,11 +2611,11 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Problem:** The CPU spends time building a string for a `log.debug` call even if the log level is set to `INFO` (off).
 * **Profiler View:** **Flame Graph** shows your business logic spends 20% of its time in `StringBuilder` inside the Logger.
 * **Broken Code:**
-    ```java`
+    ```java
     log.debug("User data: " + user.getHeavyDetails()); // Builds string every time
     ```
 * **Fixed Code:** Use parameterized logging.
-    ```java`
+    ```java
     log.debug("User data: {}", user.getHeavyDetails()); // Only builds if DEBUG is on
     ```
 
@@ -2645,7 +2645,7 @@ To ensure you have a complete, functional "Performance Lab," we will go through 
 * **Check:** **Monitor Tab**(Staircase heap) and**Heap Dump** (Look for `java.util.ArrayList`).
 
 **Broken Code:**
-```java`
+```java
 public class LeakScenario1 {
     private static List<byte[]> cache = new ArrayList<>();
 
@@ -2657,7 +2657,7 @@ public class LeakScenario1 {
 ```
 
 **Fixed Code:**
-```java`
+```java
 public class FixedScenario1 {
     // Use a bounded collection or eviction policy
     private static List<byte[]> cache = new ArrayList<>();
@@ -2679,7 +2679,7 @@ public class FixedScenario1 {
 * **Check:** **Heap Dump** (Check `ThreadLocalMap` for your thread pool).
 
 **Broken Code:**
-```java`
+```java
 public class LeakScenario2 {
     private static ThreadLocal<byte[]> context = new ThreadLocal<>();
 
@@ -2691,7 +2691,7 @@ public class LeakScenario2 {
 ```
 
 **Fixed Code:**
-```java`
+```java
 public void doWorkFixed() {
     try {
         context.set(new byte[1024 * 1024 * 10]);
@@ -2709,7 +2709,7 @@ public void doWorkFixed() {
 * **Check:** **Heap Histogram** (Increasing count of listener instances).
 
 **Broken Code:**
-```java`
+```java
 public class Screen {
     public void init(EventService service) {
         service.register(this); 
@@ -2719,7 +2719,7 @@ public class Screen {
 ```
 
 **Fixed Code:**
-```java`
+```java
 public class Screen {
     private EventService service;
     public void close() {
@@ -2735,7 +2735,7 @@ public class Screen {
 * **Check:** **Heap Dump** (Outer class won't die because of a background thread task).
 
 **Broken Code:**
-```java`
+```java
 public class TaskGenerator {
     private byte[] data = new byte[1024 * 1024 * 50]; // 50MB
 
@@ -2750,7 +2750,7 @@ public class TaskGenerator {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use a static inner class or Lambda that doesn't reference outer 'data'
 public void startTaskFixed() {
     new Thread(() -> { 
@@ -2767,7 +2767,7 @@ public void startTaskFixed() {
 * **Check:** **Sampler (Memory)** (Increasing `OracleResultSet` or `SqlSvrResultSet`).
 
 **Broken Code:**
-```java`
+```java
 public void query(Connection conn) throws Exception {
     Statement stmt = conn.createStatement();
     ResultSet rs = stmt.executeQuery("SELECT * FROM large_table");
@@ -2776,7 +2776,7 @@ public void query(Connection conn) throws Exception {
 ```
 
 **Fixed Code:**
-```java`
+```java
 public void queryFixed(Connection conn) throws Exception {
     try (Statement stmt = conn.createStatement();
          ResultSet rs = stmt.executeQuery("SELECT * FROM table")) {
@@ -2792,13 +2792,13 @@ public void queryFixed(Connection conn) throws Exception {
 * **Check:** Small strings with massive "Retained Size."
 
 **Broken Code:**
-```java`
+```java
 String huge = new String(new char[1000000]); 
 String small = huge.substring(0, 5); // Holds reference to 1M chars
 ```
 
 **Fixed Code:**
-```java`
+```java
 String smallFixed = new String(huge.substring(0, 5)); // New char array
 ```
 
@@ -2809,12 +2809,12 @@ String smallFixed = new String(huge.substring(0, 5)); // New char array
 * **Check:** **Monitor Tab** (Heap grows per concurrent user).
 
 **Broken Code:**
-```java`
+```java
 session.setAttribute("user_history", myLargeDatabaseList); 
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Store only IDs, fetch data from cache/DB as needed
 session.setAttribute("user_id", "123"); 
 ```
@@ -2826,7 +2826,7 @@ session.setAttribute("user_id", "123");
 * **Check:** **Heap Dump** (Map contains "orphaned" objects you can't access).
 
 **Broken Code:**
-```java`
+```java
 Map<User, String> map = new HashMap<>();
 User u = new User("Bob");
 map.put(u, "Admin");
@@ -2834,7 +2834,7 @@ u.setName("Alice"); // hashCode changes, Bob is lost in the Map forever
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use Immutable objects (String, Integer, or Records) as keys
 Map<String, String> map = new HashMap<>();
 map.put(u.getId(), "Admin");
@@ -2847,13 +2847,13 @@ map.put(u.getId(), "Admin");
 * **Check:** **Monitor Tab** (Sudden memory spike when logging is high).
 
 **Broken Code:**
-```java`
+```java
 private List<String> errorLog = new ArrayList<>(); // Never cleared
 public void log(String msg) { errorLog.add(msg); }
 ```
 
 **Fixed Code:**
-```java`
+```java
 private Queue<String> errorLog = new ConcurrentLinkedQueue<>();
 public void logFixed(String msg) {
     if (errorLog.size() > 500) errorLog.poll();
@@ -2868,7 +2868,7 @@ public void logFixed(String msg) {
 * **Check:** **Monitor Tab** (Metaspace usage never drops).
 
 **Broken Code:**
-```java`
+```java
 while(true) {
     // Simulating proxy generation without caching
     Proxy.newProxyInstance(loader, interfaces, handler);
@@ -2876,7 +2876,7 @@ while(true) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Cache the proxy classes or use a framework that manages class generation
 private static Map<Class, Object> proxyCache = new HashMap<>();
 ```
@@ -2906,7 +2906,7 @@ Moving from Memory to Processing, here is **Set 2: The CPU Hogs (Scenarios 11–
 * **Check:** **CPU Sampler** (One specific method shows 90%+ "Self Time").
 
 **Broken Code:**
-```java`
+```java
 public List<User> findDuplicates(List<User> users) {
     List<User> duplicates = new ArrayList<>();
     for (User u1 : users) {
@@ -2921,7 +2921,7 @@ public List<User> findDuplicates(List<User> users) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 public List<User> findDuplicatesFixed(List<User> users) {
     Set<String> ids = new HashSet<>();
     List<User> duplicates = new ArrayList<>();
@@ -2941,14 +2941,14 @@ public List<User> findDuplicatesFixed(List<User> users) {
 * **Check:** **Flame Graph** (Deep stacks inside `java.util.regex.Pattern`).
 
 **Broken Code:**
-```java`
+```java
 String regex = "(a+)+$"; // Nested quantifiers cause exponential branching
 Pattern p = Pattern.compile(regex);
 p.matcher("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab").matches(); 
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use a possessive quantifier or simpler logic
 String regexFixed = "a+$"; 
 // OR use String methods if possible
@@ -2962,7 +2962,7 @@ boolean matches = input.endsWith("a") && input.chars().allMatch(c -> c == 'a');
 * **Check:** **CPU Sampler** (High time in `Arrays.copyOf`).
 
 **Broken Code:**
-```java`
+```java
 String result = "";
 for (int i = 0; i < 10000; i++) {
     result += "data-" + i; // Creates 10,000 intermediate String objects
@@ -2970,7 +2970,7 @@ for (int i = 0; i < 10000; i++) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 StringBuilder sb = new StringBuilder();
 for (int i = 0; i < 10000; i++) {
     sb.append("data-").append(i); // Reuses the same internal buffer
@@ -2985,7 +2985,7 @@ String result = sb.toString();
 * **Check:** **Flame Graph** (Wide bars for `Jackson` or `Gson` serialization).
 
 **Broken Code:**
-```java`
+```java
 public String getSerializedState() {
     // Re-creating the mapper and string every call
     return new ObjectMapper().writeValueAsString(this.largeData); 
@@ -2993,7 +2993,7 @@ public String getSerializedState() {
 ```
 
 **Fixed Code:**
-```java`
+```java
 private static final ObjectMapper MAPPER = new ObjectMapper();
 private String cachedState;
 
@@ -3012,7 +3012,7 @@ public String getSerializedStateFixed() {
 * **Check:** **Sampler (Memory)** (Massive count of `java.lang.Long` objects).
 
 **Broken Code:**
-```java`
+```java
 Long sum = 0L;
 for (int i = 0; i < 1_000_000; i++) {
     sum += i; // 1 million implicit Long.valueOf() calls
@@ -3020,7 +3020,7 @@ for (int i = 0; i < 1_000_000; i++) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 long sum = 0L; // Use primitives
 for (int i = 0; i < 1_000_000; i++) {
     sum += i;
@@ -3034,14 +3034,14 @@ for (int i = 0; i < 1_000_000; i++) {
 * **Check:** **Threads Tab** (Thread is always "Green/Running" but no progress made).
 
 **Broken Code:**
-```java`
+```java
 while (!isReady) {
     // Tight loop with no pause
 }
 ```
 
 **Fixed Code:**
-```java`
+```java
 while (!isReady) {
     Thread.onSpinWait(); // Java 9+ optimization
     // OR: lock.wait() / Thread.sleep(10)
@@ -3055,7 +3055,7 @@ while (!isReady) {
 * **Check:** **CPU Sampler** (The same method appears thousands of times in the stack).
 
 **Broken Code:**
-```java`
+```java
 public int fib(int n) {
     if (n <= 1) return n;
     return fib(n-1) + fib(n-2); // Repeats work exponentially
@@ -3063,7 +3063,7 @@ public int fib(int n) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 Map<Integer, Integer> memo = new HashMap<>();
 public int fibFixed(int n) {
     if (n <= 1) return n;
@@ -3078,7 +3078,7 @@ public int fibFixed(int n) {
 * **Check:** **CPU Sampler** (High time in `SchemaFactory.newSchema`).
 
 **Broken Code:**
-```java`
+```java
 public void validate(File xml) {
     SchemaFactory factory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
     Schema schema = factory.newSchema(new File("schema.xsd")); // Expensive
@@ -3087,7 +3087,7 @@ public void validate(File xml) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 private static final Schema SCHEMA = factory.newSchema(new File("schema.xsd")); // Thread-safe
 
 public void validateFixed(File xml) {
@@ -3102,7 +3102,7 @@ public void validateFixed(File xml) {
 * **Check:** **CPU Sampler** (High time in `java.lang.reflect` methods).
 
 **Broken Code:**
-```java`
+```java
 for (Object obj : list) {
     Method m = obj.getClass().getMethod("getValue");
     m.invoke(obj); // Heavy overhead per call
@@ -3110,7 +3110,7 @@ for (Object obj : list) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use a shared interface or a direct call
 for (ValueProvider obj : list) {
     obj.getValue(); 
@@ -3124,12 +3124,12 @@ for (ValueProvider obj : list) {
 * **Check:** **Flame Graph** (Business logic spends 15% of its time in Logger internals).
 
 **Broken Code:**
-```java`
+```java
 log.debug("Current State: " + expensiveComputation()); // Runs even if INFO is set
 ```
 
 **Fixed Code:**
-```java`
+```java
 if (log.isDebugEnabled()) { // Check first
     log.debug("Current State: " + expensiveComputation());
 }
@@ -3162,7 +3162,7 @@ We are moving from CPU usage to **Concurrency**. These scenarios explain why an 
 * **Check:** **Threads Tab**(Many threads in**Red/Blocked** status on the same object monitor).
 
 **Broken Code:**
-```java`
+```java
 public class UserProfile {
     public synchronized void updateName(String name) { /* heavy task */ }
     public synchronized void updateAddress(String addr) { /* heavy task */ }
@@ -3170,7 +3170,7 @@ public class UserProfile {
 ```
 
 **Fixed Code:**
-```java`
+```java
 public class UserProfile {
     private final Object nameLock = new Object();
     private final Object addrLock = new Object();
@@ -3191,7 +3191,7 @@ public class UserProfile {
 * **Check:** **Thread Dump** (Multiple threads blocked during application startup).
 
 **Broken Code:**
-```java`
+```java
 public static synchronized GlobalConfig getInstance() {
     if (instance == null) instance = new GlobalConfig();
     return instance; // Every single caller must wait in line
@@ -3199,7 +3199,7 @@ public static synchronized GlobalConfig getInstance() {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Initialization-on-demand holder idiom (Thread-safe & Lazy)
 private static class Holder {
     static final GlobalConfig INSTANCE = new GlobalConfig();
@@ -3214,14 +3214,14 @@ public static GlobalConfig getInstance() { return Holder.INSTANCE; }
 * **Check:** **Threads Tab**(Threads stuck in**Waiting** state indefinitely).
 
 **Broken Code:**
-```java`
+```java
 synchronized(lock) {
     lock.notify(); // Only wakes ONE thread; others stay asleep forever
 }
 ```
 
 **Fixed Code:**
-```java`
+```java
 synchronized(lock) {
     lock.notifyAll(); // Wakes everyone to re-check their condition
 }
@@ -3234,7 +3234,7 @@ synchronized(lock) {
 * **Check:** **Thread Dump** (Look for threads in `BLOCKED` state for long durations).
 
 **Broken Code:**
-```java`
+```java
 public void transfer(Account to, double amt) {
     synchronized(this) {
         synchronized(to) { // Potential deadlock if 'to' is also transferring to 'this'
@@ -3246,7 +3246,7 @@ public void transfer(Account to, double amt) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 public void transferFixed(Account to, double amt) throws InterruptedException {
     if (this.lock.tryLock(5, TimeUnit.SECONDS)) {
         try {
@@ -3267,7 +3267,7 @@ public void transferFixed(Account to, double amt) throws InterruptedException {
 * **Check:** **Monitor Tab**(CPU spikes and Heap drops to zero suddenly while all threads turn**Red**).
 
 **Broken Code:**
-```java`
+```java
 public void clearData() {
     data.clear();
     System.gc(); // Force-freezes the entire JVM
@@ -3275,7 +3275,7 @@ public void clearData() {
 ```
 
 **Fixed Code:**
-```java`
+```java
 public void clearDataFixed() {
     data.clear();
     // Trust the JVM Garbage Collector to do its job
@@ -3289,14 +3289,14 @@ public void clearDataFixed() {
 * **Check:** **Threads Tab** (Thread count keeps increasing until the app crashes).
 
 **Broken Code:**
-```java`
+```java
 for (Request req : requests) {
     new Thread(() -> handle(req)).start(); 
 }
 ```
 
 **Fixed Code:**
-```java`
+```java
 private static final ExecutorService POOL = Executors.newFixedThreadPool(10);
 public void handleRequests(Request req) {
     POOL.submit(() -> handle(req));
@@ -3310,14 +3310,14 @@ public void handleRequests(Request req) {
 * **Check:** **Threads Tab** (Threads stay alive even after the application tries to shut down).
 
 **Broken Code:**
-```java`
+```java
 while (true) {
     doWork(); // No way to stop this thread cleanly
 }
 ```
 
 **Fixed Code:**
-```java`
+```java
 while (!Thread.currentThread().isInterrupted()) {
     doWork();
 }
@@ -3330,13 +3330,13 @@ while (!Thread.currentThread().isInterrupted()) {
 * **Check:** **CPU Sampler** (Thread is stuck in a loop that should have ended).
 
 **Broken Code:**
-```java`
+```java
 boolean active = true; // Not volatile! Other threads might not see the change
 public void run() { while(active) { ... } }
 ```
 
 **Fixed Code:**
-```java`
+```java
 volatile boolean active = true; // Ensures all threads see the latest value
 ```
 
@@ -3347,12 +3347,12 @@ volatile boolean active = true; // Ensures all threads see the latest value
 * **Check:** **CPU Sampler** (High time spent in `java.util.Vector` methods).
 
 **Broken Code:**
-```java`
+```java
 List<String> list = new Vector<>(); // Slow!
 ```
 
 **Fixed Code:**
-```java`
+```java
 List<String> list = new ArrayList<>(); // Fast (non-thread-safe)
 // OR
 List<String> list = new CopyOnWriteArrayList<>(); // Thread-safe for reads
@@ -3365,13 +3365,13 @@ List<String> list = new CopyOnWriteArrayList<>(); // Thread-safe for reads
 * **Check:** **Threads Tab**(Specific threads stay in**Waiting**or**Yielding** state while others dominate).
 
 **Broken Code:**
-```java`
+```java
 t1.setPriority(Thread.MAX_PRIORITY);
 t2.setPriority(Thread.MIN_PRIORITY); // Might never run
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Keep default priorities (5) and use Semaphores for fair access
 Semaphore semaphore = new Semaphore(1, true); // 'true' means fair
 ```
@@ -3401,7 +3401,7 @@ We are moving from the CPU and internal locks to the world of **External Latency
 * **Check:** **Threads Tab**(Threads stay in**Orange/I/O**state).**Call Tree** shows thousands of identical JDBC execute calls.
 
 **Broken Code:**
-```java`
+```java
 List<Order> orders = db.getOrders();
 for (Order o : orders) {
     // 100 orders = 100 separate network trips to the DB!
@@ -3410,7 +3410,7 @@ for (Order o : orders) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 List<Order> orders = db.getOrders();
 List<String> userIds = orders.stream().map(Order::getUserId).toList();
 // One trip to get all users at once
@@ -3424,14 +3424,14 @@ Map<String, User> userMap = db.getUsersByIds(userIds);
 * **Check:** **CPU Sampler** (High "Kernel" or "System" time).
 
 **Broken Code:**
-```java`
+```java
 FileInputStream fis = new FileInputStream("huge_file.txt");
 int b;
 while ((b = fis.read()) != -1) { /* process 1 byte */ }
 ```
 
 **Fixed Code:**
-```java`
+```java
 try (BufferedInputStream bis = new BufferedInputStream(new FileInputStream("file.txt"))) {
     byte[] buffer = new byte[8192]; // Read 8KB at a time
     int bytesRead;
@@ -3446,7 +3446,7 @@ try (BufferedInputStream bis = new BufferedInputStream(new FileInputStream("file
 * **Check:** **Threads Tab** (Threads stuck in `WAITING`). Stack trace shows `java.net.InetAddress`.
 
 **Broken Code:**
-```java`
+```java
 public void logRequest(String ip) {
     // Blocks thread to talk to a DNS server
     String hostname = InetAddress.getByName(ip).getHostName(); 
@@ -3455,7 +3455,7 @@ public void logRequest(String ip) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Cache lookups or use an asynchronous DNS resolver
 private Cache<String, String> dnsCache = Caffeine.newBuilder().expireAfterWrite(1, HOURS).build();
 ```
@@ -3467,13 +3467,13 @@ private Cache<String, String> dnsCache = Caffeine.newBuilder().expireAfterWrite(
 * **Check:** **Threads Tab**(Threads stay in**Orange/I/O** indefinitely).
 
 **Broken Code:**
-```java`
+```java
 URLConnection conn = new URL("http://slow-api.com").openConnection();
 conn.getInputStream().read(); // Can wait forever if the server is a "zombie"
 ```
 
 **Fixed Code:**
-```java`
+```java
 URLConnection conn = new URL("http://slow-api.com").openConnection();
 conn.setConnectTimeout(2000); // 2 seconds to connect
 conn.setReadTimeout(5000);    // 5 seconds to get data
@@ -3486,7 +3486,7 @@ conn.setReadTimeout(5000);    // 5 seconds to get data
 * **Check:** **Sampler (Memory)** (Massive allocation of `String` or `byte[]` during DB operations).
 
 **Broken Code:**
-```java`
+```java
 ResultSet rs = stmt.executeQuery("SELECT * FROM users"); // 50 columns
 while(rs.next()) {
     names.add(rs.getString("username")); // Only using 1 column
@@ -3494,7 +3494,7 @@ while(rs.next()) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 ResultSet rs = stmt.executeQuery("SELECT username FROM users"); // Only fetch what you need
 ```
 
@@ -3505,7 +3505,7 @@ ResultSet rs = stmt.executeQuery("SELECT username FROM users"); // Only fetch wh
 * **Check:** **Threads Tab**(Threads in**Orange/I/O**). Stack trace shows `FileOutputStream.writeBytes`.
 
 **Broken Code:**
-```java`
+```java
 for (String line : bigList) {
     writer.write(line);
     writer.flush(); // Forces a physical disk write every single line!
@@ -3513,7 +3513,7 @@ for (String line : bigList) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 BufferedWriter bw = new BufferedWriter(new FileWriter("out.txt"));
 for (String line : bigList) {
     bw.write(line);
@@ -3528,7 +3528,7 @@ bw.flush(); // Flush once at the end
 * **Check:** **Threads Tab** (Thread count is exactly equal to user count).
 
 **Broken Code:**
-```java`
+```java
 while (true) {
     Socket s = serverSocket.accept();
     new Thread(new Handler(s)).start(); // 1 thread per user = bad scaling
@@ -3536,7 +3536,7 @@ while (true) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use Java NIO (Non-blocking I/O) or Netty
 Selector selector = Selector.open();
 channel.register(selector, SelectionKey.OP_ACCEPT);
@@ -3549,12 +3549,12 @@ channel.register(selector, SelectionKey.OP_ACCEPT);
 * **Check:** **Monitor Tab** (Heap usage goes from 100MB to 2GB in one second, followed by a crash).
 
 **Broken Code:**
-```java`
+```java
 List<User> allUsers = db.query("SELECT * FROM users"); // 1 million rows loaded at once
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use pagination or a Stream
 db.query("SELECT * FROM users").stream().forEach(this::processUser);
 ```
@@ -3566,7 +3566,7 @@ db.query("SELECT * FROM users").stream().forEach(this::processUser);
 * **Check:** **CPU Sampler** (High time spent in JDBC `DriverManager.getConnection`).
 
 **Broken Code:**
-```java`
+```java
 public void save(Data d) {
     Connection c = DriverManager.getConnection(url, user, pass); // Slow!
     // save...
@@ -3575,7 +3575,7 @@ public void save(Data d) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use HikariCP or another connection pool
 private static HikariDataSource ds = new HikariDataSource(config);
 public void save(Data d) {
@@ -3590,12 +3590,12 @@ public void save(Data d) {
 * **Check:** **Threads Tab** (Threads blocked on a `FileOutputStream` or `Logger` object).
 
 **Broken Code:**
-```xml`
+```xml
 <appender name="FILE" class="ch.qos.logback.core.FileAppender">
 ```
 
 **Fixed Code:**
-```xml`
+```xml
 <appender name="ASYNC" class="ch.qos.logback.classic.AsyncAppender">
     <appender-ref ref="FILE" />
 </appender>
@@ -3627,7 +3627,7 @@ We are now halfway through! **Set 5** focuses on the Garbage Collector (GC). The
 * **Check:** **VisualGC Plugin** shows the "Eden" space filling up and emptying every second.
 
 **Broken Code:**
-```java`
+```java
 public void process() {
     for (int i = 0; i < 1_000_000; i++) {
         // Creates a new Object that is immediately discarded
@@ -3638,7 +3638,7 @@ public void process() {
 ```
 
 **Fixed Code:**
-```java`
+```java
 public void processFixed() {
     StringBuilder sb = new StringBuilder("data-");
     for (int i = 0; i < 1_000_000; i++) {
@@ -3656,7 +3656,7 @@ public void processFixed() {
 * **Check:** **Heap Dump** shows many objects "Pending Finalization."
 
 **Broken Code:**
-```java`
+```java
 public class Resource {
     @Override
     protected void finalize() {
@@ -3667,7 +3667,7 @@ public class Resource {
 ```
 
 **Fixed Code:**
-```java`
+```java
 public class Resource implements AutoCloseable {
     @Override
     public void close() {
@@ -3684,13 +3684,13 @@ public class Resource implements AutoCloseable {
 * **Check:** **Monitor Tab** shows sudden, massive jumps in memory usage.
 
 **Broken Code:**
-```java`
+```java
 // If G1 Region size is 4MB, this is a humongous object
 byte[] bigData = new byte[1024 * 1024 * 5]; 
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Break large data into a List of smaller chunks (buffers)
 List<byte[]> chunks = new ArrayList<>();
 ```
@@ -3702,13 +3702,13 @@ List<byte[]> chunks = new ArrayList<>();
 * **Check:** **VisualGC** shows "Old Gen" memory increasing even when the app is mostly idle.
 
 **Broken Code:**
-```java`
+```java
 // App with small Survivor space (-XX:SurvivorRatio=8)
 // Long-running loops that hold objects just long enough to survive a minor GC
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Tune JVM: -XX:NewRatio=2 or increase -Xmn (Young Gen size)
 ```
 
@@ -3719,14 +3719,14 @@ List<byte[]> chunks = new ArrayList<>();
 * **Check:** **CPU Sampler** shows high time in very long, complex methods.
 
 **Broken Code:**
-```java`
+```java
 public void massiveMethod() {
     // 500 lines of code... JIT won't inline this.
 }
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Break into smaller, focused methods (Encapsulation)
 public void stepOne() { ... }
 public void stepTwo() { ... }
@@ -3739,13 +3739,13 @@ public void stepTwo() { ... }
 * **Check:** **CPU Sampler** shows high time in `java.lang.ref.Reference$ReferenceHandler`.
 
 **Broken Code:**
-```java`
+```java
 Map<Integer, WeakReference<BigData>> cache = new HashMap<>();
 // Creating millions of WeakReferences overhead
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use a professional cache like Caffeine that handles references efficiently
 ```
 
@@ -3756,12 +3756,12 @@ Map<Integer, WeakReference<BigData>> cache = new HashMap<>();
 * **Check:** **Monitor Tab** shows a high "baseline" memory usage even at startup.
 
 **Broken Code:**
-```java`
+```java
 public static byte[] GLOBAL_BUFFER = new byte[100_000_000]; // 100MB permanent
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use a ThreadLocal buffer or allocate on demand
 ```
 
@@ -3772,12 +3772,12 @@ public static byte[] GLOBAL_BUFFER = new byte[100_000_000]; // 100MB permanent
 * **Check:** **Monitor Tab** shows significantly higher memory usage than a 31GB heap.
 
 **Broken Code:**
-```bash`
+```bash
 java -Xmx33G -jar myapp.jar
 ```
 
 **Fixed Code:**
-```bash`
+```bash
 java -Xmx31G -jar myapp.jar # Stays within 32-bit pointer optimization
 ```
 
@@ -3788,12 +3788,12 @@ java -Xmx31G -jar myapp.jar # Stays within 32-bit pointer optimization
 * **Check:** **Heap Dump** shows thousands of different `String` objects with the exact same `value[]`.
 
 **Broken Code:**
-```java`
+```java
 // Default JVM settings without deduplication
 ```
 
 **Fixed Code:**
-```bash`
+```bash
 # Enable G1GC String Deduplication
 -XX:+UseG1GC -XX:+UseStringDeduplication
 ```
@@ -3805,12 +3805,12 @@ java -Xmx31G -jar myapp.jar # Stays within 32-bit pointer optimization
 * **Check:** **Monitor Tab** shows the "Total Heap" line jumping up repeatedly.
 
 **Broken Code:**
-```bash`
+```bash
 java -Xms128M -Xmx4G -jar myapp.jar
 ```
 
 **Fixed Code:**
-```bash`
+```bash
 java -Xms4G -Xmx4G -jar myapp.jar # Predictable performance
 ```
 
@@ -3840,7 +3840,7 @@ Moving into the "Engine Room" of the JVM, **Set 6**focuses on**Metaspace and Cla
 * **Check:** **Monitor Tab** (Metaspace usage increases linearly and never drops).
 
 **Broken Code:**
-```java`
+```java
 public void handleRequest(Object target) {
     // Generates a NEW class in Metaspace every single time!
     MyInterface proxy = (MyInterface) Proxy.newProxyInstance(
@@ -3852,7 +3852,7 @@ public void handleRequest(Object target) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Cache the proxy or use a static factory
 private static final MyInterface PROXY_INSTANCE = (MyInterface) Proxy.newProxyInstance(...);
 
@@ -3868,14 +3868,14 @@ public void handleRequestFixed(Object target) {
 * **Check:** **Sampler (Memory)** (High count of `GroovyClassLoader$InnerLoader` objects).
 
 **Broken Code:**
-```java`
+```java
 GroovyShell shell = new GroovyShell();
 // Compiles a new class every call
 Object result = shell.evaluate("return 'Hello ' + name"); 
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Compile once, execute many times
 Script script = shell.parse("return 'Hello ' + name");
 script.run();
@@ -3888,7 +3888,7 @@ script.run();
 * **Check:** **Monitor Tab** (Metaspace jumps up by 50MB-100MB on every redeploy).
 
 **Broken Code:**
-```java`
+```java
 // Inside a Servlet
 public void init() {
     new Thread(() -> { while(true) { /* logic */ } }).start(); 
@@ -3897,7 +3897,7 @@ public void init() {
 ```
 
 **Fixed Code:**
-```java`
+```java
 public void contextDestroyed(ServletContextEvent sce) {
     myThread.stopGracefully(); // Release the ClassLoader
 }
@@ -3910,13 +3910,13 @@ public void contextDestroyed(ServletContextEvent sce) {
 * **Check:** **Monitor Tab** (A sudden small bump in Metaspace after a warm-up period).
 
 **Broken Code:**
-```java`
+```java
 // Calling a method 100,000 times via reflection
 method.invoke(obj, args); 
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use MethodHandle or LambdaMetafactory for high-performance reflection
 ```
 
@@ -3927,12 +3927,12 @@ method.invoke(obj, args);
 * **Check:** **VisualGC** (Frequent "Metaspace" GC events).
 
 **Broken Code:**
-```bash`
+```bash
 java -XX:MaxMetaspaceSize=32m -jar app.jar # Too small for modern frameworks
 ```
 
 **Fixed Code:**
-```bash`
+```bash
 java -XX:MaxMetaspaceSize=256m -jar app.jar
 ```
 
@@ -3943,14 +3943,14 @@ java -XX:MaxMetaspaceSize=256m -jar app.jar
 * **Check:** **Heap Dump** (Thousands of classes named `Something$$EnhancerByCGLIB$$...`).
 
 **Broken Code:**
-```java`
+```java
 Enhancer enhancer = new Enhancer();
 enhancer.setSuperclass(MyEntity.class);
 // Missing enhancer.setUseCache(true)
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Ensure the framework is configured to cache generated classes
 ```
 
@@ -3961,12 +3961,12 @@ enhancer.setSuperclass(MyEntity.class);
 * **Check:** **Thread Dump** (Two threads in `BLOCKED` state inside `ClassLoader.loadClass`).
 
 **Broken Code:**
-```java`
+```java
 // Custom classloaders without proper 'registerAsParallelCapable()' call
 ```
 
 **Fixed Code:**
-```java`
+```java
 static { ClassLoader.registerAsParallelCapable(); }
 ```
 
@@ -3977,12 +3977,12 @@ static { ClassLoader.registerAsParallelCapable(); }
 * **Check:** **Monitor Tab** (High CPU during startup/warmup that eventually settles).
 
 **Broken Code:**
-```bash`
+```bash
 java -XX:CompileThreshold=100 -jar app.jar # Optimizes too early
 ```
 
 **Fixed Code:**
-```bash`
+```bash
 # Default is 10,000 for Server VM; usually best to leave it alone
 ```
 
@@ -3993,12 +3993,12 @@ java -XX:CompileThreshold=100 -jar app.jar # Optimizes too early
 * **Check:** **Monitor Tab** (CPU usage spikes and stays high, performance drops).
 
 **Broken Code:**
-```bash`
+```bash
 java -XX:ReservedCodeCacheSize=32m -jar app.jar # Too small for large apps
 ```
 
 **Fixed Code:**
-```bash`
+```bash
 java -XX:ReservedCodeCacheSize=256m -jar app.jar
 ```
 
@@ -4009,7 +4009,7 @@ java -XX:ReservedCodeCacheSize=256m -jar app.jar
 * **Check:** **CPU Sampler** (High time in `ClassLoader.findClass` or `ZipFile.getEntry`).
 
 **Broken Code:**
-```java`
+```java
 for (String name : list) {
     try {
         Class.forName(name);
@@ -4018,7 +4018,7 @@ for (String name : list) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use a Set to track known missing classes to avoid repeated disk searches
 if (!missingClasses.contains(name)) { ... }
 ```
@@ -4049,7 +4049,7 @@ We are moving into the most dangerous territory of Java performance: **Concurren
 * **Check:** **Thread Dump** (VisualVM will explicitly flag "Deadlock Detected").
 
 **Broken Code:**
-```java`
+```java
 // Thread 1
 synchronized(lockA) {
     Thread.sleep(100);
@@ -4063,7 +4063,7 @@ synchronized(lockB) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Always acquire locks in the same global order
 synchronized(lockA) {
     synchronized(lockB) { /* logic */ }
@@ -4078,7 +4078,7 @@ synchronized(lockA) {
 * **Check:** **Thread Dump** (Threads crashing frequently with CME).
 
 **Broken Code:**
-```java`
+```java
 List<String> syncList = Collections.synchronizedList(new ArrayList<>());
 for (String s : syncList) { // Not thread-safe during iteration!
     process(s);
@@ -4086,7 +4086,7 @@ for (String s : syncList) { // Not thread-safe during iteration!
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use a thread-safe variant that handles snapshots
 List<String> list = new CopyOnWriteArrayList<>(); 
 for (String s : list) { process(s); }
@@ -4099,14 +4099,14 @@ for (String s : list) { process(s); }
 * **Check:** **Threads Tab** (Threads stuck in `WAITING` state even though the work is done).
 
 **Broken Code:**
-```java`
+```java
 if (!isReady) { // Dangerous 'if'
     lock.wait(); 
 }
 ```
 
 **Fixed Code:**
-```java`
+```java
 while (!isReady) { // Standard Pattern: always check in a loop
     lock.wait();
 }
@@ -4119,14 +4119,14 @@ while (!isReady) { // Standard Pattern: always check in a loop
 * **Check:** **CPU Sampler** (Logic errors causing repeated retries or data corruption).
 
 **Broken Code:**
-```java`
+```java
 if (!map.containsKey(key)) {
     map.put(key, new Value()); // Two threads could both put a new Value
 }
 ```
 
 **Fixed Code:**
-```java`
+```java
 map.computeIfAbsent(key, k -> new Value()); // Atomic operation
 ```
 
@@ -4137,14 +4137,14 @@ map.computeIfAbsent(key, k -> new Value()); // Atomic operation
 * **Check:** **CPU Sampler** (High "Kernel" time and context switching spikes).
 
 **Broken Code:**
-```java`
+```java
 synchronized(lock) {
     lock.notifyAll(); // Wakes everyone for a 1-slot task
 }
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use a Semaphore or a specific Condition variable
 lock.notify(); // Wake only one if only one slot is available
 ```
@@ -4156,14 +4156,14 @@ lock.notify(); // Wake only one if only one slot is available
 * **Check:** **CPU Sampler** (Threads are `RUNNABLE` and CPU is high, but no business logic is completing).
 
 **Broken Code:**
-```java`
+```java
 while (resourceHeldByOther) {
     yield(); // Constantly giving up CPU but never getting the resource
 }
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use back-off logic or a timed lock
 if (!lock.tryLock(randomTimeout, MS)) { /* retry later */ }
 ```
@@ -4175,13 +4175,13 @@ if (!lock.tryLock(randomTimeout, MS)) { /* retry later */ }
 * **Check:** **Threads Tab** (A thread that should have stopped stays "Running" forever).
 
 **Broken Code:**
-```java`
+```java
 private boolean running = true;
 public void run() { while(running) { ... } }
 ```
 
 **Fixed Code:**
-```java`
+```java
 private volatile boolean running = true; // Forces CPU cache refresh
 ```
 
@@ -4192,12 +4192,12 @@ private volatile boolean running = true; // Forces CPU cache refresh
 * **Check:** **VisualGC** (GC takes much longer than usual because its threads are being de-prioritized).
 
 **Broken Code:**
-```java`
+```java
 workerThread.setPriority(Thread.MAX_PRIORITY); // Starves others
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Leave at NORM_PRIORITY (5) and use proper Executor scaling
 ```
 
@@ -4208,13 +4208,13 @@ workerThread.setPriority(Thread.MAX_PRIORITY); // Starves others
 * **Check:** **VisualGC / Monitor** (Frequent tiny "Safepoint" pauses).
 
 **Broken Code:**
-```bash`
+```bash
 # Default in older Java versions
 -XX:+UseBiasedLocking
 ```
 
 **Fixed Code:**
-```bash`
+```bash
 # Modern Java (15+) disables this by default
 -XX:-UseBiasedLocking
 ```
@@ -4226,12 +4226,12 @@ workerThread.setPriority(Thread.MAX_PRIORITY); // Starves others
 * **Check:** **CPU Sampler** (Throughput is 5x-10x lower than expected).
 
 **Broken Code:**
-```java`
+```java
 private final ReentrantLock lock = new ReentrantLock(true); // Fairness is slow
 ```
 
 **Fixed Code:**
-```java`
+```java
 private final ReentrantLock lock = new ReentrantLock(); // Default is unfair/fast
 ```
 
@@ -4261,7 +4261,7 @@ We are moving from the CPU and internal locks to the world of **Database & Persi
 * **Check:** **SQL Logs** show hundreds of similar `SELECT` statements for one page load.
 
 **Broken Code:**
-```java`
+```java
 // Hibernate default: FetchType.LAZY
 List<User> users = session.createQuery("from User", User.class).list();
 for (User u : users) {
@@ -4270,7 +4270,7 @@ for (User u : users) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use "JOIN FETCH" to get everything in one trip
 List<User> users = session.createQuery(
     "select u from User u join fetch u.profile", User.class).list();
@@ -4283,12 +4283,12 @@ List<User> users = session.createQuery(
 * **Check:** **Monitor Tab** shows a massive vertical spike in Heap usage during a report generation.
 
 **Broken Code:**
-```java`
+```java
 List<Transaction> all = repository.findAll(); // Fetches 1 million objects into RAM
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use a Stream or Pagination
 try (Stream<Transaction> stream = repository.streamAll()) {
     stream.forEach(this::process); // Process one by one, keeping memory low
@@ -4302,7 +4302,7 @@ try (Stream<Transaction> stream = repository.streamAll()) {
 * **Check:** **CPU Sampler** shows high time in `Socket.connect()` or JDBC `DriverManager`.
 
 **Broken Code:**
-```java`
+```java
 public void save(Data d) {
     Connection c = DriverManager.getConnection(url, user, pass); // Slow handshake
     c.close();
@@ -4310,7 +4310,7 @@ public void save(Data d) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use HikariCP
 private static HikariDataSource ds = new HikariDataSource(config);
 public void save(Data d) {
@@ -4325,13 +4325,13 @@ public void save(Data d) {
 * **Check:** **Threads Tab**shows threads in**Orange (I/O)** for a long time during `DELETE` operations.
 
 **Broken Code:**
-```sql`
+```sql
 -- Missing index on child table
 DELETE FROM parent WHERE id = 101; -- Database hangs searching children
 ```
 
 **Fixed Code:**
-```sql`
+```sql
 CREATE INDEX idx_child_parent_id ON child_table(parent_id);
 ```
 
@@ -4342,12 +4342,12 @@ CREATE INDEX idx_child_parent_id ON child_table(parent_id);
 * **Check:** **Sampler (Memory)** shows high allocation of `char[]` or `byte[]` coming from JDBC.
 
 **Broken Code:**
-```java`
+```java
 User u = session.get(User.class, id); // Fetches name, bio, profile_pic, etc.
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use a Projection or DTO
 @Query("select u.username from User u where u.id = :id")
 String findUsername(@Param("id") Long id);
@@ -4360,12 +4360,12 @@ String findUsername(@Param("id") Long id);
 * **Check:** **Threads Tab** shows many threads "waiting for connection" from the pool.
 
 **Broken Code:**
-```properties`
+```properties
 spring.jpa.open-in-view=true # Default in some versions; keeps DB connection busy too long
 ```
 
 **Fixed Code:**
-```properties`
+```properties
 spring.jpa.open-in-view=false # Close connection as soon as service layer finishes
 ```
 
@@ -4376,7 +4376,7 @@ spring.jpa.open-in-view=false # Close connection as soon as service layer finish
 * **Check:** **Database Profiler** shows "Long Running Transactions" and blocked sessions.
 
 **Broken Code:**
-```java`
+```java
 @Transactional
 public void process() {
     db.updateStatus("PROCESSING");
@@ -4385,7 +4385,7 @@ public void process() {
 ```
 
 **Fixed Code:**
-```java`
+```java
 public void process() {
     service.updateStatus("PROCESSING"); // Short TX
     restClient.callSlowExternalService();
@@ -4399,14 +4399,14 @@ public void process() {
 * **Check:** **Threads Tab**shows massive**Orange (I/O)** bars for a simple data import.
 
 **Broken Code:**
-```java`
+```java
 for (User u : list) {
     repository.save(u); // 1,000 separate network trips
 }
 ```
 
 **Fixed Code:**
-```properties`
+```properties
 # Enable JDBC Batching
 spring.jpa.properties.hibernate.jdbc.batch_size=50
 spring.jpa.properties.hibernate.order_inserts=true
@@ -4419,13 +4419,13 @@ spring.jpa.properties.hibernate.order_inserts=true
 * **Check:** **CPU Sampler** (Database side) shows high parsing/planning overhead.
 
 **Broken Code:**
-```java`
+```java
 Statement stmt = conn.createStatement();
 stmt.executeQuery("SELECT * FROM users WHERE id = " + id); // No caching possible
 ```
 
 **Fixed Code:**
-```java`
+```java
 PreparedStatement ps = conn.prepareStatement("SELECT * FROM users WHERE id = ?");
 ps.setLong(1, id); // DB caches the execution plan
 ```
@@ -4437,12 +4437,12 @@ ps.setLong(1, id); // DB caches the execution plan
 * **Check:** **Monitor Tab** shows immediate `OutOfMemoryError` on specific downloads.
 
 **Broken Code:**
-```java`
+```java
 byte[] data = resultSet.getBytes("video_blob"); // Loads 500MB into RAM
 ```
 
 **Fixed Code:**
-```java`
+```java
 InputStream is = resultSet.getBinaryStream("video_blob"); // Streams directly to response
 ```
 
@@ -4472,14 +4472,14 @@ We are now moving into the world of **Networking and Microservices**. These scen
 * **Check:** **Threads Tab**shows threads in**Orange (I/O)** for hours.
 
 **Broken Code:**
-```java`
+```java
 // Default RestTemplate or HttpURLConnection has NO timeout
 HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
 InputStream is = conn.getInputStream(); // Can hang indefinitely
 ```
 
 **Fixed Code:**
-```java`
+```java
 conn.setConnectTimeout(2000); // 2 seconds to establish TCP
 conn.setReadTimeout(5000);    // 5 seconds to receive data
 ```
@@ -4491,7 +4491,7 @@ conn.setReadTimeout(5000);    // 5 seconds to receive data
 * **Check:** **CPU Sampler** shows high time in `java.net.Inet6AddressImpl.lookupAllHostAddr`.
 
 **Broken Code:**
-```java`
+```java
 // URL is parsed and resolved inside a tight loop
 for(int i=0; i<1000; i++) {
     callRemoteService("http://api.internal.local/data"); 
@@ -4499,7 +4499,7 @@ for(int i=0; i<1000; i++) {
 ```
 
 **Fixed Code:**
-```bash`
+```bash
 # JVM Level: Cache DNS indefinitely (for internal services)
 -Dsun.net.inetaddr.ttl=-1 
 ```
@@ -4511,7 +4511,7 @@ for(int i=0; i<1000; i++) {
 * **Check:** **CPU Sampler** shows massive spikes in "Exception" creation and network client logic.
 
 **Broken Code:**
-```java`
+```java
 while(attempts < 3) {
     try { return call(); }
     catch (Exception e) { attempts++; } // Immediate retry!
@@ -4519,7 +4519,7 @@ while(attempts < 3) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use Exponential Backoff
 Thread.sleep(Math.pow(2, attempts) * 100); 
 ```
@@ -4531,13 +4531,13 @@ Thread.sleep(Math.pow(2, attempts) * 100);
 * **Check:** **Network Stats** (High bytes out, low business data processed).
 
 **Broken Code:**
-```java`
+```java
 // Attaching a full UserProfile object inside a JWT for every internal call
 request.addHeader("Authorization", "Bearer " + massiveJwt);
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Pass a thin "Session ID" or "Subject ID" and let the service look up details
 request.addHeader("X-User-ID", "uuid-123");
 ```
@@ -4550,13 +4550,13 @@ request.addHeader("X-User-ID", "uuid-123");
 | --- | --- |
 
 **Broken Code:**
-```java`
+```java
 Response resp = client.execute(request);
 // Missing resp.close() or is.close()
 ```
 
 **Fixed Code:**
-```java`
+```java
 try (Response resp = client.execute(request)) {
     // Process... auto-closes via try-with-resources
 }
@@ -4569,14 +4569,14 @@ try (Response resp = client.execute(request)) {
 * **Check:** **Threads Tab**shows all services with threads in**Waiting** state.
 
 **Broken Code:**
-```java`
+```java
 Data b = callB(); // Block
 Data c = callC(); // Block
 return combine(b, c);
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Execute in Parallel
 CompletableFuture<Data> fb = CompletableFuture.supplyAsync(() -> callB());
 CompletableFuture<Data> fc = CompletableFuture.supplyAsync(() -> callC());
@@ -4590,12 +4590,12 @@ return combine(fb.join(), fc.join());
 * **Check:** **CPU Sampler** shows high time in `SSLSocketImpl` handshaking.
 
 **Broken Code:**
-```java`
+```java
 request.addHeader("Connection", "close");
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use a Connection Pool (like Apache HttpClient) that reuses sockets
 request.addHeader("Connection", "Keep-Alive");
 ```
@@ -4607,13 +4607,13 @@ request.addHeader("Connection", "Keep-Alive");
 * **Check:** **Network Latency** shows a consistent 40ms "floor" for every request.
 
 **Broken Code:**
-```java`
+```java
 Socket s = new Socket();
 // TCP_NODELAY is false by default
 ```
 
 **Fixed Code:**
-```java`
+```java
 s.setTcpNoDelay(true); // Disable Nagle's, send packets immediately
 ```
 
@@ -4624,13 +4624,13 @@ s.setTcpNoDelay(true); // Disable Nagle's, send packets immediately
 * **Check:** **Network Monitor** shows bandwidth saturation while CPU is low.
 
 **Broken Code:**
-```java`
+```java
 // Raw JSON in response body
 return objectMapper.writeValueAsString(hugeList);
 ```
 
 **Fixed Code:**
-```properties`
+```properties
 # Enable GZIP in Spring Boot/Tomcat
 server.compression.enabled=true
 server.compression.mime-types=application/json
@@ -4643,14 +4643,14 @@ server.compression.mime-types=application/json
 * **Check:** **Threads Tab** shows all worker threads "Waiting" for the same failing service.
 
 **Broken Code:**
-```java`
+```java
 public Data getData() {
     return restTemplate.getForObject(url, Data.class); // No protection
 }
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use Resilience4j
 @CircuitBreaker(name = "backend", fallbackMethod = "fallback")
 public Data getData() { ... }
@@ -4682,7 +4682,7 @@ We have reached the final stretch! **Set 10**covers**Advanced JIT, OS-Level issu
 * **Check:** **Monitor Tab** shows CPU spikes as the JIT repeatedly recompiles the same method.
 
 **Broken Code:**
-```java`
+```java
 public void process(List<String> list) {
     // If you pass an ArrayList 10,000 times, then suddenly a LinkedList,
     // the JIT has to throw away its "ArrayList-specific" optimization.
@@ -4691,7 +4691,7 @@ public void process(List<String> list) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Program to the specific implementation in high-performance hot-paths
 // OR keep the types consistent to allow "Inlining."
 ```
@@ -4703,13 +4703,13 @@ public void process(List<String> list) {
 * **Check:** **OS Tool** (`perf stat`) shows a high number of "dTLB-load-misses."
 
 **Broken Code:**
-```bash`
+```bash
 # Standard memory pages (4KB) cause millions of lookups for large heaps
 java -Xmx64G -jar app.jar
 ```
 
 **Fixed Code:**
-```bash`
+```bash
 # Enable Large Pages in OS and JVM
 java -Xmx64G -XX:+UseLargePages -jar app.jar
 ```
@@ -4721,7 +4721,7 @@ java -Xmx64G -XX:+UseLargePages -jar app.jar
 * **Check:** **CPU Sampler** shows high latency in simple additions/increments.
 
 **Broken Code:**
-```java`
+```java
 public class Counter {
     public long countA; // These likely sit on the same CPU cache line
     public long countB; 
@@ -4729,7 +4729,7 @@ public class Counter {
 ```
 
 **Fixed Code:**
-```java`
+```java
 public class Counter {
     @jdk.internal.vm.annotation.Contended
     public long countA; // Forces variables onto separate cache lines
@@ -4744,7 +4744,7 @@ public class Counter {
 * **Check:** **VisualGC** shows long pauses labeled "Safepoints."
 
 **Broken Code:**
-```java`
+```java
 for (int i = 0; i < Integer.MAX_VALUE; i++) {
     // A long-running int loop without a 'safepoint check' 
     // can prevent the GC from starting for seconds.
@@ -4753,7 +4753,7 @@ for (int i = 0; i < Integer.MAX_VALUE; i++) {
 ```
 
 **Fixed Code:**
-```java`
+```java
 for (long i = 0; i < Integer.MAX_VALUE; i++) {
     // Using 'long' in loops often forces the compiler to 
     // insert safepoint polls, allowing the GC to start.
@@ -4768,13 +4768,13 @@ for (long i = 0; i < Integer.MAX_VALUE; i++) {
 * **Check:** **Threads Tab**shows all `ForkJoinPool.commonPool-worker` threads in**Orange/I/O**.
 
 **Broken Code:**
-```java`
+```java
 // Blocks the GLOBAL pool for everyone else
 myList.parallelStream().forEach(item -> callSlowWebsite(item)); 
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use a dedicated ExecutorService for I/O tasks
 customThreadPool.submit(() -> myList.stream().forEach(...));
 ```
@@ -4786,7 +4786,7 @@ customThreadPool.submit(() -> myList.stream().forEach(...));
 * **Check:** Performance looks "too good to be true" in a profiler.
 
 **Broken Code:**
-```java`
+```java
 public void test() {
     long start = System.nanoTime();
     for(int i=0; i<100; i++) { compute(i); } // JIT deletes this!
@@ -4795,7 +4795,7 @@ public void test() {
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Use JMH (Java Microbenchmark Harness) and Blackhole
 public void test(Blackhole bh) {
     bh.consume(compute(i)); // Forces JIT to keep the code
@@ -4809,14 +4809,14 @@ public void test(Blackhole bh) {
 * **Check:** **Heap Dump** shows millions of `java.lang.ref.Finalizer` objects.
 
 **Broken Code:**
-```java`
+```java
 public class MyObj {
     protected void finalize() { /* do nothing */ } 
 }
 ```
 
 **Fixed Code:**
-```java`
+```java
 // Avoid finalize() entirely. Use Cleaner or AutoCloseable.
 ```
 
@@ -4827,13 +4827,13 @@ public class MyObj {
 * **Check:** **Monitor Tab** shows GC taking minutes, and the OS Disk I/O is at 100%.
 
 **Broken Code:**
-```bash`
+```bash
 # Physical RAM is 4GB, but we demand 4GB for JVM + OS needs
 java -Xmx4G -jar app.jar
 ```
 
 **Fixed Code:**
-```bash`
+```bash
 # Always leave 20-30% RAM for the OS
 java -Xmx3G -jar app.jar
 ```
@@ -4845,13 +4845,13 @@ java -Xmx3G -jar app.jar
 * **Check:** **VisualVM**shows low Heap, but the**OS process** (Task Manager) shows memory usage at 100%.
 
 **Broken Code:**
-```java`
+```java
 ByteBuffer.allocateDirect(1024 * 1024 * 100); // 100MB Off-Heap
 // Not easily tracked by standard GC
 ```
 
 **Fixed Code:**
-```bash`
+```bash
 # Track Native Memory
 -XX:NativeMemoryTracking=detail
 ```
@@ -4863,12 +4863,12 @@ ByteBuffer.allocateDirect(1024 * 1024 * 100); // 100MB Off-Heap
 * **Check:** Performance improves significantly as soon as you disconnect the profiler.
 
 **Broken Code:**
-```text`
+```text
 Using "Profile" mode (Instrumentation) in a high-traffic production app.
 ```
 
 **Fixed Code:**
-```text`
+```text
 Use "Sample" mode (Sampling) or JFR (Java Flight Recorder). 
 They have &lt;1% overhead and are safe for production.
 ```

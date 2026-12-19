@@ -56,7 +56,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Follow-Up Trap:** *"Why is 12 bytes (96 bits) the strictly recommended IV length for AES-GCM rather than 16 bytes?"*
   - *Winning Answer:* "If you pass a 12-byte IV, GCM uses it directly with an appended 32-bit counter ($1$). If you pass any other length (like 16 bytes), GCM must first hash the IV using GHASH over $\text{GF}(2^{128})$, adding significant computational latency and increasing the mathematical risk of hash collisions!"
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Component
 public class ProductionAesGcmCipher {
 
@@ -126,7 +126,7 @@ public class ProductionAesGcmCipher {
 - **Follow-Up Trap:** *"Can you use Ed25519 for public key encryption (confidentiality)?"*
   - *Winning Answer:* "No! Ed25519 is strictly a **Digital Signature Algorithm**. For asymmetric public key encryption on Curve25519, you must use **X25519** (Elliptic Curve Diffie-Hellman / ECDH) for key agreement paired with AES-GCM!"
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Component
 public class ModernEd25519SignatureService {
 
@@ -175,7 +175,7 @@ public class ModernEd25519SignatureService {
 - **Follow-Up Trap:** *"Why can setting Argon2id memory cost to 512MB cause Denial-of-Service (DoS) on your own servers?"*
   - *Winning Answer:* "If your web server allocates 512MB of RAM per login request, just 20 concurrent login attempts will consume 10GB of JVM memory, triggering heap exhaustion and OOM crashes! Production servers must balance security parameters against server hardware limits (typically 32MB–64MB per hash)."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Configuration
 public class SecurityCryptoConfig {
 
@@ -222,7 +222,7 @@ public class SecurityCryptoConfig {
 - **Follow-Up Trap:** *"Why should you never send large data payloads directly to AWS KMS `Encrypt` API?"*
   - *Winning Answer:* "AWS KMS `Encrypt` has a hard payload limit of **4 KB**! Furthermore, transmitting large payloads across the network to KMS for every query incurs severe network latency and expensive KMS API per-request billing. Envelope Encryption executes heavy data encryption locally in RAM at gigabytes per second."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Service
 public class EnvelopeEncryptionService {
 
@@ -277,7 +277,7 @@ public class EnvelopeEncryptionService {
 - **Standout Technical Answer:**
   - **The Timing Attack Exploit:**
     - Standard `String.equals()` or `Arrays.equals()` compares bytes sequentially and **returns `false` immediately on the very first mismatched byte** (Early-Exit Optimization):
-      ```java`
+      ```java
       for (int i = 0; i < len; i++) {
           if (a[i] != b[i]) return false; // Early exit leaks timing information!
       }
@@ -296,7 +296,7 @@ public class EnvelopeEncryptionService {
 - **Follow-Up Trap:** *"Can you execute SQL `WHERE ssn = :ssn` queries on columns encrypted with AES-GCM?"*
   - *Winning Answer:* "No! Because AES-GCM uses a unique, randomized IV for every encryption, the exact same SSN string produces a completely different ciphertext every time it is saved. To query encrypted fields, you must generate a deterministic, salted HMAC hash (Blind Index) stored in a secondary indexed column!"
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Converter
 public class SecureColumnConverter implements AttributeConverter<String, String> {
 
@@ -327,7 +327,7 @@ public class SecureColumnConverter implements AttributeConverter<String, String>
 }
 ```
 
-```java`
+```java
 // SECURE CONSTANT-TIME SIGNATURE VERIFICATION
 public class WebhookSecurityVerifier {
 

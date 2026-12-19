@@ -69,7 +69,7 @@ By default, `proxy_pass` uses HTTP/1.0 without keepalive connections to upstream
   1. Add `keepalive <count>;` in the `upstream` block to maintain a cache of open, reusable connections to backend servers.
   2. In the `location` block, configure `proxy_http_version 1.1;` and clear the `Connection` header (`proxy_set_header Connection "";`).
 
-```nginx`
+```nginx
 upstream payment_backend {
     server 10.0.1.10:8080;
     server 10.0.1.11:8080;
@@ -115,7 +115,7 @@ NGINX implements rate limiting using the **Leaky Bucket / Token Bucket** algorit
     - Allows a client to burst up to 20 requests immediately without delay.
     - If the burst capacity is exceeded, subsequent requests are immediately rejected with **HTTP 503 (or 429)**.
 
-```nginx`
+```nginx
 http {
     # Rate limit by client IP address:
     limit_req_zone $binary_remote_addr zone=ip_limit:10m rate=5r/s;
@@ -151,7 +151,7 @@ A company deployed an AWS Application Load Balancer (ALB) as an upstream behind 
 
 #### Remediation & Prevention
 - Force dynamic runtime DNS resolution using a variable inside `proxy_pass` combined with an explicit `resolver` directive:
-  ```nginx`
+  ```nginx
   location / {
       resolver 10.0.0.2 valid=10s ipv6=off; # Amazon VPC DNS resolver
       set $upstream_endpoint "http://my-internal-alb.us-east-1.elb.amazonaws.com";

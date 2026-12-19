@@ -61,7 +61,7 @@ LCOM is a mathematical metric that counts the number of method pairs in a class 
 
 # TRACK 1: THE SOLID PRINCIPLES MASTER DEEP-DIVE
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph SOLIDPrinciples["The S.O.L.I.D. Principles Master Architecture"]
         direction TB
@@ -147,7 +147,7 @@ flowchart TD
 An **Actor** represents a group of users, stakeholders, or business roles (e.g. Finance, Logistics, Security) who request changes.
 
 ### ❌ The Anti-Pattern: The God Class `OrderService`
-```java`
+```java
 public class OrderService {
     public void processOrder(Order order) {
         // 1. Validation logic (Requested by Quality Assurance)
@@ -173,7 +173,7 @@ public class OrderService {
 **Why this fails**: Changes requested by Finance (tax formulas) risk breaking Email notifications or SQL queries. Testing requires mocking database connections, PDF generators, and SMTP servers.
 
 ### ✅ Clean Refactoring: Actor-Driven Cohesion
-```java`
+```java
 // 1. Tax Calculation (Finance Actor)
 @Service
 public class TaxCalculator {
@@ -229,7 +229,7 @@ public class OrderProcessingCoordinator {
 You should be able to add new behavior to a system **without changing existing, tested source code**.
 
 ### ❌ The Anti-Pattern: The Switch Statement Cascade
-```java`
+```java
 public class PaymentProcessor {
     public void processPayment(PaymentType type, BigDecimal amount) {
         if (type == PaymentType.CREDIT_CARD) {
@@ -245,7 +245,7 @@ public class PaymentProcessor {
 ```
 
 ### ✅ Clean Refactoring: Strategy Pattern + Spring Auto-Registration
-```java`
+```java
 // 1. Closed for modification abstraction
 public interface PaymentStrategy {
     PaymentType getSupportedType();
@@ -296,7 +296,7 @@ Subtypes must preserve the **behavioral contracts** of their parent types.
 4. **No throwing unexpected checked/runtime exceptions** that callers of the base type do not anticipate.
 
 ### ❌ The Anti-Pattern 1: The Classic Square-Extends-Rectangle Trap
-```java`
+```java
 public class Rectangle {
     protected int width;
     protected int height;
@@ -320,7 +320,7 @@ public class Square extends Rectangle {
 }
 ```
 **Why it breaks LSP**:
-```java`
+```java
 public void verifyArea(Rectangle r) {
     r.setWidth(5);
     r.setHeight(4);
@@ -330,14 +330,14 @@ public void verifyArea(Rectangle r) {
 ```
 
 ### ❌ The Anti-Pattern 2: `UnsupportedOperationException` (JDK Collections)
-```java`
+```java
 List<String> list = Collections.unmodifiableList(new ArrayList<>());
 list.add("item"); // ❌ Throws UnsupportedOperationException!
 ```
 The caller expects `List` to support mutation (`add()`). `UnmodifiableList` weakens the contract by throwing runtime exceptions, a blatant LSP violation in the legacy Java standard library.
 
 ### ✅ Clean Refactoring: Hierarchy Redesign & Immutability
-```java`
+```java
 public interface Shape {
     int getArea();
 }
@@ -360,7 +360,7 @@ public record Square(int side) implements Shape {
 Favor small, client-specific **Role Interfaces**over large, bloated**Fat Interfaces**.
 
 ### ❌ The Anti-Pattern: The Monolithic Worker Interface
-```java`
+```java
 public interface SmartDevice {
     void print();
     void scan();
@@ -377,7 +377,7 @@ public class BasicInkjetPrinter implements SmartDevice {
 ```
 
 ### ✅ Clean Refactoring: Segregated Role Interfaces
-```java`
+```java
 public interface Printer { void print(); }
 public interface Scanner { void scan(); }
 public interface FaxMachine { void fax(); }
@@ -403,7 +403,7 @@ public class EnterpriseOfficeHub implements Printer, Scanner, FaxMachine {
 
 Decouple core business domain logic from infrastructure details (Databases, HTTP clients, File systems, Messaging brokers).
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph DIPComparison["Architectural Comparison: Tight Coupling vs Dependency Inversion"]
         direction TB
@@ -464,7 +464,7 @@ Dependency Inversion (Inverted Control):
 </details>
 
 ### ✅ Clean Refactoring: Hexagonal / Ports & Adapters
-```java`
+```java
 // 1. Domain Port (Abstraction owned by the Core Domain)
 public interface OrderPersistencePort {
     void save(Order order);
@@ -512,7 +512,7 @@ public class PostgresOrderAdapter implements OrderPersistencePort {
   > *"Duplication is far cheaper than the wrong abstraction."*
 
 ### Accidental vs Essential Duplication:
-```java`
+```java
 // User Billing Address
 public record BillingAddress(String street, String city, String zip) {}
 
@@ -541,14 +541,14 @@ A method `M` of an object `O` should only invoke methods of:
 4. Direct component instance variables of `O`.
 
 ### ❌ The "Train Wreck" Anti-Pattern:
-```java`
+```java
 // ❌ FAILS LOD: Dot-chain navigating 4 levels of internal structures!
 String customerCity = order.getCustomer().getProfile().getAddress().getCity().getName();
 ```
 If `Address` changes its relationship to `City`, this code breaks. If any intermediate getter returns `null`, it cascades into a `NullPointerException`.
 
 ### ✅ Clean Refactoring: Encapsulated Delegation
-```java`
+```java
 // ✅ COMPLIES WITH LOD: Order encapsulates its internal traversal
 String customerCity = order.getDeliveryCityName();
 ```
@@ -560,7 +560,7 @@ String customerCity = order.getDeliveryCityName();
 Inheritance breaks encapsulation because subclasses depend on the implementation details of their superclasses (**The Fragile Base Class Problem**).
 
 ### ❌ The Fragile Base Class Flaw:
-```java`
+```java
 public class InstrumentedHashSet<E> extends HashSet<E> {
     private int addCount = 0;
 
@@ -579,7 +579,7 @@ public class InstrumentedHashSet<E> extends HashSet<E> {
 ```
 
 ### ✅ Clean Refactoring: Forwarding Decorator
-```java`
+```java
 public class InstrumentedSet<E> implements Set<E> {
     private final Set<E> delegate;
     private int addCount = 0;
@@ -599,7 +599,7 @@ public class InstrumentedSet<E> implements Set<E> {
 Do not ask an object about its internal state, make decisions outside, and write the state back. Instead, **tell the object what behavior to perform**.
 
 ### ❌ The Anemic Domain Model (Asking):
-```java`
+```java
 // Calling code micromanages the entity:
 if (account.getBalance().compareTo(amount) >= 0 && !account.isFrozen()) {
     account.setBalance(account.getBalance().subtract(amount));
@@ -609,7 +609,7 @@ if (account.getBalance().compareTo(amount) >= 0 && !account.isFrozen()) {
 ```
 
 ### ✅ The Rich Domain Model (Telling):
-```java`
+```java
 // The entity encapsulates its own validation and business rules:
 account.withdraw(amount);
 ```
@@ -636,7 +636,7 @@ Segregate core business rules from infrastructure and operational concerns:
 ## 2.8 Fail-Fast vs Fault-Tolerant
 
 - **Fail-Fast**: Detect bugs, invariant violations, and bad input at the earliest possible boundary and throw an immediate exception:
-  ```java`
+  ```java
   Objects.requireNonNull(customer, "Customer must not be null");
   Assert.isTrue(amount.signum() > 0, "Amount must be positive");
   ```

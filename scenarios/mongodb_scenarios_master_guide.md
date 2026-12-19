@@ -50,7 +50,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Production Sample Code (Polyglot):**
 
 #### Java (Spring Data MongoDB)
-```java`
+```java
 @Document(collection = "articles")
 public class Article {
 
@@ -79,7 +79,7 @@ public class Comment {
 ```
 
 #### Node.js (Mongoose)
-```javascript`
+```javascript
 import mongoose, { Schema } from 'mongoose';
 
 const ArticleSchema = new Schema({
@@ -123,7 +123,7 @@ export const Article = mongoose.model('Article', ArticleSchema);
 - **Production Sample Code (Polyglot):**
 
 #### Java (Spring Data MongoDB)
-```java`
+```java
 @Configuration
 public class MongoIndexConfig {
 
@@ -146,7 +146,7 @@ public class MongoIndexConfig {
 ```
 
 #### Node.js (Mongoose)
-```javascript`
+```javascript
 // Mongoose Schema with ESR Compliant Compound Index
 const ProductSchema = new Schema({
   category: { type: String, required: true },
@@ -183,7 +183,7 @@ export const Product = mongoose.model('Product', ProductSchema);
 - **Production Sample Code (Polyglot):**
 
 #### Java (Spring Data MongoDB)
-```java`
+```java
 @Service
 public class AggregationReportingService {
 
@@ -211,7 +211,7 @@ public class AggregationReportingService {
 ```
 
 #### Node.js (Mongoose)
-```javascript`
+```javascript
 export async function getCustomerOrderAnalytics() {
   return await Order.aggregate([
     { $match: { status: 'COMPLETED' } }, // Early filter
@@ -259,7 +259,7 @@ export async function getCustomerOrderAnalytics() {
 - **Production Sample Code (Polyglot):**
 
 #### Java (Spring Data MongoDB)
-```java`
+```java
 @Service
 public class WalletTransferService {
 
@@ -289,7 +289,7 @@ public class WalletTransferService {
 ```
 
 #### Node.js (Mongoose)
-```javascript`
+```javascript
 import mongoose from 'mongoose';
 
 export async function transferFunds(fromAccId, toAccId, amount) {
@@ -353,7 +353,7 @@ export async function transferFunds(fromAccId, toAccId, amount) {
 - **Production Sample Code (Polyglot):**
 
 #### Node.js (Mongoose Middleware vs Direct Queries)
-```javascript`
+```javascript
 const UserSchema = new Schema({
   username: { type: String, required: true },
   password: { type: String, required: true }
@@ -378,7 +378,7 @@ UserSchema.pre('findOneAndUpdate', async function (next) {
 ```
 
 #### Java (Spring Data MongoDB Lifecycle Hooks)
-```java`
+```java
 @Component
 public class PasswordHashingBeforeSaveCallback implements BeforeSaveCallback<User> {
 

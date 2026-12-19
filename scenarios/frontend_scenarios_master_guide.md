@@ -51,7 +51,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Follow-Up Trap:** *"Why can't you pass an asynchronous `async/await` function inside `startTransition`?"*
   - *Winning Answer:* "The callback passed to `startTransition` must be **strictly synchronous**! React needs to immediately identify which state setters are part of the transition. If you wrap an `await`, React loses the execution context and marks subsequent state updates as urgent, defeating the transition!"
 - **Production Sample Code & Walkthrough:**
-```tsx`
+```tsx
 import React, { useState, useTransition, useDeferredValue } from 'react';
 
 export function HighFrequencyFilterTable({ allRecords }: { allRecords: RecordItem[] }) {
@@ -102,7 +102,7 @@ export function HighFrequencyFilterTable({ allRecords }: { allRecords: RecordIte
 - **Follow-Up Trap:** *"What is the difference between `interface` and `type` when defining an EventMap that third-party plugins can extend?"*
   - *Winning Answer:* "An `interface` supports **Declaration Merging** in TypeScript! If third-party plugins import your library, they can declare `interface EventMap { 'plugin:event': PluginPayload }` and TypeScript will merge it automatically into the core map. A `type` alias cannot be merged and will throw a duplicate identifier error!"
 - **Production Sample Code & Walkthrough:**
-```typescript`
+```typescript
 // 1. Central Event Registry (Open for extension via Declaration Merging)
 export interface DomainEventMap {
   'user:login': { userId: string; timestamp: number; ipAddress: string };
@@ -166,7 +166,7 @@ const unsubscribe = bus.on('order:checkout', (payload) => {
 - **Follow-Up Trap:** *"What happens if you mutate an object inside a Signal directly without calling `.update()` or `.set()`?"*
   - *Winning Answer:* "If you write `mySignal().price = 200`, the Signal will **NOT emit an update notification**! Signals rely on setter invocations to notify their consumer dependency graph. The UI will fail to update until another signal or event triggers change detection. Always use immutable updates: `mySignal.update(state => ({ ...state, price: 200 }))`!"
 - **Production Sample Code & Walkthrough:**
-```typescript`
+```typescript
 import { Component, signal, computed, effect, ChangeDetectionStrategy } from '@angular/core';
 
 interface PriceQuote {
@@ -223,7 +223,7 @@ export class TickerCardComponent {
 - **Follow-Up Trap:** *"Why is `requestAnimationFrame` preferred over `setTimeout(..., 0)` for UI animation chunking?"*
   - *Winning Answer:* "`setTimeout` runs on arbitrary timer ticks (often throttled to 4ms by the browser) without aligning with the monitor's refresh rate. `requestAnimationFrame` executes **immediately before the browser's next physical screen repaint (typically 60Hz or 120Hz)**, preventing frame tearing and dropped frames!"
 - **Production Sample Code & Walkthrough:**
-```javascript`
+```javascript
 // SAFE LONG-RUNNING BACKGROUND WORK CHUNKING
 export async function processLargeDatasetSafely(items, chunkSize = 1000) {
   for (let i = 0; i < items.length; i += chunkSize) {
@@ -262,7 +262,7 @@ export async function processLargeDatasetSafely(items, chunkSize = 1000) {
        - In React 18+, React logs a severe hydration mismatch error, discards the server-rendered DOM nodes, and re-renders the component on the client, causing layout shift and dropped state!
   - **How to Prevent Hydration Errors:**
     1. **Defer Client-Specific Code to `useEffect`:** Code that reads `localStorage`, `window.innerWidth`, or live system clocks must only run *after* initial mount:
-       ```tsx`
+       ```tsx
        const [isClient, setIsClient] = useState(false);
        useEffect(() => setIsClient(true), []);
        if (!isClient) return <SkeletonLoader />;
@@ -273,7 +273,7 @@ export async function processLargeDatasetSafely(items, chunkSize = 1000) {
 - **Follow-Up Trap:** *"Can you use browser-specific `window` or `document` inside a React Server Component?"*
   - *Winning Answer:* "No! RSCs execute in a Node.js or Edge runtime environment where `window` and `document` do not exist. Accessing them will throw `ReferenceError: window is not defined` during build/render!"
 - **Production Sample Code & Walkthrough:**
-```tsx`
+```tsx
 'use client'; // Client Component boundary
 
 import { useState, useEffect } from 'react';
@@ -314,7 +314,7 @@ export function SafeClientTimeDisplay() {
 - **Symptoms:** Immediately upon logging in, users experienced complete browser tab lockups. Memory utilization of the Chrome tab spiked to 2.4 GB before crashing with `Aw, Snap! Out of Memory`.
 - **Root Cause Forensics:**
   A developer wrote an authentication refresh hook:
-  ```jsx`
+  ```jsx
   useEffect(() => {
     const config = { token: authState.token, deviceId: getDeviceId() };
     setFilterConfig(config); // Mutates filterConfig state
@@ -328,7 +328,7 @@ export function SafeClientTimeDisplay() {
 - **The Permanent Fix:**
   1. Break the circular dependency: remove `filterConfig` from its own dependency array.
   2. Use functional state updates or primitive dependency comparisons:
-  ```jsx`
+  ```jsx
   useEffect(() => {
     // Only update if token actually changes!
     setFilterConfig(prev => (prev.token === authState.token ? prev : { ...prev, token: authState.token }));

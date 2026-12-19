@@ -91,7 +91,7 @@
 
 The following production-grade reactive pipeline continuously streams tick-by-tick cryptocurrency and forex order books, handles slow consumer backpressure without heap exhaustion, persists snapshots via non-blocking R2DBC, and broadcasts live Server-Sent Events (SSE):
 
-```java`
+```java
 package com.cheatsheet.webflux.engine;
 
 import io.netty.channel.ChannelOption;
@@ -310,7 +310,7 @@ public class MarketDataReactiveController {
 * **Outage Incident**: Under load testing, a service capable of 50,000 req/sec suddenly froze completely and timed out on all requests at only 12 concurrent users.
 * **Root Cause**: An engineer called `.block()` inside a reactive `flatMap` to fetch a configuration parameter. Since Netty defaults to only $2 \times \text{cores}$ (16 threads), 16 concurrent requests blocked all 16 EventLoop threads, halting the entire server.
 
-```java`
+```java
 // ❌ BUG: Calling .block() on a Netty EventLoop freezes the entire application
 public Mono<PriceResponse> fetchPrice(String symbol) {
     return marketFeedClient.get()
@@ -342,7 +342,7 @@ public Mono<PriceResponse> fetchPrice(String symbol) {
 * **Outage Incident**: During peak market volatility, the trade ingestion engine threw `reactor.core.Exceptions$OverflowException: The receiver is unable to handle incoming requests` and crashed with JVM OutOfMemoryError.
 * **Root Cause**: The upstream WebSocket emitted 25,000 ticks/sec while the downstream R2DBC database could only write 5,000 ticks/sec. Without backpressure bounds, the internal queue accumulated millions of objects on the heap.
 
-```java`
+```java
 // ❌ BUG: Unbounded default buffer causes heap exhaustion under high-throughput burst
 public Flux<MarketTick> ingestUnbounded(Flux<MarketTick> upstreamTicks) {
     return upstreamTicks
@@ -367,7 +367,7 @@ public Flux<MarketTick> ingestHardened(Flux<MarketTick> upstreamTicks) {
 * **Outage Incident**: An audit service generated identical trace timestamps and UUIDs for every single HTTP request over a 24-hour period.
 * **Root Cause**: `Instant.now()` and `UUID.randomUUID()` were evaluated at **Assembly Time**(when the Spring bean was initialized), rather than at**Subscription Time** (when the HTTP request was actually received).
 
-```java`
+```java
 // ❌ BUG: Assembly Time evaluation — Instant.now() is evaluated ONCE when pipeline is built!
 public Mono<AuditLog> createAuditLog(String action) {
     // 💥 Instant.now() is calculated at server boot, not per HTTP request!
@@ -390,7 +390,7 @@ public Mono<AuditLog> createAuditLog(String action) {
 #### Sec 1: Unbounded In-Memory WebClient Buffer Denial of Service (DoS)
 * **Vulnerability Vector**: An attacker connects to a market data ingestion endpoint and feeds an unexpected 500 MB JSON payload, exhausting heap memory and crashing the pod.
 
-```java`
+```java
 // 🚨 VULNERABILITY: Unlimited WebClient buffer size exposes container to heap exhaustion
 @Bean
 public WebClient vulnerableWebClient() {
@@ -411,7 +411,7 @@ public WebClient secureWebClient() {
 #### Sec 2: Reactive SecurityContext Loss Across `publishOn()` Worker Threads
 * **Vulnerability Vector**: When a reactive controller dispatches to `Schedulers.parallel()` or `boundedElastic()`, the `SecurityContext` stored in Reactor's Subscriber Context can be lost if not explicitly bridged, bypassing method-level security checks.
 
-```java`
+```java
 // 🚨 VULNERABILITY: Thread switching clears ThreadLocal security, causing authentication bypass
 public Mono<Void> executeTrade(TradeOrder order) {
     return Mono.just(order)
@@ -437,7 +437,7 @@ public class ReactiveSecurityPipelineConfig {
 #### Arch 1: Mixing Blocking JDBC Inside Reactive WebFlux Pipelines
 * **Anti-Pattern**: Using standard Spring Data JPA / Hibernate (`JpaRepository`) inside WebFlux controllers.
 
-```java`
+```java
 // ⚠️ ANTI-PATTERN: Blocking JPA repository called directly in Reactive pipeline
 @GetMapping("/ticks/{id}")
 public Mono<MarketTick> getTick(@PathVariable Long id) {
@@ -456,7 +456,7 @@ public Mono<MarketTick> getTickReactive(@PathVariable Long id) {
 #### Arch 2: Leaking Hot Publishers Spawning Redundant Backend Connections
 * **Anti-Pattern**: Subscribing multiple downstream SSE clients to a Cold Publisher, forcing a new upstream WebSocket connection for each connected browser.
 
-```java`
+```java
 // ⚠️ ANTI-PATTERN: Cold Flux creates a new physical WebSocket connection for EVERY client
 public Flux<MarketTick> getFeed() {
     return connectToCryptoExchangeWebSocket(); // 1,000 users = 1,000 separate TCP connections!
@@ -500,7 +500,7 @@ In Spring MVC (Servlet model), each incoming HTTP request is assigned a dedicate
 
 In Spring WebFlux (Reactor/Netty model), a small pool of worker threads (typically `2 × CPU cores`) runs an event loop backed by OS-level I/O multiplexing (`epoll` on Linux, `kqueue` on macOS). When an I/O operation starts, the EventLoop registers the socket with the OS kernel `Selector` and immediately returns to process other incoming requests. When the OS signals data availability, the EventLoop wakes up, resumes processing, and streams the response.
 
-```java`
+```java
 // Spring MVC (blocking) — Thread blocked during DB wait
 @RestController
 public class MvcNotificationController {
@@ -559,7 +559,7 @@ Using `Flux<T>` everywhere violates the principle of least astonishment and brea
 2. **Operator Limitations**: `Mono` provides specialized operators like `zipWith`, `defaultIfEmpty`, `switchIfEmpty`, and `hasElement`. `Flux` offers stream-oriented operators like `buffer(int size)`, `window`, `sample`, and `groupBy`.
 3. **Memory & Optimization**: `Mono` has internal optimizations in Project Reactor (such as scalar optimizations like `Mono.just()` bypassing queue allocation) that avoid the multi-element buffering overhead of `Flux`.
 
-```java`
+```java
 @Service
 public class OrderService {
     private final ReactiveOrderRepository orderRepo;
@@ -606,7 +606,7 @@ public class OrderService {
 
 ##### 1. Exact Scenario & Question
 A senior developer joins your team and writes:
-```java`
+```java
 @GetMapping("/user/{id}")
 public UserDTO getUser(@PathVariable String id) {
     return userClient.fetchUser(id).block();
@@ -625,7 +625,7 @@ In a system with 8 CPU cores, Netty creates exactly 16 EventLoop threads. When `
 
 At this point, Netty has **zero remaining threads** to run the socket selector loop. Even when the external downstream service finishes and sends the response back over the TCP socket, there is no active EventLoop thread to read the bytes off the network card! The application enters a self-inflicted distributed deadlock.
 
-```java`
+```java
 // Production-grade solution: Never call .block() in WebFlux
 @RestController
 public class UserController {
@@ -642,7 +642,7 @@ public class UserController {
 ```
 
 **Automating Detection with BlockHound:**
-```java`
+```java
 // 1. Dependency: io.projectreactor.tools:blockhound
 // 2. Install in test or application bootstrap:
 public class Application {
@@ -687,7 +687,7 @@ In the Reactive Streams specification, backpressure is negotiated via `Subscript
 
 When the publisher produces data faster than downstream can consume (e.g., IoT hardware push), Reactor provides explicit backpressure overflow strategies:
 
-```java`
+```java
 @Service
 public class TelemetryIngestionService {
     private final TelemetryDatabaseRepository databaseRepo;
@@ -746,7 +746,7 @@ You are writing a unit test for a reactive billing service that charges a credit
 ##### 3. Standout Technical Answer
 Using `Thread.sleep()` in reactive tests is an anti-pattern: it slows down CI/CD pipelines and introduces flakiness. Project Reactor includes a virtual time scheduler in `reactor-test` that replaces the JVM clock with a deterministic virtual time harness.
 
-```java`
+```java
 public class TrialBillingService {
     public Mono<String> scheduleBillingReminder(String userId, Duration delay) {
         return Mono.delay(delay)
@@ -806,7 +806,7 @@ During a Black Friday spike, a microservice calling a partner payment gateway th
 ##### 3. Standout Technical Answer
 A production `WebClient` must configure the underlying Reactor Netty `HttpClient` explicitly. The default settings permit unbounded pending acquire queues and long keep-alive durations that cause connection leaks when downstream servers terminate TCP connections ungracefully.
 
-```java`
+```java
 @Configuration
 public class WebClientConfig {
 
@@ -872,7 +872,7 @@ You are architecting a live cryptocurrency price distribution system serving 20,
 ##### 3. Standout Technical Answer
 Corporate firewalls and reverse proxies (like Nginx, Cloudflare, or AWS ALB) automatically terminate idle TCP connections if no bytes are transferred within 60 seconds. To keep SSE streams alive, the server must interleave periodic SSE heartbeats (comments or comment pings). Additionally, when a client closes a tab, the reactive pipeline must cancel upstream subscriptions via `doOnCancel()`.
 
-```java`
+```java
 @RestController
 @RequestMapping("/crypto")
 public class CryptoStreamController {
@@ -940,7 +940,7 @@ In Spring MVC, WebSockets commonly use STOMP over SockJS with a shared message b
 
 In Spring WebFlux, WebSockets operate at the raw frame level via `WebSocketHandler`. A single `WebSocketSession` provides both an inbound `Flux<WebSocketMessage>` (client to server) and an outbound `Publisher<WebSocketMessage>` (server to client). Full backpressure is preserved: if the server is slow at persisting cursor updates, it reduces `request(n)` to Netty, which stops reading TCP frames from the client socket.
 
-```java`
+```java
 @Component
 public class WhiteboardWebSocketHandler implements WebSocketHandler {
 
@@ -1004,7 +1004,7 @@ In Spring MVC, each request is tied to a single thread, allowing `SecurityContex
 
 In Spring WebFlux, an asynchronous request may start on `nioEventLoopGroup-2-1`, perform non-blocking I/O, and resume on `nioEventLoopGroup-2-3` or `boundedElastic-1`. Because threads change constantly throughout a pipeline, `ThreadLocal` storage loses its context. Spring Security Reactive solves this by storing the security context inside the immutable **Reactor `Context`**, which flows with the subscriber upwards and downwards through the reactive stream.
 
-```java`
+```java
 @Configuration
 @EnableWebFluxSecurity
 @EnableReactiveMethodSecurity
@@ -1080,7 +1080,7 @@ In R2DBC, connections are strictly multiplexed and asynchronous. Database operat
 
 Furthermore, because `ThreadLocal` cannot track transactions in reactive pipelines, R2DBC uses `TransactionalOperator` or Spring's reactive transaction manager, which stores the active physical database connection in the **Reactor `Context`**.
 
-```java`
+```java
 @Service
 public class LedgerService {
 
@@ -1148,7 +1148,7 @@ To fetch all three services concurrently and assemble a single combined response
 
 Here is how the four primary combinator operators function under the hood:
 
-```java`
+```java
 @Service
 public class DashboardAggregationService {
 
@@ -1168,7 +1168,7 @@ public class DashboardAggregationService {
 }
 ```
 
-```java`
+```java
 // Demonstrating Flux Combinators:
 Flux<String> fastFlux = Flux.just("A", "B").delayElements(Duration.ofMillis(100));
 Flux<String> slowFlux = Flux.just("1", "2").delayElements(Duration.ofMillis(200));
@@ -1217,7 +1217,7 @@ By default, almost all publishers in Project Reactor (`Mono.fromCallable()`, `We
 
 If two different services subscribe to the same `Mono<CreditScore>`, the HTTP request executes twice:
 
-```java`
+```java
 @Service
 public class CreditService {
 
@@ -1244,7 +1244,7 @@ public class CreditService {
 ```
 
 **Hot vs Cold Mechanics in `Flux`:**
-```java`
+```java
 // Convert Cold Flux to Hot Stream with refCount
 Flux<MarketTick> hotTicks = webClient.get()
     .uri("/ticks")
@@ -1277,7 +1277,7 @@ Flux<MarketTick> sharedTicks = tickFlux.share();
 
 ##### 1. Exact Scenario & Question
 A junior developer writes:
-```java`
+```java
 public Mono<String> processOrder(Order order) {
     return order.isValid() 
         ? paymentService.pay(order) 
@@ -1298,7 +1298,7 @@ When you write `Mono.just(expensiveComputation())`, Java executes `expensiveComp
 
 `Mono.defer()` delays the creation of the publisher until **subscription time**.
 
-```java`
+```java
 @Service
 public class OrderProcessingService {
 
@@ -1358,7 +1358,7 @@ Your checkout API calls an inventory microservice. If the inventory service retu
 ##### 3. Standout Technical Answer
 Project Reactor treats errors as terminal signals. Once a publisher emits `onError`, the stream terminates immediately unless intercepted by an error-recovery operator.
 
-```java`
+```java
 @Service
 public class ResilientInventoryService {
 
@@ -1419,7 +1419,7 @@ Calling raw `.retry(3)` immediately resends the failed HTTP request with zero de
 
 The production standard requires `Retry.backoff()` with jitter:
 
-```java`
+```java
 @Service
 public class ResilientPaymentClient {
 
@@ -1483,7 +1483,7 @@ public class ResilientPaymentClient {
 
 ##### 1. Exact Scenario & Question
 A developer writes the following pipeline to process an image uploaded via WebFlux:
-```java`
+```java
 imageMono
     .subscribeOn(Schedulers.boundedElastic())
     .map(this::heavyCpuResizing)
@@ -1502,7 +1502,7 @@ In Project Reactor:
 - **`subscribeOn(Scheduler)`**impacts the**subscription phase**. It propagates all the way up to the source publisher, dictating which thread pool executes the *generation / subscription* of the source data, regardless of where it is positioned in the pipeline.
 - **`publishOn(Scheduler)`**impacts the**execution/emission phase**. It switches the execution context for all operators **downstream** of that `publishOn` call.
 
-```java`
+```java
 @Service
 public class ImageProcessingPipeline {
 
@@ -1564,7 +1564,7 @@ SLF4J's `MDC` relies internally on `ThreadLocal<Map<String, String>>`. In WebFlu
 
 In Spring Boot 3+ (Reactor 3.5+), the solution is the unified **Micrometer Context Propagation** library, which bridges `ThreadLocal` values and Reactor's immutable `ContextView`.
 
-```java`
+```java
 // 1. Bootstrap: Enable automatic context propagation in main()
 public class Application {
     public static void main(String[] args) {
@@ -1641,7 +1641,7 @@ Using standard `spring-kafka` blocking listeners causes consumer thread pool con
 
 The standard pattern is to use manual acknowledgment combined with `commitOffset()` on batches of records:
 
-```java`
+```java
 @Component
 public class ReactiveOrderConsumer implements CommandLineRunner {
 
@@ -1718,7 +1718,7 @@ In traditional REST, a JSON response must be formatted as an array: `[ {"id": 1}
 
 With **NDJSON** (`application/x-ndjson` or `application/stream+json`), each JSON object is serialized independently followed by a newline `\n`. Spring WebFlux streams rows off the database socket via R2DBC directly into the Netty socket buffer with zero in-memory accumulation:
 
-```java`
+```java
 @RestController
 @RequestMapping("/reports")
 public class AuditReportController {
@@ -1736,7 +1736,7 @@ public class AuditReportController {
 ```
 
 **Client Consumption (cURL & Browser):**
-```bash`
+```bash
 # Client receives rows immediately in chunks:
 curl -N -H "Accept: application/x-ndjson" https://api.enterprise.internal/reports/audit-stream
 
@@ -1776,7 +1776,7 @@ You are implementing a document storage service handling 10GB video uploads and 
 ##### 3. Standout Technical Answer
 Never convert files into `byte[]` or `InputStream` in WebFlux. Spring WebFlux represents raw bytes as a `DataBuffer` (backed by Netty's reference-counted off-heap `ByteBuf`).
 
-```java`
+```java
 @RestController
 @RequestMapping("/files")
 public class ReactiveFileController {
@@ -1840,7 +1840,7 @@ An upstream legacy recommendation service has intermittent 30-second latency spi
 ##### 3. Standout Technical Answer
 In reactive pipelines, Resilience4j integrates via `transformDeferred()`. This ensures that circuit state transitions, timeouts, and rate limits evaluate dynamically at subscription time.
 
-```java`
+```java
 @Service
 public class ResilientRecommendationService {
 
@@ -1879,7 +1879,7 @@ public class ResilientRecommendationService {
 }
 ```
 
-```yaml`
+```yaml
 # application.yml Configuration
 resilience4j:
   circuitbreaker:
@@ -1935,7 +1935,7 @@ BlockHound is a Java agent that runs during JVM bootstrap. It instruments the st
 
 When any of these methods are invoked, BlockHound checks `Thread.currentThread()`. If the thread implements `reactor.core.scheduler.NonBlocking` (which Netty's `FastThreadLocalThread` does), it immediately throws `reactor.blockhound.BlockingOperationError`.
 
-```java`
+```java
 // Custom BlockHound Configuration
 public class EnterpriseBlockHoundIntegration implements BlockHoundIntegration {
 
@@ -1961,7 +1961,7 @@ public class EnterpriseBlockHoundIntegration implements BlockHoundIntegration {
 }
 ```
 
-```java`
+```java
 // Registering via Java ServiceLoader SPI:
 // File: src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration
 // Content: com.enterprise.security.EnterpriseBlockHoundIntegration
@@ -1997,7 +1997,7 @@ You are forced to integrate an outdated legacy billing SDK that only provides sy
 ##### 3. Standout Technical Answer
 When integrating an unavoidably blocking library, you must wrap the blocking call in `Mono.fromCallable()` and explicitly hand off execution to a dedicated thread pool via `subscribeOn(Schedulers.boundedElastic())`.
 
-```java`
+```java
 @Service
 public class LegacyBillingBridge {
 
@@ -2033,7 +2033,7 @@ public class LegacyBillingBridge {
 
 **The Java 21 Virtual Thread Alternative:**
 In Java 21+, you can back the scheduler with Virtual Threads:
-```java`
+```java
 Scheduler virtualThreadScheduler = Schedulers.fromExecutor(
     Executors.newVirtualThreadPerTaskExecutor()
 );
@@ -2069,7 +2069,7 @@ You are architecting a multi-tenant SaaS application where requests must route d
 ##### 3. Standout Technical Answer
 Spring WebFlux provides a lightweight, functional programming alternative to annotation-driven `@RestController` controllers via `RouterFunction` and `HandlerFunction`.
 
-```java`
+```java
 @Configuration
 public class MultiTenantRouterConfig {
 
@@ -2144,7 +2144,7 @@ Your e-commerce product detail service handles 100,000 req/sec. When a hot produ
 ##### 3. Standout Technical Answer
 The standard blocking `@Cacheable` annotation should not be used directly in high-concurrency WebFlux apps. To prevent cache stampedes, we use single-flight request coalescing combined with asynchronous Redis operations:
 
-```java`
+```java
 @Service
 public class StampedeProtectedProductService {
 
@@ -2224,7 +2224,7 @@ Project Reactor provides three operators for slicing streams:
 2. **`windowTimeout(maxSize, maxTime)`** splits elements into sub-`Flux<T>` streams (zero collection allocation).
 3. **`groupBy(keyMapper)`** splits an incoming stream into a dynamic number of `GroupedFlux<K, V>` streams based on a key.
 
-```java`
+```java
 @Service
 public class ElasticsearchAuditIndexer {
 
@@ -2282,7 +2282,7 @@ A real-time search UI sends autocomplete keystroke events to a backend WebFlux s
 ##### 3. Standout Technical Answer
 The choice between these three operators dictates concurrency, order, and whether previous operations are cancelled:
 
-```java`
+```java
 @RestController
 public class SearchAutocompleteController {
 
@@ -2339,7 +2339,7 @@ In Spring MVC, method execution time equals request processing time. In WebFlux,
 
 To capture true latency, Project Reactor introduces the **`name()`**and**`tap()`** operators, which integrate directly with Micrometer Observation:
 
-```java`
+```java
 @Service
 public class ObservablePaymentService {
 
@@ -2413,7 +2413,7 @@ HTTP/2 provides flow control, but only at the **byte stream layer** (via `WINDOW
 | **3. Demand Exhaustion** | Producer Service | `PAUSE`     | Internal state (Zero remaining demand)              | Demand counter reaches `0` | Producer actively stops reading from database/source; zero CPU/heap overhead while awaiting consumer. |
 | **4. Demand Renewal**    | Consumer Service | `REQUEST_N` | Binary frame header + `n = 25`                      | `Subscription.request(25)` | Producer replenishes demand counter and resumes streaming backpressure-governed payloads.             |
 
-```java`
+```java
 // Spring Boot RSocket Controller
 @Controller
 public class FraudStreamRSocketController {
@@ -2480,7 +2480,7 @@ Because the JVM GC cannot reliably detect when an off-heap buffer is done being 
 
 If custom WebFlux filters or handlers inspect raw request payload buffers and forget to release them on error paths, an **off-heap leak** occurs.
 
-```java`
+```java
 // ❌ MEMORY LEAK ANTI-PATTERN in a Custom WebFilter:
 @Component
 public class FlawedPayloadLoggingFilter implements WebFilter {
@@ -2519,7 +2519,7 @@ public class SafePayloadLoggingFilter implements WebFilter {
 ```
 
 **Troubleshooting Off-Heap Leaks via JVM Flags:**
-```bash`
+```bash
 # Enable Paranoid Leak Detection (Samples 100% of buffer allocations)
 -Dio.netty.leakDetectionLevel=PARANOID
 -Dio.netty.leakDetection.targetRecords=32
@@ -2566,7 +2566,7 @@ In Reactive Streams, cancellation is a first-class citizen. When a client termin
    - `WebClient` closes or resets the outbound HTTP socket.
    - R2DBC sends a query cancellation packet to PostgreSQL (`pg_cancel_backend`).
 
-```java`
+```java
 @RestController
 @RequestMapping("/analytics")
 public class HeavyAnalyticsController {
@@ -2621,7 +2621,7 @@ You are architecting an API Gateway processing 50,000 requests/sec using Spring 
 ##### 3. Standout Technical Answer
 Spring Cloud Gateway routes requests through a chain of non-blocking `GlobalFilter` instances using WebFlux:
 
-```java`
+```java
 @Component
 public class ApiKeyValidationGlobalFilter implements GlobalFilter, Ordered {
 
@@ -2665,7 +2665,7 @@ public class ApiKeyValidationGlobalFilter implements GlobalFilter, Ordered {
 }
 ```
 
-```yaml`
+```yaml
 # Gateway Route & Rate Limiter Configuration (application.yml)
 spring:
   cloud:
@@ -2714,7 +2714,7 @@ You are implementing an order checkout workflow that must: (1) Reserve inventory
 ##### 3. Standout Technical Answer
 In reactive microservices, ACID transactions cannot span across network boundaries or heterogenous databases (e.g., PostgreSQL + MongoDB). Instead, systems implement the **Saga Pattern**: a sequence of local transactions where every forward step has a corresponding backward compensating step.
 
-```java`
+```java
 @Service
 public class ReactiveOrderSagaOrchestrator {
 
@@ -2784,7 +2784,7 @@ Standard gRPC in Java uses callback-based `StreamObserver`, which lacks native R
 
 Using **Reactive-gRPC** (Salesforce `reactor-grpc`), gRPC protobuf stubs are generated directly as `Mono` and `Flux` methods. Under the hood, gRPC's HTTP/2 flow control (`WINDOW_UPDATE` frames) is bi-directionally mapped to Reactive Streams `request(n)`.
 
-```protobuf`
+```protobuf
 // trade.proto
 syntax = "proto3";
 service RiskEngineService {
@@ -2793,7 +2793,7 @@ service RiskEngineService {
 }
 ```
 
-```java`
+```java
 // Spring WebFlux Reactive gRPC Client Integration
 @Service
 public class ReactiveTradingBridge {
@@ -2839,7 +2839,7 @@ public class ReactiveTradingBridge {
 
 ##### 1. Exact Scenario & Question
 A team migrates an authentication filter to WebFlux. Inside the filter, a developer writes:
-```java`
+```java
 String token = extractToken(exchange);
 User user = CompletableFuture.supplyAsync(() -> userService.validate(token)).get();
 ```
@@ -2859,7 +2859,7 @@ This is a classic **circular thread starvation deadlock**:
 5. Inside `userService.validate()`, the code attempts to write a network response or read a socket using Netty. But Netty's event loop is 100% deadlocked with parked threads!
 6. Thread Pool A waits on Thread Pool B, while Thread Pool B requires Thread Pool A to dispatch the I/O event. The system freezes permanently.
 
-```java`
+```java
 // ✅ Standout Fix: Keep the entire filter chain purely reactive
 @Component
 public class NonBlockingAuthFilter implements WebFilter {
@@ -2967,7 +2967,7 @@ During Kubernetes rolling deployments, your WebFlux microservice drops 0.5% of r
 ##### 3. Standout Technical Answer
 When Kubernetes terminates a pod, it removes the pod from endpoints and simultaneously sends a `SIGTERM`. If Netty closes immediately, in-flight TCP connections are severed with `ECONNRESET`.
 
-```yaml`
+```yaml
 # application.yml Configuration
 server:
   shutdown: graceful # Enables graceful draining of Netty EventLoops
@@ -2978,7 +2978,7 @@ spring:
 ```
 
 **Handling In-Flight Streaming & Cleanup Programmatically:**
-```java`
+```java
 @Component
 public class GracefulStreamManager implements ApplicationListener<ContextClosedEvent> {
 
@@ -3006,7 +3006,7 @@ public class GracefulStreamManager implements ApplicationListener<ContextClosedE
 ```
 
 * Kubernetes Deployment Best Practice:*
-```yaml`
+```yaml
 spec:
   containers:
     - name: webflux-service
@@ -3034,7 +3034,7 @@ In Spring MVC, controllers use `@Valid @RequestBody UserDTO dto`. In Spring WebF
 - Formatting standardized RFC 7807 Problem Details responses.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Component
 public class RequestValidator {
 
@@ -3112,7 +3112,7 @@ By default, Spring Boot uses the standard JDK `SSLEngine` (`SunJSSE`). Java's in
 
 Netty provides **`netty-tcnative`**, which wraps Apache Tomcat Native and OpenSSL (BoringSSL). It performs non-blocking SSL encryption directly in native memory using hardware-accelerated CPU instructions (Intel AES-NI / ARM Crypto):
 
-```xml`
+```xml
 <!-- pom.xml: Add Netty native OpenSSL classifier -->
 <dependency>
     <groupId>io.netty</groupId>
@@ -3121,7 +3121,7 @@ Netty provides **`netty-tcnative`**, which wraps Apache Tomcat Native and OpenSS
 </dependency>
 ```
 
-```java`
+```java
 @Component
 public class NativeTlsCustomizer implements NettyServerCustomizer {
 
@@ -3186,7 +3186,7 @@ By default, Nginx enables **proxy buffering** (`proxy_buffering on;`). When a ba
 **Solution 1: Application-Level Header (Zero Infra Change):**
 Spring WebFlux can disable Nginx buffering dynamically by emitting the `X-Accel-Buffering: no` response header:
 
-```java`
+```java
 @GetMapping(value = "/realtime-events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
 public Flux<ServerSentEvent<EventData>> streamEvents(ServerHttpResponse response) {
     // Tells Nginx / Cloudflare / OpenResty to immediately flush bytes without buffering!
@@ -3199,7 +3199,7 @@ public Flux<ServerSentEvent<EventData>> streamEvents(ServerHttpResponse response
 ```
 
 **Solution 2: Kubernetes Ingress Configuration:**
-```yaml`
+```yaml
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -3246,7 +3246,7 @@ Netty uses an allocation algorithm inspired by FreeBSD's **jemalloc** (`PooledBy
 2. **Sub-page Caching**: Arenas are partitioned into small sub-pages (from 16 bytes up to 28KB) and thread-local caches (`PoolThreadCache`) to eliminate thread lock contention.
 3. **Resident Set Size (RSS)**: When Netty touches direct memory, the OS allocates physical RAM pages. Because Netty pools this memory for reuse rather than releasing it back to the Linux kernel after every HTTP request, the OS RSS stays elevated.
 
-```bash`
+```bash
 # Analyze native memory allocation using JVM Native Memory Tracking:
 jcmd <PID> VM.native_memory detail
 ```
@@ -3258,7 +3258,7 @@ jcmd <PID> VM.native_memory detail
 - **JVM Code Cache & Symbols**: ~64 MB
 - **Total Physical Container RAM**: ~1.5 GB – 1.8 GB
 
-```yaml`
+```yaml
 # Correct Kubernetes Pod Resource Specification:
 resources:
   requests:
@@ -3336,7 +3336,7 @@ Every HTTP API request must write an audit record to an external security loggin
 - Error isolation and fallback handling in fire-and-forget pipelines.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Service
 public class OrderService {
 
@@ -3400,7 +3400,7 @@ When a browser makes a cross-origin request with custom headers (e.g., `Authoriz
 
 If your Spring Security or authentication filter runs before CORS processing, it checks for an `Authorization` header, finds none, and rejects the `OPTIONS` request with an HTTP 401 or 403. The browser aborts the request before your `@CrossOrigin` controller annotation is ever reached.
 
-```java`
+```java
 @Configuration
 public class ReactiveCorsConfiguration {
 
@@ -3423,7 +3423,7 @@ public class ReactiveCorsConfiguration {
 ```
 
 * Security Configuration to Permit Preflights Globally:*
-```java`
+```java
 @Bean
 public SecurityWebFilterChain securityFilterChain(ServerHttpSecurity http) {
     return http
@@ -3458,7 +3458,7 @@ To prevent 100,000 clients from reconnecting simultaneously:
 2. **Client-Side Reconnect Jitter**: The SSE stream periodically sends a `retry:` directive instructing clients to randomize reconnection delays (e.g., between 5 and 30 seconds).
 3. **Phased Slow Disconnect**: Blue actively terminates a small percentage of connections (e.g., 5% every 10 seconds) with an explicit event advising the client to transition to the new cluster.
 
-```java`
+```java
 @Component
 public class PhasedConnectionDrainer {
 
@@ -3507,7 +3507,7 @@ In traditional Spring apps, `@RefreshScope` recreates bean proxies on refresh. I
 
 The superior reactive pattern is to inject configuration changes into an active **`Sinks.Many.replay()`** that downstream operators sample dynamically:
 
-```java`
+```java
 @Configuration
 @ConfigurationProperties(prefix = "fraud.limits")
 public class DynamicFraudLimitsConfig {
@@ -3565,7 +3565,7 @@ A team replaces Spring's `@Scheduled(fixedRate = 1000)` with `Flux.interval(Dura
 ##### 3. Standout Technical Answer
 `Flux.interval()` produces a tick every 1,000ms regardless of whether the previous tick has finished processing. If a database synchronization task takes 3,000ms, ticks accumulate in the operator's internal queue at 3× the consumption rate, leading to eventual `OutOfMemoryError`.
 
-```java`
+```java
 @Component
 public class SafeReactivePoller {
 
@@ -3621,7 +3621,7 @@ A payment provider limits your microservice to: (1) Maximum 50 requests/sec sust
 - Ensuring requests queue up non-blockingly without thread parking.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Service
 public class ThrottledPaymentGatewayClient {
 
@@ -3695,7 +3695,7 @@ In imperative code, when method `A()` calls `B()`, which calls `C()`, the OS sta
 In Project Reactor, operator assembly occurs in thread 1, but execution occurs in thread 2 inside Netty's event loop. When an exception occurs, the JVM stack trace only shows internal Netty and Reactor machinery (`FluxMap`, `FluxFilter`), with zero trace of your business code.
 
 **The Dangerous Solution (Never in Production):**
-```java`
+```java
 // ❌ CATASTROPHIC IN PRODUCTION: Captures a full stack trace at every operator assembly
 // Degrades overall application throughput by 50% - 80%!
 Hooks.onOperatorDebug();
@@ -3704,7 +3704,7 @@ Hooks.onOperatorDebug();
 **The Production Solution (`ReactorDebugAgent`):**
 Project Reactor provides `ReactorDebugAgent`, a Java agent that modifies bytecode at class-loading time using Byte Buddy:
 
-```xml`
+```xml
 <!-- Dependency -->
 <dependency>
     <groupId>io.projectreactor</groupId>
@@ -3712,7 +3712,7 @@ Project Reactor provides `ReactorDebugAgent`, a Java agent that modifies bytecod
 </dependency>
 ```
 
-```java`
+```java
 public class Application {
     public static void main(String[] args) {
         // Zero-overhead bytecode modification at startup; captures operator declaration lines!
@@ -3769,7 +3769,7 @@ To certify a Spring WebFlux application for enterprise production, it must satis
 | **9**|**Upstream Proxy Sync**       | Reverse proxy configured with `X-Accel-Buffering: no` and ingress idle timeouts $>1\text{hr}$ | Enables real-time streaming for Server-Sent Events (SSE) and avoids premature proxy socket drops.                               |
 | **10**|**Graceful Pod Draining**     | `server.shutdown=graceful` enabled with Kubernetes `preStop` sleep hook                       | Allows in-flight reactive streaming requests to complete cleanly before SIGTERM/SIGKILL termination.                            |
 
-```java`
+```java
 // Production Verification Checklist Utility
 @Component
 public class ProductionReadinessAuditor implements ApplicationRunner {
@@ -3806,7 +3806,7 @@ public class ProductionReadinessAuditor implements ApplicationRunner {
 ## Section 2: Beginner Mistakes & Anti-Patterns (7 Critical Traps)
 
 ### ❌ Mistake 1: Calling `.block()` on a Netty EventLoop Thread
-```java`
+```java
 // ❌ WRONG: Calling .block() on an EventLoop thread
 @GetMapping("/user/{id}")
 public UserDTO getUser(@PathVariable String id) {
@@ -3814,7 +3814,7 @@ public UserDTO getUser(@PathVariable String id) {
 }
 ```
 💥 **Why It Fails:** Netty only has `2 × Cores` threads. Under 20 concurrent requests, all threads park, freezing the entire server.
-```java`
+```java
 // ✅ FIX: Return the Mono directly to WebFlux
 @GetMapping("/user/{id}")
 public Mono<UserDTO> getUser(@PathVariable String id) {
@@ -3826,13 +3826,13 @@ public Mono<UserDTO> getUser(@PathVariable String id) {
 ---
 
 ### ❌ Mistake 2: Mixing Traditional Blocking JDBC/JPA with WebFlux
-```java`
+```java
 // ❌ WRONG: Traditional JPA repository inside WebFlux
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {}
 ```
 💥 **Why It Fails:** Traditional JDBC uses blocking socket I/O. Calling `userRepository.findById()` stalls Netty EventLoops.
-```java`
+```java
 // ✅ FIX: Use Spring Data R2DBC
 @Repository
 public interface UserRepository extends ReactiveCrudRepository<User, Long> {}
@@ -3842,14 +3842,14 @@ public interface UserRepository extends ReactiveCrudRepository<User, Long> {}
 ---
 
 ### ❌ Mistake 3: Eager Evaluation of Arguments (`Mono.just()`)
-```java`
+```java
 // ❌ WRONG: executeExpensiveCharge() runs at assembly time!
 public Mono<Receipt> charge(Order order) {
     return order.isValid() ? Mono.just(executeExpensiveCharge(order)) : Mono.empty();
 }
 ```
 💥 **Why It Fails:** Java evaluates method parameters before method entry. `executeExpensiveCharge()` runs immediately, even if the Mono is never subscribed to or if validation fails!
-```java`
+```java
 // ✅ FIX: Use Mono.defer() or Mono.fromCallable()
 public Mono<Receipt> charge(Order order) {
     return Mono.defer(() -> order.isValid() 
@@ -3862,14 +3862,14 @@ public Mono<Receipt> charge(Order order) {
 ---
 
 ### ❌ Mistake 4: Not Subscribing — The Silent Failure
-```java`
+```java
 // ❌ WRONG: Publisher is created but never returned or subscribed
 public void recordAuditEvent(String action) {
     auditClient.sendEvent(action); // Returns Mono<Void>, but nothing happens!
 }
 ```
 💥 **Why It Fails:**Reactive streams are lazy.**Nothing happens until you subscribe.** The HTTP request is never sent.
-```java`
+```java
 // ✅ FIX: Return the Mono or subscribe explicitly with error handling
 public Mono<Void> recordAuditEvent(String action) {
     return auditClient.sendEvent(action);
@@ -3880,12 +3880,12 @@ public Mono<Void> recordAuditEvent(String action) {
 ---
 
 ### ❌ Mistake 5: Unbounded Multi-Tenant `groupBy` Memory Leak
-```java`
+```java
 // ❌ WRONG: Grouping by high-cardinality keys
 incomingFlux.groupBy(Event::getUuid) // Millions of unique UUIDs!
 ```
 💥 **Why It Fails:** `groupBy` maintains internal queue structures for every unique key. Infinite keys = `OutOfMemoryError`.
-```java`
+```java
 // ✅ FIX: Only group by low-cardinality keys
 incomingFlux.groupBy(Event::getRegionCode) // Bounded set (e.g. 50 regions)
 ```
@@ -3894,13 +3894,13 @@ incomingFlux.groupBy(Event::getRegionCode) // Bounded set (e.g. 50 regions)
 ---
 
 ### ❌ Mistake 6: Forgetting to Consume or Release `DataBuffer` Payload
-```java`
+```java
 // ❌ WRONG: Consuming stream without releasing off-heap buffer
 client.get().retrieve().bodyToFlux(DataBuffer.class)
     .filter(buf -> buf.readableByteCount() > 100); // Discarded buffers leak off-heap RAM!
 ```
 💥 **Why It Fails:** Netty's `PooledByteBuf` uses reference counting. If unreleased, direct memory leaks until JVM crash.
-```java`
+```java
 // ✅ FIX: Release buffers when discarded
 client.get().retrieve().bodyToFlux(DataBuffer.class)
     .doOnDiscard(DataBuffer.class, DataBufferUtils::release);
@@ -3910,12 +3910,12 @@ client.get().retrieve().bodyToFlux(DataBuffer.class)
 ---
 
 ### ❌ Mistake 7: Unhandled `onErrorContinue` Swallowing Fatal Errors
-```java`
+```java
 // ❌ WRONG: Blindly skipping all errors in stream
 flux.onErrorContinue((err, item) -> log.warn("Skipped item"));
 ```
 💥 **Why It Fails:** Swallows unexpected fatal errors (`NullPointerException`, `OOM`), corrupting state and hiding production bugs.
-```java`
+```java
 // ✅ FIX: Catch and recover specific exceptions inside inner stream
 flux.flatMap(item -> process(item)
     .onErrorResume(BusinessException.class, ex -> Mono.empty())
@@ -3931,7 +3931,7 @@ flux.flatMap(item -> process(item)
 - **The Incident**: A high-profile European fintech migrated their transaction notification service from Spring MVC to Spring WebFlux, expecting a 10x scalability increase. Instead, during peak traffic, throughput plunged by 80%, average response time surged from 45ms to 12,000ms, and 504 Gateway Timeouts skyrocketed.
 - **Root Cause Analysis**: The team retained `spring-boot-starter-data-jpa` and Hibernate. In Spring MVC, 200 Tomcat threads each handled blocking JDBC queries concurrently (`200 / 0.05s = 4,000 req/s`). In WebFlux, only 16 Netty EventLoop threads were spawned. Each JPA query blocked an EventLoop thread for 50ms, capping maximum throughput at `16 / 0.05s = 320 req/s`.
 - **The War Room Fix**:
-  ```xml`
+  ```xml
   <!-- 1. Remove blocking JPA starter -->
   <!-- <artifactId>spring-boot-starter-data-jpa</artifactId> -->
   <dependency>
@@ -3943,7 +3943,7 @@ flux.flatMap(item -> process(item)
       <artifactId>r2dbc-postgresql</artifactId>
   </dependency>
   ```
-  ```java`
+  ```java
   // 2. Converted repositories to ReactiveCrudRepository
   public interface NotificationRepo extends ReactiveCrudRepository<Notification, Long> {
       Flux<Notification> findByUserId(String userId);
@@ -3960,7 +3960,7 @@ flux.flatMap(item -> process(item)
 - **The Incident**: An API gateway running in Kubernetes crashed with `OutOfMemoryError: Direct buffer memory` every 25–30 days. Heap usage was completely stable at 35%, but container RSS steadily grew until the Linux kernel OOM-killer killed the pod.
 - **Root Cause Analysis**: A custom logging filter called `exchange.getRequest().getBody()` to inspect the authorization token. On authentication failure, it emitted `Mono.error(new UnauthorizedException())` without reading or releasing the remaining payload `DataBuffer` chunks. The underlying Netty `PooledByteBuf` references were never decremented, leaking 64KB chunks continuously.
 - **The War Room Fix**:
-  ```java`
+  ```java
   // Ensure discarded buffers are released immediately on error or filter abort:
   exchange.getRequest().getBody()
       .doOnDiscard(PooledDataBuffer.class, DataBufferUtils::release)
@@ -3980,7 +3980,7 @@ flux.flatMap(item -> process(item)
 - **The Incident**: During an internet exchange hiccup lasting 800ms, an e-commerce checkout service saw 3,000 requests fail with `ConnectTimeoutException`. A naive `.retry(3)` policy on the payment client triggered 9,000 synchronized retries over the next 2 seconds, completely overwhelming the payment gateway partner and triggering an automated 30-minute IP block.
 - **Root Cause Analysis**: Immediate retries without backoff or jitter synchronize client traffic into massive impulse spikes (thundering herd).
 - **The War Room Fix**:
-  ```java`
+  ```java
   // Replaced naive .retry(3) with Exponential Backoff + Jitter
   .retryWhen(Retry.backoff(3, Duration.ofMillis(200))
       .maxBackoff(Duration.ofSeconds(2))
@@ -3999,11 +3999,11 @@ flux.flatMap(item -> process(item)
 - **The Incident**: A healthcare monitoring platform deployed a WebFlux SSE endpoint to stream patient vital signs. In production, doctors reported that patient vitals froze for 45 seconds and then updated in massive erratic bursts.
 - **Root Cause Analysis**: The production Nginx Ingress controller had `proxy_buffering on;` enabled. Nginx buffered the HTTP/1.1 chunked SSE stream until its 8KB buffer filled before flushing bytes to the browser.
 - **The War Room Fix**:
-  ```java`
+  ```java
   // Added X-Accel-Buffering: no to SSE endpoints
   response.getHeaders().add("X-Accel-Buffering", "no");
   ```
-  ```yaml`
+  ```yaml
   # Added Ingress Annotation:
   nginx.ingress.kubernetes.io/proxy-buffering: "off"
   ```

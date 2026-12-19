@@ -129,7 +129,7 @@ The distributed systems architecture blueprint illustrates an end-to-end, high-t
 
 ### Clean Implementation: Cache-Aside Pattern (Spring Boot 3 + Redis)
 
-```java`
+```java
 package com.example.systemdesign.service;
 
 import org.springframework.data.redis.core.RedisTemplate;
@@ -449,7 +449,7 @@ Ensure a Java class has only one single instance across the entire JVM runtime l
   Enum singletons leverage JVM-level ClassLoader guarantees to provide lock-free thread safety, zero GC churn, absolute reflection defense, and immutable global state consistency.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor ClientA as Thread A (Login Service)
@@ -471,7 +471,7 @@ sequenceDiagram
 #### Programmatic Example of Singleton Pattern in Java
 * Joshua Bloch, Author of Effective Java (3rd Edition, Item 3): "A single-element enum type is the best way to implement a singleton." It provides 100% thread safety, reflection defense, and serialization guarantees out-of-the-box.*
 
-```java`
+```java
 package com.architect.patterns.creational.singleton;
 
 import java.util.Map;
@@ -523,7 +523,7 @@ public class SingletonApp {
 ```
 
 ##### Console Output
-```text`
+```text
 instance1 Reference: INSTANCE (HashCode: 1221555852)
 instance2 Reference: INSTANCE (HashCode: 1221555852)
 Are both instances physically identical? true
@@ -607,7 +607,7 @@ Define an interface or abstract class for creating an object, but let subclasses
   Decouples the *invocation of creation* from the *definition of creation*. New concrete products can be introduced via new creator subclasses with zero bytecode modifications or re-compilation to existing client services (pure Open/Closed Principle).
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client as Client App
@@ -625,7 +625,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Factory Method Pattern in Java
-```java`
+```java
 package com.architect.patterns.creational.factorymethod;
 
 // Step 1: Define the common Product Interface
@@ -693,7 +693,7 @@ public class FactoryMethodApp {
 ```
 
 ##### Console Output
-```text`
+```text
 [AUDIT LOG] Preparing transport route for shipment: CRG-101
 Result: Delivering cargo [CRG-101] overland via freight truck.
 [AUDIT LOG] Preparing transport route for shipment: CRG-202
@@ -776,7 +776,7 @@ Provide an interface for creating families of related or dependent objects witho
   Enforces 100% atomic family consistency at compile-time and runtime. Individual product implementations cannot cross family boundaries, preventing architectural contamination.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client as UI Application
@@ -801,7 +801,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Abstract Factory Pattern in Java
-```java`
+```java
 package com.architect.patterns.creational.abstractfactory;
 
 // Step 1: Abstract Product Family 1 (Buttons)
@@ -878,7 +878,7 @@ public class GUIApplication {
 ```
 
 ##### Console Output
-```text`
+```text
 === 1. Bootstrapping Dark Theme UI ===
 Rendering Dark Modern Button [Background: #121212, Text: #FFF]
 Toggling Dark Checkbox [State: Checked, Accent: #BB86FC]
@@ -939,7 +939,7 @@ Separate the construction of a complex object from its representation so that th
 * **The Core Problem (What goes wrong without this pattern?)**:
   Imagine a class with 10 fields: URL, HTTP Method, Headers, Body, Timeout, Retries, Proxy, SSL, Cookies, and CachePolicy.
   Without Builder, you write a **"Telescoping Constructor"**:
-  ```java`
+  ```java
   // What does true mean? What does null mean? If you swap 5000 and 3, your code silently breaks!
   new RestRequest("https://api.com", "POST", null, body, 5000, 3, null, true, null, false);
   ```
@@ -969,7 +969,7 @@ Separate the construction of a complex object from its representation so that th
   Separates the mutable gathering phase from the immutable runtime execution phase, guaranteeing that invalid or partially constructed objects can never exist in memory.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client
@@ -987,7 +987,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Builder Pattern in Java
-```java`
+```java
 package com.architect.patterns.creational.builder;
 
 import java.util.*;
@@ -1077,7 +1077,7 @@ public final class RestRequest {
 ```
 
 ##### Console Output
-```text`
+```text
 Constructed Request: RestRequest [Method=POST, URL=https://api.payments.com/v1/charge, Headers={Authorization=Bearer eyJhbGciOi..., Content-Type=application/json}, Timeout=3000ms]
 ```
 
@@ -1155,7 +1155,7 @@ Specify the kinds of objects to create using a prototypical instance, and create
   Transforms expensive $O(N \cdot \text{Cost}\_{\text{I/O}})$ construction operations into ultra-fast in-memory heap-to-heap memory allocation operations ($O(K \cdot \text{DeepCopy})$) with complete memory isolation.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client
@@ -1171,7 +1171,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Prototype Pattern in Java
-```java`
+```java
 package com.architect.patterns.creational.prototype;
 
 import java.util.*;
@@ -1238,7 +1238,7 @@ public class ServerConfiguration implements Prototype<ServerConfiguration> {
 ```
 
 ##### Console Output
-```text`
+```text
 Master Prototype: ServerConfig [Name=base-web-template, Cores=8, RAM=32GB, Groups=[sg-http, sg-ssh]]
 Cloned Node 1:    ServerConfig [Name=prod-web-node-01, Cores=8, RAM=32GB, Groups=[sg-http, sg-ssh, sg-ssl-cert]]
 Cloned Node 2:    ServerConfig [Name=prod-web-node-02, Cores=8, RAM=32GB, Groups=[sg-http, sg-ssh]]
@@ -1336,7 +1336,7 @@ Convert the interface of an existing class into another interface that clients e
   Establishes an Anti-Corruption Layer (ACL). The client code depends strictly on its own clean domain interface, completely isolated from vendor protocol churn or legacy quirks.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client as Modern Microservice
@@ -1352,7 +1352,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Adapter Pattern in Java
-```java`
+```java
 package com.architect.patterns.structural.adapter;
 
 // Step 1: The Modern Interface expected by new microservices
@@ -1410,7 +1410,7 @@ public class LegacyBankPaymentAdapter implements PaymentGateway {
 ```
 
 ##### Console Output
-```text`
+```text
 === Initiating Modern Payment Dispatch ===
 [LEGACY SYSTEM] Processing raw XML payload:
 <TransferRequest>
@@ -1500,7 +1500,7 @@ Attach additional responsibilities to an object dynamically at runtime without m
   Adheres strictly to the Single Responsibility Principle. Each decorator focuses on one isolated concern (e.g., Compression, Logging, Encryption, Caching) while runtime composition dynamically orchestrates the pipeline.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client
@@ -1520,7 +1520,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Decorator Pattern in Java
-```java`
+```java
 package com.architect.patterns.structural.decorator;
 
 import java.util.Base64;
@@ -1613,7 +1613,7 @@ public class DecoratorApp {
 ```
 
 ##### Console Output
-```text`
+```text
 === 1. Writing via Stacked Decorator Pipeline ===
 [AUDIT LOG] Writing 34 chars of data to stream.
 [ENCRYPT] Encoded payload to: Q29uZmlkZW50aWFsLUZpbmFuY2lhbC1SZXBvcnQtMjAyNg==
@@ -1706,7 +1706,7 @@ Provide a unified, simplified, high-level interface to a complex set of interfac
   Enforces the Principle of Least Knowledge (Law of Demeter). Clients talk only to the Facade, reducing the coupling surface area of the entire subsystem down to a single cohesive interface.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client as Mobile Client App
@@ -1727,7 +1727,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Facade Pattern in Java
-```java`
+```java
 package com.architect.patterns.structural.facade;
 
 // Complex Subsystem 1: Inventory
@@ -1797,7 +1797,7 @@ public class ECommerceOrderFacade {
 ```
 
 ##### Console Output
-```text`
+```text
 === [FACADE] Orchestrating End-to-End Order Checkout ===
 [INVENTORY] Reserved 1 unit of IPHONE-16-PRO in warehouse.
 [PAYMENT] Successfully charged $1199.0 to customer CUST-ALICE
@@ -1881,7 +1881,7 @@ Provide a surrogate or placeholder for another object to control access to it (e
   Provides transparent structural interception. The client remains completely oblivious that a proxy is standing in between, while the target object is protected from redundant calls and unauthorized access.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client
@@ -1901,7 +1901,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Proxy Pattern in Java
-```java`
+```java
 package com.architect.patterns.structural.proxy;
 
 import java.util.Map;
@@ -1958,7 +1958,7 @@ public class CachedVideoServiceProxy implements VideoService {
 ```
 
 ##### Console Output
-```text`
+```text
 === 1st Request (Cache Miss) ===
 [PROXY CACHE MISS] Querying upstream real service...
 [REMOTE SERVER] Downloading 4K video stream for 'java-concurrency-masterclass' from YouTube servers (Latency: 1500ms)...
@@ -2046,7 +2046,7 @@ Compose objects into tree structures to represent part-whole hierarchies. Compos
   Eliminates client-side tree traversal boilerplate by embedding recursive polymorphism directly into the nodes themselves. The client treats the root composite node identically to a single leaf.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client
@@ -2066,7 +2066,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Composite Pattern in Java
-```java`
+```java
 package com.architect.patterns.structural.composite;
 
 import java.util.*;
@@ -2144,7 +2144,7 @@ public class DirectoryComposite implements FileSystemNode {
 ```
 
 ##### Console Output
-```text`
+```text
 === Printing File System Tree ===
 📁 Directory: root (Total: 5150 bytes)
    📁 Directory: etc (Total: 1650 bytes)
@@ -2232,7 +2232,7 @@ Fit more objects into the available amount of RAM by sharing common parts of sta
   Replaces $O(N \times \text{Size}\_{\text{Heavy}})$ memory footprint with $O(K \times \text{Size}\_{\text{Heavy}} + N \times \text{Size}\_{\text{Light}})$ where $K \ll N$ ($K = \text{number of distinct types}$).
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Engine as Game Engine
@@ -2253,7 +2253,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Flyweight Pattern in Java
-```java`
+```java
 package com.architect.patterns.structural.flyweight;
 
 import java.util.*;
@@ -2317,7 +2317,7 @@ public class Tree {
 ```
 
 ##### Console Output
-```text`
+```text
 === Initializing Massive High-Density Forest ===
 [FACTORY] Loading heavy 3D mesh into RAM for: Oak_DarkGreen
 [FACTORY] Loading heavy 3D mesh into RAM for: Pine_ForestGreen
@@ -2405,7 +2405,7 @@ Decouple an abstraction from its implementation so that the two can vary indepen
   Applies the design principle: *"Favor object composition over class inheritance"*. It replaces $M \times N$ classes with $M + N$ classes.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client
@@ -2423,7 +2423,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Bridge Pattern in Java
-```java`
+```java
 package com.architect.patterns.structural.bridge;
 
 // Step 1: Implementor Interface (The underlying device platform contract)
@@ -2503,7 +2503,7 @@ public class AdvancedRemoteControl extends RemoteControl {
 ```
 
 ##### Console Output
-```text`
+```text
 === 1. Operating Sony TV via Advanced Remote ===
 [SONY TV] Power: ON
 [SONY TV] Volume set to: 25
@@ -2603,7 +2603,7 @@ Define a family of algorithms, encapsulate each one, and make them interchangeab
   Decouples algorithm execution from algorithm selection. Enables zero-regression extensibility where new business rules are added by creating new classes without touching existing codebase paths.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client
@@ -2619,7 +2619,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Strategy Pattern in Java
-```java`
+```java
 package com.architect.patterns.behavioral.strategy;
 
 import java.math.BigDecimal;
@@ -2679,7 +2679,7 @@ public class CheckoutContext {
 ```
 
 ##### Console Output
-```text`
+```text
 === Standard Customer Checkout ===
 Final Price: $100.00
 
@@ -2752,7 +2752,7 @@ Define a one-to-many dependency between objects so that when one object changes 
   Decouples the event emitter from the number, type, and lifecycle of downstream consumers, upholding the Single Responsibility Principle.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Ticker as Market Ticker Source
@@ -2771,7 +2771,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Observer Pattern in Java
-```java`
+```java
 package com.architect.patterns.behavioral.observer;
 
 import java.util.List;
@@ -2830,7 +2830,7 @@ public class StockExchangePublisher {
 ```
 
 ##### Console Output
-```text`
+```text
 --- [EXCHANGE BROADCAST] NVDA = $108.5 ---
 [MOBILE PUSH] Alert: NVDA updated to $108.5
 [ALGO BOT] Triggering immediate BUY ORDER for NVDA at $108.5
@@ -2905,7 +2905,7 @@ Encapsulate a request as an object, thereby letting you parameterize clients wit
   Transforms ephemeral method calls into first-class heap objects that can be queued, delayed, logged to WAL (Write-Ahead Logging), or replayed deterministically.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor User
@@ -2924,7 +2924,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Command Pattern in Java
-```java`
+```java
 package com.architect.patterns.behavioral.command;
 
 import java.util.ArrayDeque;
@@ -3017,7 +3017,7 @@ public class EditorHistoryInvoker {
 ```
 
 ##### Console Output
-```text`
+```text
 === Typing Content ===
 Document: "Hello Architects!"
 
@@ -3091,7 +3091,7 @@ Avoid coupling the sender of a request to its receiver by giving more than one o
   Provides flexible, open-ended request filtration where each handler operates as an independent, single-responsibility filter that can be rearranged or substituted without modifying downstream handlers.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client
@@ -3109,7 +3109,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Chain of Responsibility Pattern in Java
-```java`
+```java
 package com.architect.patterns.behavioral.chainofresponsibility;
 
 public record HttpRequest(String uri, String token, String role, String payload) {}
@@ -3189,7 +3189,7 @@ public class ChainApp {
 ```
 
 ##### Console Output
-```text`
+```text
 === Valid Admin Request ===
 [AUTH FILTER] Token Verified.
 [AUTHZ FILTER] Admin Role Confirmed.
@@ -3265,7 +3265,7 @@ Allow an object to alter its behavior when its internal state changes. The objec
   Transforms a procedural finite state machine into a self-contained polymorphic graph. Each state enforces its own transition invariants cleanly.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client
@@ -3288,7 +3288,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of State Pattern in Java
-```java`
+```java
 package com.architect.patterns.behavioral.state;
 
 // State Interface
@@ -3375,7 +3375,7 @@ public class OrderContext {
 ```
 
 ##### Console Output
-```text`
+```text
 === Attempting to Ship Unpaid Order ===
 [UNPAID STATE] Error: Cannot ship an unpaid order!
 
@@ -3449,7 +3449,7 @@ Define the skeleton of an algorithm in an operation, deferring some steps to sub
   Guarantees invariant algorithmic integrity and resource management safety at the base class level while granting child subclasses targeted extension points.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client
@@ -3468,7 +3468,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Template Method Pattern in Java
-```java`
+```java
 package com.architect.patterns.behavioral.templatemethod;
 
 // Base Abstract Class
@@ -3547,7 +3547,7 @@ class PdfDataMiner extends DataMinerETL {
 ```
 
 ##### Console Output
-```text`
+```text
 === Executing CSV Data Mining Pipeline ===
 [ETL BASE] Opening binary I/O stream from: /data/users.csv
 [CSV MINER] Parsing CSV records via OpenCSV...
@@ -3623,7 +3623,7 @@ Define an object that encapsulates how a set of objects interact. Mediator promo
   Converts a chaotic $O(N^2)$ direct-reference network mesh into an easily maintainable $O(N)$ star topology.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Alice as User "Alice"
@@ -3638,7 +3638,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Mediator Pattern in Java
-```java`
+```java
 package com.architect.patterns.behavioral.mediator;
 
 import java.util.ArrayList;
@@ -3716,7 +3716,7 @@ public class ChatMember extends User {
 ```
 
 ##### Console Output
-```text`
+```text
 [Alice] Sends: "Production deployment is live!"
   -> [Bob's Screen] Incoming from Alice: Production deployment is live!
   -> [Charlie's Screen] Incoming from Alice: Production deployment is live!
@@ -3786,7 +3786,7 @@ Without violating encapsulation, capture and externalize an object's internal st
   Maintains complete encapsulation boundary isolation: the Originator is the only entity that ever reads/writes snapshot state, while the Caretaker treats snapshots as completely opaque handles.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor User
@@ -3806,7 +3806,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Memento Pattern in Java
-```java`
+```java
 package com.architect.patterns.behavioral.memento;
 
 import java.util.ArrayDeque;
@@ -3874,7 +3874,7 @@ class HistoryManager {
 ```
 
 ##### Console Output
-```text`
+```text
 Current Document: "Design Patterns in Java."
 Current Document: "Design Patterns in Java. Additional Draft Section."
 Current Document: "Design Patterns in Java. Additional Draft Section. Accidental delete or invalid typo..."
@@ -3947,7 +3947,7 @@ Provide a way to access the elements of an aggregate object sequentially without
   Decouples the complex internal storage algorithms from client traversal code, adhering to Single Responsibility and allowing plug-and-play iteration across arbitrary data structures.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client
@@ -3966,7 +3966,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Iterator Pattern in Java
-```java`
+```java
 package com.architect.patterns.behavioral.iterator;
 
 import java.util.Iterator;
@@ -4038,7 +4038,7 @@ public class SimpleRingBuffer<T> implements CustomIterable<T> {
 ```
 
 ##### Console Output
-```text`
+```text
 === Iterating Over Ring Buffer ===
 -> Log-1: Connection Established
 -> Log-2: Query Executed
@@ -4104,7 +4104,7 @@ Represent an operation to be performed on the elements of an object structure. V
   Overcomes single-dispatch constraints via the double-dispatch handshake, enabling new features/algorithms to be added purely by creating new `Visitor` implementations without touching stable domain entity classes.
 
 #### Sequence Diagram
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client
@@ -4119,7 +4119,7 @@ sequenceDiagram
 ```
 
 #### Programmatic Example of Visitor Pattern in Java
-```java`
+```java
 package com.architect.patterns.behavioral.visitor;
 
 import java.util.List;
@@ -4207,7 +4207,7 @@ public class FinancialAuditVisitor implements ReportExportVisitor {
 ```
 
 ##### Console Output
-```text`
+```text
 === 1. JSON Export Visitor ===
 {"type": "user", "name": "alice"}
 {"type": "order", "id": "ORD-901", "amt": 450.0}
@@ -4450,7 +4450,7 @@ The right panel of the resilience architecture blueprint details the production 
 | **Distributed State Synchronization** | Shared Redis Cluster with multi-node gateways.                                       | Centralizes rate limiting state across all horizontal gateway instances.                                                                                                | Eliminates state divergence where a malicious client round-robins requests across 10 instances to multiply their allowed rate by $10\times$.                       |
 
 ### 1. Atomic Redis Lua Script (Token Bucket Engine)
-```lua`
+```lua
 -- KEYS[1]: Rate limit key (e.g., "rate:user_12345")
 -- ARGV[1]: Max tokens capacity
 -- ARGV[2]: Refill rate per second
@@ -4489,7 +4489,7 @@ end
 ```
 
 ### 2. Spring Security Filter Implementation
-```java`
+```java
 package com.architect.ratelimiter;
 
 import jakarta.servlet.FilterChain;
@@ -5948,7 +5948,7 @@ public class DistributedRateLimitingFilter extends OncePerRequestFilter {
 * **Architectural Problem**: Applications need a single source of truth for runtime configurations (API endpoints, environment flags, timeout thresholds) loaded once into memory to avoid repetitive file/database lookups.
 * **Solution**: An immutable, thread-safe Singleton using Joshua Bloch's Enum pattern.
 
-```java`
+```java
 package com.architect.scenarios.singleton;
 
 import java.util.Collections;
@@ -5986,7 +5986,7 @@ public enum AppConfigManager {
 * **Architectural Problem**: A supply chain system coordinates shipments across land, sea, and air. The core dispatching workflow is identical, but each transport mode requires specialized carrier APIs and payload constraints.
 * **Solution**: Factory Method delegates vehicle creation to specialized logistics subclasses while keeping the dispatch pipeline unified.
 
-```java`
+```java
 package com.architect.scenarios.factorymethod;
 
 public interface Transport {
@@ -6037,7 +6037,7 @@ class SeaLogistics extends LogisticsDispatcher {
 * **Architectural Problem**: Constructing server hardware specifications with 10+ optional peripherals, cooling options, and drive arrays leads to complex telescoping constructors with error-prone parameter ordering.
 * **Solution**: A fluent, immutable Builder that validates component power wattage and compatibility before finalizing construction.
 
-```java`
+```java
 package com.architect.scenarios.builder;
 
 import java.util.Objects;
@@ -6099,7 +6099,7 @@ public final class GamingRig {
 * **Architectural Problem**: An enterprise platform deploys compute instances and storage buckets across both AWS and GCP without coupling infrastructure code to vendor-specific SDK classes.
 * **Solution**: Abstract Factory provides a unified factory interface to generate matching compute/storage suites per cloud provider.
 
-```java`
+```java
 package com.architect.scenarios.abstractfactory;
 
 public interface CloudCompute { void startInstance(); }
@@ -6143,7 +6143,7 @@ public class GcpProviderFactory implements CloudProviderFactory {
 * **Architectural Problem**: Modern frontend applications communicate using REST JSON, but a backend core relies on a legacy 3rd-party banking XML/SOAP service.
 * **Solution**: Adapter translates JSON DTO objects into legacy XML payloads and deserializes the XML responses back to JSON.
 
-```java`
+```java
 package com.architect.scenarios.adapter;
 
 public interface ModernJsonPaymentService {
@@ -6185,7 +6185,7 @@ public class BankServiceAdapter implements ModernJsonPaymentService {
 * **Architectural Problem**: Pizza orders can contain any combination of toppings (Extra Cheese, Jalapenos, Stuffed Crust), where each add-on dynamically increases the base price. Creating individual subclasses (`CheeseJalapenoStuffedCrustPizza`) causes combinatorial class explosion.
 * **Solution**: Decorator dynamically wraps base pizzas with optional toppings at runtime.
 
-```java`
+```java
 package com.architect.scenarios.decorator;
 
 public interface Pizza {
@@ -6228,7 +6228,7 @@ public class TruffleOil extends PizzaToppingDecorator {
 * **Architectural Problem**: Starting a home theater involves 5 distinct subsystem components with complex sequencing: lowering screens, turning on projectors, dimming lights, and switching audio modes.
 * **Solution**: Facade provides a single `watchMovie()` method that coordinates all underlying systems cleanly.
 
-```java`
+```java
 package com.architect.scenarios.facade;
 
 class SmartLighting {
@@ -6268,7 +6268,7 @@ public class HomeTheaterFacade {
 * **Architectural Problem**: Loading massive 100MB medical DICOM / satellite images into memory blocks UI threads if initialized eagerly before display.
 * **Solution**: Virtual Proxy displays a lightweight placeholder and defers disk/network loading until `display()` is invoked.
 
-```java`
+```java
 package com.architect.scenarios.proxy;
 
 public interface HighResImage {
@@ -6317,7 +6317,7 @@ public class LazyImageProxy implements HighResImage {
 * **Architectural Problem**: When a financial stock price ticks up or down, hundreds of dashboard charts, algorithmic trading bots, and audit loggers must be notified immediately without tight coupling.
 * **Solution**: Thread-safe Observer pattern using `CopyOnWriteArrayList` to handle concurrent subscriptions and broadcasts.
 
-```java`
+```java
 package com.architect.scenarios.observer;
 
 import java.util.List;
@@ -6363,7 +6363,7 @@ class RiskManagementEngine implements StockPriceListener {
 * **Architectural Problem**: E-commerce checkouts must seamlessly support Apple Pay, PayPal, and Credit Cards without conditional `if/else` ladders scattered through business controllers.
 * **Solution**: Strategy pattern encapsulates payment algorithms behind a functional interface.
 
-```java`
+```java
 package com.architect.scenarios.strategy;
 
 import java.math.BigDecimal;
@@ -6411,7 +6411,7 @@ public class CheckoutService {
 * **Architectural Problem**: Text editing software must support reversible operations (typing, formatting, deleting) with unbounded undo/redo stacks.
 * **Solution**: Command pattern encapsulates document state mutations into executable and undoable command objects.
 
-```java`
+```java
 package com.architect.scenarios.command;
 
 import java.util.ArrayDeque;
@@ -6480,7 +6480,7 @@ public class CommandHistoryInvoker {
 * **Architectural Problem**: A smart vending machine behaves differently based on payment and inventory states (e.g., `Idle`, `HasCredit`, `Dispensing`, `OutOfStock`).
 * **Solution**: State pattern encapsulates state-specific behavior into isolated state classes, preventing invalid transition sequences.
 
-```java`
+```java
 package com.architect.scenarios.state;
 
 public interface VendingState {
@@ -6551,7 +6551,7 @@ public class VendingMachine {
 * **Architectural Problem**: When downstream microservices fail or time out, upstream services crash due to thread starvation unless requests fail-fast with graceful degradation.
 * **Solution**: Circuit Breaker Finite State Machine (`CLOSED` $\to$ `OPEN` $\to$ `HALF_OPEN`).
 
-```java`
+```java
 package com.architect.scenarios.resilience;
 
 import java.util.concurrent.Callable;
@@ -6613,7 +6613,7 @@ public class MiniCircuitBreaker {
 * **Architectural Problem**: Business domain logic should not be coupled to SQL query syntax or MongoDB BSON documents.
 * **Solution**: Repository pattern abstracts CRUD persistence operations behind a typed domain interface.
 
-```java`
+```java
 package com.architect.scenarios.repository;
 
 import java.util.*;
@@ -6643,7 +6643,7 @@ public class InMemoryUserRepository implements UserRepository {
 * **Architectural Problem**: Support tickets should be processed at the lowest qualification level possible and automatically escalated only when complexity exceeds tier authorization.
 * **Solution**: Chain of Responsibility passes support requests up the management hierarchy.
 
-```java`
+```java
 package com.architect.scenarios.chain;
 
 public record SupportTicket(int id, String description, int severityLevel) {}
@@ -6692,7 +6692,7 @@ public class PrincipalArchitectSupport extends SupportHandler {
 * **Architectural Problem**: Media processing pipelines require standard steps (`Fetch Raw` $\to$ `Transcode` $\to$ `Chunk into HLS .m3u8` $\to$ `Publish to CDN`), but codecs (H.264, AV1, HEVC) differ.
 * **Solution**: Template Method locks the pipeline sequence in an abstract class while deferring codec details to subclasses.
 
-```java`
+```java
 package com.architect.scenarios.templatemethod;
 
 public abstract class VideoTranscodingPipeline {
@@ -6736,7 +6736,7 @@ public class Av1Transcoder extends VideoTranscodingPipeline {
 * **Architectural Problem**: Rendering 1,000,000 trees in a 3D gaming world would consume 20GB of memory if each tree held independent 3D models and textures.
 * **Solution**: Flyweight pattern stores shared 3D polygon meshes once and references them across millions of lightweight coordinate instances.
 
-```java`
+```java
 package com.architect.scenarios.flyweight;
 
 import java.util.HashMap;
@@ -6778,7 +6778,7 @@ public class WorldTree {
 * **Architectural Problem**: Adding new remote controls (Basic, Touchscreen, Voice) and new devices (Sony TV, LG Projector, Apple TV) causes a $M \times N$ class explosion without proper separation.
 * **Solution**: Bridge pattern separates Remote abstraction from Device implementation.
 
-```java`
+```java
 package com.architect.scenarios.bridge;
 
 public interface EntertainmentDevice {
@@ -6809,7 +6809,7 @@ public class RemoteController {
 * **Architectural Problem**: In an enterprise messaging workspace, having 1,000 active clients maintain direct peer-to-peer TCP connections with every other client causes $O(N^2)$ network chaos.
 * **Solution**: Mediator routes all message broadcasts through a central chat room broker.
 
-```java`
+```java
 package com.architect.scenarios.mediator;
 
 import java.util.ArrayList;
@@ -6855,7 +6855,7 @@ public class EnterpriseChatHub implements ChatMediatorHub {
 * **Architectural Problem**: Infinite scrolling mobile feeds must consume timeline data page-by-page across database cursors without exposing cursor token logic to UI components.
 * **Solution**: Custom fail-safe Iterator encapsulating database pagination.
 
-```java`
+```java
 package com.architect.scenarios.iterator;
 
 import java.util.Iterator;
@@ -6922,7 +6922,7 @@ public class SocialFeed implements Iterable<Post> {
 #### 3. Standout Technical Answer
 - **Placement & Algorithm Selection:**Enforce at Layer 7 API Gateway (Envoy / Kong) using the**Sliding Window Counter**or**Token Bucket** algorithm. Token Bucket allows bursty traffic while enforcing an average rate; Sliding Window Counter provides strict smoothing without window boundary double-spend.
 - **Atomic Storage Engine:**Centralized Redis Cluster partitioned by client identifier (`client_id` or IP). An atomic**Redis Lua Script** executes the check-and-decrement logic in a single server-side step, preventing concurrent multi-gateway race conditions:
-  ```lua`
+  ```lua
   local key = KEYS[1]
   local limit = tonumber(ARGV[1])
   local current = tonumber(redis.call('get', key) or "0")
@@ -6984,7 +6984,7 @@ public class SocialFeed implements Iterable<Post> {
   - **12 Bits (Sequence Counter):** Per-millisecond counter. $2^{12} = 4,096$ unique IDs per millisecond per node.
   - **Total Throughput:** $1,024 \text{ nodes} \times 4,096,000 \text{ IDs/sec} \approx 4.19 \text{ Billion IDs/sec}$.
 - **Java Atomic Generation Logic:**
-  ```java`
+  ```java
   public synchronized long nextId() {
       long currentTimestamp = System.currentTimeMillis();
       if (currentTimestamp < lastTimestamp) {
@@ -7086,7 +7086,7 @@ public class SocialFeed implements Iterable<Post> {
     `POST /api/v1/payments -H "Idempotency-Key: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"`
 - **Execution Workflow:**
   1. **Acquire Distributed Lock:** On request arrival, try to insert the key into Redis or PostgreSQL with status `PROCESSING`:
-     ```sql`
+     ```sql
      INSERT INTO idempotency_keys (idempotency_key, user_id, status, created_at)
      VALUES ('9b1deb4d...', 1234, 'PROCESSING', NOW())
      ON CONFLICT (idempotency_key) DO NOTHING;
@@ -7665,7 +7665,7 @@ public class SocialFeed implements Iterable<Post> {
   - In a standard Trie, typing prefix `d-e` requires traversing to node `e`, then performing a full depth-first search (DFS) across all descendant subtrees to collect completions, followed by sorting by frequency. In a tree with millions of words, this takes 50–100ms—far too slow for real-time keystroke typing!
 - **The Optimized Trie (Pre-computed Top-$K$ at Every Node):**
   - Store a pre-sorted array of the **Top 5 search queries and their global scores directly inside every single Trie Node**:
-    ```java`
+    ```java
     class TrieNode {
         Map<Character, TrieNode> children = new HashMap<>();
         List<SearchSuggestion> topSuggestions = new ArrayList<>(5); // Pre-computed!
@@ -7852,7 +7852,7 @@ public class SocialFeed implements Iterable<Post> {
   2. Compute 6-character Geohash: `xn774c`.
   3. **The 8-Neighbor Bounding Box Search:** To prevent missing restaurants right across cell boundaries, calculate the central Geohash AND its 8 immediately adjacent neighbor Geohashes (`north`, `south`, `east`, `west`, etc.).
   4. Query database using index scan:
-     ```sql`
+     ```sql
      SELECT place_id, name, rating, lat, lon 
      FROM places 
      WHERE geohash6 IN ('xn774c', 'xn774f', 'xn774b', ...) 
@@ -7953,7 +7953,7 @@ public class SocialFeed implements Iterable<Post> {
 - **The Dual-Write Anti-Pattern:** A service cannot atomically commit to two separate distributed infrastructure systems (PostgreSQL and Kafka) without 2-Phase Commit (which is brittle and slow).
 - **The Transactional Outbox Pattern Architecture:**
   1. **Atomic Local Transaction:** Create an `outbox` table in the exact same database as business entities:
-     ```sql`
+     ```sql
      CREATE TABLE outbox_events (
          event_id UUID PRIMARY KEY,
          aggregate_type VARCHAR(50),
@@ -7963,7 +7963,7 @@ public class SocialFeed implements Iterable<Post> {
      );
      ```
   1. Inside a single local ACID transaction:
-     ```sql`
+     ```sql
      BEGIN;
      INSERT INTO orders (id, user_id, total, status) VALUES ('ord_99', 'usr_1', 250.00, 'CREATED');
      INSERT INTO outbox_events (event_id, aggregate_type, aggregate_id, payload) 
@@ -8362,7 +8362,7 @@ public class SocialFeed implements Iterable<Post> {
 - **PostgreSQL Row-Level Security (RLS - The Bulletproof Defense):**
   - Never rely solely on developers remembering to append `WHERE tenant_id = ?` in SQL!
   - Enable native PostgreSQL Row-Level Security on all tables:
-    ```sql`
+    ```sql
     ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
     CREATE POLICY tenant_isolation_policy ON customers
     FOR ALL

@@ -65,7 +65,7 @@
 
 ## 2. Architecture Blueprint: Java Proxy Generation & Bytecode Mechanics
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph JDKProxy ["1. JDK Dynamic Proxy (java.lang.reflect.Proxy)"]
         InterfaceOnly["Target Interface<br/>OrderService"]
@@ -145,7 +145,7 @@ flowchart TD
 * **Interview Question**: If you dump the bytecodes of a JDK Dynamic Proxy (`$Proxy0.class`) to disk, what does the internal implementation look like?
 * **Architecture Answer**:
   - By setting `-Djdk.proxy.ProxyGenerator.saveGeneratedFiles=true`, HotSpot dumps the `.class` file:
-    ```java`
+    ```java
     public final class $Proxy0 extends Proxy implements OrderService {
         private static Method m1; // equals
         private static Method m2; // toString
@@ -224,7 +224,7 @@ flowchart TD
     - Bypasses module system and JVM type safety.
   - **`VarHandle` Architecture**:
     - Strongly typed reference to a variable:
-      ```java`
+      ```java
       private static final VarHandle STATE;
       static {
           try {
@@ -284,7 +284,7 @@ flowchart TD
 ### Scenario 10: ByteBuddy Runtime Subclass Generation Example
 * **Interview Question**: Write an idiomatic ByteBuddy code snippet that subclasses a class at runtime and intercepts a method with custom timing logic.
 * **Architecture Answer**:
-  ```java`
+  ```java
   import net.bytebuddy.ByteBuddy;
   import net.bytebuddy.implementation.MethodDelegation;
   import net.bytebuddy.implementation.bind.annotation.*;
@@ -454,7 +454,7 @@ flowchart TD
 * **Interview Question**: How does ReflectASM achieve higher reflection throughput than standard `Method.invoke()`?
 * **Architecture Answer**:
   - ReflectASM uses ASM to generate a custom accessor class containing a direct `switch` statement on method index:
-    ```java`
+    ```java
     public Object invoke(Object obj, int index, Object[] args) {
         switch (index) {
             case 0: return ((UserService)obj).getUser((Long)args[0]);
@@ -532,7 +532,7 @@ flowchart TD
 * **Interview Question**: How can you inspect permitted subclasses of a sealed class using reflection?
 * **Architecture Answer**:
   - Use `clazz.isSealed()` and `clazz.getPermittedSubclasses()`:
-    ```java`
+    ```java
     if (PaymentMethod.class.isSealed()) {
         Class<?>[] permitted = PaymentMethod.class.getPermittedSubclasses();
         for (Class<?> sub : permitted) {
@@ -672,7 +672,7 @@ flowchart TD
 ### Scenario 47: Safe Dynamic Method Calling with MethodHandles
 * **Interview Question**: Write an example using `MethodHandles.Lookup` to call a private method safely.
 * **Architecture Answer**:
-  ```java`
+  ```java
   MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(Target.class, MethodHandles.lookup());
   MethodHandle mh = lookup.findSpecial(Target.class, "secret", MethodType.methodType(void.class), Target.class);
   mh.invoke(targetInstance);

@@ -34,7 +34,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ## Q1: What causes a "Goroutine Leak" when using an unbuffered channel with a timeout, and how do you prevent container OOMKilled crashes?
 ### Q1: What causes a "Goroutine Leak" when using an unbuffered channel with a timeout, and how do you prevent container OOMKilled crashes?
 - **Scenario Context:** An engineer implements a downstream service call with a 1-second timeout in Go:
-  ```go`
+  ```go
   func queryUser(id string) (*User, error) {
       ch := make(chan *User) // UNBUFFERED CHANNEL!
       go func() {
@@ -66,7 +66,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Follow-Up Trap:** *"How do you diagnose goroutine leaks in a live production pod without restarting it?"*
   - *Winning Answer:* "Expose `net/http/pprof` on an internal admin port and fetch `curl http://localhost:6060/debug/pprof/goroutine?debug=2`. The goroutine stack dump displays the exact line number (`ch <- u`) where hundreds of thousands of goroutines are blocked!"
 - **Production Sample Code & Walkthrough:**
-```go`
+```go
 package main
 
 import (
@@ -123,14 +123,14 @@ func fetchFromSlowDatabase(ctx context.Context, id string) *User {
     - 1,000 session IDs $\times$ 100MB = **100 GB of leaked RAM**!
   - **The Production Fix:**
     Allocate a new slice with the exact length needed and use `copy()` to detach from the 100MB backing array:
-    ```go`
+    ```go
     session := make([]byte, 32)
     copy(session, fileData[10:42]) // Original 100MB can now be collected by GC!
     ```
 - **Follow-Up Trap:** *"What is the 3-index slice syntax (`slice[low:high:max]`) and why is it used?"*
   - *Winning Answer:* "By default, `slice[0:5]` retains the full capacity of the parent array. If someone calls `append()` on that slice, it **overwrites subsequent elements in the parent array**! The 3-index slice `slice[0:5:5]` caps the capacity at 5, forcing any subsequent `append()` to allocate a safe, independent copy!"
 - **Production Sample Code & Walkthrough:**
-```go`
+```go
 package main
 
 // BAD: Pins entire 100MB buffer in memory!
@@ -152,7 +152,7 @@ func extractSessionSafe(logFileContent []byte) []byte {
 
 ## Q3: Why does `if err != nil` evaluate to `true` when a function returns a typed pointer initialized to `nil`, and how do you avoid this trap?
 - **Scenario Context:** A junior engineer defines a custom error type:
-  ```go`
+  ```go
   type RequestError struct {
       StatusCode int
       Message    string
@@ -188,7 +188,7 @@ func extractSessionSafe(logFileContent []byte) []byte {
 - **Follow-Up Trap:** *"What happens if you invoke a method on an interface containing a nil pointer?"*
   - *Winning Answer:* "The method executes! Go allows method calls on `nil` receiver pointers. If the method body does not access struct fields, it runs without error. But the moment it dereferences a field (`e.Message`), it panics with `runtime error: invalid memory address or nil pointer dereference`!"
 - **Production Sample Code & Walkthrough:**
-```go`
+```go
 package main
 
 import "fmt"
@@ -231,7 +231,7 @@ func ValidateRecord(id int) error {
 - **Follow-Up Trap:** *"Can a goroutine still block preemption in Go 1.14+?"*
   - *Winning Answer:* "Yes! If a goroutine is executing inside **unsafe pointer operations**or calling C code via**Cgo**, the Go runtime cannot safely inspect register states or inject preemption signals until the Cgo call returns to Go space!"
 - **Production Sample Code & Walkthrough:**
-```go`
+```go
 package main
 
 import (
@@ -279,7 +279,7 @@ func main() {
 - **Follow-Up Trap:** *"Does Fiber support HTTP/2 natively like Gin?"*
   - *Winning Answer:* "No! `fasthttp` (and thus Fiber v2) does NOT natively support HTTP/2 or HTTP/3 without experimental third-party wrappers, whereas Gin supports native HTTP/2 multiplexing out of the box through Go's standard `net/http` package!"
 - **Production Sample Code & Walkthrough:**
-```go`
+```go
 package main
 
 import (
@@ -320,7 +320,7 @@ func processWebhookAsync(data []byte) {}
 - **Symptoms:** A batch payment service charged the last customer in a batch 50 times, while the first 49 customers were completely ignored.
 - **Root Cause Forensics:**
   In Go versions prior to 1.22, loop iteration variables were reused across iterations:
-  ```go`
+  ```go
   for _, customer := range customers {
       // BUG: 'customer' variable captured by reference in closure!
       go func() {
@@ -335,7 +335,7 @@ func processWebhookAsync(data []byte) {}
 - **The Permanent Fix:**
   1. **Go 1.22+ Fix:** Go 1.22 fundamentally fixed loop variable scoping (each iteration creates a distinct memory binding).
   2. **Defensive Parameter Passing Pattern:** Always pass variables explicitly as parameters to goroutines:
-  ```go`
+  ```go
   for _, customer := range customers {
       go func(c Customer) {
           chargeAccount(c.ID, c.Amount) // Bound to copy of 'c'!

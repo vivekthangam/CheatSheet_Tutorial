@@ -35,7 +35,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ## Q1: Why does returning a reference to a local variable fail compilation in Rust, and how do you return heap-allocated data or self-referential structures safely?
 ### Q1: Why does returning a reference to a local variable fail compilation in Rust, and how do you return heap-allocated data or self-referential structures safely?
 - **Scenario Context:** A developer building a high-speed parser in Rust writes:
-  ```rust`
+  ```rust
   fn parse_header(raw: &str) -> &str {
       let trimmed = raw.trim().to_lowercase();
       &trimmed // ERROR: returns a value referencing data owned by the current function!
@@ -56,7 +56,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Follow-Up Trap:** *"Can you use `Box<str>` or `Cow<'a, str>` here?"*
   - *Winning Answer:* "`Cow<'a, str>` (Clone-On-Write) is the ultimate performance pattern! If the input is already lowercase, it borrows `&'a str` with **zero heap allocations**. If it needs transformation, it allocates an owned `String` on demand!"
 - **Production Sample Code & Walkthrough:**
-```rust`
+```rust
 use std::borrow::Cow;
 
 // Zero-allocation when possible via Clone-On-Write (Cow)!
@@ -94,7 +94,7 @@ pub fn parse_header_optimized<'a>(raw: &'a str) -> Cow<'a, str> {
 - **Follow-Up Trap:** *"Why can't you just use `std::thread::spawn` instead of `tokio::task::spawn_blocking`?"*
   - *Winning Answer:* "`std::thread::spawn` creates an unmanaged OS thread every time, costing 1MB of stack memory and heavy OS context-switching. `spawn_blocking` uses a warm, pre-allocated thread pool with reuse and graceful shutdown integration!"
 - **Production Sample Code & Walkthrough:**
-```rust`
+```rust
 use axum::{routing::post, Json, Router};
 use serde::{Deserialize, Serialize};
 
@@ -130,7 +130,7 @@ async fn handle_hash_password(Json(payload): Json<HashRequest>) -> Json<HashResp
 - **What the Interviewer Evaluates:** Goroutine memory footprint (2KB initial stack + references), channel deadlock mechanics, context cancellation listener patterns, and profiling via `pprof`.
 - **Standout Technical Answer:**
   - **The Cause of the Leak:**
-    ```go`
+    ```go
     func processEvent(data string) error {
         ch := make(chan error) // UNBUFFERED CHANNEL!
         go func() {
@@ -158,7 +158,7 @@ async fn handle_hash_password(Json(payload): Json<HashRequest>) -> Json<HashResp
 - **Follow-Up Trap:** *"How do you diagnose goroutine leaks in production without restarting the pod?"*
   - *Winning Answer:* "Expose `net/http/pprof` on an internal admin port and fetch `curl http://localhost:6060/debug/pprof/goroutine?debug=2`. The goroutine dump displays the exact source code line where all 450,000 goroutines are blocked waiting on the channel!"
 - **Production Sample Code & Walkthrough:**
-```go`
+```go
 package main
 
 import (
@@ -216,7 +216,7 @@ func executeExternalTask(ctx context.Context, data string) error {
 - **Follow-Up Trap:** *"Does `sync.Pool` guarantee that objects remain cached in memory forever?"*
   - *Winning Answer:* "No! `sync.Pool` is **cleared by the Go Garbage Collector during GC cycles**! It is strictly an opportunistic cache for short-lived temporary objects between GC pauses, not a persistent cache like Redis."
 - **Production Sample Code & Walkthrough:**
-```go`
+```go
 package main
 
 import (
@@ -277,7 +277,7 @@ func executeMatching(order *TradeOrder) {}
 - **Follow-Up Trap:** *"Why can a panic in a Go HTTP handler crash the entire server if not handled properly?"*
   - *Winning Answer:* "While Gin recovers from panics in its main handler chain, if an engineer launches an un-recovered background goroutine (`go func() { panic("oops") }()`), an unhandled panic in ANY goroutine will **immediately terminate the entire Go process**! In Rust, panics inside `tokio::spawn` are safely caught as `JoinError` without crashing the runtime."
 - **Production Sample Code & Walkthrough:**
-```rust`
+```rust
 // Axum High-Performance Router with Graceful Shutdown
 use axum::{routing::get, Router};
 use std::net::SocketAddr;
@@ -320,7 +320,7 @@ async fn shutdown_signal() {
 - **Symptoms:** Batch payment processing deducted funds from the wrong customer accounts. When running 100 batch updates, only the last customer in the list was charged 100 times!
 - **Root Cause Forensics:**
   In Go versions prior to 1.22, loop iteration variables were reused across iterations:
-  ```go`
+  ```go
   for _, customer := range customers {
       // BUG: 'customer' variable is captured by reference in closure!
       go func() {
@@ -335,7 +335,7 @@ async fn shutdown_signal() {
 - **The Permanent Fix:**
   1. **Go 1.22+ Fix:** Go 1.22 fundamentally fixed loop variable scoping (each iteration creates a distinct memory binding).
   2. **Defensive Parameter Passing Pattern:** Always pass variables explicitly as parameters to goroutines:
-  ```go`
+  ```go
   for _, customer := range customers {
       go func(c Customer) {
           chargeAccount(c.ID, c.Amount) // Bound to copy of 'c'!

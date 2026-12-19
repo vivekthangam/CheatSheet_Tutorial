@@ -21,7 +21,7 @@
 
 ### 1. Complete Runnable Topic Code Cheatsheet (Payment Event Streaming)
 
-```java`
+```java
 package com.cheatsheet.kafka.engine;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;

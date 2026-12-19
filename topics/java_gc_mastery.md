@@ -64,7 +64,7 @@ The "Robot Vacuum" follows three strict rules:
 *   **Why it happens:**You're adding objects to a**Static Collection** (like a cache) but never removing them.
 *   **The Fix:** Use a `WeakHashMap` or set a max size with a removal policy.
 *   **Example Code:**
-    ```java`
+    ```java
     // FIX: Automatically drops old entries if size > 100
     private static Map<String, Object> cache = new LinkedHashMap<>() {
         protected boolean removeEldestEntry(Map.Entry eldest) { return size() > 100; }
@@ -84,7 +84,7 @@ The "Robot Vacuum" follows three strict rules:
 
 Apply the **"Gold Standard"** flags for 2026 production systems:
 
-```bash`
+```bash
 # 1. Memory Setup (Start and Max same to avoid resizing overhead)
 -Xms4g -Xmx4g
 

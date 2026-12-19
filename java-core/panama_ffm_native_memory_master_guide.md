@@ -81,7 +81,7 @@ For over two decades (Java 1.1 to Java 21), when Java developers needed to call 
 
 ### Choice 2: `sun.misc.Unsafe`
 Developers bypassed JNI by using undocumented internal APIs:
-```java`
+```java
 // ❌ DANGEROUS & INTERNAL
 Field f = Unsafe.class.getDeclaredField("theUnsafe");
 f.setAccessible(true);
@@ -101,7 +101,7 @@ long address = unsafe.allocateMemory(1024); // Off-heap allocation!
 2. **Deterministic Off-Heap Memory**: Allocate gigabytes of native off-heap memory with **zero Garbage Collection pauses**!
 3. **Ironclad Safety**: The JVM guarantees that off-heap memory cannot crash the process: spatial bounds checks prevent buffer overflows, and temporal bounds checks prevent use-after-free!
 
-```mermaid`
+```mermaid
 graph LR
     subgraph Panama ["Java 22+ Project Panama"]
         J["Pure Java Code"] --> M["MethodHandle (Linker.downcallHandle)"]
@@ -138,7 +138,7 @@ An `Arena` controls **when**and**how** native memory is allocated and freed.
 ```
 
 ### 1. `Arena.ofConfined()` (Fastest, Deterministic, Single-Threaded):
-```java`
+```java
 // Native memory allocated here is bound strictly to the current thread
 try (Arena arena = Arena.ofConfined()) {
     MemorySegment segment = arena.allocate(1024);
@@ -148,7 +148,7 @@ try (Arena arena = Arena.ofConfined()) {
 ```
 
 ### 2. `Arena.ofShared()` (Thread-Safe, Multi-Threaded):
-```java`
+```java
 // Memory can be read and written by multiple worker threads simultaneously
 try (Arena arena = Arena.ofShared()) {
     MemorySegment sharedBuffer = arena.allocate(4096);
@@ -165,7 +165,7 @@ A `MemorySegment` guarantees:
 1. **Spatial Bounds**: `segment.get(ValueLayout.JAVA_INT, 1024)` on a 100-byte segment throws `IndexOutOfBoundsException`.
 2. **Temporal Bounds**: Calling `segment.get(...)` after `arena.close()` throws `IllegalStateException: Already closed`.
 
-```java`
+```java
 try (Arena arena = Arena.ofConfined()) {
     MemorySegment seg = arena.allocate(10); // 10 bytes allocated
     seg.set(ValueLayout.JAVA_INT, 8, 12345); // 💥 CRASH: int requires 4 bytes, offset 8+4=12 > 10!
@@ -178,7 +178,7 @@ try (Arena arena = Arena.ofConfined()) {
 # Track 3: Struct Memory Layouts & Byte Alignment
 
 In C, structures have alignment requirements:
-```c`
+```c
 struct Order {
     int64_t id;      // 8 bytes (offset 0)
     double price;    // 8 bytes (offset 8)
@@ -190,7 +190,7 @@ struct Order {
 
 In Java 22+ Panama, you define this struct natively using `MemoryLayout`:
 
-```java`
+```java
 GroupLayout orderLayout = MemoryLayout.structLayout(
     ValueLayout.JAVA_LONG.withName("id"),
     ValueLayout.JAVA_DOUBLE.withName("price"),
@@ -220,7 +220,7 @@ try (Arena arena = Arena.ofConfined()) {
 
 The `Linker` provides the bridge between JVM types and native CPU register calling conventions (System V AMD64 ABI on Linux/macOS, Microsoft x64 ABI on Windows):
 
-```java`
+```java
 Linker linker = Linker.nativeLinker();
 SymbolLookup stdlib = linker.defaultLookup();
 ```
@@ -229,7 +229,7 @@ SymbolLookup stdlib = linker.defaultLookup();
 
 ## 4.2 Downcalls: Calling C Standard Library (`strlen`) via MethodHandle
 
-```java`
+```java
 // 1. Find address of native symbol 'strlen' in C standard library
 MemorySegment strlenAddr = stdlib.find("strlen").orElseThrow();
 
@@ -257,7 +257,7 @@ try (Arena arena = Arena.ofConfined()) {
 Imagine calling C `qsort(void *base, size_t nmemb, size_t size, int (*compar)(const void *, const void *))`.
 How do you pass a Java method into the C `compar` function pointer?
 
-```java`
+```java
 // 1. Define Java comparator method
 public static int javaCompare(MemorySegment addrA, MemorySegment addrB) {
     int a = addrA.get(ValueLayout.JAVA_INT, 0);
@@ -425,7 +425,7 @@ Always enforce `.withByteAlignment(8)` on `MemoryLayout` definitions and use `Me
 
 ### Q28: How does Panama handle struct arrays?
 * **Answer**: By creating a `SequenceLayout` of a `GroupLayout`:
-```java`
+```java
 SequenceLayout arrayLayout = MemoryLayout.sequenceLayout(100, structLayout);
 ```
 Element VarHandles are indexed using `MemoryLayout.PathElement.sequenceElement()`.

@@ -62,7 +62,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.kafka.consumer;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -123,7 +123,7 @@ public class ResilientConsumerConfig {
 - **Sample Input & Output:**
   - **Input Event**: Incoming stream of 50 payment settlement records delivered to `payment-settlement-group`.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:00:10.105 INFO  [payment-settlement-group-0-C-1] o.a.k.c.c.i.ConsumerCoordinator: [Consumer clientId=consumer-1, groupId=payment-settlement-group] Updating assignment with AssignedPartitions=[payment-topic-0, payment-topic-1]
     2026-09-13 23:00:10.110 INFO  [payment-settlement-group-0-C-1] c.p.k.c.PaymentBatchListener: Processing batch of 50 payment records safely within poll interval...
     2026-09-13 23:00:11.450 INFO  [payment-settlement-group-0-C-1] c.p.k.c.PaymentBatchListener: Batch complete in 1340ms. Committed offsets safely. Rebalance risk: 0%.
@@ -156,7 +156,7 @@ public class ResilientConsumerConfig {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.kafka.consumer;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -197,7 +197,7 @@ public class StaticMembershipConsumerConfig {
 - **Sample Input & Output:**
   - **Input Action**: Pod `order-consumer-pod-0` restarts during a rolling release.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:02:14.220 INFO  [main] o.a.k.c.c.i.ConsumerCoordinator: Static member order-consumer-pod-0 registered with group order-fulfillment-group.
     2026-09-13 23:02:14.225 INFO  [main] o.a.k.c.c.i.ConsumerCoordinator: Rejoined group order-fulfillment-group with existing partition assignments [orders-0, orders-1]. ZERO rebalances executed!
     ```
@@ -224,7 +224,7 @@ public class StaticMembershipConsumerConfig {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.kafka.consumer;
 
 import org.apache.kafka.clients.consumer.Consumer;
@@ -265,7 +265,7 @@ public class TransactionFlushingRebalanceListener implements ConsumerAwareRebala
 - **Sample Input & Output:**
   - **Input Trigger**: Broker signals partition rebalance while 34 orders are buffered in memory.
   - **Console Output**:
-    ```text`
+    ```text
     REBALANCE DETECTED: Revoking partitions: [order-topic-2]
     Flushing 34 pending records to PostgreSQL...
     In-flight state flushed and offsets committed synchronously.
@@ -300,7 +300,7 @@ public class TransactionFlushingRebalanceListener implements ConsumerAwareRebala
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.kafka.consumer;
 
 import org.apache.kafka.clients.admin.AdminClient;
@@ -345,7 +345,7 @@ public class DynamicConcurrencyConfig {
 - **Sample Input & Output:**
   - **Topic Metadata**: `orders-topic` with 6 partitions deployed on an 8-core CPU.
   - **Console Output**:
-    ```text`
+    ```text
     Dynamic Kafka Concurrency set to 6 (Topic Partitions: 6)
     All 6 listener threads bound 1:1 to topic partitions. Zero idle thread waste.
     ```
@@ -381,7 +381,7 @@ public class DynamicConcurrencyConfig {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.kafka.eos;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -422,7 +422,7 @@ public class KafkaEosConfig {
 - **Sample Input & Output:**
   - **Input Event**: Order #8892 processed inside an active Kafka transaction.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:05:01.010 DEBUG [payment-tx-0] o.s.k.t.KafkaTransactionManager: Created new transaction with name [payment-tx-0]
     2026-09-13 23:05:01.045 DEBUG [payment-tx-0] o.s.k.t.KafkaTransactionManager: Sending offsets to transaction for partition orders-0 at offset 1092
     2026-09-13 23:05:01.080 DEBUG [payment-tx-0] o.s.k.t.KafkaTransactionManager: Commit marker published. Exactly-Once transaction committed!
@@ -458,7 +458,7 @@ public class KafkaEosConfig {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.kafka.producer;
 
 import org.apache.kafka.clients.producer.ProducerConfig;
@@ -503,7 +503,7 @@ public class IdempotentProducerConfig {
 - **Sample Input & Output:**
   - **Input Transmission**: Publishing message with intentional network retry simulation.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:07:12.450 DEBUG [kafka-producer-network-thread] o.a.k.c.p.i.Sender: [Producer clientId=producer-1] Allocated PID 10425 with epoch 0
     2026-09-13 23:07:12.510 WARN  [kafka-producer-network-thread] o.a.k.c.p.i.Sender: Network disconnect detected on ACK for sequence 12. Retrying...
     2026-09-13 23:07:12.530 DEBUG [kafka-producer-network-thread] o.a.k.c.p.i.Sender: Broker recognized duplicate sequence 12 from PID 10425. Deduplicated on broker. Zero duplicates written!
@@ -571,7 +571,7 @@ public class IdempotentProducerConfig {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.kafka.error;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -635,7 +635,7 @@ public class PoisonPillResilientConfig {
 - **Sample Input & Output:**
   - **Input Payload**: Malformed JSON bytes `{"orderId": invalid_json}` sent to `orders-topic`.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:10:05.310 ERROR [resilient-group-0-C-1] o.s.k.l.DefaultErrorHandler: Failed to deserialize record at orders-topic-0@128. Exception: DeserializationException
     2026-09-13 23:10:05.320 INFO  [resilient-group-0-C-1] o.s.k.l.DeadLetterPublishingRecoverer: Successfully routed poisoned record to orders-topic.DLT-0. Partition unblocked!
     ```
@@ -669,7 +669,7 @@ public class PoisonPillResilientConfig {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.kafka.error;
 
 import org.springframework.kafka.annotation.DltHandler;
@@ -707,7 +707,7 @@ public class NonBlockingOrderConsumer {
 - **Sample Input & Output:**
   - **Input Payload**: `{"orderId": 9901, "status": "FAIL_TRANSIENT"}`.
   - **Console Output**:
-    ```text`
+    ```text
     Received order on topic [checkout-orders]: {"orderId": 9901, "status": "FAIL_TRANSIENT"}
     Received order on topic [checkout-orders-retry-1000]: {"orderId": 9901, "status": "FAIL_TRANSIENT"}
     Received order on topic [checkout-orders-retry-2000]: {"orderId": 9901, "status": "FAIL_TRANSIENT"}
@@ -773,7 +773,7 @@ public class NonBlockingOrderConsumer {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.kafka.producer;
 
 import org.apache.kafka.clients.producer.ProducerConfig;
@@ -819,7 +819,7 @@ public class HighThroughputBatchProducerConfig {
 - **Sample Input & Output:**
   - **Input Volume**: 10,000 telemetry messages submitted in a rapid loop.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:14:02.100 INFO  [main] c.p.k.p.TelemetryBenchmark: Submitted 10,000 events to accumulator.
     2026-09-13 23:14:02.180 DEBUG [kafka-producer-network-thread] o.a.k.c.p.i.Sender: Flushed 12 batches averaging 62.4KB (Compression ratio: 8.8x). Wire time: 80ms!
     ```
@@ -867,7 +867,7 @@ public class HighThroughputBatchProducerConfig {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.kafka.outbox;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -946,7 +946,7 @@ public class OrderCheckoutService {
 - **Sample Input & Output:**
   - **Input Call**: `placeOrder("CUST_7710", 450.00)`
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:18:10.015 DEBUG [main] o.s.o.j.JpaTransactionManager: Initiating transaction commit
     2026-09-13 23:18:10.025 DEBUG [main] org.hibernate.SQL: insert into customer_orders (id, customer_id, amount) values (?, ?, ?)
     2026-09-13 23:18:10.030 DEBUG [main] org.hibernate.SQL: insert into outbox_events (id, aggregate_type, aggregate_id, event_type, payload, created_at) values (?, ?, ?, ?, ?, ?)
@@ -962,7 +962,7 @@ public class OrderCheckoutService {
   - **Three Production Pruning Strategies:**
     1. **Debezium Immediate Deletion SMT:**
        - Configure the Debezium Outbox Event Router Single Message Transform (SMT) with:
-         ```properties`
+         ```properties
          transforms.outbox.table.op.invalid.behavior = delete
          ```
        - Debezium deletes the row immediately after publishing to Kafka.
@@ -987,7 +987,7 @@ public class OrderCheckoutService {
   4. The Linux OS page cache on Kafka brokers was completely overwhelmed by the sheer volume of data, forcing the broker JVM to read directly from EBS volumes rather than RAM.
 - **The Permanent Fix:**
   Enable **Zstandard (`zstd`) compression** on producers:
-  ```yaml`
+  ```yaml
   spring:
     kafka:
       producer:
@@ -1006,7 +1006,7 @@ public class OrderCheckoutService {
   3. Without `spring.json.trusted.packages` explicitly configured, Spring Kafka rejected the class as untrusted, throwing an unhandled exception inside the polling loop before any business code executed.
 - **The Permanent Fix:**
   Explicitly configure trusted packages or use `ErrorHandlingDeserializer`:
-  ```yaml`
+  ```yaml
   spring:
     kafka:
       consumer:
@@ -1026,7 +1026,7 @@ public class OrderCheckoutService {
   4. A follower replica was elected Leader. Because it had never received the 840 records, the records were permanently lost.
 - **The Permanent Fix:**
   Enforce the Iron Triangle:
-  ```properties`
+  ```properties
   # Producer
   acks = all
   enable.idempotence = true
@@ -1042,7 +1042,7 @@ public class OrderCheckoutService {
 - **Incident Summary:** Production pods began crashing after 4 days of uptime with `java.io.IOException: Too many open files` followed by `OutOfMemoryError: unable to create new native thread`.
 - **Root Cause Forensics:**
   1. A custom Spring Boot actuator health indicator checked Kafka connectivity every 5 seconds by executing:
-     ```java`
+     ```java
      AdminClient adminClient = AdminClient.create(properties);
      adminClient.describeCluster().nodes().get();
      ```
@@ -1051,7 +1051,7 @@ public class OrderCheckoutService {
   3. After 4 days, over 69,000 unclosed sockets and threads accumulated, completely exhausting Linux OS file descriptors.
 - **The Permanent Fix:**
   Inject a shared, singleton `KafkaAdmin` bean managed by the Spring ApplicationContext:
-  ```java`
+  ```java
   @Component
   public class ResilientKafkaHealthIndicator implements HealthIndicator {
       private final KafkaAdmin kafkaAdmin;

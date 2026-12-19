@@ -136,7 +136,7 @@ This master guide provides the definitive technical breakdown of modern JDBC and
 
 ## 📐 Architecture Blueprint: HikariCP FastPath & ConcurrentBag Dispatch
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph ClientThread ["1. Client Thread Invocation"]
         BorrowCall["Thread invokes dataSource.getConnection()"]
@@ -205,7 +205,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Implementation of the Service Provider Interface (SPI) loaded via Java's `ServiceLoader` (`META-INF/services/java.sql.Driver`). Modern JDBC 4.0+ drivers register themselves automatically with `DriverManager` upon classloading without requiring legacy `Class.forName()`.
 * 💥 **Production Failure Mode:** Packaging multiple incompatible versions of the same JDBC driver JAR in an enterprise application server classpath, triggering `ClassCastException` or silent connection handshake protocol corruption.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   Driver driver = DriverManager.getDriver("jdbc:postgresql://localhost:5432/orders");
   System.out.println("Driver Class: " + driver.getClass().getName());
   ```
@@ -217,7 +217,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Standard interface introduced in JDBC 2.0 to replace the static `DriverManager`. Can be implemented by raw driver data sources (`PGSimpleDataSource`), connection pools (`HikariDataSource`), or distributed transaction managers (`XADataSource`).
 * 💥 **Production Failure Mode:** Instantiating a new `DataSource` instance inside an HTTP request handler instead of configuring a singleton bean, resulting in thousands of un-pooled, competing connection pools exhausting database connection limits.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   DataSource ds = new HikariDataSource(config);
   Connection conn = ds.getConnection(); // Leased from pool
   ```
@@ -229,7 +229,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:**In pooled environments, the object returned is a**proxy wrapper** (`HikariProxyConnection`) rather than the raw driver socket connection (`PgConnection`). When the application invokes `connection.close()`, the proxy intercepts the call and returns the connection to the pool rather than severing the physical TCP socket.
 * 💥 **Production Failure Mode:** Failing to close a connection inside a `try-with-resources` block. The physical connection remains leased indefinitely until the pool runs dry, causing complete application paralysis.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   try (Connection conn = dataSource.getConnection()) {
       // Execute transactions
   } // Automatically returned to pool here
@@ -242,7 +242,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Sends the raw SQL string over the network socket as a single query packet (`COM_QUERY` in MySQL). The database must parse the SQL grammar, check table permissions, calculate query execution plans, and execute the query from scratch every single time.
 * 💥 **Production Failure Mode:**Constructing SQL strings via string concatenation (`"SELECT * FROM users WHERE id = '" + input + "'"`), opening the door to catastrophic**SQL Injection** attacks and thrashing the database's query plan cache.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   Statement stmt = conn.createStatement();
   ResultSet rs = stmt.executeQuery("SELECT count(*) FROM orders");
   ```
@@ -254,7 +254,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Uses parameterized query protocols (`COM_STMT_PREPARE` and `COM_STMT_EXECUTE` in MySQL; `PARSE`, `BIND`, `EXECUTE` in PostgreSQL). Parameter values are sent out-of-band in binary wire format, making SQL injection mathematically impossible.
 * 💥 **Production Failure Mode:** Using dynamic SQL generation that produces unique SQL templates for every request, which completely defeats database query plan caching and exhausts database plan cache memory.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   PreparedStatement ps = conn.prepareStatement("SELECT * FROM users WHERE id = ?");
   ps.setLong(1, 42L);
   ResultSet rs = ps.executeQuery();
@@ -267,7 +267,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Extends `PreparedStatement`. Dispatches standard SQL escape syntax `{call procedure_name(?, ?)}`. Requires explicit registration of SQL type codes (`Types.INTEGER`, `Types.REF_CURSOR`) for output parameters prior to execution.
 * 💥 **Production Failure Mode:** Forgetting to close associated `REF CURSOR` `ResultSet` instances returned by stored procedures, leaking database server cursors and locks.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   CallableStatement cs = conn.prepareCall("{call calculate_tax(?, ?)}");
   cs.setBigDecimal(1, new BigDecimal("100.00"));
   cs.registerOutParameter(2, Types.DECIMAL);
@@ -282,7 +282,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** An active cursor over a tabular data stream. Initially positioned *before* the first row; `rs.next()` advances the cursor to the next valid row. In standard non-streaming modes, the driver buffers all result rows in heap memory before `executeQuery()` returns.
 * 💥 **Production Failure Mode:** Executing `SELECT * FROM audit_logs` across 10 million rows without a `LIMIT` or streaming cursor, instantly exhausting JVM heap memory and triggering an `OutOfMemoryError: Java heap space`.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   while (rs.next()) {
       long id = rs.getLong("id");
       String name = rs.getString("name");
@@ -296,7 +296,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Dispatches introspection queries to the database's information schema or system catalogs (`pg_catalog`, `information_schema`). Heavyweight and expensive to execute.
 * 💥 **Production Failure Mode:** Invoking `DatabaseMetaData.getTables()` or `getColumns()` inside high-throughput transactional request paths, causing database catalog lock contention and severe latency spikes.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   ResultSetMetaData meta = rs.getMetaData();
   int columnCount = meta.getColumnCount();
   String colName = meta.getColumnName(1);
@@ -311,7 +311,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** A concurrent container maintaining active physical TCP sockets (`SocketChannel`). Bridges application thread demand with database concurrency limits. Prevents thread starvation and avoids the cost of repeatedly opening and closing physical database sockets.
 * 💥 **Production Failure Mode:** Misconfiguring pool sizes to 200 connections per pod across 50 microservice pods, opening 10,000 concurrent connections against a database that can only efficiently process 64 queries at once, thrashing database CPU caches.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   HikariConfig config = new HikariConfig();
   config.setMaximumPoolSize(10);
   HikariDataSource ds = new HikariDataSource(config);
@@ -324,7 +324,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:**A `ThreadLocal<BagEntry>` cache check inside `ConcurrentBag.borrow()`. If the entry in the thread-local slot is currently `STATE_NOT_IN_USE`, HikariCP updates its atomic state to `STATE_IN_USE` using a single CPU-level Compare-And-Swap (`CAS`) instruction. Connection acquisition completes in**under 250 nanoseconds**.
 * 💥 **Production Failure Mode:** Constantly handing connections off across asynchronous thread boundaries, bypassing the ThreadLocal FastPath and forcing every borrow through shared pool queues.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   // Internally executes:
   final BagEntry bagEntry = threadLocalList.get();
   if (bagEntry != null && bagEntry.compareAndSet(STATE_NOT_IN_USE, STATE_IN_USE)) {
@@ -342,7 +342,7 @@ flowchart TD
   3. A `SynchronousQueue` handoff mechanism for threads waiting for another thread to return a connection.
 * 💥 **Production Failure Mode:** Memory leaks caused by thread pool thrashing where short-lived threads populate thousands of un-reclaimed `ThreadLocal` entries inside the bag.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   // Core HikariCP internal container class:
   com.zaxxer.hikari.util.ConcurrentBag<PoolEntry> bag;
   ```
@@ -354,7 +354,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** `ArrayList.remove(Object)` executes a forward scan from index 0 ($O(N)$) and requires `System.arraycopy()`. In JDBC, statements are typically closed in reverse order of creation (LIFO). `FastList` implements reverse-scan removal ($O(1)$ in practice) and removes all array bounds checking, saving CPU cycles on every statement close.
 * 💥 **Production Failure Mode:** Using standard `ArrayList` to track open statements across thousands of queries, wasting millions of CPU instructions on index bounds checks and array shifting.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   // Replaces ArrayList in HikariCP proxy statements:
   com.zaxxer.hikari.util.FastList<Statement> openStatements;
   ```
@@ -370,7 +370,7 @@ flowchart TD
   * `STATE_RESERVED` (-2): Temporarily locked by a housekeeper thread for health checking or eviction.
 * 💥 **Production Failure Mode:** Thread race conditions in poorly written third-party pools allowing two threads to simultaneously transition a connection to `STATE_IN_USE`, leading to data cross-talk between tenants.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   bagEntry.compareAndSet(STATE_NOT_IN_USE, STATE_IN_USE);
   ```
 
@@ -381,7 +381,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** When a connection is borrowed, HikariCP schedules a tracking task on a shared `ScheduledExecutorService` with a delay set to `leakDetectionThreshold` (e.g., 2000 ms). If the connection is not returned before the timer fires, the task logs a warning with the exact stack trace where the connection was borrowed.
 * 💥 **Production Failure Mode:** Setting `leakDetectionThreshold` lower than legitimate long-running batch job execution times, generating false-positive warning storms in logging aggregators.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   config.setLeakDetectionThreshold(2000); // Trigger alert if held > 2000ms
   ```
 
@@ -392,7 +392,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:**In modern cloud environments, Brett Wooldridge strongly recommends**fixed-size pools** where `minimumIdle == maximumPoolSize`. Dynamic pool expansion causes latency spikes when traffic surges, because threads stall waiting for the pool to establish new physical TCP/TLS database sockets.
 * 💥 **Production Failure Mode:** Setting `minimumIdle = 2` and `maximumPoolSize = 50`. During sudden traffic spikes, 48 new connections are spawned simultaneously, overwhelming database CPU with connection handshakes right when the database is already under load.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   config.setMaximumPoolSize(10);
   config.setMinimumIdle(10); // Fixed pool: zero expansion latency
   ```
@@ -404,7 +404,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** A single background daemon thread running an event loop. It inspects connection lifetimes against `maxLifetime` (default 30 minutes) and `idleTimeout`, introducing random negative jitter to prevent all connections from expiring simultaneously (thundering herd retirement).
 * 💥 **Production Failure Mode:** Setting `maxLifetime` longer than the cloud database or firewall idle TCP drop timeout (e.g., AWS NAT Gateway 350-second timeout), leading to phantom dead connections in the pool.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   config.setMaxLifetime(1800000); // 30 minutes (must be shorter than network drops)
   ```
 
@@ -417,7 +417,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** The default JDBC state (`conn.getAutoCommit() == true`). When true, the database wraps every `statement.execute()` in an implicit `COMMIT`. For multi-statement business logic, you must explicitly set `conn.setAutoCommit(false)` to open a manual transaction boundary.
 * 💥 **Production Failure Mode:** Transferring money from Account A to Account B under `autoCommit=true`. If debiting Account A succeeds and crediting Account B crashes, the money vanishes because Account A's debit was immediately committed!
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   conn.setAutoCommit(false); // Begin manual transaction
   // ... execute multi-step operations ...
   conn.commit();             // Commit atomically
@@ -434,7 +434,7 @@ flowchart TD
   4. `TRANSACTION_SERIALIZABLE` (8): Strict full isolation; transactions execute as if completely sequential.
 * 💥 **Production Failure Mode:** Leaving banking balances under `READ_COMMITTED`, allowing concurrent transactions to overwrite each other's updates (the Lost Update anomaly).
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   conn.setTransactionIsolation(Connection.TRANSACTION_SERIALIZABLE);
   ```
 
@@ -445,7 +445,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Occurs in `READ_UNCOMMITTED` when Transaction A reads rows modified by uncommitted Transaction B. If Transaction B issues a `ROLLBACK`, Transaction A has made decisions based on data that technically never existed in the database.
 * 💥 **Production Failure Mode:** Authorizing a credit card payment because a balance check read uncommitted funds from a concurrent transaction that subsequently rolled back due to an error.
 * 💻 **Micro Code Proof:**
-  ```sql`
+  ```sql
   -- Tx 1: UPDATE accounts SET balance = 500 WHERE id = 1; (Uncommitted)
   -- Tx 2: SELECT balance FROM accounts WHERE id = 1; -> Sees 500! (Dirty Read)
   -- Tx 1: ROLLBACK;
@@ -458,7 +458,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Occurs in `READ_COMMITTED` when Transaction A reads row $R$, Transaction B updates row $R$ and executes `COMMIT`, and Transaction A reads row $R$ again, seeing differing values within the same active transaction.
 * 💥 **Production Failure Mode:** A checkout workflow recalculating discounts twice and applying mismatched pricing because a background inventory sync committed an item price change mid-checkout.
 * 💻 **Micro Code Proof:**
-  ```sql`
+  ```sql
   -- Tx 1: SELECT price FROM items WHERE id = 5; -> 100
   -- Tx 2: UPDATE items SET price = 120 WHERE id = 5; COMMIT;
   -- Tx 1: SELECT price FROM items WHERE id = 5; -> 120! (Non-Repeatable)
@@ -471,7 +471,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Occurs when Transaction A executes a range query (`SELECT * FROM orders WHERE status = 'PENDING'`), Transaction B inserts or deletes rows matching that predicate and commits, and Transaction A re-executes the range query, seeing new "phantom" rows.
 * 💥 **Production Failure Mode:** Financial reporting reconciliations where transaction row counts do not match aggregated sums because new rows were inserted mid-audit.
 * 💻 **Micro Code Proof:**
-  ```sql`
+  ```sql
   -- Tx 1: SELECT count(*) FROM orders WHERE total > 1000; -> 5
   -- Tx 2: INSERT INTO orders VALUES (99, 1500); COMMIT;
   -- Tx 1: SELECT count(*) FROM orders WHERE total > 1000; -> 6! (Phantom)
@@ -484,7 +484,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Implemented via `conn.setSavepoint("checkpoint_1")`. Translates to SQL `SAVEPOINT`. Allows selective, partial transaction rollbacks (`conn.rollback(savepoint)`) without aborting the entire transaction.
 * 💥 **Production Failure Mode:** Retaining millions of savepoints in a long-running batch transaction, exhausting database transaction lock memory and degrading WAL performance.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   Savepoint sp = conn.setSavepoint("before_billing");
   try {
       billCustomer();
@@ -500,7 +500,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Governed by the X/Open XA standard and Java Transaction API (JTA / `javax.transaction.xa`). In Phase 1 (Prepare), all participating resource managers write transaction state to durable WAL and reply `XA_OK`. In Phase 2 (Commit), the coordinator issues the permanent commit.
 * 💥 **Production Failure Mode:** Network partitions occurring between Phase 1 and Phase 2, leaving databases holding in-doubt locks indefinitely (Heuristic Hazard), locking out other transactions.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   XAConnection xaConn = xaDataSource.getXAConnection();
   XAResource xaRes = xaConn.getXAResource();
   ```
@@ -512,7 +512,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** A cyclic lock dependency graph in the database engine. Transaction 1 holds row lock on Table A and requests Table B; Transaction 2 holds row lock on Table B and requests Table A. The database deadlock detection thread detects the cycle and aborts one transaction with an error.
 * 💥 **Production Failure Mode:** Crashing user requests without retry logic when the database terminates a deadlocked transaction. Applications must catch deadlock errors and execute exponential backoff retries.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   if ("40P01".equals(sqlException.getSQLState())) {
       // Postgres Deadlock Detected: execute backoff retry
   }
@@ -527,7 +527,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Advises the JDBC driver how many rows to fetch across the network socket in a single round-trip batch as the application iterates `rs.next()`. If unset in PostgreSQL, the default buffers the entire result set in client memory!
 * 💥 **Production Failure Mode:** Leaving fetch size default on large reporting queries, causing multi-gigabyte memory allocations on the JVM heap and triggering out-of-memory crashes.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   stmt.setFetchSize(1000); // Fetch rows in 1,000-row network chunks
   ```
 
@@ -538,7 +538,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** MySQL Connector/J driver ignores standard fetch size values unless configured with `stmt.setFetchSize(Integer.MIN_VALUE)`. When set, the driver reads rows one-by-one directly from the underlying TCP socket without client-side memory buffering.
 * 💥 **Production Failure Mode:** Invoking another query on the same connection while a streaming `ResultSet` is still being iterated. MySQL will throw `Streaming result set com.mysql.cj.protocol.a.result.ResultsetRowsStreaming@... is still active`.
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   stmt.setFetchSize(Integer.MIN_VALUE); // MySQL True Streaming Trigger
   ```
 
@@ -549,7 +549,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Driver-level optimization (e.g., MySQL `cachePrepStmts=true`). Caches client-side statement handle objects and server-side prepared statement IDs. Avoids repeated `COM_STMT_PREPARE` wire protocol packets.
 * 💥 **Production Failure Mode:** Enabling statement caching on the connection pool level when using modern drivers that already provide native driver-level caching, creating redundant, competing cache layers.
 * 💻 **Micro Code Proof:**
-  ```properties`
+  ```properties
   # MySQL Connector/J Driver Properties:
   cachePrepStmts=true
   prepStmtCacheSize=250
@@ -563,7 +563,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** By default, MySQL Connector/J uses `ClientPreparedStatement` (emulated prepared statements). Setting `useServerPrepStmts=true` forces true two-phase binary protocol execution (`COM_STMT_PREPARE` followed by `COM_STMT_EXECUTE`).
 * 💥 **Production Failure Mode:** Enabling `useServerPrepStmts=true` without statement caching: this doubles network round trips (one prepare request + one execute request per query!).
 * 💻 **Micro Code Proof:**
-  ```properties`
+  ```properties
   useServerPrepStmts=true
   cachePrepStmts=true
   ```
@@ -575,7 +575,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** `connectTimeout` configures the OS TCP handshake timeout. `socketTimeout` sets the underlying TCP socket's `SO_TIMEOUT`. If a slow or deadlocked query takes longer than `socketTimeout`, the JVM terminates the socket with a `SocketTimeoutException`.
 * 💥 **Production Failure Mode:**Leaving `socketTimeout` unset (infinite default). A firewall silently drops an idle TCP connection, causing the JDBC query thread to hang**forever**, permanently holding a connection pool slot.
 * 💻 **Micro Code Proof:**
-  ```properties`
+  ```properties
   # In PostgreSQL connection string:
   jdbc:postgresql://localhost:5432/db?connectTimeout=5&socketTimeout=30
   ```
@@ -587,7 +587,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Sets the `SO_KEEPALIVE` socket option on the underlying JDBC socket channel. Cloud firewalls, NAT gateways (e.g., AWS NAT Gateway), and load balancers terminate idle connections after 300–350 seconds. TCP KeepAlive prevents these silent terminations.
 * 💥 **Production Failure Mode:** Running cloud workloads with TCP KeepAlive disabled, resulting in frequent `Connection reset by peer` errors during low-traffic periods.
 * 💻 **Micro Code Proof:**
-  ```properties`
+  ```properties
   tcpKeepAlive=true
   ```
 
@@ -598,7 +598,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** Spawns a background timer thread inside the JDBC driver. When the timer expires, the driver sends a specialized out-of-band "Cancel Packet" to the database engine over a separate socket, instructing the engine to abort the running execution plan.
 * 💥 **Production Failure Mode:** Relying on `setQueryTimeout()` to protect against network partition freezes (query timeout does NOT protect against a frozen or broken TCP socket—only `socketTimeout` does).
 * 💻 **Micro Code Proof:**
-  ```java`
+  ```java
   stmt.setQueryTimeout(5); // Abort if query takes > 5 seconds
   ```
 
@@ -609,7 +609,7 @@ flowchart TD
 * ⚙️ **Low-Level JVM Mechanics:** In MySQL Connector/J, setting `rewriteBatchedStatements=true` intercepts repeated calls to `ps.addBatch()` and rewrites them from `INSERT INTO tbl (col) VALUES (?)` into `INSERT INTO tbl (col) VALUES (?), (?), (?)` up to the max packet size, reducing network round-trips by $100\times$.
 * 💥 **Production Failure Mode:** Executing batch inserts without this flag enabled in MySQL, sending individual network packets sequentially for each row and crawling at 50 inserts/second instead of 25,000 inserts/second.
 * 💻 **Micro Code Proof:**
-  ```properties`
+  ```properties
   rewriteBatchedStatements=true
   ```
 
@@ -660,7 +660,7 @@ To understand JDBC and connection pooling intuitively, consider the logistics of
 In early Java enterprise systems, code routinely looked like this:
 
 #### ❌ The Bad Old Way (Raw Socket Allocation Per Request)
-```java`
+```java
 // ❌ CATASTROPHIC SYSTEMIC FLAWS:
 // 1. TCP 3-way handshake on every single HTTP request (30-100ms latency penalty)
 // 2. TLS negotiation and DB authentication handshake executed repeatedly
@@ -699,7 +699,7 @@ public class NaiveConnectionHandler {
 #### Step 1: The Absolute Minimum Idiomatic JDBC Query
 Using modern Java `try-with-resources` to ensure deterministic cleanup of `Connection`, `PreparedStatement`, and `ResultSet`.
 
-```java`
+```java
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -730,7 +730,7 @@ public class Step1IdiomaticJdbc {
 #### Step 2: Safe Parameterized Transactions with Explicit Boundaries
 Managing manual transaction boundaries, batch updates, and defensive rollback handling.
 
-```java`
+```java
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -777,7 +777,7 @@ public class Step2TransactionalRunway {
 #### Step 3: Production-Grade HikariCP Initialization
 Configuring HikariCP with driver properties, timeout limits, and connection leak thresholds.
 
-```java`
+```java
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import javax.sql.DataSource;
@@ -860,7 +860,7 @@ public class Step3ProductionHikariSetup {
 #### Engine 1: `HikariCpProductionDataSourceEngine`
 * Production-hardened, self-monitoring HikariCP data source manager with Micrometer metric registration, leak thresholds, and graceful shutdown lifecycles.*
 
-```java`
+```java
 package com.enterprise.persistence.core;
 
 import com.zaxxer.hikari.HikariConfig;
@@ -974,7 +974,7 @@ public final class HikariCpProductionDataSourceEngine implements AutoCloseable {
 #### Engine 2: `HighThroughputBatchPersistenceEngine`
 * High-throughput batch insertion engine supporting dynamic chunking, parameter arrays, and database-specific batch rewriting.*
 
-```java`
+```java
 package com.enterprise.persistence.core;
 
 import org.slf4j.Logger;
@@ -1086,7 +1086,7 @@ public final class HighThroughputBatchPersistenceEngine {
 #### Engine 3: `StreamingResultSetCursorEngine`
 * Memory-safe streaming cursor engine capable of iterating multi-million row datasets across PostgreSQL and MySQL without client-side heap exhaustion.*
 
-```java`
+```java
 package com.enterprise.persistence.core;
 
 import org.slf4j.Logger;
@@ -1186,7 +1186,7 @@ public final class StreamingResultSetCursorEngine {
 #### Engine 4: `TransactionIsolationCoordinatorEngine`
 * Dynamic transaction boundary coordinator with programmatic savepoints, deadlock detection, and exponential backoff retry.*
 
-```java`
+```java
 package com.enterprise.persistence.core;
 
 import org.slf4j.Logger;
@@ -1297,7 +1297,7 @@ public final class TransactionIsolationCoordinatorEngine {
 #### Engine 5: `ConnectionLeakDetectorEngine`
 * Active connection leak watchdog tracking leased connections, capturing allocation stack traces, and logging alerts upon threshold expiration.*
 
-```java`
+```java
 package com.enterprise.persistence.core;
 
 import org.slf4j.Logger;
@@ -1389,7 +1389,7 @@ public final class ConnectionLeakDetectorEngine implements AutoCloseable {
 #### Engine 6: `PreparedStatementCacheOptimizerEngine`
 * Driver-level statement caching profiler extracting execution statistics and verifying statement reuse.*
 
-```java`
+```java
 package com.enterprise.persistence.core;
 
 import org.slf4j.Logger;
@@ -1460,7 +1460,7 @@ public final class PreparedStatementCacheOptimizerEngine {
 #### Engine 7: `DistributedXaTransactionCoordinatorEngine`
 * Two-Phase Commit (XA) transaction coordinator orchestrating atomic transactions across two separate databases.*
 
-```java`
+```java
 package com.enterprise.persistence.core;
 
 import org.slf4j.Logger;
@@ -1582,7 +1582,7 @@ public final class DistributedXaTransactionCoordinatorEngine {
 #### Engine 8: `ResilientFailoverDataSourceEngine`
 * Read-write splitting and active-passive failover data source routing engine with circuit breaking and replica lag awareness.*
 
-```java`
+```java
 package com.enterprise.persistence.core;
 
 import org.slf4j.Logger;
@@ -1695,7 +1695,7 @@ Why is HikariCP orders of magnitude faster than every preceding Java connection 
 In standard JDBC execution, every time an application creates a `Statement`, the parent `Connection` must track it so that calling `connection.close()` can close all child statements. In Apache DBCP, open statements were stored in a `java.util.ArrayList`.
 
 When a statement closes, `ArrayList.remove(Object)` is called:
-```java`
+```java
 // java.util.ArrayList.remove(Object)
 public boolean remove(Object o) {
     for (int index = 0; index < size; index++) { // SCANS FROM 0 FORWARD! (O(N))
@@ -1709,7 +1709,7 @@ public boolean remove(Object o) {
 In real-world applications, statements are almost always closed in **reverse order of creation (LIFO)**. `ArrayList` scans from index 0 all the way to the end of the array, performing $N$ equality checks and an expensive native memory shift!
 
 `FastList` re-implements the list:
-```java`
+```java
 // com.zaxxer.hikari.util.FastList.remove(Object)
 public boolean remove(Object element) {
     for (int index = size - 1; index >= 0; index--) { // SCANS BACKWARDS FROM TAIL! (O(1) in LIFO)
@@ -1836,7 +1836,7 @@ public java.sql.Connection getConnection() throws java.sql.SQLException;
 * **Interview Question:** "When an application invokes `conn.close()` inside a `try-with-resources` block on a pooled connection, what actually occurs under the hood?"
 * **Architecture Answer:** The object held by the application is not the vendor's physical socket connection (`PgConnection` or `ConnectionImpl`). It is a proxy wrapper (`HikariProxyConnection`). When `close()` is called, the proxy intercepts the invocation, clears all open statements, checks whether `autoCommit` was modified, resets uncommitted transaction state, and calls `pool.recycle(poolEntry)`. The pool transitions the entry's state from `STATE_IN_USE` back to `STATE_NOT_IN_USE` in `ConcurrentBag`. The physical TCP socket remains open and connected to the database server.
 * **Production Code:**
-  ```java`
+  ```java
   // HikariProxyConnection.java (Conceptual mechanics)
   public final void close() throws SQLException {
       if (!isClosed) {
@@ -1854,7 +1854,7 @@ public java.sql.Connection getConnection() throws java.sql.SQLException;
 * **Interview Question:** "Explain mathematically and architecturally why `PreparedStatement` makes SQL injection impossible."
 * **Architecture Answer:** In raw `Statement`, SQL commands and data literals are sent as a single merged string. The database parser constructs an Abstract Syntax Tree (AST) where attacker-supplied quotes alter the syntactic tree structure (`' OR '1'='1`). With `PreparedStatement`, the SQL string template is sent first; the database compiles the AST with static placeholder tokens (`?`). When parameter values are sent subsequently in binary format, the database treats them strictly as literal scalar values at already-compiled AST leaf nodes. Data can never change the syntactic structure of the execution tree.
 * **Production Code:**
-  ```java`
+  ```java
   // ✅ Mathematically immune to syntax alteration:
   PreparedStatement ps = conn.prepareStatement("SELECT * FROM accounts WHERE owner = ?");
   ps.setString(1, untrustedInput);
@@ -1867,7 +1867,7 @@ public java.sql.Connection getConnection() throws java.sql.SQLException;
 * **Interview Question:** "What happens if an application executes multiple update statements without calling `conn.setAutoCommit(false)`?"
 * **Architecture Answer:** In `autoCommit=true` mode, the database server treats each individual SQL statement as an autonomous transaction, immediately flushing it to the write-ahead log (WAL) and releasing row locks before the next statement begins. If Statement 1 executes and Statement 2 fails due to a network glitch or constraint violation, Statement 1 remains permanently committed. The application loses atomicity and consistency (ACID guarantees).
 * **Production Code:**
-  ```java`
+  ```java
   conn.setAutoCommit(false); // Establishes single atomic boundary
   try {
       updateA(conn);
@@ -1885,7 +1885,7 @@ public java.sql.Connection getConnection() throws java.sql.SQLException;
 * **Interview Question:** "What happens under the hood if you execute `SELECT * FROM large_table` with the default fetch size in PostgreSQL?"
 * **Architecture Answer:**In PostgreSQL, the default JDBC fetch size is 0. A fetch size of 0 instructs the driver to**buffer the entire query result set into client JVM heap memory** before `executeQuery()` returns control to your application. If `large_table` contains 5 million rows (2 GB of data), the JVM will allocate gigabytes of memory, triggering severe GC pauses or an immediate `OutOfMemoryError: Java heap space`.
 * **Production Code:**
-  ```java`
+  ```java
   conn.setAutoCommit(false); // Required for cursor portal in Postgres
   stmt.setFetchSize(1000);   // Buffers only 1,000 rows across socket per round-trip
   ```
@@ -1897,7 +1897,7 @@ public java.sql.Connection getConnection() throws java.sql.SQLException;
 * **Interview Question:** "Why should `connection.getMetaData()` never be executed inside high-frequency REST API endpoints?"
 * **Architecture Answer:** Methods like `metaData.getTables()`, `getColumns()`, or `getPrimaryKeys()` execute complex multi-table joins against the database's internal system catalogs (`pg_catalog`, `information_schema`). In heavily loaded production systems, these catalog tables are protected by internal database metadata locks. Calling metadata methods repeatedly causes severe catalog lock contention, spiking query latency from 1ms to over 2,000ms.
 * **Production Code:**
-  ```java`
+  ```java
   // Cache metadata ONCE during application bootstrap:
   public static final Set<String> VALID_COLUMNS = inspectColumnsOnceAtStartup();
   ```
@@ -1912,7 +1912,7 @@ public java.sql.Connection getConnection() throws java.sql.SQLException;
   2. `executeUpdate()`: Designed for data manipulation (`INSERT`, `UPDATE`, `DELETE`, `DDL`). Returns an integer indicating the number of affected rows.
   3. `execute()`: General-purpose method for executing dynamic or multi-result SQL (such as stored procedures returning multiple result sets and update counts). Returns `true` if the first result is a `ResultSet`, or `false` if it is an update count. Subsequent results are navigated via `stmt.getMoreResults()`.
 * **Production Code:**
-  ```java`
+  ```java
   boolean isResultSet = stmt.execute(complexStoredProcSql);
   if (isResultSet) {
       ResultSet rs = stmt.getResultSet();
@@ -1928,7 +1928,7 @@ public java.sql.Connection getConnection() throws java.sql.SQLException;
 * **Interview Question:** "How do you retrieve database-generated auto-increment or serial primary keys without executing a secondary `SELECT max(id)` query?"
 * **Architecture Answer:** Pass `Statement.RETURN_GENERATED_KEYS` when creating the `PreparedStatement`. Under the hood, modern drivers append a `RETURNING` clause (PostgreSQL) or extract the generated ID from the database insert response network packet (MySQL). You then call `ps.getGeneratedKeys()` to retrieve the keys immediately in a single network round-trip.
 * **Production Code:**
-  ```java`
+  ```java
   String sql = "INSERT INTO orders (total) VALUES (?)";
   try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
       ps.setBigDecimal(1, total);
@@ -1948,7 +1948,7 @@ public java.sql.Connection getConnection() throws java.sql.SQLException;
 * **Interview Question:** "Why must JDBC resources be closed in the strict order: `ResultSet` $\to$ `Statement` $\to$ `Connection`?"
 * **Architecture Answer:** Closing an outer resource should ideally cascade to inner resources, but relying on driver cascading is dangerous. If an application closes a connection while a statement or result set holds active server cursor locks, some database engines retain the cursor lock until the connection is physically recycled. Using standard nested `try-with-resources` blocks ensures deterministic, reverse-order (LIFO) closure.
 * **Production Code:**
-  ```java`
+  ```java
   try (Connection c = ds.getConnection();
        PreparedStatement ps = c.prepareStatement(sql);
        ResultSet rs = ps.executeQuery()) {
@@ -1963,7 +1963,7 @@ public java.sql.Connection getConnection() throws java.sql.SQLException;
 * **Interview Question:** "What does `rs.getInt("age")` return if the database column value is `NULL`?"
 * **Architecture Answer:** In Java, primitive types cannot represent `null`. If a database column contains `NULL`, `rs.getInt("age")` returns `0`! To determine whether the column was genuinely 0 or SQL `NULL`, the application must immediately call `rs.wasNull()`. Alternatively, use `rs.getObject("age", Integer.class)` in JDBC 4.1+.
 * **Production Code:**
-  ```java`
+  ```java
   // Approach A:
   int age = rs.getInt("age");
   if (rs.wasNull()) {
@@ -1980,7 +1980,7 @@ public java.sql.Connection getConnection() throws java.sql.SQLException;
 * **Interview Question:** "How do you pass a NULL value into a parameter slot in `PreparedStatement`?"
 * **Architecture Answer:** You must use `ps.setNull(parameterIndex, sqlType)`. You cannot simply pass `null` into `ps.setInt(1, null)` because primitives do not accept nulls. Furthermore, the database requires the specific SQL type code (from `java.sql.Types`) so the database query optimizer understands the data type of the null placeholder.
 * **Production Code:**
-  ```java`
+  ```java
   if (userAge != null) {
       ps.setInt(1, userAge);
   } else {
@@ -1998,7 +1998,7 @@ The formula established by Brett Wooldridge is:
 $$\text{Pool Size} = 2 \times \text{CPU Cores} + \text{Disk Spindles}$$
 For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 17$ connections achieves maximum throughput and minimum latency.
 * **Production Code:**
-  ```java`
+  ```java
   config.setMaximumPoolSize(16); // High-scale optimal sizing
   ```
 * **Production Trap:** Scaling pool sizes proportionally with client web server thread pools (e.g., Tomcat 200 threads $\to$ Pool size 200), overloading the database server.
@@ -2009,7 +2009,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Why does HikariCP officially recommend setting `minimumIdle == maximumPoolSize`?"
 * **Architecture Answer:** Dynamic pool expansion is a liability in production. When traffic surges, an elastic pool must establish new physical TCP and TLS connections on-the-fly. This requires 30–150ms per connection right when the system is under heavy load. By setting `minimumIdle == maximumPoolSize`, all connections are pre-warmed, authenticated, and ready during bootstrap, guaranteeing zero socket allocation latency during peak traffic.
 * **Production Code:**
-  ```java`
+  ```java
   config.setMaximumPoolSize(20);
   config.setMinimumIdle(20); // Fixed pool: zero expansion latency
   ```
@@ -2021,7 +2021,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "What is the difference between `config.setConnectionTestQuery("SELECT 1")` and modern JDBC 4 `connection.isValid()`?"
 * **Architecture Answer:**Legacy pools executed `SELECT 1` or `SELECT 1 FROM DUAL` across the network wire every time a connection was borrowed or returned. In modern JDBC 4.0+ drivers, `connection.isValid(timeout)` allows the driver to verify socket health using low-level TCP pings or internal driver state without executing an expensive SQL query. HikariCP strongly advises**leaving `connectionTestQuery` unset**, which instructs it to use the high-speed `isValid()` mechanism natively.
 * **Production Code:**
-  ```java`
+  ```java
   // Do NOT set connectionTestQuery on JDBC 4 drivers!
   config.setValidationTimeout(3000); // Uses isValid() natively
   ```
@@ -2033,7 +2033,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Why must HikariCP's `maxLifetime` always be configured 2 to 3 minutes shorter than cloud network timeouts?"
 * **Architecture Answer:** Cloud network devices (AWS NAT Gateways, Azure Load Balancers, stateful firewalls) track TCP connection state tables. To conserve memory, firewalls silently drop idle connections after a timeout (e.g., AWS NAT Gateway terminates connections after 350 seconds of inactivity). If HikariCP's `maxLifetime` is longer, the pool will hold sockets that the firewall has already silently killed. Setting `maxLifetime` shorter (e.g., 300,000ms) ensures HikariCP gracefully retires and replaces connections before network firewalls drop them.
 * **Production Code:**
-  ```java`
+  ```java
   // In cloud environments:
   config.setMaxLifetime(300000); // 5 minutes
   ```
@@ -2045,7 +2045,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "What does `connectionTimeout` in HikariCP govern and how should it be tuned?"
 * **Architecture Answer:**It defines the maximum number of milliseconds a client thread will wait to borrow a connection from the pool before throwing a `SQLTransientConnectionException`. The default is 30,000 ms (30 seconds). In modern microservice architectures, 30 seconds is far too long; a caller waiting 30 seconds exhausts upstream web server threads and triggers gateway timeouts. In production, `connectionTimeout` should typically be tuned to**3,000 to 10,000 ms** to fail fast and trigger circuit breakers.
 * **Production Code:**
-  ```java`
+  ```java
   config.setConnectionTimeout(5000); // Fail fast after 5 seconds
   ```
 * **Production Trap:** Leaving `connectionTimeout=30000`, causing cascading thread starvation in Spring Boot applications during database slowdowns.
@@ -2058,7 +2058,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "When would an architect ever permit `TRANSACTION_READ_UNCOMMITTED`?"
 * **Architecture Answer:** Almost never in core transactional business logic. `READ_UNCOMMITTED` allows reading data modified by concurrent transactions that have not yet committed. The only viable scenario is approximate analytical reporting (e.g., counting approximate active sessions or approximate social media likes) where reading uncommitted or subsequently rolled-back data is acceptable and maximum throughput without shared lock waits is paramount.
 * **Production Code:**
-  ```java`
+  ```java
   conn.setTransactionIsolation(Connection.TRANSACTION_READ_UNCOMMITTED);
   ```
 * **Production Trap:** Executing inventory quantity checks under `READ_UNCOMMITTED`, selling items that were never actually reserved.
@@ -2069,7 +2069,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Explain how `READ_COMMITTED` can cause a Lost Update anomaly in account balancing."
 * **Architecture Answer:** In `READ_COMMITTED`, Transaction 1 reads balance ($100). Concurrently, Transaction 2 reads balance ($100), adds $50, and commits ($150). Transaction 1 (unaware of Tx 2's commit) subtracts $20 from its cached $100 value and writes $80. Transaction 2's deposit of $50 is permanently lost! In `REPEATABLE_READ`, Transaction 1's write would either detect the conflict and abort with a serialization failure, or block on row locks.
 * **Production Code:**
-  ```sql`
+  ```sql
   -- Pessimistic locking prevents the anomaly under READ_COMMITTED:
   SELECT balance FROM accounts WHERE id = 1 FOR UPDATE;
   ```
@@ -2083,7 +2083,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
   1. **Traditional 2PL (Two-Phase Locking):** Transactions acquire shared read locks and exclusive write locks, holding all locks until commit. This causes massive lock contention and frequent deadlocks.
   2. **Modern SSI (Serializable Snapshot Isolation in PostgreSQL):** PostgreSQL uses lock-free MVCC snapshots combined with an in-memory lock-free Dependency Graph (SIREAD locks) that tracks read-write dependencies. If a cycle of dependencies appears that could produce an anomaly, the engine aborts one of the transactions with a `40001` serialization failure, requiring client-side retry.
 * **Production Code:**
-  ```java`
+  ```java
   conn.setTransactionIsolation(Connection.TRANSACTION_SERIALIZABLE);
   ```
 * **Production Trap:** Running `SERIALIZABLE` in PostgreSQL without automated client retry logic, crashing requests whenever serialization conflicts occur.
@@ -2093,7 +2093,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 #### Scenario 19: Preventing Deadlocks via Ordered Lock Acquisition
 * **Interview Question:** "How do you architect a multi-row transfer transaction between Account A and Account B to guarantee a deadlock can never occur?"
 * **Architecture Answer:**Enforce**Deterministic Lock Ordering**. When two accounts are updated in a transaction, always acquire locks on the accounts in ascending order of their primary keys:
-  ```java`
+  ```java
   long firstId = Math.min(accountA, accountB);
   long secondId = Math.max(accountA, accountB);
   lockAccount(conn, firstId);
@@ -2101,7 +2101,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
   ```
   Because all concurrent transactions acquire row locks in identical numerical order, cyclic wait dependencies are mathematically impossible, completely eliminating deadlocks.
 * **Production Code:**
-  ```java`
+  ```java
   long first = Math.min(fromId, toId);
   long second = Math.max(fromId, toId);
   try (PreparedStatement ps1 = conn.prepareStatement("SELECT * FROM accounts WHERE id = ? FOR UPDATE");
@@ -2118,7 +2118,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "How does MySQL InnoDB prevent Phantom Reads under `REPEATABLE_READ` without using table locks?"
 * **Architecture Answer:**InnoDB uses**Next-Key Locks**, which combine an index record lock with a **Gap Lock** on the gap preceding the record. When a transaction executes `SELECT * FROM items WHERE price BETWEEN 10 AND 50 FOR UPDATE`, InnoDB locks the existing records AND places gap locks on the empty index intervals between 10 and 50. If another transaction attempts to `INSERT INTO items (price) VALUES (25)`, it blocks until the first transaction commits.
 * **Production Code:**
-  ```sql`
+  ```sql
   SELECT * FROM items WHERE price >= 100 FOR UPDATE; -- Locks records and the infinity gap!
   ```
 * **Production Trap:** Placing gap locks on tables lacking secondary indexes: InnoDB falls back to scanning the entire clustered index, effectively locking every gap in the entire table and paralyzing all concurrent inserts.
@@ -2129,7 +2129,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Why does calling `ps.executeBatch()` on MySQL Connector/J sometimes run no faster than individual insert statements?"
 * **Architecture Answer:** By default, MySQL Connector/J sends each batched statement as a separate network packet sequentially over the wire. To achieve true high-throughput batching, you must pass `rewriteBatchedStatements=true` in the JDBC connection URL. This instructs the driver to rewrite thousands of individual `INSERT INTO tbl VALUES (?)` calls into a single multi-row `INSERT INTO tbl VALUES (?),(?),...` query packet, increasing insertion throughput by $20\times$ to $50\times$.
 * **Production Code:**
-  ```properties`
+  ```properties
   jdbc:mysql://localhost:3306/db?rewriteBatchedStatements=true
   ```
 * **Production Trap:** Setting batch chunk sizes to 1,000,000 rows with rewritten statements, exceeding MySQL's `max_allowed_packet` limit and triggering a packet size violation exception.
@@ -2140,7 +2140,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "What is the PostgreSQL equivalent of MySQL's `rewriteBatchedStatements`?"
 * **Architecture Answer:** In PostgreSQL JDBC driver version 42.2+, setting `reWriteBatchedInserts=true` rewrites individual prepared statement batches into multi-row values blocks (`INSERT INTO tbl VALUES (...), (...)`). Without this setting, PostgreSQL sends batch rows using the extended query protocol in an internal pipeline, which is faster than un-batched executions but significantly slower than multi-row rewrites.
 * **Production Code:**
-  ```properties`
+  ```properties
   jdbc:postgresql://localhost:5432/db?reWriteBatchedInserts=true
   ```
 * **Production Trap:** Expecting `reWriteBatchedInserts` to work on queries with `ON CONFLICT DO UPDATE` or complex `RETURNING` clauses where rewriting is disallowed by driver grammar rules.
@@ -2151,7 +2151,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "How do Savepoints prevent entire batch pipelines from failing when a single row encounters a constraint violation?"
 * **Architecture Answer:** Before processing an item, create a named savepoint (`conn.setSavepoint("item_" + id)`). If processing throws a `SQLException`, roll back strictly to that savepoint (`conn.rollback(savepoint)`), log the item to a dead-letter table, and continue processing the remaining batch items. This preserves all previous successful rows while discarding only the faulty row.
 * **Production Code:**
-  ```java`
+  ```java
   Savepoint sp = conn.setSavepoint("row_savepoint");
   try {
       insertRow(conn, row);
@@ -2173,7 +2173,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
   2. Set HikariCP's `maxLifetime` to 300,000 ms (5 minutes).
   3. Tune OS kernel TCP keepalive intervals (`tcp_keepalive_time=60`, `tcp_keepalive_intvl=10`, `tcp_keepalive_probes=3`).
 * **Production Code:**
-  ```properties`
+  ```properties
   config.addDataSourceProperty("tcpKeepAlive", "true");
   config.setMaxLifetime(300000);
   ```
@@ -2185,7 +2185,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "How does HikariCP detect connection leaks and what is the optimal threshold?"
 * **Architecture Answer:**When a connection is leased, HikariCP registers a scheduled task on an internal executor. If the connection is not returned before `leakDetectionThreshold` expires, a warning log is generated with the stack trace of the thread that borrowed it. The threshold should be calibrated to**at least $2\times$ the p99 latency of your slowest legitimate database transaction**, typically between **2,000 ms and 5,000 ms**.
 * **Production Code:**
-  ```java`
+  ```java
   config.setLeakDetectionThreshold(3000); // Alert if held > 3 seconds
   ```
 * **Production Trap:** Setting `leakDetectionThreshold=500` in systems running legitimate 800ms reporting queries, flooding log aggregators with false-positive leak warnings.
@@ -2196,7 +2196,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Why does dynamic SQL string concatenation cause memory exhaustion when `cachePrepStmts=true` is enabled?"
 * **Architecture Answer:**The driver-level statement cache maps the**raw SQL string template** to the prepared statement object in a cache map (`prepStmtCacheSize=250`). If an application generates SQL dynamically (`SELECT * FROM orders WHERE id = 1`, `WHERE id = 2`, etc.), every single query has a unique SQL string! The cache will never record a hit, will constantly evict entries, and will waste substantial JVM heap memory holding useless statement metadata.
 * **Production Code:**
-  ```java`
+  ```java
   // ✅ Cache-friendly (Static SQL template):
   String sql = "SELECT * FROM orders WHERE id = ?";
   // ❌ Cache-thrashing (Unique SQL string per request):
@@ -2210,7 +2210,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Can two worker threads execute queries simultaneously over the same `Connection` instance?"
 * **Architecture Answer:**Absolutely not. The JDBC specification strictly mandates that `Connection` instances are**NOT thread-safe for concurrent operations**. Under the hood, a connection wraps a single TCP socket stream. If Thread A sends a query while Thread B sends a query, their packets interleave on the socket wire, corrupting the database wire protocol. Furthermore, `autoCommit` and transaction state are shared across the connection.
 * **Production Code:**
-  ```java`
+  ```java
   // Every thread MUST borrow its own isolated connection from the pool!
   ```
 * **Production Trap:** Spawning asynchronous `CompletableFuture` tasks inside a request handler and passing the caller's `Connection` to the async workers.
@@ -2221,7 +2221,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "What happens if an exception is thrown inside a `ResultSet` iteration loop in legacy Java 6 code?"
 * **Architecture Answer:** In legacy code using manual `finally` blocks, if an exception occurred while closing the `ResultSet`, the `finally` block threw an exception before reaching `ps.close()` and `conn.close()`, causing a fatal resource leak. Java 7's `try-with-resources` solves this completely by using suppressed exceptions (`Throwable.addSuppressed()`), guaranteeing that all resources are closed even if multiple close operations throw exceptions.
 * **Production Code:**
-  ```java`
+  ```java
   try (Connection c = ds.getConnection();
        PreparedStatement ps = c.prepareStatement(sql);
        ResultSet rs = ps.executeQuery()) {
@@ -2236,7 +2236,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "What is an `XAException.XA_HEURHAZ` error and how must an architect handle it?"
 * **Architecture Answer:**In an XA two-phase commit transaction, after Phase 1 (Prepare) returns success, a network partition isolates one database before Phase 2 (Commit) can be delivered. To avoid holding locks forever, the isolated database's administrator or internal timeout arbitrarily decides to commit or rollback independently. When the coordinator reconnects, it detects this unsanctioned decision and throws**Heuristic Hazard (`XA_HEURHAZ`)**. Data consistency is compromised and requires manual administrative auditing.
 * **Production Code:**
-  ```java`
+  ```java
   catch (XAException xae) {
       if (xae.errorCode == XAException.XA_HEURHAZ) {
           log.error("CRITICAL: Heuristic hazard! Manual database reconciliation required!");
@@ -2253,7 +2253,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
   1. Routing reads to the primary immediately following a write (Read-Your-Own-Writes).
   2. Inspecting the WAL replication LSN (Log Sequence Number) to ensure the replica has caught up before reading.
 * **Production Code:**
-  ```java`
+  ```java
   // Read-Your-Own-Writes context tracking
   if (session.hasRecentWrite()) {
       ResilientFailoverDataSourceEngine.setReadOnlyContext(false); // Route to primary
@@ -2269,7 +2269,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Why does HikariCP avoid traditional dynamic proxies (`java.lang.reflect.Proxy`) and CGLIB in its connection wrapper architecture?"
 * **Architecture Answer:**Standard `java.lang.reflect.Proxy` introduces an extra `InvocationHandler` call frame, reflection method lookup, and boxing of primitive arguments into `Object[]`. CGLIB introduces method interceptor overhead. HikariCP uses**pre-compiled bytecode generation** (via Javassist during project build) to generate concrete, sealed classes (`HikariProxyConnection`). The generated methods contain direct delegation calls with zero reflection, allowing HotSpot C2 to inline the wrapper method directly into native CPU instructions.
 * **Production Code:**
-  ```java`
+  ```java
   // Direct generated delegation allows complete C2 inlining:
   public void commit() throws SQLException {
       delegate.commit();
@@ -2283,7 +2283,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Explain how `FastList` improves L2 CPU cache locality during high-frequency statement execution."
 * **Architecture Answer:** Standard `ArrayList` maintains an internal `modCount` field to support fail-fast iterators and checks bounds on every access. In addition, when removing an element, `ArrayList` shifts remaining elements left using `System.arraycopy()`. `FastList` eliminates `modCount`, eliminates bounds checking, and deletes elements by simply assigning `null` and decrementing `size` in reverse order. This reduces the instruction count from ~15 instructions down to 3 instructions per statement closure, fitting entirely inside the CPU L1 instruction cache.
 * **Production Code:**
-  ```java`
+  ```java
   // com.zaxxer.hikari.util.FastList
   public T get(int index) {
       return elementData[index]; // No rangeCheck(index)!
@@ -2297,7 +2297,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Why does setting `Statement.setQueryTimeout(5)` fail to recover threads when a cloud router crashes?"
 * **Architecture Answer:**`Statement.setQueryTimeout()` relies on an internal timer thread sending a secondary SQL cancel query packet (`KILL QUERY <id>`) over the network to the database server. If the underlying network cable is severed or the cloud router crashes, the cancel packet**cannot reach the database either**! The query thread remains blocked on socket read. Only operating system level socket read timeouts (`socketTimeout`) force the JVM to terminate the dead socket with a `SocketTimeoutException`.
 * **Production Code:**
-  ```properties`
+  ```properties
   # In JDBC URL:
   socketTimeout=10000 # 10s OS read timeout guarantees thread recovery
   ```
@@ -2319,7 +2319,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
   ```
   If dozens of threads are parked in `ConcurrentBag.borrow()`, all connections in the pool are currently leased out to other threads. Look for threads holding connections and executing slow queries or unclosed loops.
 * **Production Code:**
-  ```bash`
+  ```bash
   # Trigger thread dump to diagnose pool freeze:
   jcmd <pid> Thread.print > threads.tdump
   grep -C 5 "ConcurrentBag.borrow" threads.tdump
@@ -2335,7 +2335,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
   2. Too large (e.g., 50,000 rows): Large memory allocation, risk of exceeding `max_allowed_packet`, and long transaction lock times.
   Empirical benchmarking reveals the sweet spot for relational databases is between **500 and 2,000 rows per batch**.
 * **Production Code:**
-  ```java`
+  ```java
   int batchSize = 1000;
   for (int i = 0; i < records.size(); i++) {
       ps.setObject(...);
@@ -2354,7 +2354,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Why do connection pool statement caches sometimes leak memory in multi-tenant environments?"
 * **Architecture Answer:** When an application executes millions of ad-hoc queries with variable table names or dynamic `WHERE` clauses, statement caches store unique parsed representations in memory. If tenant schemas dynamically switch via `SET search_path` or `USE tenant_db`, cached statement handles may retain references to old tenant contexts or classloaders. Modern architectures disable connection pool level statement caches, relying strictly on vendor driver-level statement caches (`cachePrepStmts=true`).
 * **Production Code:**
-  ```properties`
+  ```properties
   # Do not enable statement caching in the pool; enable it in the driver:
   prepStmtCacheSize=250
   prepStmtCacheSqlLimit=2048
@@ -2366,7 +2366,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 #### Scenario 37: PostgreSQL Large Object (LOB) Streaming Mechanics
 * **Interview Question:** "How do you stream a 2 GB PDF document into PostgreSQL without running out of JVM heap memory?"
 * **Architecture Answer:** Never read the entire file into a `byte[]` array. Use PostgreSQL's Large Object API (`LargeObjectManager`) or pass an `InputStream` directly into `ps.setBinaryStream()`:
-  ```java`
+  ```java
   File file = new File("large.pdf");
   try (InputStream is = new BufferedInputStream(new FileInputStream(file))) {
       ps.setBinaryStream(1, is, file.length());
@@ -2375,7 +2375,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
   ```
   The JDBC driver streams the file directly from disk through the network socket in fixed buffer chunks without loading the complete 2 GB payload into JVM heap space.
 * **Production Code:**
-  ```java`
+  ```java
   ps.setBinaryStream(1, inputStream, fileLength);
   ```
 * **Production Trap:** Calling `Files.readAllBytes(path)` and passing the byte array into `ps.setBytes()`, allocating multiple gigabytes of contiguous heap memory.
@@ -2386,7 +2386,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Why does streaming a large query in PostgreSQL require `conn.commit()` after iteration?"
 * **Architecture Answer:**In PostgreSQL, setting `fetchSize` opens a named server-side portal cursor. Server-side portals**only exist within the lifecycle of an explicit transaction block** (`autoCommit=false`). When the application finishes reading the `ResultSet`, the cursor remains allocated in database memory until the transaction concludes. Invoking `conn.commit()` closes the portal and reclaims server-side execution memory.
 * **Production Code:**
-  ```java`
+  ```java
   conn.setAutoCommit(false);
   ps.setFetchSize(1000);
   try (ResultSet rs = ps.executeQuery()) {
@@ -2406,7 +2406,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
   3. `hikaricp.connections.pending`: Number of application threads currently blocked waiting to acquire a connection. (Must alert if pending > 0 for > 5 seconds).
   4. `hikaricp.connections.acquire.seconds`: Time taken to acquire a connection from the pool.
 * **Production Code:**
-  ```java`
+  ```java
   config.setMetricsTrackerFactory(new MicrometerMetricsTrackerFactory(meterRegistry));
   ```
 * **Production Trap:** Alerting only on database CPU while ignoring `hikaricp.connections.pending`, missing client-side connection starvation incidents.
@@ -2417,7 +2417,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "How do you persist and query modern `java.time.Instant` and `LocalDateTime` types using JDBC 4.2?"
 * **Architecture Answer:** JDBC 4.2 introduced native support for Java 8 Date and Time APIs. You no longer need to convert to legacy `java.sql.Timestamp` or `java.sql.Date`. Pass the modern time objects directly into `ps.setObject()` and retrieve them via `rs.getObject(col, Class)`:
 * **Production Code:**
-  ```java`
+  ```java
   ps.setObject(1, LocalDateTime.now());
   ps.setObject(2, Instant.now());
 
@@ -2432,7 +2432,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Why should schema DDL (`ALTER TABLE`, `CREATE INDEX`) rarely be executed over pooled application connections?"
 * **Architecture Answer:** DDL statements acquire heavy Exclusive Access Locks on database tables. If an application connection executes `ALTER TABLE` while high-frequency read/write queries are running, the DDL blocks waiting for existing queries to finish. Subsequent incoming read/write queries then queue up behind the DDL request, instantly paralyzing all application traffic and exhausting the connection pool. DDL should be executed via dedicated migration tools (Flyway, Liquibase) during maintenance windows.
 * **Production Code:**
-  ```java`
+  ```java
   // Isolate migration scripts from operational runtime application pools!
   ```
 * **Production Trap:** Running Flyway database migrations through the primary application HikariCP pool during Kubernetes rolling deployments.
@@ -2443,7 +2443,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Why is rolling back a massive 10,000,000-row batch insert substantially more expensive than committing it?"
 * **Architecture Answer:** Committing a transaction is fast: the database simply flushes a commit record to the write-ahead log (WAL) and marks the transaction committed. Rolling back a transaction requires the database engine to traverse the Undo Log backwards, reversing every single row insertion, deleting newly inserted index entries, and cleaning up undo blocks. A transaction that took 10 seconds to execute can take 60 seconds to roll back, pinning CPU and I/O.
 * **Production Code:**
-  ```java`
+  ```java
   // Chunk batch operations so rollbacks remain small and fast!
   ```
 * **Production Trap:** Executing massive un-chunked multi-gigabyte transactions, triggering hours of database recovery when rolled back.
@@ -2459,7 +2459,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
   2. Implement **Schema-based Multi-Tenancy**: When a thread borrows a connection, execute `SET search_path = tenant_schema` (PostgreSQL) or set session tenant context before query execution.
   3. Reset the tenant context before returning the connection to the pool using HikariCP's connection lifecycle listener or proxy hooks.
 * **Production Code:**
-  ```java`
+  ```java
   try (Connection conn = dataSource.getConnection()) {
       try (Statement stmt = conn.createStatement()) {
           stmt.execute("SET search_path TO " + tenantId);
@@ -2479,7 +2479,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
   3. Atomically swap the reference: `activePool = newPool`. All new requests borrow from the new database immediately.
   4. Gracefully close the old pool using `oldPool.close()`, which allows currently executing transactions to finish before closing physical sockets.
 * **Production Code:**
-  ```java`
+  ```java
   public class HotSwappingDataSource implements DataSource {
       private volatile HikariDataSource currentPool;
       public void failoverTo(HikariDataSource newPool) {
@@ -2500,7 +2500,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
   2. Java's JVM caches DNS records (DNS TTL).
   Subsequent write queries fail with `The MySQL server is running with the --read-only option`. To resolve this, use the **AWS JDBC Driver** or configure HikariCP with fast validation and short `maxLifetime`, or set `networkaddress.cache.ttl=5` in `java.security`.
 * **Production Code:**
-  ```properties`
+  ```properties
   # Use dedicated AWS Wrapper Driver:
   jdbc:aws-wrapper:postgresql://aurora-cluster.cluster-xyz.rds.amazonaws.com/db
   ```
@@ -2512,12 +2512,12 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "How do you correlate a slow database query in database query logs back to the exact HTTP request trace in OpenTelemetry?"
 * **Architecture Answer:**Implement**SQL Comment Injection** (SQL Commenter pattern):
   Before executing a query, append W3C trace context metadata as an inline SQL comment:
-  ```sql`
+  ```sql
   SELECT * FROM orders WHERE id = 1 /*traceparent='00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'*/;
   ```
   The database engine ignores the comment during execution, but logs it in the slow query log (`pg_stat_statements`). SREs can directly correlate database log entries with distributed APM traces in Datadog or Jaeger.
 * **Production Code:**
-  ```java`
+  ```java
   String tracedSql = sql + " /*traceparent='" + Span.current().getSpanContext().getTraceId() + "'*/";
   ```
 * **Production Trap:** Concatenating trace comments without statement caching awareness, multiplying unique statement strings and thrashing statement caches.
@@ -2532,7 +2532,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
   3. Shed incoming HTTP load at the API gateway with HTTP 429 / 503 responses before queries reach the database.
   4. Once database latency normalizes, gradually increase the limit back to normal capacity.
 * **Production Code:**
-  ```java`
+  ```java
   // Dynamic Concurrency Limiter throttle wrapping pool borrows
   ```
 * **Production Trap:** Retrying failed connection attempts aggressively in a tight loop, intensifying the storm against an already-struggling database.
@@ -2544,7 +2544,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Architecture Answer:**Use**PostgreSQL Advisory Locks** (`pg_try_advisory_lock(bigint)`):
   Advisory locks are application-defined mutexes managed by the PostgreSQL lock engine. A worker thread borrows a connection and runs `SELECT pg_try_advisory_lock(12345)`. If it returns `true`, the node holds the distributed lock and executes the job. If `false`, another node is currently executing the job. If the Java node crashes, PostgreSQL automatically releases the lock when the connection's TCP socket terminates!
 * **Production Code:**
-  ```java`
+  ```java
   try (Connection conn = dataSource.getConnection();
        PreparedStatement ps = conn.prepareStatement("SELECT pg_try_advisory_lock(?)")) {
       ps.setLong(1, 987654L);
@@ -2563,7 +2563,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Can you run 10,000 Virtual Threads against a HikariCP pool of 20 connections in Java 21?"
 * **Architecture Answer:**Yes! Virtual threads are extremely lightweight userspace threads ($< 1\text{ KB}$ memory). When 10,000 virtual threads call `ds.getConnection()`, 20 virtual threads will acquire connections and execute queries, while 9,980 virtual threads will**park gracefully without pinning OS carrier threads**. When a connection is returned, HikariCP wakes up waiting virtual threads via standard `LockSupport.park()/unpark()`. However, you must ensure your JDBC driver does not execute `synchronized` blocks inside socket read operations, which would pin the carrier thread.
 * **Production Code:**
-  ```java`
+  ```java
   // Modern drivers (Postgres 42.6+, MySQL 8.2+) are Project Loom pinned-carrier free
   ```
 * **Production Trap:** Enlarging the connection pool from 20 to 10,000 to match the virtual thread count, which completely crashes the database engine.
@@ -2574,7 +2574,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Interview Question:** "Why do web application redeployments in Tomcat sometimes fail to unload JDBC driver classes from Metaspace?"
 * **Architecture Answer:**Many JDBC drivers (and early connection pools) initialize `ThreadLocal` variables to hold session state or character conversion buffers. When a web application is undeployed, the container's worker thread pool continues running. If the thread pool threads retain references to driver classes in their `ThreadLocalMap`, the web application's `WebAppClassLoader` cannot be garbage collected, causing a permanent**Metaspace Memory Leak** (`OutOfMemoryError: Metaspace`).
 * **Production Code:**
-  ```java`
+  ```java
   // In ServletContextListener.contextDestroyed():
   Enumeration<Driver> drivers = DriverManager.getDrivers();
   while (drivers.hasMoreElements()) {
@@ -2596,7 +2596,7 @@ For an 8-core server with an SSD (1 spindle), a pool size of $2 \times 8 + 1 = 1
 * **Immediate Fix:**Scaled `maximumPoolSize` down to**16 connections per pod** and enabled rate-limiting. Throughput immediately jumped by $1,200\%$ and CPU stabilized at 55%.
 * **Permanent Prevention:** Established hard architectural limits prohibiting pool sizes exceeding $2 \times \text{Core Count}$.
 
-```java`
+```java
 // ❌ BUG: Oversized pool thrashing database CPU
 config.setMaximumPoolSize(200);
 
@@ -2614,7 +2614,7 @@ config.setMinimumIdle(16);
 * **Immediate Fix:** Wrapped the query in `try-with-resources` and enabled `leakDetectionThreshold=2000`.
 * **Permanent Prevention:** Added an ArchUnit architecture rule verifying that every `getConnection()` call resides within a `try-with-resources` header.
 
-```java`
+```java
 // ❌ BUG: Leaks connection when exception thrown before close()
 Connection conn = dataSource.getConnection();
 validateRequest(request); // Throws exception! conn.close() never reached!
@@ -2636,7 +2636,7 @@ try (Connection conn = dataSource.getConnection()) {
 * **Immediate Fix:** Added `stmt.setFetchSize(Integer.MIN_VALUE)` to activate true row-by-row socket streaming.
 * **Permanent Prevention:** Deployed `StreamingResultSetCursorEngine` across all export batch jobs.
 
-```java`
+```java
 // ❌ BUG: MySQL driver buffers all 50M rows in client memory
 PreparedStatement ps = conn.prepareStatement(sql);
 ResultSet rs = ps.executeQuery();
@@ -2656,7 +2656,7 @@ ResultSet rs = ps.executeQuery();
 * **Immediate Fix:** Updated SQL queries to use pessimistic locking (`SELECT balance FROM accounts WHERE id = ? FOR UPDATE`).
 * **Permanent Prevention:** Enforced `@Version` optimistic locking in the domain model and audited all financial balance mutators.
 
-```java`
+```java
 // ❌ BUG: Lost update under Read Committed
 String sql = "SELECT balance FROM accounts WHERE id = ?"; // No lock!
 // ... calculate newBalance = balance - amount ...
@@ -2675,7 +2675,7 @@ String sql = "SELECT balance FROM accounts WHERE id = ? FOR UPDATE";
 * **Immediate Fix:** Configured `socketTimeout=30000` and `tcpKeepAlive=true` on the JDBC driver.
 * **Permanent Prevention:** Configured `maxLifetime=300000` (5 minutes) in HikariCP.
 
-```java`
+```java
 // ❌ BUG: Infinite socket timeout on cloud network
 // jdbc:postgresql://db.prod:5432/app
 
@@ -2692,7 +2692,7 @@ String sql = "SELECT balance FROM accounts WHERE id = ? FOR UPDATE";
 * **Immediate Fix:** Refactored dynamic queries to use parameterized prepared statements.
 * **Permanent Prevention:** Configured `prepStmtCacheSize=250` and `prepStmtCacheSqlLimit=2048` hard boundaries in driver configurations.
 
-```java`
+```java
 // ❌ BUG: Floods statement cache with millions of unique templates
 String sql = "SELECT * FROM orders WHERE user_id = " + userId + " AND status = '" + status + "'";
 
@@ -2709,7 +2709,7 @@ String sql = "SELECT * FROM orders WHERE user_id = ? AND status = ?";
 * **Immediate Fix:** Added `conn.setAutoCommit(false)` before executing the query.
 * **Permanent Prevention:** Implemented `StreamingResultSetCursorEngine` which strictly enforces transaction boundaries.
 
-```java`
+```java
 // ❌ BUG: Fetch size silently ignored by PostgreSQL in autoCommit=true mode!
 conn.setAutoCommit(true);
 stmt.setFetchSize(1000); // DOES NOTHING!
@@ -2728,7 +2728,7 @@ stmt.setFetchSize(1000); // True chunked cursor streaming
 * **Immediate Fix:** Manually resolved in-doubt XA transactions using `SELECT * FROM pg_prepared_xacts` and `ROLLBACK PREPARED`.
 * **Permanent Prevention:**Replaced heavy synchronous XA transactions with the asynchronous**Transactional Outbox Pattern** and Saga orchestration.
 
-```sql`
+```sql
 -- Emergency manual recovery command for orphaned XA transactions in Postgres:
 SELECT gid, prepared, owner FROM pg_prepared_xacts;
 ROLLBACK PREPARED 'tx_order_98745';
@@ -2743,7 +2743,7 @@ ROLLBACK PREPARED 'tx_order_98745';
 * **Immediate Fix:** Sorted all batch insertion lists by primary key prior to executing `ps.addBatch()`.
 * **Permanent Prevention:** Automated sorting inside `HighThroughputBatchPersistenceEngine`.
 
-```java`
+```java
 // ❌ BUG: Random order creates cyclic lock waits
 for (User u : randomUsers) { ps.setLong(1, u.id()); ps.addBatch(); }
 
@@ -2761,7 +2761,7 @@ for (User u : randomUsers) { ps.setLong(1, u.id()); ps.addBatch(); }
 * **Immediate Fix:** Removed `connectionTestQuery` configuration, enabling native JDBC 4 `connection.isValid()` checking.
 * **Permanent Prevention:** CI linter prohibiting `connectionTestQuery` on JDBC 4 drivers.
 
-```java`
+```java
 // ❌ BUG: Spams database with 160,000 SELECT 1 queries per second!
 config.setConnectionTestQuery("SELECT 1");
 
@@ -2878,7 +2878,7 @@ Let us model the database server using **Amdahl's Law**and**Little's Law** ($L =
 ### Q2: How does MySQL's `rewriteBatchedStatements=true` transform network packets on the wire, and what are its hard limits?
 **Staff Architecture Answer:**
 When `rewriteBatchedStatements` is disabled, calling:
-```java`
+```java
 ps.setString(1, "A"); ps.addBatch();
 ps.setString(1, "B"); ps.addBatch();
 ps.executeBatch();
@@ -2890,7 +2890,7 @@ This requires $2 \times \text{Network Round Trips (RTT)}$.
 
 When `rewriteBatchedStatements=true` is enabled:
 The driver inspects the SQL grammar. If it recognizes an `INSERT INTO tbl (col) VALUES (?)`, it buffers the parameter sets in client RAM. Upon `executeBatch()`, it constructs a single synthetic SQL query string:
-```sql`
+```sql
 INSERT INTO tbl (col) VALUES ('A'), ('B')
 ```
 and sends it as a single `COM_QUERY` packet!

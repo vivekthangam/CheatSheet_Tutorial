@@ -143,7 +143,7 @@
 - **Standout Technical Answer:**
   - Enable **VPC Flow Logs**at the VPC or Transit Gateway level and publish in Parquet format directly to an**Amazon S3 centralized bucket**.
   - Query using **Amazon Athena**:
-    ```sql`
+    ```sql
     SELECT srcaddr, dstport, count(*) as rejections
     FROM vpc_flow_logs
     WHERE action = 'REJECT'

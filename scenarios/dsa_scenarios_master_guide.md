@@ -60,7 +60,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Compare CPU cycles and verify zero array allocation copy spikes.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.arrays;
 
 public class BoundedArrayBuffer<T> {
@@ -92,7 +92,7 @@ public class BoundedArrayBuffer<T> {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Benchmark 1,000,000 items:
 Default ArrayList (17 resize arraycopy events): 14.8 ms (Allocated 3.4 MB memory)
 Pre-sized BoundedArrayBuffer (Zero resize events): 1.9 ms (Allocated 0 MB runtime garbage)
@@ -130,7 +130,7 @@ Resizing latency spike completely eliminated.
   3. Pre-allocate event slots and demonstrate in-place object reuse.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.ringbuffer;
 
 public class HighSpeedRingBuffer<T> {
@@ -164,7 +164,7 @@ public class HighSpeedRingBuffer<T> {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:00:00.010Z INFO [main] RingBuffer : Initialized ring of size 65536 with pre-allocated slots.
 Produced 10,000,000 events:
 Elapsed time: 1.48 seconds (6,756,756 ops/sec).
@@ -196,7 +196,7 @@ JVM GC Collections: 0 (Zero heap allocations, zero pause times).
   3. Validate rejection when interpolated rate exceeds threshold.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.ratelimiter;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -242,7 +242,7 @@ public class SlidingWindowRateLimiter {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Window Limit: 100 req / 60s
 Simulating 90 requests in Previous Window.
 At second 15 of Current Window (25% elapsed):
@@ -283,7 +283,7 @@ Constant O(1) memory footprint: exactly 24 bytes per client key.
   3. Reset slow pointer to head and identify exact cyclic entry node in $O(1)$ space.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.pointers;
 
 public class CycleDetector {
@@ -326,7 +326,7 @@ public class CycleDetector {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Building Linked List: 1 -> 2 -> 3 -> 4 -> 5 -> (Points back to 3)
 Phase 1: Fast and slow pointers met at Node 5.
 Phase 2: Advancing slow from Head(1) and fast from MeetingPoint(5) at speed 1...
@@ -363,7 +363,7 @@ Auxiliary Memory Used: 0 bytes (Constant O(1) space).
   3. Inspect internal bucket nodes demonstrating `TreeNode` balance in $O(\log N)$.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.hashtables;
 
 import java.util.HashMap;
@@ -408,7 +408,7 @@ public class HashTreeifyDemo {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:05:00.010Z INFO [main] HashTreeifyDemo : Inserting 10 colliding keys to bucket 10...
 Bucket node count reached 8: Transformed LinkedList -> Red-Black TreeNode.
 Key lookup for CollidingKey(9): 3 binary comparisons (O(log N)).
@@ -443,7 +443,7 @@ System protected against HashDoS CPU starvation.
   3. Simulate node removal and prove that only $\sim 20\%$ of keys are relocated in a 5-node cluster.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.consistenthash;
 
 import java.nio.charset.StandardCharsets;
@@ -502,7 +502,7 @@ public class ConsistentHashRing<T> {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Initialized 5 physical servers with 150 virtual nodes each (Total ring tokens: 750).
 Mapped 100,000 user session keys.
 Removing Node 'Server-3' from cluster:
@@ -541,7 +541,7 @@ Remaining 80,158 keys maintained their exact server assignments without cache th
   3. Validate that non-existent keys return false with zero false negatives.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.bloomfilter;
 
 import java.util.BitSet;
@@ -586,7 +586,7 @@ public class ProductionBloomFilter {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Configured for 1,000,000 items with 1.0% false positive tolerance:
 Allocated BitSet: 9,585,059 bits (~1.14 MB RAM - only 9.58 bits/item!)
 Optimal Hash Functions (k): 7
@@ -630,7 +630,7 @@ Saved 99,016 unnecessary disk I/O seeks!
   3. Validate $O(1)$ get, put, and deterministic LRU eviction.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.lru;
 
 import java.util.HashMap;
@@ -700,7 +700,7 @@ public class ProductionLruCache<K, V> {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Initialized LRU Cache with capacity = 2.
 put(1, "A") -> State: [A]
 put(2, "B") -> State: [B, A]
@@ -741,7 +741,7 @@ All operations completed in strict O(1) time complexity.
   3. Perform binary search lookup across flushed SSTables.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.lsm;
 
 import java.util.ArrayList;
@@ -790,7 +790,7 @@ public class MiniLsmEngine {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 put("k1", "v1")
 put("k2", "v2")
 put("k3", "v3") -> Threshold reached!
@@ -826,7 +826,7 @@ Append-only sequential performance verified.
   3. Collect completions iteratively using bounded queue to prevent stack overflow.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.trie;
 
 import java.util.*;
@@ -874,7 +874,7 @@ public class AutocompleteTrie {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Loaded 1,000,000 dictionary terms.
 Query autocomplete for prefix: "app" (limit: 3)
 Traversal steps to reach prefix node: 3 steps (O(L) - independent of 1M words).
@@ -915,7 +915,7 @@ Execution time: 0.04 ms.
   3. Perform candidate filtering using B-Tree prefix matching.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.spatial;
 
 import java.util.List;
@@ -942,7 +942,7 @@ public class SpatialDispatchService {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Rider Location: (37.7749, -122.4194) [San Francisco]
 Computed Geohash: 9q8yyk (Precision 6: ~1.2km resolution)
 Expanded search to 9 bounding boxes (center + 8 neighbors).
@@ -981,7 +981,7 @@ Distance calculation executed only on 14 candidates.
   3. Validate invariant preservation after insertion.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.trees;
 
 public class RedBlackTreeOps {
@@ -1022,7 +1022,7 @@ public class RedBlackTreeOps {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Inserting key 20 into right of RED node 10:
 Detected consecutive RED violation (Property 4 breach).
 Executed rotateLeft(Node 10): 2 pointer updates in 3 CPU cycles.
@@ -1062,7 +1062,7 @@ Tree height restored to balanced state: h <= 2 * log2(N + 1).
   3. Benchmark 1,000,000 elements demonstrating $10\times$ speedup via $O(N)$ construction.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.heaps;
 
 public class FloydHeapify {
@@ -1098,7 +1098,7 @@ public class FloydHeapify {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Array size: 1,000,000 integers.
 Iterative offer() one-by-one: 78.4 ms (O(N log N) - 19,000,000 operations)
 Floyd's bottom-up buildHeap:  8.2 ms (O(N) - 1,000,000 operations)
@@ -1134,7 +1134,7 @@ Exact 10x throughput improvement verified.
   3. Extract median in constant $O(1)$ time across continuous streaming input.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.heaps;
 
 import java.util.Collections;
@@ -1171,7 +1171,7 @@ public class StreamingMedianCalculator {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Stream Input: [5, 15, 1, 3]
 addNum(5)  -> Lowers: [5], Highers: []          -> Median: 5.0
 addNum(15) -> Lowers: [5], Highers: [15]        -> Median: (5+15)/2 = 10.0
@@ -1211,7 +1211,7 @@ O(log N) insert, O(1) query verified.
   3. Verify memory consumption remains strictly bounded under millions of events.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.heaps;
 
 import java.util.*;
@@ -1253,7 +1253,7 @@ public class TopKStreamingCollector {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Streamed 1,000,000 click events across 50,000 distinct items.
 Top-3 Items extracted from Min-Heap:
 1. "iphone_16": 48,210 clicks
@@ -1293,7 +1293,7 @@ Min-Heap size strictly bounded at 3 entries throughout entire run.
   3. Detect cyclic dependency and throw descriptive validation error.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.graphs;
 
 import java.util.*;
@@ -1343,7 +1343,7 @@ public class DagPipelineScheduler {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Workflow: [Compile -> Test], [Compile -> Lint], [Test -> Package], [Lint -> Package]
 Calculated Execution Order: ["Compile", "Lint", "Test", "Package"]
 
@@ -1382,7 +1382,7 @@ Safe build halt guaranteed. Zero infinite loops.
   3. Extract isolated circular microservice dependency clusters.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.graphs;
 
 import java.util.*;
@@ -1437,7 +1437,7 @@ public class TarjanSccAnalyzer {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Analyzed graph of 500 microservices.
 Identified 1 Strongly Connected Component of size > 1:
 Cyclic Loop Cluster: [Service-42 (Order), Service-108 (Inventory), Service-77 (Payment)]
@@ -1474,7 +1474,7 @@ Identified root cause of death spiral in 3.4 ms (O(V + E) single pass).
   3. Return optimal routing path and minimal latency.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.graphs;
 
 import java.util.*;
@@ -1516,7 +1516,7 @@ public class LatencyMeshRouter {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Source Node: US-East (0) -> Target Node: EU-Central (3)
 Routes:
 0 -> 1 (London): 65ms
@@ -1556,7 +1556,7 @@ Total Latency: 80 ms (Saved 50ms over suboptimal routes!)
   3. Execute backwards loop and return maximum packable priority score.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.dp;
 
 public class PodResourcePacker {
@@ -1583,7 +1583,7 @@ public class PodResourcePacker {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Node Capacity: 16 CPU Cores
 Available Pods:
 - Pod A: 4 Cores, Priority: 10
@@ -1626,7 +1626,7 @@ Algorithm executed in 0.05 ms using 68 bytes of memory.
   3. Follow diagonal matches (snakes) and identify minimal edit script in $O(ND)$ time.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.dsa.diff;
 
 import java.util.List;
@@ -1670,7 +1670,7 @@ public class MyersDiffEngine {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 File A (Original): ["line1", "line2_old", "line3", "line4"]
 File B (Modified): ["line1", "line2_new", "line3", "line4", "line5"]
 Diagonal search executed for D = 0, 1, 2...

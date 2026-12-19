@@ -131,7 +131,7 @@ Look at a state-of-the-art Intensive Care Unit:
 
 Save this file as `otel-collector-config.yaml`. It receives OTLP telemetry from your apps and routes Metrics to Mimir, Logs to Loki, and Traces to Tempo.
 
-```yaml`
+```yaml
 # otel-collector-config.yaml
 # 1. RECEIVERS: How telemetry gets INTO the collector
 receivers:
@@ -251,7 +251,7 @@ service:
 ### Mistake 1: Treating Loki Labels Like Elasticsearch Indexes (Labeling High-Cardinality Fields)
 - **The Disaster:** A junior developer extracts JSON fields and adds `user_id`, `ip_address`, or `request_id` as Loki stream labels. Loki creates a separate stream chunk for every single user. The Loki ingester runs out of memory, chunk flushing falls behind, and Loki crashes cluster-wide.
 - **The Fix:**In Loki,**only index bounded metadata** (`app`, `namespace`, `cluster`, `environment`). Keep high-cardinality fields inside the unindexed log line payload, and query them at runtime using LogQL filter expressions:
-  ```logql`
+  ```logql
   {app="order-service"} |= "user_id=94819"
   ```
 
@@ -319,9 +319,8 @@ service:
 - **ELI5 Analogy:** You tell the librarian: "Go to the shelf labeled `app=payments` (stream selector), and search inside those books for any page mentioning `TransactionFailed` (line filter)."
 - **Senior Technical Answer:** LogQL consists of two parts:
   1. **Stream Selector:** Filters streams using indexed labels: `{namespace="prod", app="checkout"}`.
-| 2. **Log Pipeline Expressions:** Operates on the raw unindexed text via streaming regexes, JSON parsers, and line filters: `` | json                                                                              | status == "500" | line_format "{{.message}}"`.` |
-| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------- | ----------------------------- |
-| LogQL also supports metric queries: `rate({app="checkout"}`                                                                   | = "error" [5m])` converts log lines into Prometheus-compatible rate time-series!` | -               | -                             |
+  2. **Log Pipeline Expressions:** Operates on the raw unindexed text via streaming regexes, JSON parsers, and line filters: `{app="checkout"} |= "error" | json | status == "500" | line_format "{{.message}}"`.
+  3. **Metric Queries:** `rate({app="checkout"} |= "error" [5m])` converts log lines into Prometheus-compatible rate time-series!
 
 ### Q10: What is an Exemplar in the Grafana ecosystem?
 - **ELI5 Analogy:** A pinpoint dot on a heart monitor graph that, when clicked, opens the exact patient video recorded at that split-second.
@@ -557,7 +556,7 @@ In an enterprise shared platform, Team Payments and Team Logistics must not see 
 ### 2. Tail-Based Sampling Architecture
 Running 100% trace sampling at 50,000 req/sec destroys storage budgets. We configure the OTel Collector to make sampling decisions **at the end (tail)** of the transaction:
 
-```yaml`
+```yaml
 # OpenTelemetry Tail-Based Sampling Processor
 processors:
   tail_sampling:
@@ -619,7 +618,7 @@ A complete, scalable, cloud-native LGTM stack running on Kubernetes:
 
 ### Production Helm Values: Grafana Loki with S3 Storage (`values-loki.yaml`)
 
-```yaml`
+```yaml
 # values-loki.yaml - Production Microservices Mode
 loki:
   auth_enabled: true # Enable multi-tenancy via X-Scope-OrgID header
@@ -677,7 +676,7 @@ Applications inadvertently log credit card numbers, passwords, and Social Securi
 ### The Solution: OTel Regex Redaction Processor
 An OpenTelemetry Collector running as a Kubernetes `DaemonSet` on every node intercepts all container logs, runs real-time stream regex masks, and replaces sensitive numbers with `[REDACTED]` *before* shipping to Loki.
 
-```yaml`
+```yaml
 # otel-agent-daemonset.yaml
 apiVersion: v1
 kind: ConfigMap
@@ -766,7 +765,7 @@ Configure bidirectional metadata links inside Grafana:
 
 ### Production Grafana DataSource Configuration (Tempo to Loki Trace-to-Logs Link)
 
-```yaml`
+```yaml
 # grafana-datasources.yaml
 apiVersion: 1
 datasources:
@@ -817,7 +816,7 @@ Traditional alerting (`error_rate > 5% for 5m`) suffers from severe flaws:
 ### The Solution: Google SRE Multi-Burn-Rate Error Budget Alerts
 Evaluate two sliding windows simultaneously (1-hour window for fast burn rate; 6-hour window for slow burn rate) to trigger PagerDuty alerts only when the 99.9% availability Service Level Objective (SLO) is mathematically threatened.
 
-```yaml`
+```yaml
 # mimir-alerting-rules.yaml
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
@@ -895,7 +894,7 @@ Deploy an intermediate Apache Kafka cluster between the OpenTelemetry Collector 
 - **PagerDuty Alert:** `CRITICAL: LokiIngestersUnhealthy - Quorum Lost (Ring Degraded)`
 - **Prometheus Metric Anomaly:** `loki_ring_members{state="UNHEALTHY"}` spikes from 0 to 8; `container_memory_working_set_bytes{container="ingester"}` hits 16 GB limit.
 - **Log Excerpt (`loki-distributor`):**
-  ```text`
+  ```text
   level=error ts=2026-09-05T09:12:44Z caller=distributor.go:412 msg="push error" 
   err="at least 2 live replicas required, could only find 1 live replica in ring"
   ```
@@ -910,7 +909,7 @@ Deploy an intermediate Apache Kafka cluster between the OpenTelemetry Collector 
 7. This created a **cascading ring collapse**: within 4 minutes, all 9 ingesters were in a `CrashLoopBackOff` state, rendering Loki completely unavailable.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash`
+```bash
 # 1. Scale down Loki distributors immediately to STOP accepting the poison stream
 kubectl scale deployment loki-distributor -n monitoring --replicas=0
 
@@ -934,7 +933,7 @@ kubectl scale deployment loki-distributor -n monitoring --replicas=3
 
 ### Permanent Architectural Fix
 1. Enforce strict stream cardinality limits in `loki-limits-config`:
-   ```yaml`
+   ```yaml
    limits_config:
      max_global_streams_per_user: 25000
      max_streams_per_user: 10000
@@ -953,7 +952,7 @@ kubectl scale deployment loki-distributor -n monitoring --replicas=3
 - **PagerDuty Alert:** `CRITICAL: MimirIngesterMemoryUsageHigh - 95% threshold breached`
 - **Prometheus Metric Anomaly:** `mimir_ingester_active_series` jumps from 1,200,000 to 14,800,000 series within 10 minutes.
 - **Log Excerpt (`mimir-distributor`):**
-  ```text`
+  ```text
   level=warn ts=2026-09-05T12:04:11Z caller=rate_limiter.go:89 msg="user has exceeded active series limit" 
   user=enterprise-production limit=5000000 current=5000001
   ```
@@ -969,7 +968,7 @@ kubectl scale deployment loki-distributor -n monitoring --replicas=3
 ### Immediate Mitigation (Emergency War-Room)
 Identify the offending metric using Mimir's built-in cardinality analysis API and drop it at the distributor boundary:
 
-```bash`
+```bash
 # 1. Query Mimir Distributor for top cardinality metrics
 curl -s http://mimir-distributor:8080/distributor/cardinality/user/enterprise-production | jq .
 
@@ -983,7 +982,7 @@ processors:
 
 ### Permanent Architectural Fix
 Enforce an automated Mimir **Series Limit per Metric** rule:
-```yaml`
+```yaml
 # mimir.yaml limits_config
 limits:
   max_global_series_per_user: 3000000
@@ -999,7 +998,7 @@ limits:
 - **PagerDuty Alert:** `WARN: TempoQueryFrontendLatencySpike - p99 > 30s`
 - **Prometheus Metric Anomaly:** `tempo_query_frontend_queries_total{status="timeout"}` rate jumps to 85%; `aws_s3_slow_down_errors_total` spikes.
 - **Log Excerpt (`tempo-querier`):**
-  ```text`
+  ```text
   level=error ts=2026-09-05T15:30:19Z caller=querier.go:210 msg="failed to search block" 
   blockID=28491d-481b err="SlowDown: Please reduce your request rate. (S3 HTTP 503)"
   ```
@@ -1012,7 +1011,7 @@ limits:
 5. AWS S3 throttled the bucket prefix with `HTTP 503 SlowDown`, causing queries to freeze and time out after 60 seconds.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash`
+```bash
 # 1. Scale out Tempo Compactor replicas to process backlog
 kubectl scale deployment tempo-compactor -n monitoring --replicas=4
 
@@ -1022,7 +1021,7 @@ kubectl set env deployment/tempo-query-frontend -n monitoring TEMPO_QUERY_TIMEOU
 
 ### Permanent Architectural Fix
 1. Configure **S3 Hash-Prefix Partitioning** in Tempo:
-   ```yaml`
+   ```yaml
    storage:
      trace:
        backend: s3
@@ -1041,7 +1040,7 @@ kubectl set env deployment/tempo-query-frontend -n monitoring TEMPO_QUERY_TIMEOU
 - **PagerDuty Alert:** `HIGH: GrafanaInternalServerErrors - HTTP 504 Gateway Timeout`
 - **Prometheus Metric Anomaly:** `grafana_api_dataproxy_request_all_duration_seconds{quantile="0.99"}` exceeds 60s.
 - **Log Excerpt (`grafana-server`):**
-  ```text`
+  ```text
   logger=context userId=18 orgId=1 uname=sre-lead error="context deadline exceeded" 
   remote_addr=10.0.4.12 action=DataProxyEndpoint status=504
   ```
@@ -1053,7 +1052,7 @@ kubectl set env deployment/tempo-query-frontend -n monitoring TEMPO_QUERY_TIMEOU
 4. The Query-Frontend's in-memory FIFO queue saturated, exhausted its thread pool, and began dropping requests.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash`
+```bash
 # 1. Scale out Mimir Query-Frontend and Querier pods
 kubectl scale deployment mimir-query-frontend -n monitoring --replicas=8
 kubectl scale deployment mimir-querier -n monitoring --replicas=16
@@ -1063,7 +1062,7 @@ kubectl scale deployment mimir-querier -n monitoring --replicas=16
 
 ### Permanent Architectural Fix
 1. **Pre-compute Expensive Dashboard Queries via Mimir Recording Rules:**
-   ```yaml`
+   ```yaml
    # Record 5-minute CPU rates every 1 minute into a lightweight pre-computed series
    - record: job:node_cpu_rate5m:avg
      expr: avg by (job) (rate(node_cpu_seconds_total{mode!="idle"}[5m]))
@@ -1079,7 +1078,7 @@ kubectl scale deployment mimir-querier -n monitoring --replicas=16
 - **PagerDuty Alert:** `WARN: OTelCollectorDroppedSpansHigh - Rate > 15,000/sec`
 - **Prometheus Metric Anomaly:** `otelcol_processor_dropped_spans_total` rate spikes; `otelcol_exporter_enqueue_failed_spans` climbs.
 - **Log Excerpt (`otel-collector`):**
-  ```text`
+  ```text
   error: "Exporting failed. Dropping data." error="circuit breaker open: downstream Mimir unavailable" 
   dropped_items=8192 component=batch_processor
   ```
@@ -1095,7 +1094,7 @@ kubectl scale deployment mimir-querier -n monitoring --replicas=16
 ### Immediate Mitigation & Permanent Architectural Fix
 Reorder collector processors so that `memory_limiter` **strictly precedes** `batch` and `queued_retry` processors, ensuring safe backpressure:
 
-```yaml`
+```yaml
 processors:
   # 1. MUST BE FIRST IN THE PIPELINE!
   memory_limiter:
@@ -1320,7 +1319,7 @@ exporters:
   "To run multiple stateless Grafana container replicas behind a load balancer:
   1. **Database:**Migrate Grafana configuration storage from SQLite to a shared**PostgreSQL**or**MySQL** cluster.
   2. **Session Storage:**Configure Grafana session management to use an external**Redis** or database cluster:
-     ```ini`
+     ```ini
      [session]
      provider = redis
      provider_config = addr=redis.monitoring.svc:6379,pool_size=100
@@ -1352,7 +1351,7 @@ exporters:
 - **What the Interviewer Evaluates:** Log-to-metric aggregation, compute cost, and runtime tradeoffs.
 - **Standout Technical Answer:**
   "Loki allows computing real-time metrics directly from raw log lines:
-  ```logql`
+  ```logql
   sum by (status) (rate({app="api"} | json | unwrap latency_ms [1m]))
   ```
   - **Native Prometheus/Mimir Metrics:** Pre-aggregated at write-time by the client app. Cheap to store ($\sim 1.5\text{ bytes/sample}$), instantaneous to query ($<50\text{ms}$).
@@ -1429,7 +1428,7 @@ exporters:
   **The Problem:** Distributed applications emitting metrics over high-latency network connections or retry queues frequently deliver samples slightly out of order.
   **The Mimir Out-of-Order Solution:**
   Enable the Out-of-Order window in Mimir's `limits_config`:
-  ```yaml`
+  ```yaml
   limits:
     out_of_order_time_window: 10m
   ```
@@ -1457,12 +1456,12 @@ exporters:
 - **What the Interviewer Evaluates:** TraceQL syntax, structural span querying, and APM analysis.
 - **Standout Technical Answer:**
   "TraceQL provides relational and structural querying across distributed trace spans:
-  ```traceql`
+  ```traceql
   { span.db.system = "postgresql" && duration > 500ms }
   ```
   **Complex Structural Query (Parent-Child Hierarchy):**
   Find all HTTP requests where an upstream API call took $<1\text{s}$, but was delayed by a child Postgres call taking $>500\text{ms}$:
-  ```traceql`
+  ```traceql
   { span.http.route = "/checkout" } >> { span.db.system = "postgresql" && duration > 500ms }
   ```
   The `>>` operator asserts an ancestor-descendant structural hierarchy between spans within the same trace DAG."
@@ -1475,7 +1474,7 @@ exporters:
 - **What the Interviewer Evaluates:** Data pruning at the edge, label sanitization, and cost containment.
 - **Standout Technical Answer:**
   "Metric relabeling inspects and mutates telemetry series **before** they leave the local cluster:
-  ```yaml`
+  ```yaml
   processors:
     metricstransform:
       transforms:
@@ -1552,7 +1551,7 @@ exporters:
 | "At 100,000 requests/sec, the Linux kernel default network socket buffers will overflow, causing silent TCP packet drops (`netstat -s` | grep "buffer errors"`).` |
 | --- | --- |
   **Kernel Tuning Parameters (`/etc/sysctl.conf`):**
-  ```ini`
+  ```ini
   # Increase maximum socket receive buffer (RMEM) to 64 MB
   net.core.rmem_max = 67108864
   net.core.rmem_default = 33554432
@@ -1684,7 +1683,7 @@ exporters:
   "**The Problem:** When retention policies purge expired chunks, the Loki Compactor sends thousands of individual `DeleteObject` API calls to AWS S3, triggering `503 SlowDown` rate limits.
   **The Architectural Solution:**
   1. **Batch Deletes:** Enable multi-object deletion in `loki.yaml`:
-     ```yaml`
+     ```yaml
      compactor:
        max_delete_parallelism: 10
        delete_batch_size: 1000 # Sends multi-object delete requests of 1,000 keys per call
@@ -1703,7 +1702,7 @@ exporters:
   This instructs the query engine to evaluate a 1-minute rate every 10 seconds across 30 days ($259,200\text{ steps}$) for every single time-series, generating billions of floating-point numbers in memory and crashing the Querier.
   **The Defensive Engineering:**
   1. Enforce subquery limits in Mimir configuration:
-     ```yaml`
+     ```yaml
      limits:
        max_query_length: 720h
        max_subquery_steps: 10000 # Rejects queries that request more than 10k subquery intervals
@@ -1777,7 +1776,7 @@ exporters:
 - **What the Interviewer Evaluates:** Multi-tenant protection, token-bucket rate limiting, and noisy-neighbor isolation.
 - **Standout Technical Answer:**
   "Configure Mimir's **Runtime Configuration File** (`runtime.yaml`):
-  ```yaml`
+  ```yaml
   overrides:
     tenant-payments:
       ingestion_rate: 100000 # 100k samples/sec

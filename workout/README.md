@@ -34,7 +34,7 @@ Navigate directly to each standalone guide using the relative links below:
 Every individual exercise cataloged within this library contains:
 * **Standard Famous Names & High-Yield Variations:** Regressions, progressions, and mechanical variations.
 * **Visual Aids & Media Placeholders:** Markdown-compatible GIF and HD Video links for every single movement:
-  ```markdown`
+  ```markdown
   ![Exercise Name Execution GIF](https://raw.githubusercontent.com/workout-assets/visuals/main/gifs/exercise_slug.gif)
   [▶ Watch HD Video Tutorial & Coaching Cues](https://www.youtube.com/results?search_query=proper+form+exercise_name)
   ```

@@ -162,7 +162,7 @@ In `nano`, whatever you type immediately appears on the screen as text (just lik
 
 By default, stock `nano` does not show line numbers, uses physical tabs, and lacks mouse support. You can configure it via `/etc/nanorc` (global) or `~/.nanorc` (user-level):
 
-```ini`
+```ini
 # ~/.nanorc - Production Sysadmin Configuration
 
 # Display line numbers on the left margin
@@ -202,7 +202,7 @@ include "/usr/share/nano/*.nanorc"
 > **How to prevent this:**
 > Always launch nano with the `-w` (no wrap) flag when editing production configuration files:
 >
-```bash`
+```bash
 > nano -w /etc/kubernetes/manifests/kube-apiserver.yaml
 > ```
 
@@ -372,7 +372,7 @@ Text objects allow surgical modifications regardless of where your cursor is pos
 Pattern: [Action: c, d, y, v] + [Scope: i (inside) or a (around)] + [Target: w, ", ', (, {, t]
 ```
 
-```python`
+```python
 # Cursor is on the letter 'u' in "production_cluster"
 database_host = "production_cluster.internal.net"
 ```
@@ -450,7 +450,7 @@ Vim allows you to work across multiple files in a single terminal session:
 Have you ever edited `/etc/nginx/nginx.conf` for 20 minutes, only to see `:w` output: `E212: Can't open file for writing`?
 
 Instead of discarding your work:
-```vim`
+```vim
 :w !sudo tee % > /dev/null
 ```
 - `:w !`: Pipe buffer contents to an external shell command.
@@ -467,29 +467,29 @@ function test() {
             var z = 3;
 ```
 **The Solution:**
-```vim`
+```vim
 :set paste
 ```
 Paste your code, then turn it off:
-```vim`
+```vim
 :set nopaste
 ```
 * (Or configure `set pastetoggle=<F2>` in your `.vimrc` to toggle with one key).*
 
 ### 3. Stripping Windows `^M` Carriage Returns:
 When scripts written on Windows are brought into Linux, they fail with `: bad interpreter: No such file or directory` due to CRLF `\r\n` line breaks:
-```vim`
+```vim
 :%s/\r$//g
 ```
 Or simply set the file format:
-```vim`
+```vim
 :set ff=unix
 :wq
 ```
 
 ### 4. Reading Shell Command Output Directly into Vim:
 Need to paste current server IP, timestamp, or directory tree into your notes?
-```vim`
+```vim
 :r !date
 :r !curl -s https://api.ipify.org
 :r !kubectl get pods -n kube-system
@@ -500,7 +500,7 @@ The output of the command is instantly inserted below your current line!
 
 Place this `.vimrc` on every production bastion host and developer box:
 
-```vim`
+```vim
 " ~/.vimrc - Production DevOps & SRE Configuration
 
 " Disable legacy Vi compatibility mode (Enables modern Vim features)
@@ -709,7 +709,7 @@ set noswapfile       " Avoid .swp files in ephemeral cloud containers
 #### Q20: How do you convert all tabs to spaces in an existing file in Vim?
 > **Answer**:
 >
-```vim`
+```vim
 > :set expandtab
 > :retab
 > ```
@@ -740,7 +740,7 @@ set noswapfile       " Avoid .swp files in ephemeral cloud containers
 ### The Problem
 During automated CI/CD builds (e.g., GitHub Actions Windows runners `actions-runner\_work\...`), compiling crates that depend on `ring v0.17.14` fails with:
 
-```text`
+```text
 error: failed to run custom build command for `ring v0.17.14`
 Caused by:
 process didn't exit successfully: `...\ring-d72078008ea44400\build-script-build` (exit code: 1)
@@ -759,7 +759,7 @@ error occurred in cc-rs: command did not execute successfully (status code exit 
 
 #### Fix 1: Switch Target to MSVC (Recommended for Windows CI)
 Ensure your GitHub Actions workflow or local environment targets the native MSVC toolchain:
-```yaml`
+```yaml
 # In GitHub Actions Workflow (.github/workflows/build.yml)
 - name: Install Rust toolchain
   uses: dtolnay/rust-toolchain@stable
@@ -772,7 +772,7 @@ Ensure your GitHub Actions workflow or local environment targets the native MSVC
 
 #### Fix 2: If GNU ABI is Mandatory, Install MinGW Properly
 If your project strictly requires `x86_64-pc-windows-gnu`:
-```yaml`
+```yaml
 - name: Setup MinGW
   uses: egor-tensin/setup-mingw@v2
   with:
@@ -784,7 +784,7 @@ If your project strictly requires `x86_64-pc-windows-gnu`:
 
 #### Fix 3: Clean Stale GCC Environment Variables
 In your runner step or PowerShell before calling `cargo`:
-```powershell`
+```powershell
 $env:CC = ""
 $env:CC_x86_64_pc_windows_gnu = ""
 $env:CFLAGS = ""

@@ -68,7 +68,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Implement the zero-reflow GPU composited transform solution.
 
 - **Sample Code:**
-```javascript`
+```javascript
 // ==========================================
 // 1. THE TOXIC INTERLEAVED LOOP (LAYOUT THRASHING)
 // ==========================================
@@ -114,7 +114,7 @@ function compositeUpdateTickerCards(cards, scaleFactor) {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Chrome DevTools Performance Profiling (1,000 DOM Nodes):
 - toxicUpdateTickerCards:
     Layout Calls: 1,000
@@ -164,7 +164,7 @@ Chrome DevTools Performance Profiling (1,000 DOM Nodes):
   3. Validate layering across nested containers.
 
 - **Sample Code:**
-```css`
+```css
 /* ==========================================
    1. CENTRALIZED Z-INDEX DESIGN TOKENS
    ========================================== */
@@ -223,7 +223,7 @@ Chrome DevTools Performance Profiling (1,000 DOM Nodes):
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Rendering Layer Tree in Chrome DevTools:
 #document (Root Stacking Context)
   ├── .main-layout
@@ -309,7 +309,7 @@ Outcome: Toast renders cleanly above table header regardless of internal card z-
   3. Validate automatic CTA button alignment across variable content.
 
 - **Sample Code:**
-```css`
+```css
 /* ==========================================
    PARENT GRID: 4 COLUMNS, 4 ROW TRACKS
    ========================================== */
@@ -370,7 +370,7 @@ Outcome: Toast renders cleanly above table header regardless of internal card z-
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Layout Geometry:
 Card 1 Features: 3 items (Height: 60px)
 Card 2 Features: 8 items (Height: 160px)
@@ -413,7 +413,7 @@ Subgrid Result:
     - In modern component architectures, the same component is embedded in diverse layout slots (main content, sidebar, modal, split-view panels). Viewport queries cannot determine the actual space available to the component.
   - **Container Queries Architecture:**
     1. **Define the Container Context:**
-       ```css`
+       ```css
        .widget-slot {
          container-type: inline-size;
          container-name: widget;
@@ -421,7 +421,7 @@ Subgrid Result:
        ```
        - `inline-size` tracks horizontal width without triggering layout loops on height.
     1. **Query the Container in the Child Component:**
-       ```css`
+       ```css
        @container widget (min-width: 500px) {
          .user-card {
            display: flex;
@@ -455,7 +455,7 @@ Subgrid Result:
     - Wrap third-party CSS inside the `vendor` layer:
       `@import "bootstrap.css" layer(vendor);`
     - Place custom application styles inside the `overrides` layer:
-      ```css`
+      ```css
       @layer overrides {
         .my-btn { padding: 12px; } /* Single-class selector (specificity 0-1-0) */
       }
@@ -479,13 +479,13 @@ Subgrid Result:
     - Every time an SCSS file contains `@import 'helpers'`, Sass **re-compiles and re-emits** the CSS rules inside `helpers`, multiplying bundle size.
   - **The Modern Module System:**
     1. **Namespaced Imports with `@use`:**
-       ```scss`
+       ```scss
        @use 'abstracts/variables' as vars;
        .button { background-color: vars.$primary-blue; }
        ```
        - Compiles each module **exactly once**. Subsequent `@use` calls reference the cached module with zero code duplication.
     1. **Public Re-exporting with `@forward`:**
-       ```scss`
+       ```scss
        // _index.scss
        @forward 'buttons';
        @forward 'typography' as font-*;
@@ -493,7 +493,7 @@ Subgrid Result:
        - Allows building clean, unified design-system entry points.
     1. **Private Members:** Prefix any variable or mixin with an underscore (`$_private-token`) to make it invisible to external consumers.
     2. **Module Configuration:**
-       ```scss`
+       ```scss
        @use 'theme' with ($primary-color: #ff0000);
        ```
        - Replaces loose `!default` global mutations with explicit compile-time parameter injection.
@@ -512,7 +512,7 @@ Subgrid Result:
     - CSS Custom Properties (`--color`) live in the live browser DOM tree and follow the cascade and inheritance rules.
   - **Instant Theme Switching Architecture:**
     1. Define semantic tokens on the `:root` element:
-       ```css`
+       ```css
        :root {
          --bg-primary: #ffffff;
          --text-primary: #0f172a;
@@ -543,7 +543,7 @@ Subgrid Result:
     3. The `updateCallback` runs synchronously or asynchronously, updating the DOM to the new state.
     4. Browser takes a snapshot of the new DOM state (the "new" state).
     5. Browser generates a temporary pseudo-element tree:
-       ```text`
+       ```text
        ::view-transition
          └── ::view-transition-group(root)
                ├── ::view-transition-old(root)
@@ -574,7 +574,7 @@ Subgrid Result:
     3. **FOYT / FOUT (Flash of Unstyled / Invisible Text):**
        - Web fonts swap in after downloading, changing text metrics and line wrap positions.
        - Modern fix: Use `@font-face` metric overrides:
-         ```css`
+         ```css
          @font-face {
            font-family: 'Fallback-Font';
            src: local('Arial');

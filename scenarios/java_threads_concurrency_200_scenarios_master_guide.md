@@ -38,7 +38,7 @@
 
 #### Production Code Example - Q1: Observing RUNNABLE to BLOCKED Thread State Transition
 
-```java`
+```java
 public class ThreadBlockedDemo {
     private static final Object lock = new Object();
 
@@ -108,7 +108,7 @@ public class ThreadBlockedDemo {
 
 #### Production Code Example - Q3: Mitigating False Sharing with Padding / @Contended
 
-```java`
+```java
 public class FalseSharingDemo {
     // ❌ UNPADDED: valueA and valueB share the same 64-byte cache line
     // Core 1 writes to valueA; invalidates Core 2's cache line containing valueB!
@@ -160,7 +160,7 @@ public class FalseSharingDemo {
 
 #### Production Code Example - Q5: Low-Latency Busy-Wait with Thread.onSpinWait()
 
-```java`
+```java
 public class SpinWaitQueueDemo {
     private volatile boolean ready = false;
     private int data = 0;
@@ -200,7 +200,7 @@ public class SpinWaitQueueDemo {
 
 #### Production Code Example - Q6: Correctly Handling InterruptedException without Swallowing
 
-```java`
+```java
 public class GracefulWorker implements Runnable {
     @Override
     public void run() {
@@ -253,7 +253,7 @@ public class GracefulWorker implements Runnable {
 
 #### Production Code Example - Q8: Daemon Thread Abrupt Termination vs Shutdown Hook
 
-```java`
+```java
 public class DaemonThreadHazardDemo {
     public static void main(String[] args) {
         // ❌ DANGEROUS: Daemon thread doing I/O
@@ -302,7 +302,7 @@ public class DaemonThreadHazardDemo {
 
 #### Production Code Example - Q9: UncaughtExceptionHandler vs ExecutorService Silent Failures
 
-```java`
+```java
 public class UncaughtExceptionDemo {
     public static void main(String[] args) throws Exception {
         // 1. Setting Default Global Handler
@@ -341,7 +341,7 @@ public class UncaughtExceptionDemo {
 - **What the Interviewer Evaluates:** Understanding of `Thread.join()` implementation over `Object.wait()`, and the dangerous anti-pattern of synchronizing on `Thread` instances.
 - **Standout Technical Answer:**
   - `thread.join()` is implemented directly in Java using the classic wait-notify pattern:
-    ```java`
+    ```java
     while (isAlive()) {
         wait(0);
     }
@@ -354,7 +354,7 @@ public class UncaughtExceptionDemo {
 
 #### Production Code Example - Q10: Coordinating Worker Completion with Thread.join()
 
-```java`
+```java
 public class ThreadJoinCoordinationDemo {
     public static void main(String[] args) throws InterruptedException {
         Thread databaseMigration = new Thread(() -> {
@@ -393,7 +393,7 @@ public class ThreadJoinCoordinationDemo {
     - When a signal (`notify`) is sent, the kernel wakes up a thread from the futex wait queue. If an OS hardware interrupt, Unix signal (e.g., `SIGCHLD`, `SIGALRM`), or context switch race condition occurs simultaneously, the kernel unblocks the thread to avoid internal lock deadlocks in the kernel scheduler.
     - In clustered or hyper-threaded architectures, making wakeups 100% atomic and guaranteed to be non-spurious would require massive cross-core bus synchronization, degrading OS performance.
   - **Mandatory Java Idiom:** Always test the condition in a `while` loop:
-    ```java`
+    ```java
     synchronized (lock) {
         while (!conditionMet) {
             lock.wait();
@@ -604,7 +604,7 @@ public class ThreadJoinCoordinationDemo {
 - **What the Interviewer Evaluates:** Bytecode disassembly, out-of-order CPU execution, object initialization phases, and partially constructed object leaks.
 - **Standout Technical Answer:**
   - Consider the standard Singleton implementation:
-    ```java`
+    ```java
     if (instance == null) {
         synchronized (Lock.class) {
             if (instance == null) {
@@ -629,7 +629,7 @@ public class ThreadJoinCoordinationDemo {
 
 #### Production Code Example - Q24: Thread-Safe Lazy Singleton (DCL with Volatile vs Bill Pugh Holder)
 
-```java`
+```java
 // Pattern 1: Production-Grade Double-Checked Locking
 public class DoubleCheckedLockingRegistry {
     //  MUST be volatile to prevent instruction reordering of constructor and reference assignment
@@ -676,7 +676,7 @@ class BillPughRegistry {
   - `volatile` guarantees **Visibility**(all threads see the latest write) and**Ordering** (prevents instruction reordering).
   - It does NOT guarantee **Atomicity** for compound operations.
   - In Java bytecode, `count++` expands to **4 distinct instructions**:
-    ```bytecode`
+    ```bytecode
     1: getfield      #2 // Fetch volatile count from main memory
     2: iconst_1         // Push constant 1 onto operand stack
     3: iadd             // Add 1 to count
@@ -694,7 +694,7 @@ class BillPughRegistry {
 
 #### Production Code Example - Q25: Demonstrating Lost Updates with volatile count++ vs AtomicInteger
 
-```java`
+```java
 public class VolatileAtomicityDemo {
     private static volatile int volatileCount = 0;
     private static final AtomicInteger atomicCount = new AtomicInteger(0);
@@ -733,7 +733,7 @@ public class VolatileAtomicityDemo {
 - **Standout Technical Answer:**
   - **Word Tearing** occurs when modifying one byte field erroneously overwrites an adjacent byte field in the same object because the hardware CPU can only write in 32-bit or 64-bit words.
   - Imagine a class with two adjacent byte fields:
-    ```java`
+    ```java
     class State {
         byte a;
         byte b;
@@ -753,7 +753,7 @@ public class VolatileAtomicityDemo {
   - Piggybacking relies on the **Transitivity Rule** of Happens-Before:
     $$\text{If } A \xrightarrow{hb} B \text{ and } B \xrightarrow{hb} C \implies A \xrightarrow{hb} C$$
   - You can make updates to ordinary, non-volatile variables visible to other threads by writing to them *before* writing to a `volatile` variable:
-    ```java`
+    ```java
     int plainVarA = 0;
     int plainVarB = 0;
     volatile boolean flag = false;
@@ -811,7 +811,7 @@ public class VolatileAtomicityDemo {
 - **Standout Technical Answer:**
   - An **Out-Of-Thin-Air (OOTA)** read occurs when a variable magically takes on a value that was never written by any thread in the program, caused by circular speculative execution.
   - Example of circular causality:
-    ```java`
+    ```java
     // Thread 1:
     r1 = x;
     if (r1 == 42) y = 42;
@@ -907,7 +907,7 @@ public class VolatileAtomicityDemo {
     - It tracks the dataflow of an object to see if its reference escapes the allocating method or thread.
   - **Lock Elision (Monitor Elimination):**
     - If the compiler proves that an object **NoEscape** (it is allocated inside a method and never returned, passed to other methods, or stored in static fields):
-    ```java`
+    ```java
     public String createToken() {
         StringBuffer sb = new StringBuffer(); // StringBuffer methods are synchronized!
         sb.append("token_").append(UUID.randomUUID());
@@ -926,13 +926,13 @@ public class VolatileAtomicityDemo {
 - **What the Interviewer Evaluates:** JIT monitor merging, loop lock optimization, and critical section expansion.
 - **Standout Technical Answer:**
   - **Lock Coarsening** is a JIT compiler optimization where the JVM detects a continuous sequence of lock acquisitions and releases on the exact same monitor object:
-    ```java`
+    ```java
     synchronized(lock) { doWork1(); }
     synchronized(lock) { doWork2(); }
     synchronized(lock) { doWork3(); }
     ```
   - Or inside a tight loop:
-    ```java`
+    ```java
     for (int i = 0; i < 1000; i++) {
         synchronized(lock) {
             list.add(data[i]);
@@ -941,7 +941,7 @@ public class VolatileAtomicityDemo {
     ```
   - Releasing and re-acquiring the lock 1,000 times wastes CPU cycles on monitor transitions.
   - The C2 compiler **coarsens (merges)** the separate synchronization blocks into a single contiguous critical section:
-    ```java`
+    ```java
     synchronized(lock) {
         for (int i = 0; i < 1000; i++) {
             list.add(data[i]);
@@ -1004,7 +1004,7 @@ public class VolatileAtomicityDemo {
   - A common myth is that if a runtime exception is thrown inside a `synchronized` block, the lock remains locked forever, causing a permanent deadlock.
   - **Bytecode Reality:**
     - The `javac` compiler generates an **Exception Table** entry covering the entire protected region:
-    ```bytecode`
+    ```bytecode
     Exception table:
        from    to  target type
           4    16      19   any
@@ -1018,7 +1018,7 @@ public class VolatileAtomicityDemo {
 
 #### Production Code Example - Q40: Synchronized Automatic Exception Unlocking vs Explicit Lock Leak Hazard
 
-```java`
+```java
 public class LockExceptionSafetyDemo {
     private static final Object intrinsicLock = new Object();
     private static final ReentrantLock explicitLock = new ReentrantLock();
@@ -1092,7 +1092,7 @@ public class LockExceptionSafetyDemo {
 - **What the Interviewer Evaluates:** HotSpot `objectMonitor.hpp` source code internals, queue partitioning, and thread handoff mechanics.
 - **Standout Technical Answer:**
   - When a lock inflates to Heavyweight, HotSpot allocates an `ObjectMonitor` struct in native C-heap:
-    ```cpp`
+    ```cpp
     class ObjectMonitor {
       void*            _owner;       // Pointer to native OS thread holding lock
       volatile intptr_t _recursions; // Reentrant acquisition depth counter
@@ -1256,11 +1256,11 @@ public class LockExceptionSafetyDemo {
 - **Standout Technical Answer:**
   - In Java, String literals are **interned**into the global JVM**String Constant Pool** (`String.intern()`).
   - If Service A writes:
-    ```java`
+    ```java
     synchronized ("ORDER_LOCK") { ... }
     ```
   - And completely unrelated third-party Library B in the same JVM also writes:
-    ```java`
+    ```java
     synchronized ("ORDER_LOCK") { ... }
     ```
   - Both Service A and Library B are locking the **exact same string object instance in heap memory**!
@@ -1281,7 +1281,7 @@ public class LockExceptionSafetyDemo {
     - `Boolean.valueOf()` caches `Boolean.TRUE` and `Boolean.FALSE`.
     - `Byte`, `Short`, `Character` cache similar small ranges.
   - If a developer synchronizes on an `Integer` within this range:
-    ```java`
+    ```java
     Integer userId = 42; // Auto-boxes to IntegerCache.cache[42 + 128]
     synchronized (userId) { ... }
     ```
@@ -1459,7 +1459,7 @@ public class LockExceptionSafetyDemo {
 - **Standout Technical Answer:**
   - In `ReentrantLock`, the difference boils down to **two specific lines of code**:
   - **1. NonfairSync (`nonfairTryAcquire`):**
-    ```java`
+    ```java
     final boolean nonfairTryAcquire(int acquires) {
         final Thread current = Thread.currentThread();
         int c = getState();
@@ -1474,7 +1474,7 @@ public class LockExceptionSafetyDemo {
     ```
     - The arriving thread immediately attempts CAS on `state` *without checking the queue*. If the lock was just released, it steals it instantly!
   - **2. FairSync (`tryAcquire`):**
-    ```java`
+    ```java
     protected boolean tryAcquire(int acquires) {
         final Thread current = Thread.currentThread();
         int c = getState();
@@ -1550,7 +1550,7 @@ public class LockExceptionSafetyDemo {
 - **What the Interviewer Evaluates:** `System.nanoTime()`, `LockSupport.parkNanos()`, spin thresholds, and timeout node cancellation.
 - **Standout Technical Answer:**
   - `lock.tryLock(timeout, unit)` calculates a monotonic absolute deadline:
-    ```java`
+    ```java
     long nanosTimeout = unit.toNanos(timeout);
     long deadline = System.nanoTime() + nanosTimeout;
     ```
@@ -1566,7 +1566,7 @@ public class LockExceptionSafetyDemo {
 
 #### Production Code Example - Q67: Deadlock-Free Transfer Pattern with tryLock(timeout)
 
-```java`
+```java
 public class AccountTransferService {
     public static boolean transferFunds(
         ReentrantLock lockA, 
@@ -1621,7 +1621,7 @@ public class AccountTransferService {
 
 #### Production Code Example - Q68: Deadlock Recovery with lockInterruptibly()
 
-```java`
+```java
 public class InterruptibleLockDemo {
     private final ReentrantLock lock = new ReentrantLock();
 
@@ -1692,7 +1692,7 @@ public class InterruptibleLockDemo {
 - **Standout Technical Answer:**
   - **Lock Downgrading (SUPPORTED & SAFE):**
     - Transitioning from a Write Lock to a Read Lock:
-      ```java`
+      ```java
       writeLock.lock();
       try {
           updateDatabase();
@@ -1739,7 +1739,7 @@ public class InterruptibleLockDemo {
 - **Standout Technical Answer:**
   - `StampedLock` does not use AQS; it uses its own internal state machine.
   - **Optimistic Read Pattern:**
-    ```java`
+    ```java
     long stamp = lock.tryOptimisticRead(); // Returns non-zero stamp
     int currentX = this.x;
     int currentY = this.y;
@@ -1772,7 +1772,7 @@ public class InterruptibleLockDemo {
   - `StampedLock` is explicitly designed as a **Non-Reentrant Lock** for maximum raw performance.
   - It does NOT track thread ownership (`_owner` or `exclusiveOwnerThread`). Every lock acquisition generates a unique **numerical Stamp**.
   - **The Self-Deadlock Disaster:**
-    ```java`
+    ```java
     long s1 = lock.writeLock();
     long s2 = lock.writeLock(); // SELF-DEADLOCK! Hangs forever!
     ```
@@ -1820,7 +1820,7 @@ public class InterruptibleLockDemo {
 ### Q77: How do you build a custom Non-Reentrant Mutex using AQS in under 40 lines of code?
 - **What the Interviewer Evaluates:** Mastery of AQS template methods (`tryAcquire`, `tryRelease`, `isHeldExclusively`), state bit semantics, and Lock interface encapsulation.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public class SimpleMutex implements Lock {
       private static class Sync extends AbstractQueuedSynchronizer {
           @Override
@@ -1870,7 +1870,7 @@ public class InterruptibleLockDemo {
 ### Q78: How do you build a custom Bounded Resource Semaphore using AQS Shared Mode?
 - **What the Interviewer Evaluates:** Shared mode template methods (`tryAcquireShared`, `tryReleaseShared`), negative state returns, and CAS loops.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public class CustomSemaphore {
       private static class Sync extends AbstractQueuedSynchronizer {
           Sync(int permits) { setState(permits); }
@@ -1917,7 +1917,7 @@ public class InterruptibleLockDemo {
     1. Sets `node.thread = null` (detaches thread reference for GC).
     2. Sets `node.waitStatus = Node.CANCELLED (1)`.
     3. **Skip Cancelled Predecessors:** Walks backward along `prev` pointers to find the closest non-cancelled predecessor:
-       ```java`
+       ```java
        Node pred = node.prev;
        while (pred.waitStatus > 0)
            node.prev = pred = pred.prev;
@@ -1954,7 +1954,7 @@ public class InterruptibleLockDemo {
 - **What the Interviewer Evaluates:** Hardware bus locking vs cache locking, MESI protocol interaction with atomic instructions, and CPU pipeline synchronization.
 - **Standout Technical Answer:**
   - In Java, `AtomicInteger.compareAndSet()` compiles down via JIT to the x86 assembly instruction:
-    ```assembly`
+    ```assembly
     LOCK CMPXCHG [destination], source
     ```
   - **Mechanics of `CMPXCHG`:**
@@ -1977,7 +1977,7 @@ public class InterruptibleLockDemo {
 - **What the Interviewer Evaluates:** CPU register alignment, 32-bit atomic instruction optimization, and JVM HotSpot field alignment.
 - **Standout Technical Answer:**
   - If you inspect `java.util.concurrent.atomic.AtomicBoolean` source code:
-    ```java`
+    ```java
     private volatile int value;
     ```
   - It does NOT use a boolean! It maps `true -> 1` and `false -> 0` inside a 32-bit `int`.
@@ -1994,7 +1994,7 @@ public class InterruptibleLockDemo {
 - **What the Interviewer Evaluates:** Cache coherence traffic, invalidate queues, memory bus contention, and backoff algorithms.
 - **Standout Technical Answer:**
   - Consider a naive spin loop:
-    ```java`
+    ```java
     while (!atomicRef.compareAndSet(current, next)) {
         // Spin tightly with zero delay
     }
@@ -2024,7 +2024,7 @@ public class InterruptibleLockDemo {
     - Accumulation function is hardwired: `(current, x) -> current + x`.
   - **`LongAccumulator`:**
     - A **generalized functional accumulator** accepting a custom `LongBinaryOperator` and an arbitrary identity initial value:
-      ```java`
+      ```java
       LongAccumulator maxAccumulator = new LongAccumulator(Long::max, Long.MIN_VALUE);
       maxAccumulator.accumulate(sensorReading);
       long highest = maxAccumulator.get();
@@ -2039,7 +2039,7 @@ public class InterruptibleLockDemo {
 ### Q85: Implement a Lock-Free Stack (Treiber Stack) and explain why it is immune to deadlocks.
 - **What the Interviewer Evaluates:** Lock-free data structure design, `AtomicReference` top pointer, and progress guarantees.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public class TreiberStack<E> {
       private static class Node<E> {
           final E item;
@@ -2113,7 +2113,7 @@ public class InterruptibleLockDemo {
 
 #### Production Code Example - Q87: Defeating the ABA Problem with AtomicStampedReference
 
-```java`
+```java
 public class AbaProblemDemo {
     public static void main(String[] args) throws InterruptedException {
         String initialRef = "A";
@@ -2171,7 +2171,7 @@ public class AbaProblemDemo {
     - The starving thread's execution time spikes from $50\text{ns}$ to $500\text{ms}$, blowing out **P99.9 and P99.99 Tail Latencies**.
   - **Detection:**
     - Instrument the retry count:
-      ```java`
+      ```java
       int retries = 0;
       while (!ref.compareAndSet(oldVal, newVal)) {
           retries++;
@@ -2215,7 +2215,7 @@ public class AbaProblemDemo {
     ```
   - `VarHandle.getAndAdd()` (and `AtomicInteger.getAndAdd()`) does NOT compile to a CAS loop on modern x86 hardware!
   - It compiles directly to the hardware **Atomic Fetch-and-Add instruction**:
-    ```assembly`
+    ```assembly
     LOCK XADD [destination], source_register
     ```
   - **Hardware Impact:**
@@ -2230,7 +2230,7 @@ public class AbaProblemDemo {
 - **What the Interviewer Evaluates:** JIT field reordering, JVM object layout compression, and cache line prefetcher traps.
 - **Standout Technical Answer:**
   - **Manual Padding Trap:**
-    ```java`
+    ```java
     class PaddedCounter {
         volatile long value;
         long p1, p2, p3, p4, p5, p6, p7; // 56 bytes padding
@@ -2347,7 +2347,7 @@ public class AbaProblemDemo {
 ### Q99: Implement a Lock-Free High-Throughput Token Bucket Rate Limiter using atomic operations.
 - **What the Interviewer Evaluates:** Time-wheel math, atomic state encapsulation, CAS loops, and burst handling.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public class LockFreeTokenBucket {
       private final long capacity;
       private final double refillTokensPerNano;
@@ -2394,7 +2394,7 @@ public class AbaProblemDemo {
 - **Standout Technical Answer:**
   - When a reader needs to atomically read multiple fields (e.g., coordinates `x`, `y`, `z`) written by a single writer, but cannot afford CAS overhead:
   - **Sequence Lock (SeqLock) Pattern:**
-    ```java`
+    ```java
     public class SeqLockPosition {
         private volatile long sequence = 0;
         private int x, y, z; // Non-volatile data fields
@@ -2436,7 +2436,7 @@ public class AbaProblemDemo {
 ### Q101: Walk through the 7 constructor parameters of `ThreadPoolExecutor` and their exact operational significance.
 - **What the Interviewer Evaluates:** In-depth mechanics of Java's primary thread pool engine and capacity boundary tuning.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public ThreadPoolExecutor(
       int corePoolSize,
       int maximumPoolSize,
@@ -2484,7 +2484,7 @@ public class AbaProblemDemo {
 - **What the Interviewer Evaluates:** Queue sizing, unbounded memory exhaustion, and OutOfMemoryError production disasters.
 - **Standout Technical Answer:**
   - If you inspect `Executors.newFixedThreadPool(n)`:
-    ```java`
+    ```java
     return new ThreadPoolExecutor(n, n, 0L, TimeUnit.MILLISECONDS,
                                   new LinkedBlockingQueue<Runnable>());
     ```
@@ -2501,7 +2501,7 @@ public class AbaProblemDemo {
 
 #### Production Code Example - Q103: Building an Enterprise-Safe Bounded ThreadPoolExecutor
 
-```java`
+```java
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -2573,7 +2573,7 @@ public class SafeThreadPoolFactory {
 - **What the Interviewer Evaluates:** `SynchronousQueue` mechanics, unbounded thread creation, and OS process thread limits.
 - **Standout Technical Answer:**
   - If you inspect `Executors.newCachedThreadPool()`:
-    ```java`
+    ```java
     return new ThreadPoolExecutor(0, Integer.MAX_VALUE, 60L, TimeUnit.SECONDS,
                                   new SynchronousQueue<Runnable>());
     ```
@@ -2657,7 +2657,7 @@ public class SafeThreadPoolFactory {
 - **What the Interviewer Evaluates:** Clean production shutdown, dual-timeout cascades, and avoiding zombie processes.
 - **Standout Technical Answer:**
   - Directly from Oracle's official JDK documentation and Spring framework lifecycle:
-  ```java`
+  ```java
   public static void shutdownGracefully(ExecutorService pool, long timeoutSeconds) {
       pool.shutdown(); // Phase 1: Disable new tasks from being submitted
       try {
@@ -2721,7 +2721,7 @@ public class SafeThreadPoolFactory {
 - **Standout Technical Answer:**
   - `ScheduledThreadPoolExecutor` uses a specialized `DelayedWorkQueue` (backed by an array-based **Binary Min-Heap**).
   - Every scheduled task is wrapped in a `ScheduledFutureTask` with an absolute trigger time:
-    ```java`
+    ```java
     long time; // System.nanoTime() when task is due
     long sequenceNumber; // Tie-breaker for identical deadlines
     ```
@@ -2763,7 +2763,7 @@ public class SafeThreadPoolFactory {
     4. It will never run again, and it logs **zero error messages** to `System.err` or logs!
   - The periodic job silently dies forever, leading to silent production failures (e.g., metrics collection stops, cache refreshes halt).
   - **Mandatory Production Defense:** Always wrap periodic runnable logic in a bulletproof `try-catch(Throwable t)`:
-    ```java`
+    ```java
     scheduler.scheduleAtFixedRate(() -> {
         try {
             doPeriodicWork();
@@ -2805,7 +2805,7 @@ public class SafeThreadPoolFactory {
   - The pool is sized to `Runtime.getRuntime().availableProcessors() - 1`. On an 8-core server, it has only **7 worker threads**!
   - **The Disaster:**
     - If an engineer executes a blocking REST API call or slow database query inside a parallel stream or default CompletableFuture:
-      ```java`
+      ```java
       list.parallelStream().forEach(item -> callSlowThirdPartyService(item)); // Blocks 5s!
       ```
     - All 7 worker threads become blocked and frozen waiting for network packets.
@@ -2820,7 +2820,7 @@ public class SafeThreadPoolFactory {
 - **What the Interviewer Evaluates:** Compensation thread spawning, `ManagedBlocker` interface, and Loom transition primitives.
 - **Standout Technical Answer:**
   - `ManagedBlocker` is a callback interface with two methods:
-    ```java`
+    ```java
     public interface ManagedBlocker {
         boolean block() throws InterruptedException;
         boolean isReleasable();
@@ -2852,7 +2852,7 @@ public class SafeThreadPoolFactory {
     4. Because the worker thread never terminates, the Value object (and its entire loaded classloader!) is **never garbage-collected**, causing a catastrophic native/heap memory leak!
     5. Furthermore, the next unrelated HTTP request assigned to Worker Thread 1 reads the previous user's credentials (**Security Data Leak**).
   - **Mandatory Fix:** Always clean up in a `finally` block:
-    ```java`
+    ```java
     try {
         threadLocal.set(data);
         processRequest();
@@ -2868,7 +2868,7 @@ public class SafeThreadPoolFactory {
 ### Q118: How do you implement a custom `ThreadFactory` that names threads, marks them as daemon, and attaches an `UncaughtExceptionHandler`?
 - **What the Interviewer Evaluates:** Clean production thread pooling, APM telemetry traceability, and atomic naming.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public class NamedThreadFactory implements ThreadFactory {
       private final String prefix;
       private final boolean daemon;
@@ -2941,7 +2941,7 @@ public class SafeThreadPoolFactory {
 - **What the Interviewer Evaluates:** Shared mode AQS implementation, atomic countdown state decrements, and un-resettable design.
 - **Standout Technical Answer:**
   - `CountDownLatch` wraps a private inner class `Sync` extending AQS in **Shared Mode**:
-    ```java`
+    ```java
     Sync(int count) { setState(count); }
     ```
   - **`countDown()` Execution:**
@@ -2961,7 +2961,7 @@ public class SafeThreadPoolFactory {
 
 #### Production Code Example - Q121: Multi-Service Startup Synchronization with CountDownLatch
 
-```java`
+```java
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -3013,7 +3013,7 @@ public class ServiceStartupCoordinator {
 - **Standout Technical Answer:**
   - While `CountDownLatch` uses AQS Shared Mode directly, `CyclicBarrier` is implemented on top of an explicit **`ReentrantLock` and a single `Condition trip`**.
   - **Core Components:**
-    ```java`
+    ```java
     private final ReentrantLock lock = new ReentrantLock();
     private final Condition trip = lock.newCondition();
     private final int parties;
@@ -3035,7 +3035,7 @@ public class ServiceStartupCoordinator {
 
 #### Production Code Example - Q122: Multi-Phase Batch Processing with CyclicBarrier and Barrier Action
 
-```java`
+```java
 import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
@@ -3105,7 +3105,7 @@ public class MultiPhaseBatchProcessing {
 - **Standout Technical Answer:**
   - `Semaphore` maintains an integer `state` representing the number of available permits.
   - **NonfairSync (`nonfairTryAcquireShared`):**
-    ```java`
+    ```java
     for (;;) {
         int available = getState();
         int remaining = available - acquires;
@@ -3115,7 +3115,7 @@ public class MultiPhaseBatchProcessing {
     ```
     - Arriving threads immediately attempt CAS on `state`. If permits are available, they steal them immediately, completely bypassing waiting threads in the AQS queue.
   - **FairSync (`tryAcquireShared`):**
-    ```java`
+    ```java
     if (hasQueuedPredecessors())
         return -1; // If older threads are waiting, refuse to acquire!
     ```
@@ -3132,7 +3132,7 @@ public class MultiPhaseBatchProcessing {
 - **Standout Technical Answer:**
   - `semaphore.drainPermits()` immediately acquires and consumes **ALL currently available permits** in a single atomic operation.
   - **Source Code Implementation:**
-    ```java`
+    ```java
     for (;;) {
         int current = getState();
         if (current == 0 || compareAndSetState(current, 0))
@@ -3172,7 +3172,7 @@ public class MultiPhaseBatchProcessing {
   - Under thousands of concurrent threads, a single `Phaser` experiences massive CAS contention on its internal 64-bit state word.
   - **Tiered Phaser Architecture (JEP 181):**
     - You construct a tree hierarchy by passing a parent phaser to child phasers:
-      ```java`
+      ```java
       Phaser root = new Phaser();
       Phaser child1 = new Phaser(root, 100); // Child manages 100 threads
       Phaser child2 = new Phaser(root, 100);
@@ -3189,7 +3189,7 @@ public class MultiPhaseBatchProcessing {
 - **What the Interviewer Evaluates:** Dual-slot thread handoffs, cache-line padded Arena arrays, and genetic algorithm double buffering.
 - **Standout Technical Answer:**
   - `Exchanger<V>` provides a synchronization point where two threads atomically swap objects:
-    ```java`
+    ```java
     V itemFromOtherThread = exchanger.exchange(myLocalItem);
     ```
   - **Single-Slot Mode (Low Contention):**
@@ -3212,11 +3212,11 @@ public class MultiPhaseBatchProcessing {
 - **Standout Technical Answer:**
   - In `java.util.Random`:
     - The pseudo-random number generator algorithm relies on a single shared 48-bit seed:
-      ```java`
+      ```java
       private final AtomicLong seed;
       ```
     - Every call to `random.nextInt()` executes a CAS loop to update `seed`:
-      ```java`
+      ```java
       do {
           oldseed = seed.get();
           nextseed = (oldseed * multiplier + addend) & mask;
@@ -3278,7 +3278,7 @@ public class MultiPhaseBatchProcessing {
 ### Q132: How do you implement a Two-Phase Commit (2PC) Distributed Transaction Coordinator using `Phaser`?
 - **What the Interviewer Evaluates:** Distributed systems synchronization, 2PC prepare/commit phases, and dynamic node registration.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public class TwoPhaseCommitCoordinator {
       private final Phaser phaser = new Phaser(1); // Register coordinator (phase 0)
 
@@ -3333,7 +3333,7 @@ public class MultiPhaseBatchProcessing {
       - If `onAdvance()` returns **`false`**, the `Phaser` advances to phase `phase + 1` and continues running.
   - **Practical Use Cases:**
     1. **Iterative Convergence (Simulation):** Run a scientific simulation for exactly 10 iterations:
-       ```java`
+       ```java
        @Override
        protected boolean onAdvance(int phase, int registeredParties) {
            return phase >= 9 || registeredParties == 0;
@@ -3348,7 +3348,7 @@ public class MultiPhaseBatchProcessing {
 ### Q134: How do you build a resilient Microservice Outbound Rate Limiter using `Semaphore`?
 - **What the Interviewer Evaluates:** Bulkheading, non-blocking permit acquisition, and protecting downstream dependencies.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public class MicroserviceBulkhead {
       private final Semaphore semaphore;
       private final long timeoutMs;
@@ -3423,7 +3423,7 @@ public class MultiPhaseBatchProcessing {
     - Producer threads format logs into `Buffer A`.
     - Consumer thread writes `Buffer B` to disk.
   - **Double-Buffering with `Exchanger`:**
-    ```java`
+    ```java
     // Producer Thread:
     buffer.append(logMessage);
     if (buffer.isFull()) {
@@ -3476,7 +3476,7 @@ public class MultiPhaseBatchProcessing {
 ### Q140: How do you build a multi-stage parallel data pipeline using `Phaser` where stages have varying thread counts?
 - **What the Interviewer Evaluates:** Dynamic deregistration, phase-dependent workflows, and task handoffs.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public class PipelineExecution {
       public static void main(String[] args) {
           Phaser phaser = new Phaser(1); // Main thread registered
@@ -3527,7 +3527,7 @@ public class MultiPhaseBatchProcessing {
     - **Lock Granularity:**
       1. **Bucket Initialization:**If a bucket is empty, the new node is placed using**Atomic CAS (`Unsafe.compareAndSetReference`)**with**ZERO LOCKS**!
       2. **Collisions (Contended Bucket):**If the bucket already contains nodes, the thread synchronizes**ONLY on the first node (bin head) of that specific bucket**:
-         ```java`
+         ```java
          synchronized (f) { // f is the head Node of the bucket
              // Traverse linked list or TreeBin
          }
@@ -3544,7 +3544,7 @@ public class MultiPhaseBatchProcessing {
 - **Standout Technical Answer:**
   - Locking all buckets to calculate `size()` would freeze the entire map, destroying high-concurrency throughput.
   - `ConcurrentHashMap` adapts the **`LongAdder` / `Striped64` algorithm**:
-    ```java`
+    ```java
     private transient volatile long baseCount;
     private transient volatile CounterCell[] counterCells;
     ```
@@ -3553,7 +3553,7 @@ public class MultiPhaseBatchProcessing {
     - If uncontended, `baseCount` updates in 1 CAS.
     - If contention is detected, the thread hashes its thread probe and increments its private **`CounterCell`** via CAS.
   - **Read Path (`size()` / `mappingCount()`):**
-    ```java`
+    ```java
     public long mappingCount() {
         CounterCell[] as = counterCells;
         long n = baseCount;
@@ -3668,7 +3668,7 @@ public class MultiPhaseBatchProcessing {
   - **`ArrayBlockingQueue` (Single-Lock Architecture):**
     - Backed by a circular array (`Object[] items`).
     - Uses a **Single `ReentrantLock`** guarding both producers and consumers:
-      ```java`
+      ```java
       final ReentrantLock lock;
       private final Condition notEmpty;
       private final Condition notFull;
@@ -3677,7 +3677,7 @@ public class MultiPhaseBatchProcessing {
   - **`LinkedBlockingQueue` (Two-Lock Architecture):**
     - Backed by singly-linked `Node` objects.
     - Uses **Two Completely Independent Locks**:
-      ```java`
+      ```java
       private final ReentrantLock takeLock = new ReentrantLock();
       private final ReentrantLock putLock = new ReentrantLock();
       private final Condition notEmpty = takeLock.newCondition();
@@ -3716,7 +3716,7 @@ public class MultiPhaseBatchProcessing {
   - `DelayQueue<E extends Delayed>` wraps an internal `PriorityQueue<E>`.
   - Elements can only be dequeued via `take()` when their delay has expired (`getDelay(NANOSECONDS) <= 0`).
   - **`take()` Execution with Leader-Follower Pattern:**
-    ```java`
+    ```java
     final ReentrantLock lock = new ReentrantLock();
     final Condition available = lock.newCondition();
     Thread leader = null;
@@ -3776,7 +3776,7 @@ public class MultiPhaseBatchProcessing {
   - **`Collections.synchronizedMap(map)`:**
     - Simple wrapper around a standard `HashMap`.
     - Every single method (`get()`, `put()`, `remove()`, `containsKey()`) is wrapped in a **Monolithic Mutex Lock**:
-      ```java`
+      ```java
       public V get(Object key) {
           synchronized (mutex) { return m.get(key); }
       }
@@ -3816,7 +3816,7 @@ public class MultiPhaseBatchProcessing {
 - **Standout Technical Answer:**
   - Standard `LinkedHashMap` with `accessOrder = true` is NOT thread-safe; wrapping it in `synchronized` creates a major bottleneck.
   - **Production Concurrent LRU Pattern:**
-    ```java`
+    ```java
     public class ConcurrentLruCache<K, V> {
         private final int capacity;
         private final ConcurrentHashMap<K, Node<K, V>> map = new ConcurrentHashMap<>();
@@ -3895,7 +3895,7 @@ public class MultiPhaseBatchProcessing {
 - **What the Interviewer Evaluates:** KeySetView adapter mechanics, default value mapping, and backing map delegation.
 - **Standout Technical Answer:**
   - `ConcurrentHashMap` provides static factory methods and instance methods to create thread-safe sets:
-    ```java`
+    ```java
     Set<String> set = ConcurrentHashMap.newKeySet();
     ```
   - **Internal Architecture:**
@@ -3958,7 +3958,7 @@ public class MultiPhaseBatchProcessing {
 
 #### Production Code Example - Q161: Launching 10,000 Virtual Threads with newVirtualThreadPerTaskExecutor
 
-```java`
+```java
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.ExecutorService;
@@ -4051,7 +4051,7 @@ public class VirtualThreadScaleDemo {
 
 #### Production Code Example - Q164: Avoiding Carrier Thread Pinning with ReentrantLock
 
-```java`
+```java
 import java.util.concurrent.locks.ReentrantLock;
 
 public class PinningPreventionDemo {
@@ -4159,7 +4159,7 @@ public class PinningPreventionDemo {
     2. **Memory Retention Leaks:** Requires manual `.remove()` in `finally` blocks.
     3. **High Memory Footprint:** If 1,000,000 virtual threads inherit thread locals (`InheritableThreadLocal`), memory usage explodes by gigabytes!
   - **`ScopedValue` Architecture (Java 21+):**
-    ```java`
+    ```java
     public static final ScopedValue<UserContext> USER = ScopedValue.newInstance();
 
     ScopedValue.where(USER, new UserContext("alice")).run(() -> {
@@ -4183,7 +4183,7 @@ public class PinningPreventionDemo {
     - If Task A fails, Task B continues running in the background for minutes, wasting CPU, network, and database resources (**Orphan / Zombie Tasks**).
   - **Structured Concurrency Pattern:**
     - Mandates that child threads must enter and exit within a single lexical block:
-    ```java`
+    ```java
     try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
         Supplier<User> userSubtask = scope.fork(() -> fetchUser(id));
         Supplier<Orders> orderSubtask = scope.fork(() -> fetchOrders(id));
@@ -4262,7 +4262,7 @@ public class PinningPreventionDemo {
   - **Modern Loom Thread Dump Architecture:**
     - By default, standard thread dumps **completely exclude idle unmounted Virtual Threads** (only printing the 16 active carrier threads).
     - To dump virtual threads, use modern `jcmd` with JSON formatting:
-      ```bash`
+      ```bash
       jcmd <pid> Thread.dump_to_file -format=json /tmp/threads.json
       ```
     - HotSpot streams the thread dump asynchronously directly to disk in structured JSON, grouping virtual threads by their `StructuredTaskScope` parent hierarchies without freezing the JVM!
@@ -4293,7 +4293,7 @@ public class PinningPreventionDemo {
 - **What the Interviewer Evaluates:** Spring 6 / Boot 3.2 integration, Tomcat virtual thread executor, and async task delegation.
 - **Standout Technical Answer:**
   - In `application.properties`:
-    ```properties`
+    ```properties
     spring.threads.virtual.enabled=true
     ```
   - **What Happens Under the Hood:**
@@ -4313,7 +4313,7 @@ public class PinningPreventionDemo {
   - **The Myth:** *"Virtual threads are lightweight, so they cannot deadlock."*
   - **Reality:** Virtual threads obey the exact same Java Memory Model, locks, and synchronization rules as platform threads.
   - **Explicit Deadlock Example:**
-    ```java`
+    ```java
     ReentrantLock lockA = new ReentrantLock();
     ReentrantLock lockB = new ReentrantLock();
 
@@ -4347,7 +4347,7 @@ public class PinningPreventionDemo {
 - **Standout Technical Answer:**
   - In Java 8–17, developers wrote complex reactive callback chains (`thenApply`, `thenCompose`) to avoid blocking platform threads.
   - With Virtual Threads, you can **convert asynchronous callback hell into clean sequential blocking code**!
-    ```java`
+    ```java
     // Legacy Callback Hell:
     fetchUserAsync()
         .thenCompose(user -> fetchOrdersAsync(user))
@@ -4372,7 +4372,7 @@ public class PinningPreventionDemo {
 - **What the Interviewer Evaluates:** `InheritableThreadLocal`, heap memory multiplication, and GC overhead.
 - **Standout Technical Answer:**
   - If a framework uses `InheritableThreadLocal`:
-    ```java`
+    ```java
     InheritableThreadLocal<Map<String, Object>> context = new InheritableThreadLocal<>();
     ```
   - When a parent thread spawns a child thread, the JVM **clones the entire map of thread locals** into the child thread's `ThreadLocalMap`.
@@ -4445,7 +4445,7 @@ public class PinningPreventionDemo {
   - **Incident Summary:** Patients logging into a telehealth portal occasionally saw medical records and personal data belonging to completely different patients.
   - **Forensic Investigation:**
     1. The application stored the authenticated patient ID in a `ThreadLocal<PatientContext>` inside an authorization filter:
-       ```java`
+       ```java
        PatientContextHolder.set(extractedPatient);
        ```
     1. If a downstream database query failed with a `DataAccessException`, the request aborted and triggered an HTTP 500 exception handler.
@@ -4454,7 +4454,7 @@ public class PinningPreventionDemo {
     4. The next request assigned to that worker thread for an unauthenticated asset or guest query read `PatientContextHolder.get()` and returned the previous patient's data!
   - **Remediation in War Room:**
     - Enforced mandatory cleanup via a Spring `HandlerInterceptor.afterCompletion()` and Servlet `Filter`:
-      ```java`
+      ```java
       try {
           chain.doFilter(req, res);
       } finally {
@@ -4501,7 +4501,7 @@ public class PinningPreventionDemo {
   - **Remediation in War Room:**
     - Added `Thread.onSpinWait()` inside the retry loop.
     - Introduced **Truncated Exponential Backoff with Jitter** after 10 failed CAS attempts:
-      ```java`
+      ```java
       if (retries++ > 10) {
           LockSupport.parkNanos(ThreadLocalRandom.current().nextInt(100, 1000));
       }
@@ -4519,7 +4519,7 @@ public class PinningPreventionDemo {
   - **Forensic Investigation:**
     1. Node physical RAM had 32GB free; JVM heap was only at 40% utilization.
     2. Inspected container cgroup limits:
-       ```bash`
+       ```bash
        cat /sys/fs/cgroup/pids/pids.max # Showed limit of 1024!
        cat /sys/fs/cgroup/pids/pids.current # Reached 1024!
        ```
@@ -4545,7 +4545,7 @@ public class PinningPreventionDemo {
        at CacheManager.getOrCreate(CacheManager.java:42)
        ```
     1. Inspected the lambda passed to `computeIfAbsent`:
-       ```java`
+       ```java
        map.computeIfAbsent("serviceA", key -> {
            return new ServiceA(map.computeIfAbsent("serviceB", k -> new ServiceB()));
        });
@@ -4555,7 +4555,7 @@ public class PinningPreventionDemo {
     3. `ConcurrentHashMap` bucket nodes are **Non-Reentrant** during initialization! The thread deadlocked against itself permanently.
   - **Remediation in War Room:**
     - Extracted recursive computation outside the atomic map lambda:
-      ```java`
+      ```java
       ServiceB serviceB = getOrCreate("serviceB");
       map.computeIfAbsent("serviceA", k -> new ServiceA(serviceB));
       ```
@@ -4576,7 +4576,7 @@ public class PinningPreventionDemo {
     5. The scheduler canceled all future periodic runs permanently!
   - **Remediation in War Room:**
     - Wrapped the execution body in a bulletproof `try-catch(Throwable)`:
-      ```java`
+      ```java
       scheduler.scheduleAtFixedRate(() -> {
           try {
               processFraudRules();
@@ -4596,7 +4596,7 @@ public class PinningPreventionDemo {
   - **Incident Summary:** Following an intermittent Redis network flap, 200 microservice pods attempted to re-acquire distributed locks; Redis CPU spiked to 100%, and zero locks were granted for 15 minutes.
   - **Forensic Investigation:**
     1. When the network restored, all 200 pods executed:
-       ```java`
+       ```java
        while (!acquireLock()) {
            Thread.sleep(100); // Fixed 100ms retry!
        }
@@ -4606,7 +4606,7 @@ public class PinningPreventionDemo {
     3. Every pod was actively running and retrying, but **zero pods ever acquired the lock (Livelock)**!
   - **Remediation in War Room:**
     - Applied **Full Jitter Exponential Backoff**:
-      ```java`
+      ```java
       long backoff = Math.min(maxDelay, baseDelay * (1 << attempts));
       long sleepTime = ThreadLocalRandom.current().nextLong(0, backoff);
       Thread.sleep(sleepTime);
@@ -4643,7 +4643,7 @@ public class PinningPreventionDemo {
   - **Incident Summary:** High-throughput event processing pipeline stalled under micro-bursts; producer threads were blocked, and consumer threads were asleep.
   - **Forensic Investigation:**
     1. Inspected custom synchronization logic:
-       ```java`
+       ```java
        // Consumer:
        if (queue.isEmpty()) { // BUG: if check instead of while!
            LockSupport.park();
@@ -4659,7 +4659,7 @@ public class PinningPreventionDemo {
     2. Because it used an `if` check without re-verifying the predicate in a loop, it missed the state transition.
   - **Remediation in War Room:**
     - Replaced with canonical predicate loop:
-      ```java`
+      ```java
       while (queue.isEmpty()) {
           LockSupport.park();
       }
@@ -4682,7 +4682,7 @@ public class PinningPreventionDemo {
     5. The GC spent 58 seconds traversing 15 million linked nodes to determine object reachability.
   - **Remediation in War Room:**
     - Replaced with a strictly bounded `ThreadPoolExecutor`:
-      ```java`
+      ```java
       new ThreadPoolExecutor(8, 16, 60L, TimeUnit.SECONDS,
                              new ArrayBlockingQueue<>(5000),
                              new ThreadPoolExecutor.CallerRunsPolicy());
@@ -4724,7 +4724,7 @@ public class PinningPreventionDemo {
   - **Incident Summary:** During a Black Friday flash sale, an e-commerce platform oversold 500 units of a physical product that had only 50 units in stock, resulting in massive customer refunds.
   - **Forensic Investigation:**
     1. Audited inventory management code:
-       ```java`
+       ```java
        public class InventoryService {
            private volatile int remainingStock = 50;
 
@@ -4743,7 +4743,7 @@ public class PinningPreventionDemo {
     4. Threads continued reading `remainingStock > 0` long after physical stock hit zero.
   - **Remediation in War Room:**
     - Replaced with atomic CAS:
-      ```java`
+      ```java
       private final AtomicInteger remainingStock = new AtomicInteger(50);
       public boolean buy() {
           return remainingStock.updateAndGet(s -> s > 0 ? s - 1 : 0) > 0;
@@ -4760,13 +4760,13 @@ public class PinningPreventionDemo {
   - **Incident Summary:**Migrated a payment processor from an 8-core server to a 64-core AMD EPYC server; throughput unexpectedly**dropped by 40%** despite 8x more CPU cores.
   - **Forensic Investigation:**
     1. Ran Linux hardware performance monitoring:
-       ```bash`
+       ```bash
        perf c2c record -F 60000 -- ./run-app.sh
        perf c2c report --stdio
        ```
     1. `perf c2c` flagged extreme **HITM (Hit in Modified Cache)** cache contention on a single 64-byte memory address.
     2. Code inspection revealed an array of thread metric counters:
-       ```java`
+       ```java
        class ThreadMetric {
            volatile long txCount; // 8 bytes!
        }
@@ -4795,7 +4795,7 @@ public class PinningPreventionDemo {
     6. The barrier unblocked all other 30 workers, which immediately threw **`BrokenBarrierException`**.
   - **Remediation in War Room:**
     - Replaced `CyclicBarrier` with **`Phaser`**:
-      ```java`
+      ```java
       try {
           processRow();
           phaser.arriveAndAwaitAdvance();
@@ -4817,7 +4817,7 @@ public class PinningPreventionDemo {
   - **Forensic Investigation:**
     1. Inspected thread dumps: All 7 worker threads of `ForkJoinPool.commonPool-worker-*` were in `WAITING` state on a socket read inside an AWS S3 client SDK.
     2. A junior engineer used parallel streams to download files from S3:
-       ```java`
+       ```java
        s3Keys.parallelStream().forEach(key -> s3Client.getObject(key)); // DANGEROUS!
        ```
     1. Because S3 downloads took 1–2 seconds, all common pool threads were completely blocked on network I/O.
@@ -4825,7 +4825,7 @@ public class PinningPreventionDemo {
   - **Remediation in War Room:**
     - Banned parallel streams for I/O operations via architecture linters (ArchUnit).
     - Offloaded S3 downloads to a dedicated, bounded `ThreadPoolExecutor`:
-      ```java`
+      ```java
       CompletableFuture.runAsync(() -> s3Client.getObject(key), s3DownloadExecutor);
       ```
     - Common pool latency immediately dropped back to $2\text{ms}$.
@@ -4842,7 +4842,7 @@ public class PinningPreventionDemo {
     1. Analyzed heap dump using Eclipse Memory Analyzer (MAT).
     2. Found millions of `Node` objects where `item == null`.
     3. Code inspection showed an event polling thread polling items from the queue, but storing the *polled item* in an active long-lived session map:
-       ```java`
+       ```java
        Event e = queue.poll();
        activeSessions.put(sessionId, e);
        ```
@@ -4873,7 +4873,7 @@ public class PinningPreventionDemo {
     4. Because String literals are **interned globally in the JVM String Constant Pool**, both independent components were locking the exact same string instances in memory!
   - **Remediation in War Room:**
     - Replaced all String literal locks with private, unshared lock objects:
-      ```java`
+      ```java
       private final Object orderLock = new Object();
       ```
     - Enforced static analysis rules (ErrorProne / SonarQube) forbidding synchronization on String literals and boxed primitives.
@@ -4888,11 +4888,11 @@ public class PinningPreventionDemo {
   - **Incident Summary:** A user permission cache grew continuously over 30 days, consuming 8GB of heap; `cache.remove(user)` was called on every logout, but heap memory never decreased.
   - **Forensic Investigation:**
     1. Inspected cache definition:
-       ```java`
+       ```java
        private final ConcurrentHashMap<UserPrincipal, Permissions> cache = new ConcurrentHashMap<>();
        ```
     1. `UserPrincipal` was a mutable class whose `hashCode()` was computed from `userId` and `userRoles`:
-       ```java`
+       ```java
        public int hashCode() { return Objects.hash(userId, roles); }
        ```
     1. When a user logged in, `UserPrincipal` was placed in `cache`.
@@ -4902,7 +4902,7 @@ public class PinningPreventionDemo {
     5. The entry remained stuck in its original bucket indefinitely, leaking memory for every active session.
   - **Remediation in War Room:**
     - Refactored `UserPrincipal` into an **Immutable Java 16 `record`**:
-      ```java`
+      ```java
       public record UserPrincipal(String userId) {}
       ```
     - Any role updates required instantiating a new record and updating the cache atomically.
@@ -4922,7 +4922,7 @@ public class PinningPreventionDemo {
        at LedgerService.transferFunds(LedgerService.java:55)
        ```
     1. Inspected `LedgerService.java`:
-       ```java`
+       ```java
        public void transferFunds(Account from, Account to, BigDecimal amount) {
            lock.lock();
            validateAccount(from); // Threw IllegalArgumentException!
@@ -4937,7 +4937,7 @@ public class PinningPreventionDemo {
     4. All other 50 threads in the system queued up behind the dead lock permanently.
   - **Remediation in War Room:**
     - Enforced the canonical `try-finally` lock idiom across the entire codebase:
-      ```java`
+      ```java
       lock.lock();
       try {
           validateAccount(from);

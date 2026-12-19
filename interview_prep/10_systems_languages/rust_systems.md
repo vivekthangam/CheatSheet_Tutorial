@@ -42,7 +42,7 @@ Rust strictly enforces this at compile time:
 
 ##### 2. The Single-Threaded Bug: Pointer / Iterator Invalidation
 Consider what happens in C++ or Java if this rule is violated in a single thread:
-```cpp`
+```cpp
 // C++ Vector Invalidation Disaster:
 std::vector<int> vec = {1, 2, 3, 4};
 for (const int& item : vec) { // Immutable borrow (&item)
@@ -70,13 +70,13 @@ By enforcing exclusive mutability, Rust guarantees that if Thread A holds `&mut 
 
 #### 1. Exact Scenario & Question
 A junior engineer writes a string processing function:
-```rust`
+```rust
 fn get_first_word(s: &str) -> &str {
     s.split_whitespace().next().unwrap_or("")
 }
 ```
 They notice the code compiles with zero explicit lifetime annotations (`'a`). But when they write:
-```rust`
+```rust
 fn pick_longest(s1: &str, s2: &str) -> &str {
     if s1.len() > s2.len() { s1 } else { s2 }
 }
@@ -110,7 +110,7 @@ Applying the rules to `pick_longest(s1: &str, s2: &str) -> &str`:
 - **Rule 3 applied**: No `&self` parameter $\to$ Rule 3 does not apply!
 The output lifetime is ambiguous: does the returned `&str` live as long as `s1` (`'a`) or `s2` (`'b`)?
 The compiler refuses to guess and forces explicit specification:
-```rust`
+```rust
 // Must be explicit: returned reference is valid for the intersection of both lifetimes
 fn pick_longest<'a>(s1: &'a str, s2: &'a str) -> &'a str {
     if s1.len() > s2.len() { s1 } else { s2 }
@@ -127,7 +127,7 @@ fn pick_longest<'a>(s1: &'a str, s2: &'a str) -> &'a str {
 
 #### 1. Exact Scenario & Question
 A developer writes:
-```rust`
+```rust
 let x: i32 = 42;
 let y = x; // x is still valid here!
 
@@ -181,7 +181,7 @@ Types that implement `Copy` are duplicated via a shallow bitwise copy, but the o
 
 ##### 4. The Mutual Exclusion: Why `Copy` and `Drop` Cannot Coexist
 The Rust compiler strictly forbids implementing both `Copy` and `Drop` on the same type:
-```rust`
+```rust
 // ❌ COMPILE ERROR: The trait 'Copy' may not be implemented for this type; the type has a destructor
 struct HeavyResource;
 impl Drop for HeavyResource { fn drop(&mut self) {} }
@@ -199,7 +199,7 @@ If a type has custom destructor logic (e.g., closing a network socket, freeing a
 
 #### 1. Exact Scenario & Question
 You are implementing a binary search tree:
-```rust`
+```rust
 enum BinaryTree {
     Leaf(i32),
     Node(i32, BinaryTree, BinaryTree), // Compile Error: recursive type has infinite size!
@@ -223,7 +223,7 @@ The compiler enters an infinite calculation loop.
 ##### 2. The Solution: `Box<T>` Indirection
 A `Box<T>` is a smart pointer that owns a heap allocation.
 On the stack, a `Box<T>` is **always exactly 8 bytes** (a 64-bit pointer address):
-```rust`
+```rust
 enum BinaryTree {
     Leaf(i32),
     Node(i32, Box<BinaryTree>, Box<BinaryTree>), // Size is fixed: 4 + 8 + 8 = 20 bytes (+ padding)
@@ -279,7 +279,7 @@ You are wrapping a C library's raw pointer `*mut DatabaseConnection` in a safe R
 ##### 1. Deterministic Destruction with `Drop` (RAII)
 In Rust, resources (memory, sockets, file locks, database handles) are tied to variable scope.
 When a variable goes out of scope, the compiler automatically inserts a call to its destructor:
-```rust`
+```rust
 struct SafeDbConnection {
     raw_handle: *mut c_void,
 }
@@ -297,7 +297,7 @@ Zero manual `finally` blocks, zero memory leaks, zero socket leaks.
 
 ##### 2. Deref Coercion Mechanics
 If a type `T` implements `std::ops::Deref<Target = U>`, the compiler automatically coerces `&T` to `&U` when passed to an expression expecting `&U`:
-```rust`
+```rust
 impl Deref for SafeDbConnection {
     type Target = ConnectionConfig;
     fn deref(&self) -> &Self::Target {
@@ -312,7 +312,7 @@ impl Deref for SafeDbConnection {
 
 ##### 3. The OOP Inheritance Anti-Pattern
 Some developers use `Deref` to simulate class inheritance:
-```rust`
+```rust
 // ❌ ANTI-PATTERN: Using Deref to simulate inheritance
 struct Animal { name: String }
 struct Dog { animal: Animal }
@@ -390,7 +390,7 @@ To prevent data races, the compiler explicitly marks both as **`!Sync`**. They c
 
 #### 1. Exact Scenario & Question
 In Rust 2015, the following simple code failed to compile:
-```rust`
+```rust
 let mut map = HashMap::new();
 let key = "admin";
 let val = map.get_mut(key);
@@ -409,7 +409,7 @@ In modern Rust (2018 and 2021 Editions), this compiles cleanly. The interviewer 
 
 ##### 1. The Lexical Lifetime Era (Rust 2015)
 In the early days of Rust, a reference's lifetime was strictly bound to its **lexical scope**—meaning the curly braces `{}` enclosing its declaration:
-```rust`
+```rust
 {
     let mut map = HashMap::new();
     let val = map.get_mut("key"); // Mutable borrow starts here...
@@ -450,7 +450,7 @@ The modern borrow checker operates on the compiler's **Mid-Level Intermediate Re
 
 #### 1. Exact Scenario & Question
 A developer writes nested match statements:
-```rust`
+```rust
 let email = match user {
     Some(u) => match u.profile {
         Some(p) => p.email,
@@ -471,12 +471,12 @@ let email = match user {
 
 ##### 1. The Method Signatures & Type Transformations
 - **`Option::map`**: Transforms the inner value `T` to `U` via a closure `FnOnce(T) -> U`. It wraps the result back into `Option<U>` automatically.
-  ```rust`
+  ```rust
   let opt: Option<i32> = Some(5);
   let res: Option<String> = opt.map(|x| x.to_string()); // Maps 5 -> "5"
   ```
 - **`Option::and_then` (Monadic Bind / flatMap)**: Used when the closure itself returns an `Option<U>` (`FnOnce(T) -> Option<U>`). It flattens the result, preventing double-wrapped nested options like `Option<Option<U>>`.
-  ```rust`
+  ```rust
   let opt: Option<User> = Some(user);
   // profile is already an Option<Profile>!
   // Using .map() would produce Option<Option<Profile>> (Clunky!)
@@ -488,7 +488,7 @@ let email = match user {
 In languages like Python or JavaScript, chaining `.map().filter()` instantiates multiple closure objects and invokes runtime function call overhead.
 
 In Rust, `map` and `and_then` are **Zero-Cost Abstractions**:
-```rust`
+```rust
 // Standard library implementation:
 impl<T> Option<T> {
     pub fn and_then<U, F: FnOnce(T) -> Option<U>>(self, f: F) -> Option<U> {
@@ -500,7 +500,7 @@ impl<T> Option<T> {
 }
 ```
 Because `and_then` is marked `#[inline]`, the LLVM compiler completely inlines the closures and eliminates the wrapper functions. The chained line compiles down to the **exact same branch-and-jump assembly instructions** as the hand-written nested `match` statements:
-```assembly`
+```assembly
 test   rdi, rdi         ; Check if user is null/None
 jz     .L_none          ; If None, jump to return None
 mov    rax, [rdi + 8]   ; Read profile pointer
@@ -513,7 +513,7 @@ jz     .L_none
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"What is the equivalent of `and_then` for the `?` try-operator in Rust functions?"*
 - **Winning Answer**: The `?` operator is syntactic sugar for `and_then` early returns! Writing:
-  ```rust`
+  ```rust
   let email = user?.profile?.email;
   ```
   executes the exact same short-circuiting logic: if any intermediate value is `None`, the function returns `None` immediately, otherwise unwrapping the value to the next stage.
@@ -524,7 +524,7 @@ jz     .L_none
 
 #### 1. Exact Scenario & Question
 You are optimizing a microservice container image. The binary size is 45MB, and memory consumption under high load is elevated. Changing a single setting in `Cargo.toml`:
-```toml`
+```toml
 [profile.release]
 panic = "abort"
 ```
@@ -575,7 +575,7 @@ When code panics under `panic = "abort"`:
 
 #### 1. Exact Scenario & Question
 A developer allocates a vector of one million empty structs:
-```rust`
+```rust
 struct EmptyMarker;
 let v: Vec<EmptyMarker> = Vec::with_capacity(1_000_000);
 ```
@@ -608,7 +608,7 @@ $$\text{Heap Allocation} = 1,000,000 \times 0 = \mathbf{0 \text{ bytes!}}$$
 In Java, `HashSet<E>` wraps a `HashMap<E, Object>`, allocating a dummy `new Object()` reference for every single key, wasting millions of 8-byte pointer references in memory.
 
 In Rust, `HashSet<T>` is literally implemented as:
-```rust`
+```rust
 pub struct HashSet<K> {
     base: HashMap<K, ()>, // The Value is the 0-byte unit type ()!
 }
@@ -630,7 +630,7 @@ Because `size_of::<()>() == 0`:
 
 #### 1. Exact Scenario & Question
 You are building an automated trading engine. An `Order` must transition through strict lifecycle states: `Draft` $\to$ `Validated` $\to$ `Executed`. A junior developer writes an `Order` struct with an `enum State` and places runtime checks in every method:
-```rust`
+```rust
 fn execute(&mut self) {
     if self.state != State::Validated { panic!("Invalid state!"); }
     // ...
@@ -650,7 +650,7 @@ Instead of storing state in an internal variable checked at runtime, **encode th
 
 ##### 2. Complete Production Implementation
 
-```rust`
+```rust
 use std::marker::PhantomData;
 
 // 1. Zero-Sized Types representing states
@@ -689,7 +689,7 @@ impl Order<Validated> {
 ```
 
 ##### 3. What Happens If a Developer Writes Bad Code?
-```rust`
+```rust
 let order = Order::new(101, 500.0); // Type: Order<Draft>
 
 // ❌ COMPILE-TIME FAILURE! 
@@ -710,7 +710,7 @@ order.execute();
 
 #### 1. Exact Scenario & Question
 You are designing a high-frequency packet processor. A developer writes:
-```rust`
+```rust
 fn process_packets(handlers: Vec<Box<dyn PacketHandler>>, packet: &[u8]) {
     for handler in handlers {
         handler.handle(packet);
@@ -757,7 +757,7 @@ FATAL POINTER (16 Bytes):
 
 ##### 3. When Dynamic Dispatch is Mandatory
 Dynamic dispatch is strictly required when you must store a **heterogeneous collection of types in a single array**:
-```rust`
+```rust
 // You CANNOT do this with static generics because Vec requires a single uniform type!
 let handlers: Vec<Box<dyn PacketHandler>> = vec![
     Box::new(TcpHandler),
@@ -769,7 +769,7 @@ let handlers: Vec<Box<dyn PacketHandler>> = vec![
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"How does the Standard Library mitigate monomorphization code bloat in `std::fs::File::open`?"*
 - **Winning Answer**: Via the **Outer/Inner Pattern**! The public function uses generics for developer ergonomics:
-  ```rust`
+  ```rust
   pub fn open<P: AsRef<Path>>(path: P) -> io::Result<File> {
       Self::_open(path.as_ref()) // Delegates immediately to non-generic private function!
   }
@@ -793,7 +793,7 @@ You are designing an API Gateway that inspects incoming JSON payloads and saniti
 
 ##### 1. What is `Cow`?
 `Cow` is a smart pointer enum defined in `std::borrow::Cow`:
-```rust`
+```rust
 pub enum Cow<'a, B: ?Sized + 'a> 
 where B: ToOwned {
     Borrowed(&'a B),
@@ -805,7 +805,7 @@ For strings, it is `Cow<'a, str>`:
 - `Cow::Owned(String)`: Holds an owned heap-allocated `String`.
 
 ##### 2. The API Gateway Sanitizer Implementation
-```rust`
+```rust
 use std::borrow::Cow;
 
 pub fn sanitize_input<'a>(input: &'a str) -> Cow<'a, str> {
@@ -844,7 +844,7 @@ fn main() {
 
 #### 1. Exact Scenario & Question
 You are deserializing 10,000,000 financial market tick records per second using `serde_json`. You write:
-```rust`
+```rust
 #[derive(Deserialize)]
 struct MarketTick<'a> {
     symbol: &'a str, // Borrowed reference!
@@ -883,7 +883,7 @@ The parsed, unescaped string in memory must be:
 
 ##### 3. The Production Solution: `Cow<'a, str>`
 Annotate the struct with `#[serde(borrow)]` and use `Cow<'a, str>`:
-```rust`
+```rust
 use serde::Deserialize;
 use std::borrow::Cow;
 
@@ -909,7 +909,7 @@ struct MarketTick<'a> {
 
 #### 1. Exact Scenario & Question
 A high-throughput Axum web server deployed on a 16-core machine handles 100,000 WebSocket connections. A single client sends a message that triggers a synchronous image resizing loop inside an async handler:
-```rust`
+```rust
 async fn handle_upload(data: Vec<u8>) {
     let resized = resize_image_synchronously(data); // Takes 8 seconds of pure CPU!
     save_to_disk(resized).await;
@@ -966,7 +966,7 @@ To prevent a single cooperative async task from looping forever through micro-yi
 
 ##### 4. The Production Fix: `spawn_blocking`
 Offload synchronous, blocking, or CPU-intensive work to Tokio's dedicated **Blocking Thread Pool** (which scales up to 512 OS threads):
-```rust`
+```rust
 async fn handle_upload(data: Vec<u8>) {
     // Moves heavy CPU computation to a dedicated thread pool!
     // Worker Thread 1 yields immediately and continues serving WebSockets!
@@ -988,7 +988,7 @@ async fn handle_upload(data: Vec<u8>) {
 
 #### 1. Exact Scenario & Question
 You are implementing a custom `Future` that streams data over a network socket and saves an internal buffer pointer. When writing the `poll()` method, the compiler forces the signature:
-```rust`
+```rust
 fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output>
 ```
 The developer attempts to move `self` and the compiler throws: `cannot move out of 'self' which is behind a 'Pin'`. The interviewer asks: *"What is `Pin`? Why do async functions compile into self-referential structs that cannot be moved in RAM? What types implement `Unpin` automatically, and how do you safely pin a future?"*
@@ -1002,7 +1002,7 @@ The developer attempts to move `self` and the compiler throws: `cannot move out 
 
 ##### 1. Why Async State Machines Are Self-Referential
 When you write an async function:
-```rust`
+```rust
 async fn fetch_and_parse() -> String {
     let mut buffer = [0u8; 1024];
     let slice = &buffer[0..10]; // Self-referential pointer!
@@ -1011,7 +1011,7 @@ async fn fetch_and_parse() -> String {
 }
 ```
 At compile time, Rust transforms this function into an **Enum State Machine Struct**:
-```rust`
+```rust
 struct FetchAndParseFuture {
     state: State,
     buffer: [u8; 1024],
@@ -1068,7 +1068,7 @@ Almost all normal primitive types in Rust (`i32`, `String`, `Vec<T>`) do not con
 
 #### 1. Exact Scenario & Question
 A developer passes a raw C pointer `*mut c_void` into a struct and attempts to spawn a Tokio task:
-```rust`
+```rust
 tokio::spawn(async move {
     worker.process();
 });
@@ -1100,7 +1100,7 @@ Raw pointers bypass all borrow checking and aliasing rules:
 
 ##### 4. How to Safely Make a C Pointer `Send` and `Sync`
 If you are interfacing with a C library that guarantees thread safety (e.g., a thread-safe C connection pool), you must declare it using an **`unsafe impl`**:
-```rust`
+```rust
 struct ThreadSafeHandle {
     raw: *mut c_void,
 }
@@ -1201,7 +1201,7 @@ If `head` and `tail` live in adjacent memory, they will reside on the **exact sa
 - **The Fix**: Align and pad each atomic variable to 64 bytes using `#[repr(align(64))]`.
 
 ##### 3. The Production Rust SPSC Implementation
-```rust`
+```rust
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::cell::UnsafeCell;
 
@@ -1320,7 +1320,7 @@ In Rust, the compiler assumes that certain conditions are **physically impossibl
 - Data races.
 
 ##### 4. Why Aliasing Inside `unsafe` Triggers Catastrophic UB
-```rust`
+```rust
 unsafe {
     let mut x = 42;
     let r1: *mut i32 = &mut x;
@@ -1370,7 +1370,7 @@ You are building an NVMe storage engine that reads 5,000,000 files per second. T
 
 ##### 2. The Clash Between `io_uring` and Rust's Borrowing Model
 In standard Rust asynchronous I/O (`tokio::io::AsyncReadExt`):
-```rust`
+```rust
 async fn read(&mut self, buf: &mut [u8]) -> io::Result<usize>;
 ```
 Notice that `buf` is a **borrowed mutable reference** (`&mut [u8]`).
@@ -1387,7 +1387,7 @@ Now consider what happens with `io_uring`:
 
 ##### 3. The Solution: Buffer Ownership Transfer
 To guarantee safety in `io_uring`, the future **cannot borrow the buffer**. The application must **transfer ownership of the buffer to the future**, and the future transfers it back upon completion:
-```rust`
+```rust
 // In tokio-uring:
 let buf = vec![0u8; 4096]; // Owned Vec!
 
@@ -1429,7 +1429,7 @@ If Rust allocates a `Box<T>` or `CString`, C++ **must never call `free()`** on i
 
 ##### 3. Complete Production FFI Export Blueprint
 
-```rust`
+```rust
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
 
@@ -1489,7 +1489,7 @@ pub unsafe extern "C" fn free_auth_token(token_ptr: *mut c_char) {
 
 #### 1. Exact Scenario & Question
 At 2:00 PM, your core financial routing gateway freezes completely. P99 latency spikes from 12ms to 45 seconds, Kubernetes liveness probes fail across all 30 pods, and the cluster restarts in a continuous crash loop. You inspect the latest PR and find that an engineer implemented a legacy database audit trait:
-```rust`
+```rust
 impl AuditLogger for PostgresLogger {
     fn log_event(&self, event: Event) {
         // Sync trait method called inside async Axum request handler!
@@ -1523,14 +1523,14 @@ The interviewer asks: *"Explain the exact mechanics of why calling `block_on` in
 ##### 2. War-Room Triage Protocol (3 Minutes)
 1. **Minute 1: Inspect Thread State via GDB**:
    Attach GDB to the hanging process:
-   ```bash`
+   ```bash
    gdb -p <PID> -ex "thread apply all bt" -ex "detach" -ex "quit"
    ```
    Look for worker threads: All 16 threads are stuck inside `parking_lot::Condvar::wait` or `tokio::runtime::park::Parker::park`.
 1. **Minute 2: Hotfix Remediation**:
    - **Never call `block_on` inside an async thread.**
    - If the trait cannot be refactored to `async fn` immediately, offload the call to a dedicated thread using `std::thread::spawn` or `tokio::task::spawn_blocking`:
-     ```rust`
+     ```rust
      // Immediate Emergency Hotfix:
      tokio::task::spawn_blocking(move || {
          // Runs on a dedicated blocking OS thread outside the Tokio worker pool!
@@ -1540,7 +1540,7 @@ The interviewer asks: *"Explain the exact mechanics of why calling `block_on` in
      ```
 1. **Minute 3: Permanent Refactoring**:
    Refactor the trait to be natively asynchronous:
-   ```rust`
+   ```rust
    #[async_trait]
    pub trait AuditLogger {
        async fn log_event(&self, event: Event);
@@ -1578,7 +1578,7 @@ In `std::sync::Mutex`, if a thread holding a lock **panics** before releasing th
 
 ##### 2. Why the Entire Service Crashed
 Most developers write:
-```rust`
+```rust
 // ❌ CASCADING PANIC ANTI-PATTERN:
 let mut data = shared_mutex.lock().unwrap(); // UNWRAP PANICS ON POISON ERROR!
 ```
@@ -1589,14 +1589,14 @@ When Thread 2, 3, 4, etc., called `.lock().unwrap()`, they all **panicked on the
 
 ###### Solution A: Migrate to `parking_lot::Mutex` (Recommended)
 `parking_lot::Mutex` completely eliminates lock poisoning:
-```rust`
+```rust
 use parking_lot::Mutex; // Does NOT poison locks on panic!
 let mut data = shared_mutex.lock(); // Never returns a Result, always succeeds!
 ```
 
 ###### Solution B: Recover the Poisoned Lock via `into_inner()`
 If using `std::sync::Mutex`, extract the guard from the error:
-```rust`
+```rust
 let mut data = match shared_mutex.lock() {
     Ok(guard) => guard,
     Err(poisoned) => {
@@ -1637,7 +1637,7 @@ Rust's definition of **Memory Safety** guarantees:
 
 ##### 2. How Reference Cycles Leak Memory
 Consider a Graph or Parent-Child tree:
-```rust`
+```rust
 struct Node {
     neighbor: Option<Rc<RefCell<Node>>>,
 }
@@ -1663,7 +1663,7 @@ Break the cycle by separating **Ownership**from**Association**:
 ```
 
 ##### 4. Implementation Blueprint
-```rust`
+```rust
 use std::sync::{Arc, Mutex, Weak};
 
 struct Child {
@@ -1736,7 +1736,7 @@ In Linux 3.9+, setting `SO_REUSEPORT` on a socket allows **multiple independent 
 ```
 
 ##### 3. Rust Production Implementation (Tokio + Socket2)
-```rust`
+```rust
 use socket2::{Socket, Domain, Type, Protocol};
 use std::net::SocketAddr;
 use tokio::net::TcpListener;
@@ -1818,7 +1818,7 @@ fn create_reuseport_listener(addr: SocketAddr) -> std::io::Result<TcpListener> {
 
 ### Anti-Pattern 6: Holding a Mutex Guard Across an `.await` Point
 - ❌ **Wrong**:
-  ```rust`
+  ```rust
   let guard = mutex.lock().unwrap();
   call_remote_api().await; // MUTEX HELD ACROSS AWAIT!
   ```
@@ -1830,7 +1830,7 @@ fn create_reuseport_listener(addr: SocketAddr) -> std::io::Result<TcpListener> {
 
 ### Anti-Pattern 7: Inefficient Struct Field Ordering Causing Padding Bloat
 - ❌ **Wrong**: Declaring struct fields with mixed sizes:
-  ```rust`
+  ```rust
   struct Bloated { a: u8, b: u64, c: u8, d: u64 } // 32 Bytes!
   ```
 - 💥 **Production Blast**: Hardware alignment rules insert 14 bytes of empty padding, wasting 50% of memory in large arrays and evicting CPU cache lines.

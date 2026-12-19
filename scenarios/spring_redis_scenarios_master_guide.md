@@ -63,7 +63,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.redis.config;
 
 import io.lettuce.core.resource.ClientResources;
@@ -114,7 +114,7 @@ public class OptimizedLettuceRedisConfig {
 - **Sample Input & Output:**
   - **Input Stress**: 20,000 concurrent Redis commands dispatched across worker threads.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:25:01.100 INFO  [main] i.l.core.resource.DefaultClientResources: Starting Netty EventLoopGroup with 16 dedicated I/O threads.
     2026-09-13 23:25:01.250 INFO  [main] o.s.d.r.c.l.LettuceConnectionFactory: Lettuce connection pool established (Max: 16, MinIdle: 4).
     2026-09-13 23:25:03.110 DEBUG [main] c.p.r.c.BenchmarkRunner: Processed 20,000 commands in 142ms. Zero timeouts. P99 latency: 1.2ms.
@@ -158,7 +158,7 @@ public class OptimizedLettuceRedisConfig {
 - **Standout Technical Answer:**
   - In a Redis Sentinel or Cluster topology, write commands must hit the Master, while high-volume reads can be offloaded to Replicas.
   - **Configuration:**
-    ```java`
+    ```java
     LettuceClientConfiguration clientConfig = LettuceClientConfiguration.builder()
         .readFrom(ReadFrom.REPLICA_PREFERRED)
         .build();
@@ -200,7 +200,7 @@ public class OptimizedLettuceRedisConfig {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.redis.lock;
 
 import org.redisson.api.RLock;
@@ -254,7 +254,7 @@ public class FlightBookingService {
 - **Sample Input & Output:**
   - **Input Call**: `bookSeat("BA-249", "14A")`
   - **Console Output**:
-    ```text`
+    ```text
     Executing seat booking for Flight [BA-249], Seat [14A]...
     Lock acquired with Watchdog auto-renewal (Base lease: 30s, Renewal interval: 10s)
     Lock released cleanly by owning thread.
@@ -329,7 +329,7 @@ public class FlightBookingService {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.redis.cache;
 
 import org.redisson.api.RBloomFilter;
@@ -388,7 +388,7 @@ class CacheJitterConfig {
 - **Sample Input & Output:**
   - **Input Volume**: 5,000 concurrent requests for expired product #1024.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:28:10.010 DEBUG [product-worker-1] c.p.r.c.ProductCatalogService: Cache MISS for Product #1024. Acquired in-JVM sync mutex.
     2026-09-13 23:28:10.035 DEBUG [product-worker-1] c.p.r.c.ProductRepository: Executing SQL query for Product #1024.
     2026-09-13 23:28:10.045 DEBUG [product-worker-1] c.p.r.c.ProductCatalogService: Cache populated with TTL 3742s (Base: 3600s + Jitter: 142s).
@@ -462,7 +462,7 @@ class CacheJitterConfig {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.redis.stream;
 
 import org.springframework.data.domain.Range;
@@ -530,7 +530,7 @@ public class StreamOrphanRecoverySupervisor {
 - **Sample Input & Output:**
   - **Simulated Event**: Worker pod crashes while processing order message `1710345000000-0`.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:31:00.015 INFO  [scheduling-1] c.p.r.s.StreamOrphanRecoverySupervisor: Reclaiming idle message [1710345000000-0] from dead consumer [worker-pod-3]...
     Reprocessing order payload: {orderId=8812, amount=120.00}
     Message [1710345000000-0] reprocessed and ACKed. Removed from PEL!
@@ -584,7 +584,7 @@ public class StreamOrphanRecoverySupervisor {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.redis.ratelimit;
 
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -645,7 +645,7 @@ public class SlidingWindowRateLimiter {
 - **Sample Input & Output:**
   - **Input Transmission**: 5 requests submitted within 1000ms window (Limit = 3).
   - **Console Output**:
-    ```text`
+    ```text
     Req 1: ALLOWED (Active in window: 1/3)
     Req 2: ALLOWED (Active in window: 2/3)
     Req 3: ALLOWED (Active in window: 3/3)

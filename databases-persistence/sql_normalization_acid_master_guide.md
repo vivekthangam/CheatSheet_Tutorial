@@ -61,7 +61,7 @@ What happens when:
 
 ### 1.2 The Bank Vault Transfer: Understanding ACID
 Imagine transferring \$500 from Account A to Account B. This operation requires two distinct SQL statements:
-```sql`
+```sql
 UPDATE accounts SET balance = balance - 500 WHERE id = 'A';
 UPDATE accounts SET balance = balance + 500 WHERE id = 'B';
 ```
@@ -135,7 +135,7 @@ A table is in **1NF** if and only if:
 3. Each row is uniquely identifiable via a defined primary key.
 
 #### The Anti-Pattern (Violation)
-```sql`
+```sql
 -- VIOLATION: Non-atomic phone numbers and skills
 CREATE TABLE developer_profiles (
     dev_id INT PRIMARY KEY,
@@ -150,7 +150,7 @@ CREATE TABLE developer_profiles (
 - Deleting a single skill requires string parsing and rewrites.
 
 #### The 1NF Compliant Schema
-```sql`
+```sql
 CREATE TABLE developers (
     dev_id INT PRIMARY KEY,
     name VARCHAR(100) NOT NULL
@@ -187,7 +187,7 @@ Composite Key: `{order_id, product_id}`
 FD 1: {order_id, product_id} -> quantity
 FD 2: {product_id} -> product_name, product_price  <-- PARTIAL DEPENDENCY!
 ```
-```sql`
+```sql
 -- VIOLATION: product_name and product_price depend only on product_id, not order_id
 CREATE TABLE order_items_violation (
     order_id INT NOT NULL,
@@ -204,7 +204,7 @@ CREATE TABLE order_items_violation (
 
 #### The 2NF Compliant Decomposition
 Decompose into two tables where every non-key attribute depends on the *entire* key:
-```sql`
+```sql
 -- 1. Product Catalog (Independent entity)
 CREATE TABLE products (
     product_id INT PRIMARY KEY,
@@ -241,7 +241,7 @@ FD 1: employee_id -> department_id
 FD 2: department_id -> department_name, department_head_id  <-- TRANSITIVE DEPENDENCY!
 Transitive: employee_id -> department_name
 ```
-```sql`
+```sql
 -- VIOLATION: department_name depends on department_id, which depends on employee_id
 CREATE TABLE employees_violation (
     employee_id INT PRIMARY KEY,
@@ -256,7 +256,7 @@ CREATE TABLE employees_violation (
 - **Update Anomaly**: Changing the head of the department requires updating every employee record in that department.
 
 #### The 3NF Compliant Decomposition
-```sql`
+```sql
 CREATE TABLE departments (
     department_id INT PRIMARY KEY,
     department_name VARCHAR(100) NOT NULL UNIQUE,
@@ -295,7 +295,7 @@ FD 2: professor_id -> course_name   <-- VIOLATION! professor_id is NOT a superke
 ```
 Notice that under **3NF**, this is technically allowed because `course_name` is a **prime attribute** (part of the candidate key `{student_id, course_name}`). But it causes anomalies!
 
-```sql`
+```sql
 -- 3NF ALLOWED, BUT BCNF VIOLATION:
 CREATE TABLE student_course_advising (
     student_id INT NOT NULL,
@@ -309,7 +309,7 @@ CREATE TABLE student_course_advising (
 - If `Prof. Euler` switches courses, we must update all student rows.
 
 #### The BCNF Compliant Decomposition
-```sql`
+```sql
 -- Table 1: Professor to Course Assignment (professor_id is candidate key)
 CREATE TABLE professor_courses (
     professor_id INT PRIMARY KEY,
@@ -339,7 +339,7 @@ An MVD $X \twoheadrightarrow Y$ means: given a value of $X$, there is a set of v
 
 #### The Anti-Pattern (Cartesian Explosion)
 An engineer has a set of programming languages and a set of hobbies:
-```sql`
+```sql
 -- VIOLATION: Multi-valued dependencies dev_id ->> language and dev_id ->> hobby
 CREATE TABLE developer_lang_hobby (
     dev_id INT NOT NULL,
@@ -357,7 +357,7 @@ If `dev_id = 1` knows `Java` and `Go`, and their hobbies are `Chess` and `Guitar
 If they learn `Rust`, you must insert 2 new rows. If you only insert 1, the table becomes inconsistent.
 
 #### The 4NF Compliant Decomposition
-```sql`
+```sql
 CREATE TABLE developer_languages (
     dev_id INT NOT NULL,
     language VARCHAR(50) NOT NULL,
@@ -390,7 +390,7 @@ Consider:
 - **Rule**: If Supplier $S$ provides Part $P$, and Project $J$ uses Part $P$, and Supplier $S$ is assigned to Project $J$, then **Supplier $S$ MUST supply Part $P$ to Project $J$**.
 
 If this cyclic constraint holds, decomposing into 2 tables generates phantom rows when joined! It can **only**be losslessly decomposed into**three** 2-way tables:
-```sql`
+```sql
 -- 5NF Decomposition: 3 Projections
 CREATE TABLE supplier_parts (
     supplier_id INT NOT NULL,
@@ -447,7 +447,7 @@ In high-throughput distributed systems, 3NF/BCNF schemas can introduce severe re
 
 #### Denormalization Techniques & Invalidation Defenses
 1. **Materialized Views with Fast Refresh**:
-   ```sql`
+   ```sql
    CREATE MATERIALIZED VIEW mv_order_summaries AS
    SELECT 
        o.customer_id,
@@ -580,7 +580,7 @@ How does PostgreSQL achieve `SERIALIZABLE` without heavy lock managers?
 
 ### Blueprint 1: Zero-Loss Double-Entry Financial Ledger (PostgreSQL)
 
-```sql`
+```sql
 -- 1. Accounts Master Table
 CREATE TABLE ledger_accounts (
     account_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -640,7 +640,7 @@ FOR EACH ROW EXECUTE FUNCTION verify_journal_balance();
 
 ### Blueprint 2: High-Throughput E-Commerce Inventory Reservation with Pessimistic Locking
 
-```sql`
+```sql
 -- Stock reservation function guaranteeing zero overselling under 1,000 concurrent threads
 CREATE OR REPLACE FUNCTION reserve_product_stock(
     p_product_id INT,
@@ -689,7 +689,7 @@ $$ LANGUAGE plpgsql;
 - **Severity**: SEV-1 (Financial Loss / Invariant Failure).
 - **Symptom**: 4,200 users were able to claim a promotional voucher capped at 1,000 total redemptions.
 - **Root Cause**:
-  ```sql`
+  ```sql
   -- Application code ran under Repeatable Read:
   SELECT COUNT(*) FROM voucher_claims WHERE promo_code = 'BF50';
   -- If count < 1000:
@@ -698,7 +698,7 @@ $$ LANGUAGE plpgsql;
   Under standard Snapshot Isolation (Repeatable Read), concurrent transactions read from their own snapshot. None of the transactions saw the newly inserted rows from the other concurrent workers until after commit. Because each transaction inserted into a different row, no row-level write-write conflicts occurred!
 - **Resolution**:
   1. Implemented a parent constraint table row:
-     ```sql`
+     ```sql
      UPDATE promotion_budgets SET current_count = current_count + 1 
      WHERE promo_code = 'BF50' AND current_count < 1000;
      ```
@@ -715,7 +715,7 @@ $$ LANGUAGE plpgsql;
   - When `DELETE FROM orders WHERE id = ?` executed, PostgreSQL had to perform a full sequential scan and table-level lock on `order_items` to verify foreign key integrity! Concurrent deletes on different orders collided on the unindexed child table locks.
 - **Resolution**:
   - Automatically audited all foreign key columns in the database catalog:
-    ```sql`
+    ```sql
     -- Query to find all unindexed foreign keys in PostgreSQL
     SELECT c.conrelid::regclass AS table_name, a.attname AS fk_column
     FROM pg_constraint c

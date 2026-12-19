@@ -102,7 +102,7 @@ Instead of English sentences, pilot and tower agree in advance on a codebook:
 ## 4. Beginner Code Walkthrough: Your First gRPC Service
 
 ### Step 1: The Contract (`greeter.proto`)
-```protobuf`
+```protobuf
 syntax = "proto3";
 
 option java_package = "com.example.grpc";
@@ -125,7 +125,7 @@ message HelloResponse {
 ```
 
 ### Step 2: The Java Server Implementation
-```java`
+```java
 package com.example.grpc;
 
 import io.grpc.stub.StreamObserver;
@@ -343,7 +343,7 @@ In enterprise production, services use **Rich Error Models** via `google.rpc.Sta
 
 Save this file as `order_service.proto`:
 
-```protobuf`
+```protobuf
 syntax = "proto3";
 
 package enterprise.order;
@@ -414,7 +414,7 @@ service OrderService {
 ## 2.2 Node.js: Dynamic Proto Loading with `@grpc/grpc-js`
 
 ### Dependencies (`package.json`)
-```json`
+```json
 {
   "name": "grpc-node-polyglot",
   "version": "1.0.0",
@@ -426,7 +426,7 @@ service OrderService {
 ```
 
 ### Complete Implementation (`server.js`)
-```javascript`
+```javascript
 const grpc = require('@grpc/grpc-js');
 const protoLoader = require('@grpc/proto-loader');
 const path = require('path');
@@ -524,14 +524,14 @@ main();
 ## 2.3 Golang: Compiled Stubs with `google.golang.org/grpc`
 
 ### Compilation Command
-```bash`
+```bash
 protoc --go_out=. --go_opt=paths=source_relative \
     --go-grpc_out=. --go-grpc_opt=paths=source_relative \
     order_service.proto
 ```
 
 ### Complete Implementation (`main.go`)
-```go`
+```go
 package main
 
 import (
@@ -649,7 +649,7 @@ func main() {
 ## 2.4 Java: High-Performance Service with `grpc-java` & Reactive Stubs
 
 ### `pom.xml` Dependencies
-```xml`
+```xml
 <dependencies>
     <dependency>
         <groupId>io.grpc</groupId>
@@ -670,7 +670,7 @@ func main() {
 ```
 
 ### Complete Implementation (`OrderServiceImpl.java`)
-```java`
+```java
 package com.enterprise.order;
 
 import io.grpc.Server;

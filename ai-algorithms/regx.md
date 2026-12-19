@@ -60,7 +60,7 @@ Imagine you are a detective searching through a 500-page telephone directory:
 
 ## 3. Beginner Code Walkthrough: High-Performance Java Validation
 
-```java`
+```java
 package com.example.regex.basics;
 
 import java.util.regex.Matcher;
@@ -281,7 +281,7 @@ Lookarounds are "non-consuming." They check if a condition is met but do not mov
 
 ### 5.1 Strong Password Validation
 **Logic:** Requires at least one lowercase, one uppercase, one digit, one special character, and a minimum length of 8.
-```regex`
+```regex
 ^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$
 ```
 
@@ -289,7 +289,7 @@ Lookarounds are "non-consuming." They check if a condition is met but do not mov
 **Logic:** Extracts column names and the target table from a SQL SELECT statement while ignoring case.
 
 Code snippet
-```regex`
+```regex
 (?i)SELECT\s+(.+?)\s+FROM\s+([a-zA-Z_]\w*)
 ```
 Explanation: (?i) makes it case-insensitive. Group 1 is columns, Group 2 is the table name.
@@ -298,7 +298,7 @@ Explanation: (?i) makes it case-insensitive. Group 1 is columns, Group 2 is the 
 **Logic:** Parses .env files, handling single quotes, double quotes, and unquoted values.
 
 Code snippet
-```regex`
+```regex
 ^\s*([A-Z_]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^#\n\s]+))
 ```
 Explanation: Captures Key in Group 1, and Value in Groups 2, 3, or 4 based on quoting.
@@ -308,14 +308,14 @@ Explanation: Captures Key in Group 1, and Value in Groups 2, 3, or 4 based on qu
 
 
 Code snippet
-```regex`
+```regex
 ^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$
 ```
 ### 5.5 IP Address (IPv4) Strict Validation
 **Logic:** Ensures each of the four octets is a valid number between 0 and 255.
 
 Code snippet
-```regex`
+```regex
 ^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$
 ```
 
@@ -612,7 +612,7 @@ In JavaScript, you use `/pattern/flags` or the `RegExp` object.
 - **Global Match:** Use the `g` flag to find all occurrences.
 - **Case Insensitive:** Use the `i` flag.
 
-```javascript`
+```javascript
 const pattern = /"([^"]+)"/g;
 const str = 'User "JohnDoe" logged in';
 let match = pattern.exec(str);
@@ -638,7 +638,7 @@ In JavaScript, you use `/pattern/flags` or the `RegExp` object.
 - **Global Match:** Use the `g` flag to find all occurrences.
 - **Case Insensitive:** Use the `i` flag.
 
-```javascript`
+```javascript
 const pattern = /"([^"]+)"/g;
 const str = 'User "JohnDoe" logged in';
 let match = pattern.exec(str);
@@ -648,7 +648,7 @@ if (match) console.log(match[1]); // Output: JohnDoe
 ### 2. Java (Spring Boot / Desktop)
 Java requires double-escaping backslashes (e.g., \\d) and uses the java.util.regex package.
 
-```java`
+```java
 
 import java.util.regex.*;
 
@@ -666,7 +666,7 @@ public class RegExProcessor {
 ### 3. Python (Scripts / Backend)
 Python uses the re module. Raw strings (r'...') are used to prevent Python from interpreting backslashes.
 
-```Python`
+```Python
 
 import re
 
@@ -894,7 +894,7 @@ This guide provides a comprehensive scenario-based roadmap for mastering Regular
 > - **Pre-compile Pattern:** Never call `String.replaceAll()` in a hot loop (it compiles a new `Pattern` on every call). Store a `static final Pattern`.
 > - **Use `Matcher.appendReplacement()` with reusable StringBuilder:**
 >
-```java`
+```java
 > public class LogMasker {
 >     private static final Pattern CARD_PATTERN = Pattern.compile("\\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14})\\b");
 > 

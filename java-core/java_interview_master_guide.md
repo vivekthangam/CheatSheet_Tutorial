@@ -115,7 +115,7 @@ Invariants:
     2. **Access-Order (`accessOrder = true`, LRU Mode)**: When `get(key)` or `put(key, val)` is invoked on an existing key, the internal callback `afterNodeAccess(node)` unlinks the accessed node from its current position in the doubly-linked list and splices it to the very tail.
   * **LRU Cache Hook (`removeEldestEntry`)**:
     * By overriding `protected boolean removeEldestEntry(Map.Entry<K,V> eldest)`, developers can implement a production-grade $O(1)$ LRU cache in 5 lines of code:
-    ```java`
+    ```java
     public class SimpleLRUCache<K, V> extends LinkedHashMap<K, V> {
         private final int maxCapacity;
         public SimpleLRUCache(int maxCapacity) {
@@ -176,7 +176,7 @@ Invariants:
 ### Q9: How does `HashSet` work internally, and why is inserting an existing key an $O(1)$ operation?
 * **Internal Architecture**:
   * In the JDK, `HashSet<E>` is a lightweight wrapper that delegates directly to an internal `HashMap<E, Object>` instance:
-    ```java`
+    ```java
     public class HashSet<E> implements Set<E> {
         private transient HashMap<E, Object> map;
         private static final Object PRESENT = new Object(); // Dummy value
@@ -310,7 +310,7 @@ Invariants:
 * **Internal Architecture**:
   * `LinkedHashSet<E>` extends `HashSet<E>` and implements `Set<E>`.
   * Internally, its constructor calls a package-private `HashSet` constructor:
-    ```java`
+    ```java
     HashSet(int initialCapacity, float loadFactor, boolean dummy) {
         map = new LinkedHashMap<>(initialCapacity, loadFactor);
     }
@@ -617,7 +617,7 @@ Invariants:
     3. However, because the worker thread is still alive in the pool, its `threadLocals` map maintains a strong reference chain: `Thread -> ThreadLocalMap -> Entry -> Value (UserData / ClassLoader)`.
     4. This prevents the large value object (and associated ClassLoaders) from ever being garbage collected, causing a progressive **Metaspace / Heap Memory Leak**!
   * **Mandatory Solution**: Always clean up `ThreadLocal` inside a `finally` block:
-    ```java`
+    ```java
     try {
         userContext.set(currentUser);
         processRequest();
@@ -884,7 +884,7 @@ Invariants:
 ### Q71: What is a Thread-Safe Singleton without locks? Explain the Bill Pugh Static Holder Pattern.
 * **JVM Class Initialization Guarantees**:
   * The **Bill Pugh Singleton** leverages the JVM's class-loading mechanism (JLS 12.4.2) which guarantees thread-safe class initialization:
-    ```java`
+    ```java
     public class BillPughSingleton {
         private BillPughSingleton() {}
         private static class Holder {
@@ -977,7 +977,7 @@ Invariants:
 * **Core Design Intent & Implementations**:
   * The **Singleton Pattern**ensures that a class has**only one active instance** in JVM memory and provides a global access point to it.
   * **1. Eager Initialization**: Instance is created at class-loading time:
-    ```java`
+    ```java
     public class EagerSingleton {
         private static final EagerSingleton INSTANCE = new EagerSingleton();
         private EagerSingleton() {}
@@ -987,7 +987,7 @@ Invariants:
     * *Trade-off*: Thread-safe, but wastes memory if the instance is heavy and never used.
   * **2. Static Block Initialization**: Similar to eager, but allows error handling during instantiation.
   * **3. Lazy Initialization (Thread-Unsafe)**:
-    ```java`
+    ```java
     public class LazySingleton {
         private static LazySingleton instance;
         private LazySingleton() {}
@@ -1008,7 +1008,7 @@ Invariants:
 ### Q82: How does Double-Checked Locking (DCL) Singleton work? Why does it CRITICALLY BREAK without `volatile`?
 * **JVM Bytecode Instruction Reordering Breakdown**:
   * Double-Checked Locking attempts to minimize synchronization overhead by checking `instance == null` twice:
-    ```java`
+    ```java
     public class DclSingleton {
         private static volatile DclSingleton instance; // MUST BE VOLATILE!
 
@@ -1054,7 +1054,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 ### Q83: How does the Bill Pugh Singleton (Static Inner Class) achieve thread safety without locks or `volatile`?
 * **JLS Class Loading Invariants (JLS 12.4.2)**:
   * In Java, an inner static class is NOT loaded into memory when the outer class is loaded by the ClassLoader. It is loaded **lazily on-demand** only when its static members are explicitly referenced for the first time:
-    ```java`
+    ```java
     public class BillPughSingleton {
         private BillPughSingleton() {}
 
@@ -1077,7 +1077,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 ### Q84: How to BREAK Singleton via Java Reflection, and how to defend against it?
 * **Attack & Defensive Coding**:
   * **The Reflection Attack**: Java Reflection can bypass `private` access modifiers using `Constructor.setAccessible(true)`:
-    ```java`
+    ```java
     // ATTACK CODE:
     BillPughSingleton instance1 = BillPughSingleton.getInstance();
     Constructor<BillPughSingleton> constructor = BillPughSingleton.class.getDeclaredConstructor();
@@ -1086,7 +1086,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
     System.out.println(instance1 == instance2); // false (Singleton BROKEN!)
     ```
   * **The Solution (Constructor Guard)**: Throw an exception inside the private constructor if the singleton instance has already been instantiated:
-    ```java`
+    ```java
     public class SecureSingleton {
         private static boolean isInstantiated = false;
 
@@ -1106,7 +1106,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 ### Q85: How to BREAK Singleton via Serialization/Deserialization, and how to defend against it?
 * **Attack & `readResolve()` Solution**:
   * **The Serialization Attack**: When a Singleton implementing `Serializable` is serialized to a byte stream and deserialized back via `ObjectInputStream.readObject()`, Java creates an **entirely new object in heap memory**, completely bypassing all constructors:
-    ```java`
+    ```java
     // ATTACK CODE:
     ByteArrayOutputStream baos = new ByteArrayOutputStream();
     new ObjectOutputStream(baos).writeObject(BillPughSingleton.getInstance());
@@ -1116,7 +1116,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
     System.out.println(BillPughSingleton.getInstance() == instance2); // false (BROKEN!)
     ```
   * **The Solution (`readResolve`)**: Implement the special hook method `protected Object readResolve()`:
-    ```java`
+    ```java
     public class SerializableSingleton implements Serializable {
         private static final long serialVersionUID = 1L;
         private static final SerializableSingleton INSTANCE = new SerializableSingleton();
@@ -1136,12 +1136,12 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 ### Q86: How to BREAK Singleton via Cloning, and how to defend against it?
 * **Attack & `clone()` Defense**:
   * **The Cloning Attack**: If a singleton class extends a base class implementing `Cloneable`, calling `super.clone()` creates a shallow bitwise copy of the instance in heap memory without calling any constructor:
-    ```java`
+    ```java
     // ATTACK CODE:
     Singleton instance2 = (Singleton) instance1.clone(); // Creates 2nd instance!
     ```
   * **The Solution**: Explicitly override `clone()` to either throw `CloneNotSupportedException` or return the singleton instance directly:
-    ```java`
+    ```java
     @Override
     protected Object clone() throws CloneNotSupportedException {
         throw new CloneNotSupportedException("Cloning of Singleton instances is forbidden!");
@@ -1154,7 +1154,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 ### Q87: Why is the **Enum Singleton** (Joshua Bloch) considered the most bulletproof Singleton in Java?
 * **Comprehensive JVM Immunity**:
   * In *Effective Java*, Joshua Bloch recommends a single-element Enum as the gold-standard Singleton:
-    ```java`
+    ```java
     public enum EnumSingleton {
         INSTANCE;
 
@@ -1221,7 +1221,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 * **Dynamic Behavior Composition**:
   * The **Decorator Pattern** attaches additional responsibilities and behavior to an object dynamically at runtime using composition instead of rigid subclassing.
   * **Java I/O Standard Example**:
-    ```java`
+    ```java
     InputStream in = new GZIPInputStream(
                         new BufferedInputStream(
                             new FileInputStream("data.gz")));
@@ -1251,7 +1251,7 @@ Reordered Order:  [ 1. Allocate Heap Memory ] -> [ 3. Assign Reference ] -> [ 2.
 * **Behavioral Algorithm Encapsulation**:
   * The **Strategy Pattern** defines a family of interchangeable algorithms, encapsulates each one in a separate class, and makes them interchangeable at runtime (e.g., `PaymentStrategy` with `CreditCardPayment`, `PayPalPayment`, `CryptoPayment`).
   * **Java 8 Simplification**: Because strategies are single-method functional interfaces, developers can pass lambdas directly without writing concrete strategy classes:
-    ```java`
+    ```java
     Collections.sort(users, (u1, u2) -> u1.getSalary() - u2.getSalary());
     ```
 
@@ -1779,7 +1779,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
   * **Type Erasure**: At compile time, the Java compiler strips all generic type parameters (`<T>`) and replaces them with their bounding type (e.g., `Object` for `<T>`, or `Comparable` for `<T extends Comparable>`), inserting explicit type casts at call sites.
   * **Synthetic Bridge Methods**:
     * When a subclass overrides a generic method from a parent class with a concrete type:
-    ```java`
+    ```java
     public class Node<T> { public void set(T data) {} }
     public class StringNode extends Node<String> {
         @Override public void set(String data) {}
@@ -1802,7 +1802,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
        * Use when you only **WRITE** data into a collection (`list.add(item)`).
        * You can safely add instances of `T` (or subtypes) into `List<? super Integer>`.
   * **Classic Example (`Collections.copy`)**:
-    ```java`
+    ```java
     public static <T> void copy(List<? super T> dest, List<? extends T> src) {
         for (int i = 0; i < src.size(); i++) dest.set(i, src.get(i));
     }
@@ -1813,7 +1813,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 ### Q144: What are Java Records (Java 14–16 LTS), and how do they differ from standard classes?
 * **Immutable Data Carrier Mechanics**:
   * A `record` is a compact, transparent, immutable data carrier:
-    ```java`
+    ```java
     public record UserDto(Long id, String username, String email) {}
     ```
   * **Compiler-Generated Invariants**:
@@ -1821,7 +1821,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
     2. Generates canonical constructor, public accessor methods (`id()`, `username()`), `equals()`, `hashCode()`, and `toString()`.
     3. The class is implicitly `final` and extends `java.lang.Record` (cannot extend any other class).
     4. Supports **Compact Constructors** for parameter validation:
-       ```java`
+       ```java
        public record UserDto {
            public UserDto {
                Objects.requireNonNull(username, "Username cannot be null");
@@ -1834,7 +1834,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 ### Q145: What are Sealed Classes and Interfaces (Java 17 LTS)?
 * **Exhaustive Domain Hierarchy Control**:
   * **Sealed Classes (`sealed`, `permits`)** restrict which other classes or interfaces can extend or implement them:
-    ```java`
+    ```java
     public sealed interface PaymentStatus permits Success, Failed, Pending {}
     public final class Success implements PaymentStatus {}
     public final class Failed implements PaymentStatus {}
@@ -1842,7 +1842,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
     ```
   * **Permitted Subclasses MUST be**: `final`, `sealed`, or `non-sealed`.
   * **Compiler Exhaustiveness in Pattern Matching**: Enables exhaustive `switch` expressions without needing a dummy `default:` branch:
-    ```java`
+    ```java
     String message = switch (status) {
         case Success s -> "Payment successful";
         case Failed f -> "Payment failed";
@@ -1855,7 +1855,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 ### Q146: What is Pattern Matching for `switch` and `instanceof` (Java 17–21 LTS)?
 * **Type-Testing & Destructuring**:
   * Eliminates verbose explicit type casting:
-    ```java`
+    ```java
     // Java 17 Pattern Matching for instanceof:
     if (obj instanceof String s && s.length() > 5) {
         System.out.println(s.toUpperCase());
@@ -1907,7 +1907,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
     * If class `C` implements interfaces `A` and `B` which both define the exact same `default void foo()`:
     * The compiler flags a compilation error.
     * Class `C` **MUST explicitly override** the method and resolve the conflict manually:
-      ```java`
+      ```java
       public class C implements A, B {
           @Override
           public void foo() {
@@ -1923,7 +1923,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
   * `ThreadLocal` has severe overhead when used with millions of Virtual Threads (mutability, memory leaks if `remove()` is omitted, inheritance cloning costs).
   * **Scoped Values (`ScopedValue<T>`)**:
     * Immutable and bound to a specific lexical execution scope:
-      ```java`
+      ```java
       private static final ScopedValue<UserContext> USER = ScopedValue.newInstance();
 
       ScopedValue.where(USER, loggedInUser).run(() -> {
@@ -1962,7 +1962,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 ### Q154: What is the Java Module System (JPMS / Project Jigsaw) introduced in Java 9?
 * **Strong Encapsulation & Reliable Configuration**:
   * Encapsulates packages inside named modules declared in `module-info.java`:
-    ```java`
+    ```java
     module com.app.orders {
         requires com.app.payments;
         exports com.app.orders.api; // Internal implementation packages remain hidden!
@@ -2026,7 +2026,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
     3. **Redis Atomic Lua Script (Recommended - 100k+ req/sec)**:
        * Pre-load inventory into Redis (`stock:item:101 = 1000`).
        * Execute atomic Lua script on Redis single-threaded engine:
-         ```lua`
+         ```lua
          local stock = tonumber(redis.call('get', KEYS[1]))
          if stock and stock > 0 then
              redis.call('decr', KEYS[1])
@@ -2063,7 +2063,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
     2. Stop accepting new incoming HTTP requests (return 503 to readiness probes).
     3. Allow existing inflight HTTP requests up to 20 seconds to complete.
     4. Shutdown worker thread pools cleanly:
-       ```java`
+       ```java
        executor.shutdown(); // Stop accepting new tasks
        if (!executor.awaitTermination(15, TimeUnit.SECONDS)) {
            executor.shutdownNow(); // Cancel active tasks
@@ -2078,7 +2078,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
   * **The Mistake**: Calling `Files.readAllLines(path)` or `ObjectMapper.readValue(file)` loads all 10GB into JVM heap, triggering instant `OutOfMemoryError: Java heap space`.
   * **The Solution**: Use **Streaming Parsers**:
     1. **CSV Streaming**: Use `BufferedReader` with `Files.lines(path)`:
-       ```java`
+       ```java
        try (Stream<String> lines = Files.lines(Path.of("large.csv"))) {
            lines.forEach(this::processRecord); // Processes 1 line at a time (O(1) memory!)
        }
@@ -2101,7 +2101,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 ### Q163: Scenario: Why must `BigDecimal` ALWAYS be constructed with `String` instead of `double` in Financial Systems?
 * **IEEE 754 Floating-Point Inaccuracy**:
   * Primitives `double` and `float` use binary floating-point representation (IEEE 754), which cannot represent fractions like $0.1$ or $0.01$ accurately:
-    ```java`
+    ```java
     double a = 0.02;
     double b = 0.03;
     System.out.println(b - a); // Prints 0.009999999999999998 (CORRUPT CENTS!)
@@ -2118,7 +2118,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 * **String Immutability & Memory Footprint**:
   * **`String` is Immutable & Interned**: When a password is stored as a `String`, it resides in the JVM Heap and String Pool until garbage collected. If the JVM generates a heap dump or an attacker inspects process memory, the cleartext password remains visible in plain memory for hours!
   * **`char[]` Can Be Overwritten**: With a `char[]`, the developer can immediately overwrite the memory with zeros as soon as authentication finishes:
-    ```java`
+    ```java
     char[] password = getPasswordFromUser();
     authenticate(password);
     Arrays.fill(password, '\0'); // Memory wiped immediately!
@@ -2233,7 +2233,7 @@ Element '12' -> [ FilterSink.accept(12) ] (12 > 10? Yes)
 ---
 
 ### Challenge 1: Custom Thread-Safe Concurrent LRU Cache ($O(1)$ Operations)
-```java`
+```java
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -2350,7 +2350,7 @@ public class ConcurrentLruCache<K, V> {
 ---
 
 ### Challenge 2: Custom Bounded Blocking Queue using `ReentrantLock` & Dual `Condition`
-```java`
+```java
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -2420,7 +2420,7 @@ public class CustomBlockingQueue<T> {
 ---
 
 ### Challenge 3: Custom Thread Pool Implementation from Scratch
-```java`
+```java
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
@@ -2489,7 +2489,7 @@ public class CustomThreadPool {
 ---
 
 ### Challenge 4: Multi-Threaded Sequential Number Printing (3 Threads printing 1 to 100)
-```java`
+```java
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -2550,7 +2550,7 @@ public class SequentialNumberPrinter {
 ---
 
 ### Challenge 5: Producer-Consumer with Poison Pill Graceful Shutdown
-```java`
+```java
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 
@@ -2609,7 +2609,7 @@ public class PoisonPillPipeline {
 ---
 
 ### Challenge 6: Token Bucket Rate Limiter with Atomic Operations
-```java`
+```java
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -2666,7 +2666,7 @@ public class TokenBucketRateLimiter {
 ---
 
 ### Challenge 7: Deadlock Simulation & Programmatic Deadlock Detector using `ThreadMXBean`
-```java`
+```java
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadInfo;
 import java.lang.management.ThreadMXBean;
@@ -2722,7 +2722,7 @@ public class DeadlockDetectorDemo {
 ---
 
 ### Challenge 8: Asynchronous Multi-API Data Aggregator with `CompletableFuture`
-```java`
+```java
 import java.util.concurrent.*;
 
 /**
@@ -2773,7 +2773,7 @@ public class AsyncDataAggregator {
 ---
 
 ### Challenge 9: Custom Read-Write Lock from Scratch using `wait()` & `notifyAll()`
-```java`
+```java
 /**
  * Custom Read-Write Lock allowing concurrent reads or exclusive writes.
  */
@@ -2817,7 +2817,7 @@ public class CustomReadWriteLock {
 ---
 
 ### Challenge 10: Custom `HashMap` with Bitwise Buckets, Perturbation Hash & Rehashing
-```java`
+```java
 import java.util.Objects;
 
 /**
@@ -2917,7 +2917,7 @@ public class CustomHashMap<K, V> {
 ---
 
 ### Challenge 11: Top-K Frequent Elements in Real-Time Stream (Min-Heap)
-```java`
+```java
 import java.util.*;
 
 /**
@@ -2956,7 +2956,7 @@ public class TopKFrequentElements {
 ---
 
 ### Challenge 12: Distributed Idempotent Request Deduplicator with Sliding TTL
-```java`
+```java
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.DelayQueue;
 import java.util.concurrent.Delayed;
@@ -3019,7 +3019,7 @@ public class IdempotencyDeduplicator {
 ---
 
 ### Challenge 13: Parallel Multi-Threaded Chunk Downloader with `CountDownLatch`
-```java`
+```java
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -3059,7 +3059,7 @@ public class ParallelChunkProcessor {
 ---
 
 ### Challenge 14: Custom Lock-Free Spin-Lock using `AtomicBoolean`
-```java`
+```java
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -3085,7 +3085,7 @@ public class SpinLock {
 ---
 
 ### Challenge 15: Thread-Safe Generic Object Pool with `Semaphore`
-```java`
+```java
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.Semaphore;
@@ -3136,7 +3136,7 @@ public class ObjectPool<T> {
     2. **Type Erasure**: Once validation succeeds, the compiler **erases all generic type parameters (`<T>`)** from class and method signatures.
     3. **Bounding Replacement**: Unbounded type parameters `<T>` are replaced with `java.lang.Object`. Bounded type parameters `<T extends Comparable<T>>` are replaced with their first upper bound (`Comparable`).
     4. **Synthetic Cast Insertion**: The compiler automatically inserts explicit `checkcast` bytecode instructions at call sites where generic return values are consumed:
-       ```java`
+       ```java
        // Source Code:
        List<String> list = new ArrayList<>();
        list.add("hello");
@@ -3155,7 +3155,7 @@ public class ObjectPool<T> {
 ### Q177: What are Synthetic Bridge Methods in Java Generics? Why does polymorphism break without them?
 * **Dynamic Method Dispatch & Method Signature Preservation**:
   * When a subclass extends a generic parent class and specifies a concrete type parameter, Type Erasure creates a signature mismatch:
-    ```java`
+    ```java
     public class Node<T> {
         public void setData(T data) { ... }
     }
@@ -3171,7 +3171,7 @@ public class ObjectPool<T> {
     * If a caller invokes `Node node = new StringNode(); node.setData("text");`, dynamic method dispatch would bypass `StringNode.setData(String)` because the parameter types differ!
   * **The Compiler's Solution (Synthetic Bridge Method)**:
     * The compiler automatically generates a hidden **Synthetic Bridge Method** in `StringNode` bytecode:
-      ```java`
+      ```java
       // Generated by javac (ACC_BRIDGE, ACC_SYNTHETIC):
       public void setData(Object data) {
           setData((String) data); // Casts and delegates to the concrete method!
@@ -3185,7 +3185,7 @@ public class ObjectPool<T> {
 * **Runtime Reification Limitations & Defensive Workarounds**:
   * **1. `new T()` is Illegal**: Because `T` is erased to `Object` at runtime, the JVM does not know what constructor to invoke or how much memory to allocate.
     * *Solution*: Pass a `Class<T>` token or `Supplier<T>` factory:
-      ```java`
+      ```java
       public <T> T createInstance(Class<T> clazz) throws Exception {
           return clazz.getDeclaredConstructor().newInstance();
       }
@@ -3193,7 +3193,7 @@ public class ObjectPool<T> {
       ```
   * **2. `new T[]` is Illegal**: Java arrays are **reified** (they store their concrete component type in memory at runtime to enforce type safety during `a[0] = obj`). Because `T` is erased, the JVM cannot create a typed array.
     * *Solution*: Use `Array.newInstance(Class<T>, int capacity)`:
-      ```java`
+      ```java
       @SuppressWarnings("unchecked")
       public <T> T[] createArray(Class<T> clazz, int capacity) {
           return (T[]) java.lang.reflect.Array.newInstance(clazz, capacity);
@@ -3207,7 +3207,7 @@ public class ObjectPool<T> {
 ### Q179: What is Heap Pollution in Java Generics? What is `@SafeVarargs`?
 * **Type Safety Breach & Varargs Arrays**:
   * **Heap Pollution**: Occurs when a variable of a parameterized type refers to an object that is not of that parameterized type, leading to unexpected `ClassCastException`s at runtime:
-    ```java`
+    ```java
     List<String> stringList = new ArrayList<>();
     List rawList = stringList; // Warning: unchecked assignment
     rawList.add(Integer.valueOf(42)); // Heap Pollution!
@@ -3236,7 +3236,7 @@ public class ObjectPool<T> {
        * You can safely add elements of type `T` (and subtypes): `list.add(new Integer(5))`.
        * When reading, elements return as `Object` (loss of concrete type).
   * **The Gold Standard: `Collections.copy()`**:
-    ```java`
+    ```java
     public static <T> void copy(List<? super T> dest, List<? extends T> src) {
         // src PRODUCES elements (read via get) -> ? extends T
         // dest CONSUMES elements (written via set) -> ? super T
@@ -3251,7 +3251,7 @@ public class ObjectPool<T> {
 ### Q181: What are Multiple Bounds (`<T extends Class & Interface1 & Interface2>`) in Java Generics?
 * **Intersection Types & Rule Constraints**:
   * Java allows a generic type parameter to have multiple bounds using the `&` operator:
-    ```java`
+    ```java
     public <T extends Number & Comparable<T> & Serializable> void process(T value) {
         int val = value.intValue(); // Accessible from Number
         value.compareTo(value);     // Accessible from Comparable
@@ -3268,7 +3268,7 @@ public class ObjectPool<T> {
   * A **Recursive Type Bound** is a type parameter that references itself in its own bound: `<T extends Comparable<T>>` or `<T extends Builder<T>>`.
   * **The Subclass Builder Problem**: When subclassing a fluent Builder, methods in the parent builder return `ParentBuilder`, breaking method chaining on subclass methods!
   * **The Recursive Generics Solution**:
-    ```java`
+    ```java
     public abstract class BaseEntityBuilder<T extends BaseEntityBuilder<T>> {
         protected Long id;
 
@@ -3299,7 +3299,7 @@ public class ObjectPool<T> {
 ### Q183: How do you implement a Type-Safe Heterogeneous Container in Java?
 * **Dynamic Type Keying (`Map<Class<?>, Object>`)**:
   * Standard collections have fixed type parameters (`Map<String, Integer>`). A **Type-Safe Heterogeneous Container** allows storing and retrieving values of *different* types safely without unchecked casting:
-    ```java`
+    ```java
     import java.util.HashMap;
     import java.util.Map;
     import java.util.Objects;
@@ -3330,7 +3330,7 @@ public class ObjectPool<T> {
 
 ### Q184: How do you design a Generic Repository Pattern with Generic DAO in Java?
 * **Clean Architecture Abstraction**:
-  ```java`
+  ```java
   import java.io.Serializable;
   import java.util.List;
   import java.util.Optional;
@@ -3359,7 +3359,7 @@ public class ObjectPool<T> {
 
 ### Q185: How do you design a Generic Result / Response Envelope wrapper in Java for REST APIs?
 * **Type-Safe API Envelopes**:
-  ```java`
+  ```java
   import java.time.Instant;
 
   public record ApiResponse<T>(
@@ -3441,7 +3441,7 @@ public class ObjectPool<T> {
 ### Q189: How does Spring Data JPA dynamically implement Repositories from interfaces using Reflection and Proxies?
 * **Dynamic Query Generation without Concrete Classes**:
   * In Spring Data JPA, developers define interfaces without writing any implementation code:
-    ```java`
+    ```java
     public interface UserRepository extends JpaRepository<User, Long> {
         List<User> findByLastNameAndAgeGreaterThan(String lastName, int age);
     }
@@ -3495,7 +3495,7 @@ public class ObjectPool<T> {
     * Surrounds the target method invocation.
     * Takes `ProceedingJoinPoint` as a parameter.
     * Can modify input arguments, intercept execution, measure execution time, catch/swallow exceptions, or replace return values:
-      ```java`
+      ```java
       @Around("@annotation(LogExecutionTime)")
       public Object logTime(ProceedingJoinPoint joinPoint) throws Throwable {
           long start = System.currentTimeMillis();
@@ -3540,7 +3540,7 @@ public class ObjectPool<T> {
 ### Q195: What is the "Self-Invocation" Trap in Spring AOP (e.g., `@Transactional` failing)? How do you solve it?
 * **Proxy Bypass Hazard & Solutions**:
   * **The Problem**: A caller calls `service.publicMethodA()`. Inside `methodA()`, it calls `this.methodB()` (which is annotated with `@Transactional`):
-    ```java`
+    ```java
     @Service
     public class OrderService {
         public void placeOrder() {
@@ -3554,7 +3554,7 @@ public class ObjectPool<T> {
   * **Why It Fails**: In Java, `this` refers to the **underlying target instance**, NOT the Spring AOP Proxy wrapper. The method call `this.processPayment()` completely bypasses the proxy, and no transaction is opened!
   * **3 Production Solutions**:
     1. **Self-Injection (Recommended)**: Inject the bean into itself:
-       ```java`
+       ```java
        @Service
        public class OrderService {
            @Autowired @Lazy private OrderService self;
@@ -3599,7 +3599,7 @@ public class ObjectPool<T> {
   4. Ensure exclusive access to any mutable components (perform **defensive copying** in constructors and getters).
   5. Prevent `this` reference escape during construction.
 
-```java`
+```java
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
@@ -3640,7 +3640,7 @@ public final class ImmutableUser {
 ---
 
 ### Q200: Master Thread-Safe Class Implementation: High-Performance Concurrent Event Counter
-```java`
+```java
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
 

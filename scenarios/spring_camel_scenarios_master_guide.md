@@ -61,7 +61,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.camel.processor;
 
 import org.apache.camel.Exchange;
@@ -96,7 +96,7 @@ public class ModernOrderEnrichmentProcessor implements Processor {
 - **Sample Input & Output:**
   - **Input Exchange**: Body `"order_1234"` with header `X-Correlation-ID: c-9901`.
   - **Console Output**:
-    ```text`
+    ```text
     Processed message for Correlation ID [c-9901]. Body updated in-place.
     Enriched Body: ORDER_1234 [ENRICHED]. All existing headers preserved!
     ```
@@ -122,7 +122,7 @@ public class ModernOrderEnrichmentProcessor implements Processor {
   - When an incoming message body is an `InputStream` (e.g. from an HTTP or File endpoint), reading the stream in a `choice().when(...)` predicate **consumes the bytes**.
   - Subsequent processors or endpoints attempting to read the body find an **empty stream** (`EOF`), causing silent data loss!
   - **The Fix:** Enable Stream Caching globally or on the route:
-    ```java`
+    ```java
     from("file:inbox").streamCaching().choice()...
     ```
     Camel wraps the input stream in a `StreamCache` (spilling to temporary disk files if size exceeds `spoolThreshold` e.g. 128KB), allowing multiple EIPs to read the stream repeatedly without exhausting memory.
@@ -164,7 +164,7 @@ public class ModernOrderEnrichmentProcessor implements Processor {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.camel.aggregator;
 
 import org.apache.camel.AggregationStrategy;
@@ -217,7 +217,7 @@ class OrderBatchAggregationStrategy implements AggregationStrategy {
 - **Sample Input & Output:**
   - **Input Stream**: 3 records sent for tenant `T1` followed by a 5-second pause.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:48:01.010 DEBUG [main] c.p.c.a.OrderBatchAggregationRoute: Aggregating record 1 for tenant T1. Initialized list.
     2026-09-13 23:48:01.015 DEBUG [main] c.p.c.a.OrderBatchAggregationRoute: Aggregating record 2 for tenant T1.
     2026-09-13 23:48:01.020 DEBUG [main] c.p.c.a.OrderBatchAggregationRoute: Aggregating record 3 for tenant T1.
@@ -231,7 +231,7 @@ class OrderBatchAggregationStrategy implements AggregationStrategy {
 - **Standout Technical Answer:**
   - A standard `.split(body().tokenize("\n"))` loads the entire 10GB file into an in-memory `ArrayList<String>`, instantly triggering `OutOfMemoryError: Java heap space`.
   - **The Streaming Splitter Solution:**
-    ```java`
+    ```java
     from("file:inbox?noop=true")
         .split(body().tokenize("\n")).streaming()
             .to("direct:processLine");
@@ -250,7 +250,7 @@ class OrderBatchAggregationStrategy implements AggregationStrategy {
   - Calling `.split(...).parallelProcessing()` uses Camel's default shared thread pool (up to 10–20 threads).
   - If multiple large files are split simultaneously, all threads are saturated, blocking other routes.
   - **The Fix:** Provide an isolated, bounded thread pool:
-    ```java`
+    ```java
     ExecutorService customPool = new ThreadPoolBuilder(camelContext)
         .poolSize(8).maxPoolSize(16).maxQueueSize(1000).build("splitter-pool");
     from("...").split(body().tokenize("\n")).streaming().executorService(customPool)...
@@ -296,7 +296,7 @@ class OrderBatchAggregationStrategy implements AggregationStrategy {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.camel.error;
 
 import org.apache.camel.Exchange;
@@ -336,7 +336,7 @@ public class ResilientPaymentRoute extends RouteBuilder {
 - **Sample Input & Output:**
   - **Input Call**: `direct:chargePayment` triggering a simulated socket timeout.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:51:00.110 WARN  [main] o.a.c.p.e.RedeliveryErrorHandler: Failed delivery for (MessageId: m-101). On delivery attempt: 0 caught: SocketTimeoutException. Redelivering in 1000ms...
     2026-09-13 23:51:01.115 WARN  [main] o.a.c.p.e.RedeliveryErrorHandler: On delivery attempt: 1 caught: SocketTimeoutException. Redelivering in 2000ms...
     2026-09-13 23:51:03.120 WARN  [main] o.a.c.p.e.RedeliveryErrorHandler: On delivery attempt: 2 caught: SocketTimeoutException. Redelivering in 4000ms...
@@ -350,7 +350,7 @@ public class ResilientPaymentRoute extends RouteBuilder {
 - **Standout Technical Answer:**
   - If 500 requests fail simultaneously due to a network blip, retrying with exact fixed delays (`1000ms`, `2000ms`) causes all 500 clients to retry in lockstep, repeatedly crashing the downstream server (**Retry Storm**).
   - **Collision Avoidance (Jitter):**
-    ```java`
+    ```java
     onException(HttpException.class)
         .maximumRedeliveries(5)
         .redeliveryDelay(1000)
@@ -377,7 +377,7 @@ public class ResilientPaymentRoute extends RouteBuilder {
 - **Standout Technical Answer:**
   - Often, an application should retry on HTTP 503 Service Unavailable, but fail immediately on HTTP 400 Bad Request.
   - **`onWhen` Predicate:**
-    ```java`
+    ```java
     onException(HttpOperationFailedException.class)
         .onWhen(simple("${exception.statusCode} == 503"))
         .maximumRedeliveries(3)
@@ -417,7 +417,7 @@ public class ResilientPaymentRoute extends RouteBuilder {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.camel.threading;
 
 import org.apache.camel.builder.RouteBuilder;
@@ -448,7 +448,7 @@ public class BoundedSedaRoute extends RouteBuilder {
 - **Sample Input & Output:**
   - **Input Volume**: 10,000 audit events submitted to `direct:auditIngest`.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:53:10.010 DEBUG [main] c.p.c.t.BoundedSedaRoute: Queue size reached 5000. Producer thread paused via backpressure.
     2026-09-13 23:53:10.050 DEBUG [audit-consumer-workers-1] c.p.c.t.BoundedSedaRoute: Drained 100 events. Producer resumed.
     Zero OOM exceptions. Memory stabilized under 120MB.
@@ -460,7 +460,7 @@ public class BoundedSedaRoute extends RouteBuilder {
 - **What the Interviewer Evaluates:** Thread pool sizing, rejection policies (`CallerRunsPolicy`), and `ThreadPoolProfile`.
 - **Standout Technical Answer:**
   - Camel allows defining global or route-specific thread pool profiles:
-    ```java`
+    ```java
     ThreadPoolProfile profile = new ThreadPoolProfile("customAsyncPool");
     profile.setPoolSize(10);
     profile.setMaxPoolSize(50);
@@ -476,7 +476,7 @@ public class BoundedSedaRoute extends RouteBuilder {
 - **What the Interviewer Evaluates:** `camel-reactive-streams`, backpressure signals, and bridging Camel with Spring WebFlux.
 - **Standout Technical Answer:**
   - Using `camel-reactive-streams`:
-    ```java`
+    ```java
     CamelReactiveStreamsService rxCamel = CamelReactiveStreams.get(camelContext);
     Publisher<Exchange> publisher = rxCamel.from("direct:orders");
     Flux.from(publisher)
@@ -513,7 +513,7 @@ public class BoundedSedaRoute extends RouteBuilder {
 
 - **Sample Code:**
 
-```java`
+```java
 package com.production.camel.idempotency;
 
 import org.apache.camel.Exchange;
@@ -567,7 +567,7 @@ public class IdempotentPaymentRoute extends RouteBuilder {
 - **Sample Input & Output:**
   - **Input Call**: Two sequential requests with header `paymentId: PAY-9981`.
   - **Console Output**:
-    ```text`
+    ```text
     2026-09-13 23:55:01.015 INFO  [main] c.p.c.i.IdempotentPaymentRoute: Successfully charged card for Payment ID: PAY-9981
     2026-09-13 23:55:01.045 INFO  [main] c.p.c.i.IdempotentPaymentRoute: DUPLICATE DETECTED: Payment ID [PAY-9981]. Skipping charge.
     Duplicate payment neutralized cleanly without double debit!
@@ -582,7 +582,7 @@ public class IdempotentPaymentRoute extends RouteBuilder {
   - **Camel Saga EIP:**
     - Uses an in-memory or persistent `SagaService` (Saga Coordinator).
     - If Step 1 (Book Hotel) succeeds, but Step 2 (Book Flight) fails, the coordinator automatically triggers the registered **compensation endpoint** for Step 1 (`direct:cancelHotel`).
-    ```java`
+    ```java
     from("direct:trip")
         .saga()
             .to("direct:hotel")
@@ -600,7 +600,7 @@ public class IdempotentPaymentRoute extends RouteBuilder {
 - **What the Interviewer Evaluates:** `circuitBreaker()`, failure rate thresholds, slow call duration, and fallback routing.
 - **Standout Technical Answer:**
   - Camel 4 integrates natively with **Resilience4j**:
-    ```java`
+    ```java
     from("direct:invokeSupplier")
         .circuitBreaker()
             .resilience4jConfiguration()
@@ -623,7 +623,7 @@ public class IdempotentPaymentRoute extends RouteBuilder {
 - **Incident Summary:** When partner banking systems transmitted an unexpected 1.5GB XML file, Camel integration pods suffered immediate 100% CPU spikes, Stop-The-World GC thrashing, and pod terminations.
 - **Root Cause Forensics:**
   The route used standard XPath splitting:
-  ```java`
+  ```java
   // ANTI-PATTERN: XPath builds an in-memory W3C DOM tree!
   from("file:inbox")
       .split(xpath("/orders/order"))
@@ -634,7 +634,7 @@ public class IdempotentPaymentRoute extends RouteBuilder {
   3. The JVM ran out of memory, triggering perpetual GC pauses.
 - **The Permanent Fix:**
   Switch to **StAX tokenized XML streaming**:
-  ```java`
+  ```java
   from("file:inbox")
       .split(body().tokenizeXML("order", "orders")).streaming()
           .to("direct:processOrder");

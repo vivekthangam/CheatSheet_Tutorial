@@ -99,7 +99,7 @@ Before mastering Aspect-Oriented Programming, engineers must understand the low-
 
 ## 2. Beginner Code Walkthrough: Clean Execution-Time Metric Aspect
 
-```java`
+```java
 package com.example.aop.basics;
 
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -228,7 +228,7 @@ public class MethodExecutionTimerAspect {
 - **Cons**: CGLIB cannot proxy `final` methods or `final` classes.
 - **Hard Limits & Quotas**: Calling a `final` method on a CGLIB proxy executes the method on the uninitialized proxy state instead of delegating to the target instance, frequently causing `NullPointerException`.
 - **Production Code Blueprint**:
-```java`
+```java
 @Configuration
 @EnableAspectJAutoProxy(proxyTargetClass = true) // Enforce CGLIB class proxying
 public class AopConfiguration {
@@ -249,7 +249,7 @@ public class AopConfiguration {
 | ------------------------------------------------------------------------------ | --- | --------- |
 - **Cons**: Complex pointcut expressions slow down Spring container startup time during bean post-processing.
 - **Production Code Blueprint**:
-```java`
+```java
 // Intercept all methods annotated with @Audited in classes inside the billing module
 @Pointcut("@annotation(com.example.annotation.Audited) && within(com.example.billing..*)")
 public void billingAuditPointcut() {}
@@ -262,7 +262,7 @@ public void billingAuditPointcut() {}
 - **Pros**: Highly maintainable, self-documenting code; resilient to package refactoring.
 - **Cons**: Requires creating and managing custom annotation classes.
 - **Production Code Blueprint**:
-```java`
+```java
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface RateLimited {
@@ -278,7 +278,7 @@ public @interface RateLimited {
 - **Pros**: Deterministic control over interceptor sequence (e.g., ensure Security checks run before Database transactions).
 - **Cons**: Unordered aspects execute in arbitrary order, causing unpredictable production bugs.
 - **Production Code Blueprint**:
-```java`
+```java
 @Aspect
 @Component
 @Order(1) // Runs BEFORE @Order(2)
@@ -300,7 +300,7 @@ public class TransactionAspect { /* Database transaction demarcation */ }
 - **Pros**: Maximum execution speed, zero proxy overhead, intercepts any POJO constructor or field.
 - **Cons**: Requires `-javaagent:aspectjweaver.jar` JVM startup argument and custom build plugins (`aspectj-maven-plugin`).
 - **Production Code Blueprint**:
-```xml`
+```xml
 <!-- JVM Argument for Load-Time Weaving -->
 <!-- java -javaagent:/path/to/aspectjweaver.jar -jar app.jar -->
 ```
@@ -312,7 +312,7 @@ public class TransactionAspect { /* Database transaction demarcation */ }
 - **Pros**: Zero boilerplate in controllers or service classes.
 - **Cons**: Redis network round-trip adds 1-2ms latency per request.
 - **Production Code Blueprint**:
-```java`
+```java
 @Aspect
 @Component
 public class IdempotencyAspect {
@@ -350,7 +350,7 @@ public class IdempotencyAspect {
 - **Pros**: Centralizes compliance and regulatory audit logic (SOC2, PCI-DSS).
 - **Cons**: Must scrub sensitive fields (passwords, PII, credit card numbers) before serializing arguments to log sinks.
 - **Production Code Blueprint**:
-```java`
+```java
 @Aspect
 @Component
 public class AuditLogAspect {
@@ -375,7 +375,7 @@ public class AuditLogAspect {
 - **Pros**: Protects downstream microservices from traffic spikes without intrusive boilerplate.
 - **Cons**: In-memory buckets don't share limits across multi-pod Kubernetes clusters unless backed by Redis.
 - **Production Code Blueprint**:
-```java`
+```java
 @Aspect
 @Component
 public class RateLimiterAspect {
@@ -413,7 +413,7 @@ public class RateLimiterAspect {
 - **Pros**: Clean database-per-tenant isolation with zero tenant routing code in repositories.
 - **Cons**: Must clean `ThreadLocal` in a `finally` block to prevent thread pool contamination in Tomcat/Netty worker threads.
 - **Production Code Blueprint**:
-```java`
+```java
 @Aspect
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -439,7 +439,7 @@ public class TenantRoutingAspect {
 - **Pros**: Sub-millisecond startup times and tiny memory footprints for cloud-native microservices.
 - **Cons**: Complex custom Pointcuts using runtime SpEL expressions or dynamic classloader manipulation fail unless registered via `RuntimeHintsRegistrar`.
 - **Production Code Blueprint**:
-```java`
+```java
 public class AopRuntimeHints implements RuntimeHintsRegistrar {
     @Override
     public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
@@ -481,7 +481,7 @@ public class AopRuntimeHints implements RuntimeHintsRegistrar {
 
 # TRACK 4: PRODUCTION ENGINEERING & HIGH-THROUGHPUT BLUEPRINTS
 
-```java`
+```java
 package com.example.aop.production;
 
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -583,7 +583,7 @@ public class SlaAlertingAspect {
 > **Answer:**
 > 1. **Self-Injection:** Inject the bean into itself:
 >
-```java`
+```java
 >    @Service
 >    public class OrderService {
 >        @Autowired @Lazy private OrderService self;
@@ -593,7 +593,7 @@ public class SlaAlertingAspect {
 >    ```
 > 2. **AopContext.currentProxy():** Enable `@EnableAspectJAutoProxy(exposeProxy = true)` and invoke:
 >
-```java`
+```java
 >    ((OrderService) AopContext.currentProxy()).inner();
 >    ```
 > 3. **Architectural Separation (Recommended):** Extract the transactional method into a dedicated collaborator service.

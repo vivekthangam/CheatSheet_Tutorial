@@ -47,7 +47,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Follow-Up Trap:** *"Why can you read `exchange.getRequest().getBody()` only ONCE in standard WebFlux?"*
   - *Winning Answer:* "Because a reactive `Flux<DataBuffer>` is a hot, consumable stream. Once a downstream service or filter consumes the bytes, the stream is terminated and the buffers are released. Any subsequent call to read the body receives an empty `Flux.empty()` unless explicitly cached using `AdaptCachedBodyGlobalFilter`."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Component
 public class SafeAuditLoggingGatewayFilterFactory extends AbstractGatewayFilterFactory<SafeAuditLoggingGatewayFilterFactory.Config> {
 
@@ -95,7 +95,7 @@ public class SafeAuditLoggingGatewayFilterFactory extends AbstractGatewayFilterF
 - **Follow-Up Trap:** *"Why should you NEVER enable Feign client retry on non-idempotent HTTP POST endpoints?"*
   - *Winning Answer:* "If Service B processes a credit card charge successfully but the network packet times out before returning to Service A, Feign's automatic retry will issue a second `POST` request, charging the customer twice! Retries must be strictly restricted to idempotent endpoints (GET, PUT, DELETE) or endpoints supporting deduplication keys."
 - **Production Sample Code & Walkthrough:**
-```yaml`
+```yaml
 # application.yml: Golden Ratio Timeout Configuration
 spring:
   cloud:
@@ -136,7 +136,7 @@ resilience4j:
 - **Follow-Up Trap:** *"What is the purpose of a Resilience4j ThreadPoolBulkhead vs a SemaphoreBulkhead?"*
   - *Winning Answer:* "A `SemaphoreBulkhead` limits concurrent calls on the caller's existing thread (ideal for non-blocking WebFlux). A `ThreadPoolBulkhead` allocates an isolated, dedicated thread pool with its own bounded queue (ideal for blocking legacy I/O), preventing slow calls from exhausting the main container thread pool!"
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Service
 public class ResilientInventoryClient {
 
@@ -180,7 +180,7 @@ public class ResilientInventoryClient {
 - **Follow-Up Trap:** *"Why do `@ConfigurationProperties` classes update automatically without `@RefreshScope` in modern Spring Boot 3?"*
   - *Winning Answer:* "Spring Boot 3 natively binds `@ConfigurationProperties` beans during refresh events automatically without needing `@RefreshScope`, avoiding proxy recreation overhead for pure property holders."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @RestController
 @RefreshScope // Proxy instance recreated dynamically upon /actuator/refresh!
 public class PaymentFeeController {
@@ -214,7 +214,7 @@ public class PaymentFeeController {
 - **Follow-Up Trap:** *"What happens if OpenFeign does NOT have `micrometer-tracing` on the classpath?"*
   - *Winning Answer:* "OpenFeign will execute standard HTTP calls without injecting the `traceparent` header. The downstream microservice treats the call as a brand-new trace, generating a new `traceId` and permanently severing the distributed trace tree!"
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Configuration
 public class TracingAsyncConfig {
 
@@ -242,7 +242,7 @@ public class TracingAsyncConfig {
 - **Symptoms:** When the payment database experienced a temporary 3-second network hiccup, all 3 upstream microservices crashed within 60 seconds with 100% CPU and exhausted thread pools.
 - **Root Cause Forensics:**
   A developer configured default OpenFeign retries on all Feign clients:
-  ```java`
+  ```java
   @Bean
   public Retryer feignRetryer() {
       return new Retryer.Default(100, 1000, 5); // 5 retries per failed call!

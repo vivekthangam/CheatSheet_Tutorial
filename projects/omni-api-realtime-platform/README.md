@@ -20,7 +20,7 @@
 
 ## 2. Unified Platform Directory Structure
 
-```text`
+```text
 projects/omni-api-realtime-platform/
 ├── package.json                   # Dependencies & build scripts
 ├── tsconfig.json                  # TypeScript compiler configuration (ES2022)
@@ -71,7 +71,7 @@ projects/omni-api-realtime-platform/
   - **Idempotency Deduplication**: Inspects `Idempotency-Key` on `POST /api/v1/orders`. Replaying the same key returns the cached response with `X-Cache: HIT (Idempotent replay)`.
   - **RFC 7807 Problem Details**: Errors return standardized `application/problem+json` payloads.
 
-```bash`
+```bash
 # Fetch products with ETag
 curl -i http://localhost:4000/api/v1/products
 
@@ -93,7 +93,7 @@ curl -i -X POST http://localhost:4000/api/v1/orders \
   - Eliminates N+1 query problem using an in-memory microtask batching `DataLoader`.
   - Batches customer lookups across all items into a single bulk query `batchGetCustomers([ids])`.
 
-```bash`
+```bash
 # Query products with nested author/customer resolution
 curl -X POST http://localhost:4000/graphql \
   -H "Content-Type: application/json" \
@@ -110,7 +110,7 @@ curl -X POST http://localhost:4000/graphql \
   3. **Client Streaming RPC**: `BatchIngestEvents(stream ClientEvent) -> IngestSummary`
   4. **Bidirectional Streaming RPC**: `LiveInventorySync(stream InventoryUpdate) -> stream InventoryAck`
 
-```bash`
+```bash
 # Run the end-to-end gRPC verification client
 bun run src/grpc/client.ts
 ```
@@ -125,7 +125,7 @@ bun run src/grpc/client.ts
   - Periodic `: keep-alive\n\n` comments every 15 seconds to prevent cloud load balancer idle dropouts.
   - **Resume Replay**: Accepts `Last-Event-ID` header or `?lastEventId=<id>` query param and replays missed events from the circular 500-event memory buffer.
 
-```bash`
+```bash
 # Connect and stream live events
 curl -N http://localhost:4000/api/v1/events/stream
 
@@ -142,7 +142,7 @@ curl -N -H "Last-Event-ID: 5" http://localhost:4000/api/v1/events/stream
   - Dual-phase heartbeat state machine (30s Ping interval, Opcode `0x9`/`0xA`, forced socket termination on zombie detection).
   - Topic-based Pub/Sub (`channel` & `topic` routing).
 
-```json`
+```json
 // Example Subscription Frame
 {
   "action": "SUBSCRIBE",
@@ -166,7 +166,7 @@ curl -N -H "Last-Event-ID: 5" http://localhost:4000/api/v1/events/stream
 
 All events emitted across WebSockets, SSE, and Socket.IO adhere to the standard envelope schema defined in `src/common/envelope.ts`:
 
-```json`
+```json
 {
   "id": "018d45a2-3b4c-7def-89ab-cdef01234567",
   "source": "urn:omni:service:orders",
@@ -195,7 +195,7 @@ All events emitted across WebSockets, SSE, and Socket.IO adhere to the standard 
 - Node.js v18+ or Bun v1.2+
 
 ### Run the Unified Platform
-```bash`
+```bash
 # 1. Start the HTTP/REST/GraphQL/SSE/WS/Socket.IO server (Port 4000)
 bun run src/server.ts
 
@@ -216,7 +216,7 @@ bun run src/grpc/client.ts
 ## 6. Verification and Type Safety
 
 Validate the entire TypeScript codebase with zero errors:
-```bash`
+```bash
 bun x tsc --noEmit
 ```
 * (Result: Zero compile errors, exit code 0)*

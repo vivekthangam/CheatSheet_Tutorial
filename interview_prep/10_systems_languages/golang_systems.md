@@ -108,7 +108,7 @@ GMP Scheduler Architecture & Work Stealing:
 
 ### Technical Deep Dive
 Channels are NOT primitive runtime constructs; they are managed by the `runtime.hchan` struct:
-```go`
+```go
 type hchan struct {
     qcount   uint           // Total items in circular buffer
     dataqsiz uint           // Buffer capacity (e.g., make(chan T, 10))
@@ -175,7 +175,7 @@ Memorizing channel edge-case rules is mandatory for mission-critical Go engineer
   3. **Unknown/Dynamic Size**: Slices sized dynamically via variables (`make([]byte, dynamicSize)`).
   4. **Stack Overflow**: Exceeds maximum stack frame limits.
 
-```bash`
+```bash
 # Verify compiler escape decisions:
 go build -gcflags="-m -m" main.go
 # Output: ./main.go:12: moved to heap: localVal
@@ -254,7 +254,7 @@ A production Gin API microservice experienced gradual memory growth over 48 hour
    `curl http://localhost:6060/debug/pprof/goroutine?debug=2`.
 2. Found **180,000 active Goroutines** blocked at `runtime.chansend1()`.
 3. Code inspection revealed an unbuffered channel used for asynchronous analytics tracking:
-   ```go`
+   ```go
    func trackEvent(evt Event) {
        ch := make(chan Event) // Unbuffered!
        go func() {
@@ -266,7 +266,7 @@ A production Gin API microservice experienced gradual memory growth over 48 hour
 
 #### Remediation & Prevention
 - Replaced unbuffered channel with a buffered channel with non-blocking send (`select` with `default`):
-  ```go`
+  ```go
   select {
   case ch <- evt:
   default:

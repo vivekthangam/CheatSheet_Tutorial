@@ -79,7 +79,7 @@
 
 The diagram below captures the complete memory layout of a containerized Java process: from the operating system cgroups memory limits down through native off-heap memory, thread stacks, Metaspace, and the generational JVM garbage-collected heap.
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph HostContainer ["Linux Host / Docker Container / Kubernetes Pod (Cgroup Limit: e.g. 4GB)"]
         subgraph NativeOS ["Operating System & Native Memory (Non-Heap)"]
@@ -145,7 +145,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
 * 🏠 **Real-World Mental Picture**: You turn on the kitchen sink faucet to wash dishes. When you finish, you leave the faucet dripping into a plugged sink. At first, you don't notice anything wrong. But hour after hour, water slowly rises. Eventually, the water overflows, flooding your entire kitchen floor and ruining the house!
 * 🔍 **How It Works in Java**: In Java, you don't delete memory manually. The Garbage Collector sweeps away objects that have zero references pointing to them. If you add an object to a `static List` or never remove a listener, that pointer stays alive forever. Over days or weeks, millions of useless objects accumulate until the JVM crashes with `OutOfMemoryError`.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class LeakyService {
       // STATIC list lives forever; items added are NEVER released!
       private static final List<byte[]> CACHE = new ArrayList<>();
@@ -168,7 +168,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
   * **OS Crash (OOMKilled)**: The landlord arrives with a bulldozer and instantly knocks your house down with zero warning because your entire property consumed more power than the neighborhood grid allowed.
 * 🔍 **How It Works in Java**: When the JVM cannot find space on the Heap, it throws `java.lang.OutOfMemoryError: Java heap space`. But when the total operating system memory of the container (including C libraries and thread stacks) exceeds the Docker/Kubernetes RAM limit, the Linux kernel sends `SIGKILL` (Exit Code 137). The JVM dies instantly with zero stack trace!
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // Triggers JVM OutOfMemoryError:
   try {
       int[] hugeArray = new int[Integer.MAX_VALUE - 2];
@@ -189,7 +189,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
   * A `HashMap` object itself only takes about 48 bytes on the Heap (its shallow size: array pointer, size counter, load factor).
   * But that map might hold 1,000,000 user profiles consuming 500 MB of RAM. The **Retained Heap** of that map is 500 MB!
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class CustomerDirectory {
       // Shallow size of directory: ~24 bytes (just the pointer)
       // Retained size of directory: 200 Megabytes! (Holds all customer objects)
@@ -212,7 +212,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
   4. JNI native pointers.
   It traverses all object references outward like a spiderweb. Any object unreachable from these roots is considered garbage.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   void doWork() {
       User activeUser = new User("Alice"); // GC Root! (Local variable on Stack)
       process(activeUser);
@@ -237,7 +237,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
   * `SoftReference<User> soft = new SoftReference<>(u);`
   * `WeakReference<User> weak = new WeakReference<>(u);`
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // Soft cache: automatically cleared by JVM before throwing OutOfMemoryError!
   SoftReference<byte[]> imageCache = new SoftReference<>(new byte[50_000_000]);
 
@@ -258,7 +258,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
 * 🏠 **Real-World Mental Picture**: Imagine a King living in a castle with his personal chef and driver. The chef and driver have no other connections in the kingdom. If the King is exiled, the chef and driver lose their jobs and leave with him (**The King dominates his staff**). But if the palace guards are paid by both the King and the Parliament, exiling the King does *not* fire the guards (**The King does not dominate the guards**).
 * 🔍 **How It Works in Java**: Eclipse MAT uses graph theory to calculate the Dominator Tree of a heap dump. It immediately reveals the "King" objects in your application—the single root objects holding onto hundreds of megabytes of child objects.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class ShoppingSession {
       // The ShoppingSession DOMINATES the Cart and OrderItems.
       // If the Session is invalidated and collected, the entire cart tree vanishes!
@@ -276,7 +276,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
 * 🏠 **Real-World Mental Picture**: Detectives investigating a bank robbery don't guess what happened based on rumors. They take detailed high-resolution photographs of the crime scene: where every safe was opened, what footprints were on the floor, and where every tool was left. A Heap Dump is that exact forensic crime scene photo of your JVM memory.
 * 🔍 **How It Works in Java**: Generated using `-XX:+HeapDumpOnOutOfMemoryError` or `jcmd <PID> GC.heap_dump /tmp/dump.hprof`. The file contains the class names, field values, and reference graphs of every object alive at that moment. You open it in tools like Eclipse MAT or IntelliJ Profiler.
 * 💻 **Quick Configuration**:
-  ```bash`
+  ```bash
   # Production JVM flags for automatic forensic capture on crash:
   java -XX:+HeapDumpOnOutOfMemoryError \
        -XX:HeapDumpPath=/var/log/dumps/app_oom.hprof \
@@ -294,7 +294,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
 * 🏠 **Real-World Mental Picture**: You check into a hotel room. In the bedside drawer, you leave your passport, wallet, and a dirty gym towel. When you check out, the hotel forgets to clean the room and immediately gives the room key to the next guest. The next guest opens the drawer and finds your private documents, and the hotel drawers gradually fill with trash until no rooms are available!
 * 🔍 **How It Works in Java**: In web servers like Tomcat, Netty, or Spring Boot, worker threads never die; they wait in a pool to process the next incoming HTTP request. If you call `threadLocal.set(userContext)`, that object stays attached to the thread's internal `threadLocals` map indefinitely unless you explicitly call `threadLocal.remove()`.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   public class SecurityFilter implements Filter {
       private static final ThreadLocal<UserContext> CTX = new ThreadLocal<>();
 
@@ -321,7 +321,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
 * 🏠 **Real-World Mental Picture**: The city installs a public trash can on a busy sidewalk. Thousands of pedestrians drop empty coffee cups into it every day. But the city forgets to hire a sanitation worker to ever empty the can. Eventually, trash spills over onto the sidewalk, blocks the street, and shuts down traffic!
 * 🔍 **How It Works in Java**: A `static` field belongs to the `Class` object, which is loaded into Metaspace and anchored by the System ClassLoader (a permanent GC Root). Any object added to a static collection is chained directly to a GC Root and can **never** be garbage collected.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // DANGEROUS: Unbounded static cache!
   public class TokenService {
       private static final Map<String, Token> TOKENS = new ConcurrentHashMap<>();
@@ -348,7 +348,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
 * 🏠 **Real-World Mental Picture**: You move to a new apartment. You give your new mailing address to a local car dealership so they can mail you a flyer. Five years later, you move to another country, but you never cancel your subscription. The dealership keeps printing and sending heavy catalogs every week to your old address forever.
 * 🔍 **How It Works in Java**: If a singleton service (`GlobalEventBus`) holds a list of listeners: `listeners.add(this)`, the singleton now holds a strong reference to your short-lived controller or UI dialog. Even when the user closes the window or finishes the transaction, the singleton prevents the controller from ever being garbage collected!
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   class UserSession implements AutoCloseable {
       public UserSession(GlobalBroker broker) {
           broker.registerListener(this); // Long-lived broker holds strong reference to this session!
@@ -373,7 +373,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
 * 🏠 **Real-World Mental Picture**: Imagine a university library. The reading room has 500 wooden study desks where students sit and read books (**The Heap**). On the top floor is a locked administrative archive containing the architectural blueprints of the library and the employee files of every professor (**Metaspace**).
 * 🔍 **How It Works in Java**: In Java 8+, PermGen was replaced by **Metaspace**, which allocates native OS memory directly. When a class is loaded, its metadata (field names, method bytecode, annotations) is stored in Metaspace. If an application dynamically generates millions of classes (via CGLIB, ByteBuddy, or Groovy scripts) without unloading them, it crashes with `OutOfMemoryError: Metaspace`.
 * 💻 **Quick Code Example**:
-  ```bash`
+  ```bash
   # Check live metaspace usage using jcmd:
   jcmd <PID> VM.metaspace
   ```
@@ -388,7 +388,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
 * 🏠 **Real-World Mental Picture**: Your house has a strict rule: the cleaning crew inspects and moves every single piece of furniture every Saturday morning (GC pauses). To avoid this, you rent a private industrial storage locker across town. The cleaning crew never enters your storage locker, but you must remember to manually throw away old boxes yourself, or the storage locker will overflow.
 * 🔍 **How It Works in Java**: Allocated using `ByteBuffer.allocateDirect(1024)` or Netty's `ByteBufAllocator`. Bypasses the JVM heap and GC entirely, allowing the OS network card (NIC) to write network packets straight into RAM without intermediate copying (Zero-Copy). If not explicitly freed, it crashes with `OutOfMemoryError: Direct buffer memory`.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // Allocates 100 MB directly from native OS RAM:
   ByteBuffer buffer = ByteBuffer.allocateDirect(100 * 1024 * 1024);
   // Bypasses JVM Garbage Collection!
@@ -406,7 +406,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
   $$\text{Container Memory} = \text{Heap (-Xmx)} + \text{Metaspace} + (\text{Threads} \times \text{Xss}) + \text{Direct Memory} + \text{JIT CodeCache} + \text{Native C-Heap}$$
   If this sum exceeds the Kubernetes `resources.limits.memory`, the kernel's Out-Of-Memory Killer (`oom-killer`) sends signal 9 (`SIGKILL`). $128 + 9 = 137$.
 * 💻 **Diagnostic Check**:
-  ```bash`
+  ```bash
   # Check if Kubernetes killed your pod for memory violations:
   kubectl describe pod <pod-name> | grep -E "OOMKilled|Exit Code"
   # Look for: Last State: Terminated, Reason: OOMKilled, Exit Code: 137
@@ -422,7 +422,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
 * 🏠 **Real-World Mental Picture**: You put your household trash into bags and set them on the curb. But the city's sanitation truck is broken down and only visits your street once every 3 months. Trash bags pile up on the sidewalk, in your driveway, and on your front lawn until nobody can enter the house!
 * 🔍 **How It Works in Java**: An object with a `finalize()` method cannot be reclaimed in a normal GC cycle. It is placed into a `FinalizerReference` queue. A single-threaded JVM daemon (`FinalizerThread`) runs finalizers one by one. If one finalizer blocks on a network call or runs slowly, millions of objects back up, causing a catastrophic `OutOfMemoryError`.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // DEPRECATED & DANGEROUS:
   class BadConnection {
       @Override
@@ -447,7 +447,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
 * 🏠 **Real-World Mental Picture**: You attach a garden hose to an outdoor spigot and turn the valve completely open. When you finish watering the lawn, you drop the hose on the grass and walk away with the water blasting. The water runs all night, draining the neighborhood reservoir until the water company shuts off service to the entire block.
 * 🔍 **How It Works in Java**: Sockets and file streams are wrappers around native OS **File Descriptors**. If you open an `InputStream` and don't call `.close()`, the native file descriptor stays open in the Linux kernel table. Eventually, the process hits `ulimit -n` and crashes with `java.io.IOException: Too many open files`.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // SAFE: try-with-resources guarantees .close() is called even on exceptions!
   try (InputStream in = Files.newInputStream(path);
        BufferedReader reader = new BufferedReader(new InputStreamReader(in))) {
@@ -465,7 +465,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
 * 🏠 **Real-World Mental Picture**: A small town maintains a leather-bound book containing official town words. If every resident who receives a random tracking number or receipt orders the town clerk to permanently engrave that random 32-character number into the town dictionary, the book expands to 50,000 pages and the clerk takes 2 hours just to look up the word *"Hello"*.
 * 🔍 **How It Works in Java**: `string.intern()` places the string into the JVM's native C++ `StringTable`. The StringTable has a fixed bucket count (default 60,013 buckets). If you intern millions of unique request IDs, the hash table suffers catastrophic bucket collisions, degrading lookup time from $O(1)$ to $O(N)$ and consuming massive native memory.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // FATAL BUG: Interning dynamic IDs!
   public void onMessage(String json) {
       String traceId = extractTraceId(json);
@@ -488,7 +488,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
   * `StackOverflowError`: Infinite recursion (`void recurse() { recurse(); }`) exceeds the thread stack size (`-Xss 1m`).
   * `OutOfMemoryError: unable to create new native thread`: An unmanaged thread pool spawns thousands of OS threads until hitting Linux `/proc/sys/kernel/threads-max` or consuming all virtual memory.
 * 💻 **Quick Code Example**:
-  ```java`
+  ```java
   // NEVER spawn unbounded threads directly:
   // while(true) new Thread(() -> doWork()).start(); // CRASHES OS!
 
@@ -535,7 +535,7 @@ Welcome to Java memory management and diagnostics! If terms like *retained heap*
 * 🏠 **Real-World Mental Picture**: Airport security has a high-tech 3D X-ray scanner. Instead of manually opening and searching every traveler's suitcase by hand, the scanner displays the exact shape, density, and location of every item inside the bag in 2 seconds. A profiler is that X-ray scanner for your JVM heap.
 * 🔍 **How It Works in Java**: Tools like **Eclipse Memory Analyzer (MAT)**, **IntelliJ Profiler**, **JProfiler**, and **Async-Profiler** analyze heap dumps and track allocation events in real time. They calculate Dominator Trees, find duplicate strings, and trace GC Roots to pinpoint leaks within minutes.
 * 💻 **Quick Terminal Command**:
-  ```bash`
+  ```bash
   # Profile memory allocations for 30 seconds with zero overhead using Async-Profiler:
   asprof -e alloc -d 30 -f /tmp/alloc_flamegraph.html <PID>
   ```
@@ -584,7 +584,7 @@ Running Java in production without forensic crash flags is negligence. If a JVM 
 
 Add these essential flags to every production JVM:
 
-```bash`
+```bash
 # 1. Capture full heap dump automatically when OOM occurs:
 -XX:+HeapDumpOnOutOfMemoryError
 
@@ -608,7 +608,7 @@ When a JVM throws `OutOfMemoryError: Java heap space`, it rarely dies cleanly on
 Below are 5 standalone, executable Java simulations demonstrating how real production memory leaks occur and how to reproduce them locally for profiling.
 
 #### Lab 1: Unbounded Static Cache Simulation (`OutOfMemoryError: Java heap space`)
-```java`
+```java
 package com.vortex.labs;
 
 import java.util.HashMap;
@@ -646,7 +646,7 @@ public class Lab1HeapLeak {
 ```
 
 #### Lab 2: Dynamic Metaspace Class Explosion (`OutOfMemoryError: Metaspace`)
-```java`
+```java
 package com.vortex.labs;
 
 import java.lang.reflect.Proxy;
@@ -677,7 +677,7 @@ public class Lab2MetaspaceLeak {
 ```
 
 #### Lab 3: Unreleased Direct ByteBuffer Allocation (`OutOfMemoryError: Direct buffer memory`)
-```java`
+```java
 package com.vortex.labs;
 
 import java.nio.ByteBuffer;
@@ -704,7 +704,7 @@ public class Lab3DirectMemoryLeak {
 ```
 
 #### Lab 4: Thread Pool ThreadLocal Memory Bleed
-```java`
+```java
 package com.vortex.labs;
 
 import java.util.concurrent.*;
@@ -736,7 +736,7 @@ public class Lab4ThreadLocalLeak {
 ```
 
 #### Lab 5: Native File Descriptor Leak (`java.io.IOException: Too many open files`)
-```java`
+```java
 package com.vortex.labs;
 
 import java.io.*;
@@ -772,7 +772,7 @@ public class Lab5FileDescriptorLeak {
 
 When an application is leaking memory, capture the heap dump **before** the container crashes:
 
-```bash`
+```bash
 # Method 1: Using jcmd (Recommended - lowest overhead)
 jcmd <PID> GC.heap_dump /tmp/production_dump.hprof
 
@@ -803,7 +803,7 @@ Step 4: Execute OQL (Object Query Language) to inspect instance values
 ```
 
 #### Practical OQL Queries for Deep Investigation
-```sql`
+```sql
 -- Find all HashMaps holding more than 10,000 entries:
 SELECT m FROM java.util.HashMap m WHERE m.size > 10000
 
@@ -824,7 +824,7 @@ SELECT t.name.toString(), t FROM java.lang.Thread t
 
 When memory usage grows on your Linux server, but JVM heap graphs remain completely flat at 20%, the leak is **Off-Heap**. Enable Native Memory Tracking:
 
-```bash`
+```bash
 # Step 1: Start JVM with NMT enabled:
 java -XX:NativeMemoryTracking=detail -jar app.jar
 
@@ -888,7 +888,7 @@ If your Pod limit is **4GB**, set `-Xmx2560m` (60–65% of container RAM), reser
 
 Below is an enterprise-grade, lightweight watchdog that runs inside your JVM. It monitors Heap, Metaspace, and Direct Memory via MXBeans, logs warnings, and automatically triggers an emergency heap dump when memory pressure exceeds safe thresholds:
 
-```java`
+```java
 package com.vortex.memory;
 
 import com.sun.management.HotSpotDiagnosticMXBean;
@@ -997,7 +997,7 @@ public final class VortexMemorySentinel {
 * **Question**: "When should an architect use a `SoftReference` instead of a `WeakReference`?"
 * **Architectural Answer**: A `WeakReference` is reclaimed by the Garbage Collector on the **very next GC cycle**, regardless of available memory. It is designed for canonicalizing maps (such as `WeakHashMap`) where an object should only exist as long as someone else holds a strong reference. A `SoftReference` is cleared **only when the JVM is running low on memory** before throwing an `OutOfMemoryError`. It is designed for memory-sensitive in-memory caches.
 * **Production Code**:
-  ```java`
+  ```java
   // In-memory cache using SoftReference:
   SoftReference<byte[]> image = new SoftReference<>(loadImage());
   ```
@@ -1116,7 +1116,7 @@ public final class VortexMemorySentinel {
 * **Question**: "Why does forgetting to call `deflater.end()` cause native memory crashes even when the Java heap has 80% free space?"
 * **Architectural Answer**: `java.util.zip.Deflater` and `Inflater` wrap the native C `zlib` library via JNI. When instantiated, the native C library allocates memory directly from the operating system C-Heap using `malloc()`. This off-heap memory is completely invisible to JVM garbage collection. Calling `deflater.end()` invokes `free()` in the native library. If omitted, the native memory stays allocated until the process runs out of address space or the Linux kernel kills the container with `SIGKILL` (Exit 137).
 * **Production Code Proof**:
-  ```java`
+  ```java
   // LEAKY CODE:
   public byte[] compressBad(byte[] input) {
       Deflater deflater = new Deflater();
@@ -1155,7 +1155,7 @@ public final class VortexMemorySentinel {
   4. The systemd service limit (`TasksMax` in the unit file),
   the kernel's `clone()` system call immediately fails with `EAGAIN`. Java translates this error into `OutOfMemoryError: unable to create new native thread`, completely independent of free RAM!
 * **Production Shell Proof**:
-  ```bash`
+  ```bash
   # Check current limits:
   ulimit -u
   cat /proc/sys/kernel/threads-max
@@ -1165,7 +1165,7 @@ public final class VortexMemorySentinel {
   # appuser          hard    nproc          65536
   ```
 * **Production Java Fix**:
-  ```java`
+  ```java
   // DANGEROUS: Unbounded cached thread pool launches unlimited threads!
   // ExecutorService pool = Executors.newCachedThreadPool();
 
@@ -1183,12 +1183,12 @@ public final class VortexMemorySentinel {
 * **Question**: "Which Spring Boot Actuator endpoint and Prometheus PromQL query proves the presence of a memory leak without taking a heap dump?"
 * **Architectural Answer**: Inspecting heap usage alone is misleading because Java heaps naturally climb between GC cycles. A true memory leak is proven when the **post-garbage-collection baseline** climbs continuously over time. Spring Boot Actuator exposes JVM memory metrics at `/actuator/metrics/jvm.memory.used`.
 * **Production PromQL Metric Proof**:
-  ```promql`
+  ```promql
   # Alert if post-GC Old Gen memory increases by more than 15% every hour over 6 hours:
   deriv(jvm_memory_used_bytes{area="heap",id=~".*Old.*"}[1h]) > 0
   ```
 * **Automated Diagnostic Script**:
-  ```bash`
+  ```bash
   #!/usr/bin/env bash
   # Polls Actuator every 30 seconds and outputs used heap in MB:
   while true; do
@@ -1204,7 +1204,7 @@ public final class VortexMemorySentinel {
 * **Question**: "Why does dynamic proxy generation in batch processing frameworks cause `OutOfMemoryError: Metaspace`?"
 * **Architectural Answer**: When a proxy framework (such as CGLIB, ByteBuddy, or Javassist) creates a proxy class, it compiles new bytecode and injects it into Metaspace via `ClassLoader.defineClass()`. If a new proxy is generated inside an item processing loop without caching, each iteration generates a brand-new class with a unique name (e.g. `UserService$$EnhancerByCGLIB$$4f3a2b1`). Because loaded classes cannot be garbage collected while their `ClassLoader` is alive, Metaspace inflates rapidly until hitting `-XX:MaxMetaspaceSize`.
 * **Production Code Proof**:
-  ```java`
+  ```java
   // LEAKY CODE: Creating Enhancer inside the loop:
   for (Record r : records) {
       Enhancer enhancer = new Enhancer();
@@ -1231,7 +1231,7 @@ public final class VortexMemorySentinel {
 * **Question**: "Why did Java 9 introduce `java.lang.ref.Cleaner`, and how does it prevent object resurrection vulnerabilities?"
 * **Architectural Answer**: In `Object.finalize()`, an object awaiting finalization could assign `this` to a static field (`GlobalRegistry.saved = this;`), effectively resurrecting itself from the dead! This broke JVM memory assumptions. `java.lang.ref.Cleaner` uses phantom references and requires the cleaning action (the `Runnable`) to be completely decoupled from the target object. The runnable must **never** capture a reference to the monitored object.
 * **Production Code Proof**:
-  ```java`
+  ```java
   import java.lang.ref.Cleaner;
 
   public class NativeBufferWrapper implements AutoCloseable {
@@ -1290,7 +1290,7 @@ public final class VortexMemorySentinel {
   * `-XX:+CrashOnOutOfMemoryError`: Instructs HotSpot to immediately abort the process using an internal signal (`SIGABRT` / `SIGSEGV`). It bypasses all shutdown hooks and generates an **OS core dump** and HotSpot crash log (`hs_err_pid.log`).
 * **Architectural Decision**: In production cloud environments where disk space is limited, use `-XX:+ExitOnOutOfMemoryError` paired with `-XX:+HeapDumpOnOutOfMemoryError`. In native JNI-heavy environments where C memory corruption is suspected, use `-XX:+CrashOnOutOfMemoryError` to inspect the native core dump in `gdb`.
 * **Kubernetes Pod Spec Example**:
-  ```yaml`
+  ```yaml
   env:
     - name: JAVA_TOOL_OPTIONS
       value: >-
@@ -1307,7 +1307,7 @@ public final class VortexMemorySentinel {
 ### Scenario 28: Complex OQL (Object Query Language) scripts for Eclipse MAT.
 * **Question**: "Provide 5 production-grade OQL queries used by Staff SREs to triage complex heap dumps."
 * **Architectural Answer**:
-  ```sql`
+  ```sql
   -- 1. Find all Spring singleton beans holding more than 50 MB of retained memory:
   SELECT b, b.@retainedHeapSize FROM org.springframework.beans.factory.support.DefaultListableBeanFactory b 
   WHERE b.@retainedHeapSize > 52428800
@@ -1331,7 +1331,7 @@ public final class VortexMemorySentinel {
 * **Question**: "Demonstrate why a `ConcurrentHashMap` leaks memory when used as a session store and provide the production Caffeine replacement."
 * **Architectural Answer**: A `ConcurrentHashMap` holds strong references to all inserted keys and values until `remove()` is called. In a session store where sessions expire, if users abandon sessions without logging out, the map will grow endlessly. Caffeine uses the **Window TinyLFU (W-TinyLFU)** admission policy and thread-safe background eviction buffers to guarantee hard ceilings and time-based TTL expiration.
 * **Production Code Comparison**:
-  ```java`
+  ```java
   // LEAKY: Grows infinitely with active users
   private final Map<String, Session> leakStore = new ConcurrentHashMap<>();
 
@@ -1358,7 +1358,7 @@ public final class VortexMemorySentinel {
 * **Question**: "How do you capture an allocation flame graph using `async-profiler` in production without stopping the service?"
 * **Architectural Answer**: Async-Profiler hooks into the JVM's Thread Local Allocation Buffer (TLAB) allocator (`-e alloc`). Instead of sampling CPU instruction pointers, it records every time a thread requests a new memory allocation or allocates outside a TLAB.
 * **Production Command**:
-  ```bash`
+  ```bash
   # Download and run async-profiler live on PID 4210 for 60 seconds:
   ./asprof -e alloc -d 60 -f /tmp/alloc_flamegraph.html 4210
   ```
@@ -1372,7 +1372,7 @@ public final class VortexMemorySentinel {
   $$\text{Arenas} = 8 \times \text{Number of CPU Cores}$$
   On a 16-core machine, glibc creates $128$ arenas, each 64 MB in size. A multi-threaded Java application with hundreds of threads will map up to **8 GB of virtual memory** solely for glibc arenas! Even worse, memory freed back to glibc is often fragmented and cannot be returned to the OS.
 * **Production Fix**: Preload `jemalloc` or configure glibc arena bounds in your Dockerfile:
-  ```dockerfile`
+  ```dockerfile
   # Option 1: Limit glibc arenas:
   ENV MALLOC_ARENA_MAX=2
 
@@ -1387,7 +1387,7 @@ public final class VortexMemorySentinel {
 * **Question**: "What triggers `Requested array size exceeds VM limit`, and how do you design a `BigArray` that bypasses the 2-billion element limit?"
 * **Architectural Answer**: Java array indexing is defined using a signed 32-bit `int`, giving a theoretical max index of $2^{31} - 1$ ($2,147,483,647$). However, the JVM reserves header words, limiting real arrays to `Integer.MAX_VALUE - 2`. To store more elements, allocate a two-dimensional chunked array:
 * **Production Code Proof**:
-  ```java`
+  ```java
   public class ChunkedBigLongArray {
       private static final int CHUNK_SIZE = 1 << 30; // 1 billion elements per chunk
       private static final int MASK = CHUNK_SIZE - 1;
@@ -1422,7 +1422,7 @@ public final class VortexMemorySentinel {
 * **Question**: "Why does opening a `java.util.zip.ZipFile` leak native memory if closed asynchronously?"
 * **Architectural Answer**: `ZipFile` delegates to native C code (`zip_util.c`) that memory-maps the central directory of the zip archive. If the `ZipFile` is not closed deterministically via `try-with-resources`, the native file mapping persists until finalization.
 * **Production Code Proof**:
-  ```java`
+  ```java
   // PRODUCTION FIX: Always wrap ZipFile in try-with-resources:
   public void processArchive(File file) throws IOException {
       try (ZipFile zip = new ZipFile(file)) {
@@ -1446,7 +1446,7 @@ public final class VortexMemorySentinel {
 ### Scenario 35: Why catching `OutOfMemoryError` corrupts database connection pools.
 * **Question**: "Demonstrate what happens to a HikariCP pool when an application catches `OutOfMemoryError`."
 * **Architectural Answer**: When a thread executing a SQL query encounters OOM, it gets interrupted while holding a leased connection from the pool. If high-level code catches OOM:
-  ```java`
+  ```java
   try {
       doDbWork();
   } catch (OutOfMemoryError e) {
@@ -1461,7 +1461,7 @@ public final class VortexMemorySentinel {
 * **Question**: "What is a Humongous Object in G1 GC and why does it bypass the Young Generation?"
 * **Architectural Answer**: In G1 GC, the heap is split into equal-sized regions (typically 1 MB to 32 MB). Any object whose size exceeds **50% of the G1 region size**is classified as a**Humongous Object**. Humongous objects are allocated directly into contiguous regions in the **Old Generation**, bypassing Eden completely!
 * **Production Fix**: If allocation flamegraphs show frequent humongous allocations, increase region size:
-  ```bash`
+  ```bash
   -XX:G1HeapRegionSize=16m
   ```
 
@@ -1471,7 +1471,7 @@ public final class VortexMemorySentinel {
 * **Question**: "How does a fast publisher with a slow subscriber trigger an OutOfMemoryError in reactive streams?"
 * **Architectural Answer**: If a Publisher emits 100,000 items/sec while a Subscriber can only write 1,000 items/sec to disk, the reactive framework buffers unconsumed events in memory. Without backpressure, the internal queue expands endlessly until OOM occurs.
 * **Production Code Proof**:
-  ```java`
+  ```java
   // PRODUCTION FIX: Enforce backpressure strategies:
   Flux.create(emitter -> streamEvents(emitter))
       .onBackpressureBuffer(10_000, 
@@ -1486,7 +1486,7 @@ public final class VortexMemorySentinel {
 * **Question**: "Why does Linux Transparent HugePages (THP) cause multi-second GC pauses, and why should it be disabled?"
 * **Architectural Answer**: Linux THP dynamically attempts to coalesce 4 KB pages into 2 MB pages in the background using `khugepaged`. When memory is fragmented, THP forces synchronous defragmentation during memory allocation, stalling Java threads for up to 2,000 ms.
 * **Production Linux Command**:
-  ```bash`
+  ```bash
   # Disable THP permanently:
   echo never > /sys/kernel/mm/transparent_hugepage/enabled
   echo never > /sys/kernel/mm/transparent_hugepage/defrag
@@ -1497,7 +1497,7 @@ public final class VortexMemorySentinel {
 ### Scenario 39: String duplication analysis and `-XX:+UseStringDeduplication` in G1.
 * **Question**: "How much memory do duplicate strings typically consume, and how does G1 eliminate them automatically?"
 * **Architectural Answer**: In enterprise microservices, identical strings (e.g. repeated JSON keys, status codes) often occupy 20–30% of total heap. G1 GC includes an automated background string deduplicator:
-  ```bash`
+  ```bash
   -XX:+UseG1GC -XX:+UseStringDeduplication
   ```
   During GC, G1 inspects strings that survive young generation cycles. If two distinct `String` objects share identical character values, G1 points both `String` objects to the same underlying `byte[]` array, reclaiming the duplicate array memory with zero application code changes!
@@ -1515,7 +1515,7 @@ public final class VortexMemorySentinel {
 ### Scenario 41: Complete Prometheus Alertmanager rule for JVM OOM prediction.
 * **Question**: "Write a production Prometheus alerting rule to detect memory leaks 2 hours before an outage."
 * **Architectural Answer**:
-  ```yaml`
+  ```yaml
   groups:
     - name: JVM_Memory_Alerts
       rules:
@@ -1536,7 +1536,7 @@ public final class VortexMemorySentinel {
 ### Scenario 42: `Unsafe.allocateMemory()` manual off-heap lifecycle.
 * **Question**: "What modern Java 22+ API replaces `sun.misc.Unsafe` for off-heap memory management?"
 * **Architectural Answer**: The **Foreign Function & Memory API (Project Panama / JEP 454)**. It provides `Arena` and `MemorySegment` with deterministic, scoped lifecycle management:
-  ```java`
+  ```java
   // Automatically freed at end of try-with-resources block!
   try (Arena arena = Arena.ofConfined()) {
       MemorySegment segment = arena.allocate(1024 * 1024); // 1 MB off-heap
@@ -1549,7 +1549,7 @@ public final class VortexMemorySentinel {
 ### Scenario 43: Finalizer queue backlog diagnosis via `jmap -finalizerinfo`.
 * **Question**: "How do you check if an OOM is caused by a stalled `FinalizerThread`?"
 * **Architectural Answer**:
-  ```bash`
+  ```bash
   jmap -finalizerinfo <PID>
   ```
   If output shows:
@@ -1579,7 +1579,7 @@ public final class VortexMemorySentinel {
 ### Scenario 46: Kubernetes graceful termination hook taking heap dump before SIGKILL.
 * **Question**: "How do you configure Kubernetes to capture a heap dump before pod eviction?"
 * **Architectural Answer**: Use a container `preStop` hook:
-  ```yaml`
+  ```yaml
   lifecycle:
     preStop:
       exec:
@@ -1595,11 +1595,11 @@ public final class VortexMemorySentinel {
 ### Scenario 47: Pauseless heap dumping using Linux `gcore`.
 * **Question**: "How do you capture a heap dump from a 128 GB JVM without pausing application threads?"
 * **Architectural Answer**: A standard `jcmd GC.heap_dump` pauses the JVM for up to 60 seconds. Instead, use Linux `gcore` to take a native process core dump using OS copy-on-write page table freezing in **less than 100 milliseconds**:
-  ```bash`
+  ```bash
   gcore -o /dumps/core.dump <PID>
   ```
   Then extract the HPROF heap dump offline on another server using JDK's `jhsdb`:
-  ```bash`
+  ```bash
   jhsdb jmap --exe $JAVA_HOME/bin/java --core /dumps/core.dump --binaryheap --dumpfile dump.hprof
   ```
 
@@ -1608,7 +1608,7 @@ public final class VortexMemorySentinel {
 ### Scenario 48: `WeakHashMap` value holding key reference anti-pattern.
 * **Question**: "Explain why storing a value that points back to its key completely defeats `WeakHashMap`."
 * **Architectural Answer**: In `WeakHashMap`, the **key**is held via a `WeakReference`, but the**value**is held via a**StrongReference**. If the value contains a reference back to the key:
-  ```java`
+  ```java
   class Value { Key k; } // Holds strong pointer to key!
   ```
   The key is reachable via a strong reference from the value table, preventing the Garbage Collector from ever clearing the weak reference! The map leaks memory permanently.
@@ -1853,7 +1853,7 @@ public final class VortexMemorySentinel {
 
 #### ❓ Question 6: What command triggers a heap dump on a live production JVM with minimal latency impact?
 * **Staff-Level Answer**:
-  ```bash`
+  ```bash
   jcmd <PID> GC.heap_dump -all=false /tmp/dump.hprof
   ```
   Passing `-all=false` instructs the JVM to dump **live objects only**. It runs a preliminary garbage collection pass before writing the dump, skipping uncollected garbage. This reduces the resulting file size by 50–80% and drastically reduces the Stop-The-World disk writing pause time compared to dumping all dead objects.
@@ -2012,7 +2012,7 @@ In containerized Kubernetes deployments, one of the most frustrating incidents i
 ### Forensic Commands for Linux Memory Inspection
 When Native Memory Tracking (`jcmd <PID> VM.native_memory detail`) reports normal numbers but Linux `top` shows memory ballooning, run these low-level host diagnostics:
 
-```bash`
+```bash
 # 1. Inspect exact memory mapping breakdown for the JVM PID
 cat /proc/<PID>/smaps_rollup
 
@@ -2036,7 +2036,7 @@ ENV MALLOC_ARENA_MAX=2
 
 When a high-severity production alert triggers for memory exhaustion:
 
-```bash`
+```bash
 # STEP 1: Capture PID of the JVM
 JVM_PID=$(pgrep -f java | head -n 1)
 
@@ -2059,7 +2059,7 @@ cat /proc/$JVM_PID/smaps_rollup > /tmp/smaps_rollup.txt
 
 Save this script as a sidecar or cron monitor inside your production containers:
 
-```bash`
+```bash
 #!/usr/bin/env bash
 # jvm_leak_sentry.sh - Proactive JVM Memory Leak Watchdog
 set -euo pipefail

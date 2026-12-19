@@ -84,7 +84,7 @@ The core engine of Kubernetes operates on a continuous, infinite control loop:
 
 A single, clean, declarative manifest (`app-deployment-service.yaml`) demonstrating best-practice container orchestration for a Spring Boot service:
 
-```yaml`
+```yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -163,7 +163,7 @@ spec:
 1. **`CrashLoopBackOff` (Exit Code 1 / 137 / 255):**
    - **What happens:** The container starts, fails almost immediately (e.g. database connection refused, missing environment variable, or uncaught exception), and exits. K8s attempts to restart it, but to prevent CPU spinning, K8s injects an exponential backoff delay (10s, 20s, 40s, up to 5 minutes).
    - **How to triage:**
-     ```bash`
+     ```bash
      kubectl describe pod <pod-name>       # View exit code & event log
      kubectl logs <pod-name> --previous    # View console logs from BEFORE it crashed!
      ```
@@ -174,7 +174,7 @@ spec:
    - **What happens:** Requests sent to `payment-service` fail with HTTP 503 or connection timeout.
    - **Cause:** Either the Service selector does not match the Pod labels (`app: payment-svc` vs `app: payment-service`), OR all Pods are failing their `readinessProbe`, causing K8s to pull them out of the Service endpoint pool!
    - **Triage command:**
-     ```bash`
+     ```bash
      kubectl get endpoints payment-service
      # If the ENDPOINTS column says <none>, your pods are either failing readiness or mislabeled!
      ```
@@ -490,7 +490,7 @@ This is the "Grand Finale" where we deploy your **Expense Manager** (React + Spr
 ## 📄 2. Production-Grade Java Manifest
 This YAML includes the "Deep-Dive" features like non-root users, resource limits, and specific probes.
 
-```yaml`
+```yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:

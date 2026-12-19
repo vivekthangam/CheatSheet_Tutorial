@@ -43,7 +43,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
     - JavaScript recursion cannot be paused midway; once a render begins, it monopolizes the main thread until the entire tree finishes ($O(N)$ blocking).
   - **The Fiber Reconciler Solution (React 16+):**
     - Replaced the native call stack with a **virtual stack frame implemented as a singly-linked list of Fiber nodes**:
-      ```typescript`
+      ```typescript
       interface FiberNode {
         tag: WorkTag;
         key: null | string;
@@ -74,7 +74,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Verify input responsiveness remains at 60fps while background calculation is deferred.
 
 - **Sample Code:**
-```tsx`
+```tsx
 import React, { useState, useTransition, useDeferredValue } from 'react';
 
 export function FiberConcurrentSearch({ dataSet }: { dataSet: string[] }) {
@@ -116,7 +116,7 @@ export function FiberConcurrentSearch({ dataSet }: { dataSet: string[] }) {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 User rapidly types "enterprise" (10 keystrokes in 400ms):
 [Sync Lane] Input value updated to "e" -> Paint
 [Transition Lane] Began filtering 10,000 items...
@@ -155,7 +155,7 @@ Result: Zero frame drops, zero typing lag. Keystroke latency < 16ms.
   3. Validate that fast machines render instantly without debounce delays.
 
 - **Sample Code:**
-```tsx`
+```tsx
 import React, { useState, useDeferredValue, memo } from 'react';
 
 const HeavyChartList = memo(({ search }: { search: string }) => {
@@ -184,7 +184,7 @@ export function AdaptiveSearch() {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Fast Desktop: Keypress 'A' -> Deferred render finishes in 31ms (No artificial 300ms debounce wait!).
 Slow Phone: Rapid typing 'ABCD' -> Phone defers intermediate renders ('A', 'AB', 'ABC') 
 and renders directly to 'ABCD' as soon as main thread is free.
@@ -203,7 +203,7 @@ and renders directly to 'ABCD' as soon as main thread is free.
     - If your component does not have proper **Cleanup Functions**, restoring the component will cause memory leaks, duplicate WebSocket connections, or dangling event listeners.
   - **The Bug Exposed by StrictMode:**
     - If `useEffect` adds an event listener or connects a socket without returning a cleanup function:
-      ```typescript`
+      ```typescript
       useEffect(() => {
         window.addEventListener('resize', handleResize);
         // MISSING CLEANUP!
@@ -212,7 +212,7 @@ and renders directly to 'ABCD' as soon as main thread is free.
     - StrictMode immediately proves that on unmount and remount, **two duplicate event listeners** now run in memory!
   - **The Anti-Pattern:**Using a `useRef` flag to prevent the second effect runs**bypasses the exact safety check React designed**.
   - **The Production Fix:**Always provide an**AbortController** or explicit teardown:
-    ```typescript`
+    ```typescript
     useEffect(() => {
       const controller = new AbortController();
       fetch('/api/data', { signal: controller.signal });
@@ -230,7 +230,7 @@ and renders directly to 'ABCD' as soon as main thread is free.
   3. Verify StrictMode double-invocations cleanly cancel stale in-flight requests.
 
 - **Sample Code:**
-```tsx`
+```tsx
 import React, { useState, useEffect } from 'react';
 
 export function ResilientUserLoader({ userId }: { userId: string }) {
@@ -272,7 +272,7 @@ export function ResilientUserLoader({ userId }: { userId: string }) {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [StrictMode Dev Mount 1] Initiating fetch for /api/users/101
 [StrictMode Dev Cleanup] Invoking abortController.abort()
 [ABORT] Fetch for user 101 aborted safely.
@@ -313,7 +313,7 @@ Zero memory leaks, zero duplicate state mutations.
   3. Validate zero visual tearing during concurrent background store mutations.
 
 - **Sample Code:**
-```tsx`
+```tsx
 import React, { useSyncExternalStore } from 'react';
 
 // External Store (e.g. Micro-frontend global event bus or WebSocket hub)
@@ -358,7 +358,7 @@ export function BtcTicker() {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Concurrent Render initiated with Snapshot BTC = $65,000.
 Background WebSocket pushes BTC = $65,500 midway through Fiber traversal.
 useSyncExternalStore detected reference divergence!
@@ -377,7 +377,7 @@ DOM committed with unified BTC = $65,500 across all UI nodes. Zero visual tearin
   - **Why Stale Closures Occur:**
     - In JavaScript, a closure retains references to variables in its outer lexical scope at the time the function was **created**.
     - When the component mounts (`count = 0`), `useEffect` executes and creates the interval callback:
-      ```typescript`
+      ```typescript
       setInterval(() => {
         setCount(count + 1); // Captured count = 0 forever!
       }, 1000);
@@ -402,7 +402,7 @@ DOM committed with unified BTC = $65,500 across all UI nodes. Zero visual tearin
   3. Validate accurate, zero-drift timing with zero stale closures.
 
 - **Sample Code:**
-```tsx`
+```tsx
 import React, { useState, useEffect, useRef } from 'react';
 
 // Production Custom Hook: Resilient to stale closures
@@ -437,7 +437,7 @@ export function ProductionStopwatch() {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Second 1: Elapsed: 1s
 Second 2: Elapsed: 2s
 Second 3: Elapsed: 3s
@@ -473,7 +473,7 @@ Timer advances accurately. Zero timer restarts, zero closure staleness.
   3. Validate that child skips re-renders only when referential identity is preserved.
 
 - **Sample Code:**
-```tsx`
+```tsx
 import React, { useState, useCallback, memo } from 'react';
 
 // Memoized Child
@@ -504,7 +504,7 @@ export function ParentDashboard() {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Initial Mount:
 [RENDER-CHILD] ExpensiveButton rendered: Submit Action
 
@@ -547,7 +547,7 @@ ExpensiveButton re-rendered: ZERO times (Referential stability verified).
   3. Validate that dispatch buttons never re-render when state mutates.
 
 - **Sample Code:**
-```tsx`
+```tsx
 import React, { createContext, useContext, useState, useMemo, ReactNode } from 'react';
 
 // Split Context: Separate State from Dispatch
@@ -588,7 +588,7 @@ export function ThemeToggleButton() {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Initial Render:
 [RENDER] ThemedHeader re-rendered!
 [RENDER] ThemeToggleButton rendered (Static)!
@@ -629,7 +629,7 @@ User clicks "Toggle Theme":
   3. Position rendered nodes using absolute translation offsets.
 
 - **Sample Code:**
-```tsx`
+```tsx
 import React, { useState, UIEvent } from 'react';
 
 interface VirtualListProps {
@@ -678,7 +678,7 @@ export function VirtualizedList({ items, itemHeight, viewportHeight }: VirtualLi
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Loaded 100,000 records.
 Total virtual height calculated: 4,000,000 px.
 Scroll Top: 120,000 px -> Computed visible range: Row 3000 to Row 3020.
@@ -716,7 +716,7 @@ Memory usage: 4.2 MB (Compared to 1.8 GB without virtualization - 99.7% reductio
   3. Compose Client Component as a child slot within the Server Component.
 
 - **Sample Code:**
-```tsx`
+```tsx
 // ProductDetails.server.tsx (Server Component - 0KB client bundle)
 // Direct database / filesystem access!
 import db from '@/lib/db';
@@ -752,7 +752,7 @@ export function FavoriteButton({ productId, initialCount }: { productId: string;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Client requests page /products/101:
 Server executes ProductDetails query in 2.1ms.
 Streams RSC Wire Format containing serialized product data + Client Button slot marker.
@@ -787,7 +787,7 @@ Database driver, Prisma ORM, and SQL queries remained 100% on the server.
   3. Validate automatic rollback if server throws validation error.
 
 - **Sample Code:**
-```tsx`
+```tsx
 'use client';
 import React, { useOptimistic, useState } from 'react';
 
@@ -837,7 +837,7 @@ export function OptimisticWallet() {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Click "Transfer $200":
 Balance drops instantly from $1500 -> $1300 (0ms UI lag).
 Server Action resolves in 800ms -> Balance finalized at $1300.
@@ -883,7 +883,7 @@ useOptimistic catches failure: Rollback triggered! Balance immediately restored 
   3. Revert cleanly on error and invalidate on completion.
 
 - **Sample Code:**
-```tsx`
+```tsx
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 interface CardItem { id: string; title: string; }
@@ -930,7 +930,7 @@ export function useUpdateCardMutation(cardId: string) {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 User edits card title to "Refactor Fiber":
 [onMutate] Aborted 1 pending background query for ['card', '101'].
 [onMutate] Cache optimistically updated. UI updates in 0ms.
@@ -954,7 +954,7 @@ Zero race conditions, zero ghost overwrites.
       `Invalid Hook Call: Hooks can only be called inside the body of a function component.`
   - **Webpack 5 Module Federation Solution:**
     - Configure `ModuleFederationPlugin` with **Shared Scope**:
-      ```javascript`
+      ```javascript
       new ModuleFederationPlugin({
         name: 'trading_mfe',
         shared: {
@@ -982,7 +982,7 @@ Zero race conditions, zero ghost overwrites.
   3. Verify shared React runtime reuse across Shell and Remote apps.
 
 - **Sample Code:**
-```javascript`
+```javascript
 // webpack.config.js (Remote Micro-Frontend)
 const { ModuleFederationPlugin } = require('webpack').container;
 const deps = require('./package.json').dependencies;
@@ -1028,7 +1028,7 @@ if (container) {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Shell loads remoteEntry.js from https://mfe.internal/analytics/remoteEntry.js:
 [Module Federation] Negotiated shared module 'react' (version 18.2.0).
 [Module Federation] Shell React instance shared with Remote Analytics.

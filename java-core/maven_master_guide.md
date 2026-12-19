@@ -24,7 +24,7 @@ A production-grade engineering handbook covering the **Apache Maven Build Engine
 
 ## 🧠 The Rigid Assembly Line
 
-```mermaid`
+```mermaid
 flowchart LR
     subgraph Maven_Assembly_Line["Maven Deterministic Linear Assembly Line (Default Lifecycle)"]
         direction LR
@@ -62,7 +62,7 @@ flowchart LR
 ##### 4. Production Failure Modes & SRE Diagnostics
 - **Premature Deployment Traps**: Running `mvn clean deploy` in CI without gating tests can push untested or broken snapshot binaries to remote artifact repositories if tests are skipped via `-DskipTests` in downstream pipelines.
 - **Build Drift Forensics**:
-  ```bash`
+  ```bash
   # Print the exact calculated execution plan showing all bound plugins and phases
   mvn fr.jcgay.maven.plugins:buildplan-maven-plugin:list
 
@@ -113,7 +113,7 @@ Relying on developers or CI runners to install a global `mvn` binary causes "Wor
 
 Maven has **3 distinct, independent lifecycles**. Invoking a phase from one lifecycle does NOT execute phases from another lifecycle:
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph Maven_Lifecycles["Maven 3 Independent Lifecycles Architecture"]
         subgraph Clean_Lifecycle["1. Clean Lifecycle (Workspace Hygiene)"]
@@ -165,7 +165,7 @@ flowchart TB
   - *Symptom*: CI agents on Windows fail with `Failed to clean project: File locked by another process`.
   - *Mitigation*: Ensure CI build runners kill lingering test workers (`taskkill /F /IM java.exe`) or leverage the `@Retryable` clean plugin configuration.
 - **CI Diagnosis Commands**:
-  ```bash`
+  ```bash
   # Check which process holds file locks on Windows
   handle.exe target
 
@@ -198,7 +198,7 @@ Maven executes two completely separate pipelines: first the **Clean lifecycle**u
 
 The Default Lifecycle comprises 23 sequential phases. If you invoke any phase, Maven executes **every preceding phase in strict chronological order**:
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph Stage1["Stage 1: Validation & Init (Phases 1-2)"]
         direction LR
@@ -260,7 +260,7 @@ flowchart TD
   - `-Dmaven.test.skip=true`: Disables phase 13 (`test-compile`) and phase 15 (`test`). Test classes are never compiled, allowing broken test code to escape into repositories.
   - `-DskipTests`: Compiles test classes in phase 13, but skips test execution in phase 15. This is the only safe mechanism for fast CI builds.
 - **SRE Triaging Commands**:
-  ```bash`
+  ```bash
   # View exact execution plan showing which plugin goal runs in each phase
   mvn fr.jcgay.maven.plugins:buildplan-maven-plugin:list-phase
 
@@ -305,7 +305,7 @@ flowchart TD
 
 Maven phases do nothing on their own; they are empty hooks. Functionality is provided by **Plugins**, which bind specific **Goals**(implemented as**Mojos** - Maven Plain Old Java Objects) to phases.
 
-```mermaid`
+```mermaid
 flowchart LR
     subgraph Plugin_Mojos["Plugin Ecosystem (Mojo Goals)"]
         direction TB
@@ -367,7 +367,7 @@ flowchart LR
   - *Symptom*: Plugin fails with `java.lang.ClassCastException: org.slf4j.impl.StaticLoggerBinder cannot be cast to...`
   - *Cause*: A plugin leaked or imported logging implementations directly into the Project ClassLoader realm, colliding with Maven core SLF4J bindings.
 - **SRE Triaging Commands**:
-  ```bash`
+  ```bash
   # Inspect detailed metadata, parameters, and bound phases for any plugin goal
   mvn help:describe -Dplugin=org.apache.maven.plugins:maven-compiler-plugin:3.13.0 -Ddetail
 
@@ -394,7 +394,7 @@ Plugin Goal Binding:
 ## 2.1 Compiler Plugin (`maven-compiler-plugin`)
 Controls `javac` compilation, Java release version, and annotation processors:
 
-```xml`
+```xml
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-compiler-plugin</artifactId>
@@ -432,7 +432,7 @@ Controls `javac` compilation, Java release version, and annotation processors:
 ### Why Failsafe is Critical for Integration Testing:
 If a test fails inside Surefire, the build aborts immediately. If you started a Testcontainers PostgreSQL container in `pre-integration-test`, an immediate abort leaves the container running as a zombie process! Failsafe guarantees `post-integration-test` runs to cleanly shut down containers before failing the build in `verify`.
 
-```xml`
+```xml
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-failsafe-plugin</artifactId>
@@ -457,7 +457,7 @@ The **Maven Shade Plugin** solves this by:
 1. Unpacking all dependency JARs into a single "Fat / Uber" JAR.
 2. **Bytecode Relocation**: Renaming package prefixes in both `.class` files and constant pools:
 
-```xml`
+```xml
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-shade-plugin</artifactId>
@@ -485,7 +485,7 @@ Now, all references to Guava classes in your code point to `com.mycompany.shaded
 ## 2.4 Google Jib: Fast Daemonless OCI Container Builds
 Google Jib builds optimized Docker/OCI container images directly from Maven **without needing a local Docker daemon**:
 
-```xml`
+```xml
 <plugin>
     <groupId>com.google.cloud.tools</groupId>
     <artifactId>jib-maven-plugin</artifactId>
@@ -513,7 +513,7 @@ Commands: `mvn compile jib:build` pushes directly to the registry; `mvn compile 
 
 When transitive dependencies introduce conflicting versions of the same artifact, Maven uses the **Tree Depth Metric**:
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph Dependency_Tree["Maven Aether Conflict Resolution Graph"]
         App["App Root Project (Depth 0)"]
@@ -587,7 +587,7 @@ flowchart TD
   - *Symptom*: Clean compilation in CI (because tests may not hit the specific code path), followed by crash in production under traffic.
   - *Permanent Solution*: Enforce explicit dependency versions via parent `<dependencyManagement>` or add `maven-enforcer-plugin` with `<requireUpperBoundDeps>`.
 - **Forensic Commands**:
-  ```bash`
+  ```bash
   # Identify all duplicate, shadowed, and omitted dependencies across the graph
   mvn dependency:tree -Dverbose -Dincludes=com.fasterxml.jackson.core:jackson-core
 
@@ -628,7 +628,7 @@ To eliminate dependency version conflicts across large projects, Maven uses `<de
 - Overrides the "Nearest Definition Wins" algorithm, forcing all modules and transitive libraries to use the explicitly declared version.
 
 ### Importing an Enterprise BOM:
-```xml`
+```xml
 <dependencyManagement>
     <dependencies>
         <dependency>
@@ -672,7 +672,7 @@ Maven provides 6 dependency scopes that control classpath presence across build 
 ## 4.1 The Reactor Execution Mechanism
 In multi-module Maven projects, the **Reactor**inspects the dependency relationships between modules and calculates a**Directed Acyclic Graph (DAG)** to determine the correct build sequence.
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph Multi_Module_Reactor["Maven Multi-Module Reactor DAG"]
         Parent["parent-pom (Packaging: pom)<br/><code>Build Step 1</code>"]
@@ -731,7 +731,7 @@ flowchart TD
   - *Symptom*: Build fails instantly with `org.apache.maven.project.ProjectCycleException: The projects in the reactor contain a cyclic reference`.
   - *Mitigation*: Circular dependencies between modules violate DAG principles. Decouple shared models or interfaces into an independent API module.
 - **SRE Triaging Commands**:
-  ```bash`
+  ```bash
   # Resume a failed multi-module build starting from the module that failed
   mvn clean install -rf :order-service
 
@@ -787,7 +787,7 @@ If `order-service` depends on `core-model`, the Reactor guarantees `core-model` 
 
 By default, Maven builds modules sequentially on a single thread. To accelerate build times on modern multicore CI runners:
 
-```bash`
+```bash
 # Build using 4 worker threads
 mvn clean install -T 4
 
@@ -816,7 +816,7 @@ mvn clean install -pl :order-service -am
   - `legacy-internal-client` depended on `httpclient:4.2.1` (Depth 1).
   - Under "Nearest Definition Wins", Maven selected `httpclient:4.2.1`. The newer methods expected by `aws-sdk` did not exist in the 4.2.1 binary!
 - **The Forensic Investigation:**
-  ```bash`
+  ```bash
   mvn dependency:tree -Dincludes=org.apache.httpcomponents:httpclient
   ```
 - **The Permanent Fix:** Enforced the latest version in the parent `<dependencyManagement>`. Added the `maven-enforcer-plugin` with `enforceBytecodeVersion` and `banDuplicateClasses`.
@@ -844,7 +844,7 @@ mvn clean install -pl :order-service -am
 # TRACK 6: BEGINNER ANTI-PATTERNS & FATAL ENGINEERING TRAPS
 ## ❌ Anti-Pattern 1: Skipping Tests with `-Dmaven.test.skip=true`
 ### ❌ Anti-Pattern 1: Skipping Tests with `-Dmaven.test.skip=true`
-```bash`
+```bash
 # ❌ DANGEROUS: Skips compilation of test classes entirely!
 mvn clean package -Dmaven.test.skip=true
 
@@ -854,7 +854,7 @@ mvn clean package -DskipTests
 `-Dmaven.test.skip=true` does not compile test source files. If a developer breaks a shared test class signature, the build passes, hiding broken tests until someone else compiles them!
 
 ### ❌ Anti-Pattern 2: Using `<scope>system</scope>` with Hardcoded Local Paths
-```xml`
+```xml
 <!-- ❌ FATAL ANTI-PATTERN: Breaks on every machine except author's laptop! -->
 <dependency>
     <groupId>com.oracle</groupId>

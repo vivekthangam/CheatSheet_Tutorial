@@ -107,7 +107,7 @@ Tauri solves this by **reusing the operating system's built-in web engine**(Micr
 ## 4. Beginner Code Walkthrough
 
 ### 1. The Rust Backend (`src-tauri/src/main.rs`)
-```rust`
+```rust
 // Prevents additional console window on Windows in release
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -140,7 +140,7 @@ fn main() {
 ```
 
 ### 2. The Frontend UI (`src/App.tsx`)
-```typescript`
+```typescript
 import React, { useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 
@@ -369,7 +369,7 @@ Tauri decouples window creation from HTML rendering using two foundational crate
 
 In Tauri 2.0, permissions are declared inside `src-tauri/capabilities/default.json`:
 
-```json`
+```json
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-capability",
@@ -395,7 +395,7 @@ In Tauri 2.0, permissions are declared inside `src-tauri/capabilities/default.js
 **Problem**: Transferring high-frequency telemetry or binary files over standard JSON `invoke()` causes excessive JSON escaping and CPU serialization overhead.
 **Solution**: Stream raw chunks using Tauri Channels directly into frontend typed arrays (`Uint8Array`).
 
-```rust`
+```rust
 // src-tauri/src/streaming.rs
 use tauri::ipc::Channel;
 use tokio::fs::File;
@@ -438,7 +438,7 @@ pub async fn stream_binary_file(
 
 **Problem**: Automated build pipelines failing on Windows due to GCC runtime dependencies, missing DLLs, or toolchain incompatibilities.
 
-```yaml`
+```yaml
 # .github/workflows/tauri-build.yml
 name: Tauri Windows Production Release
 
@@ -496,7 +496,7 @@ jobs:
 - **Symptom**: Windows release `.exe` compiles cleanly in CI, but when launched on clean user machines, it silently terminates or throws `System Error: The code execution cannot proceed because libgcc_s_dw2-1.dll was not found`.
 - **Root Cause**: The MinGW-w64 toolchain dynamically links against GCC helper libraries by default.
 - **Remediation**: Pass static runtime flags in `.cargo/config.toml`:
-```toml`
+```toml
 [target.x86_64-pc-windows-gnu]
 rustflags = ["-C", "target-feature=+crt-static", "-C", "link-args=-static -static-libgcc -static-libstdc++"]
 ```
@@ -507,7 +507,7 @@ rustflags = ["-C", "target-feature=+crt-static", "-C", "link-args=-static -stati
 - **Symptom**: User clicks "Hash Directory"; the entire UI freezes, stops responding to clicks, and window dragging stutters.
 - **Root Cause**: The engineer used standard `std::fs::read` inside an `async fn` Tauri command. Tokio's worker threads were exhausted waiting on disk reads, preventing the async IPC message dispatcher from handling incoming events.
 - **Remediation**: Wrap blocking filesystem calls inside `tokio::task::spawn_blocking`:
-```rust`
+```rust
 #[tauri::command]
 pub async fn compute_dir_hash(path: String) -> Result<String, String> {
     tokio::task::spawn_blocking(move || {
@@ -543,7 +543,7 @@ pub async fn compute_dir_hash(path: String) -> Result<String, String> {
 > **Interviewer Evaluates**: IPC serialization limits, zero-copy memory pipelines, and custom asset protocols.
 > **Standout Answer**: Passing large binary files through JSON IPC using base64 strings inflates payload size by 33% and forces full buffer allocation in both V8/JavaScript and Rust heaps. The production-grade solution is to register a **Custom Asset Protocol** (`tauri::protocol::register`) in Rust:
 >
-```rust`
+```rust
 > app.register_asynchronous_uri_scheme_protocol("stream", |ctx, req, resp| {
 >     // Stream chunked file bytes directly into the HTTP response stream:
 >     let file = std::fs::File::open(path)?;

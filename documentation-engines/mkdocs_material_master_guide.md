@@ -50,7 +50,7 @@ An exhaustive guide to building enterprise documentation portals using **Materia
 
 Save this file as `mkdocs.yml` in the root of your repository:
 
-```yaml`
+```yaml
 site_name: CheatSheet Tutorial Engineering Hub
 site_url: https://vivekthangam.github.io/CheatSheet_Tutorial/
 site_author: Vivek Thangam
@@ -160,7 +160,7 @@ nav:
 Material for MkDocs provides stunning callouts and content tabs out of the box:
 ## Admonition Callouts:
 ### Admonition Callouts:
-```markdown`
+```markdown
 !!! note "Production Architectural Note"
     Goroutines start with an ultra-lightweight 2KB contiguous stack.
 
@@ -172,16 +172,16 @@ Material for MkDocs provides stunning callouts and content tabs out of the box:
 ```
 
 ### Multi-Language Code Tabs:
-```markdown`
+```markdown
 === "Rust"
-    ```rust`
+    ```rust
     fn main() {
         println!("Hello from Rust!");
     }
     ```
 
 === "Golang"
-    ```go`
+    ```go
     package main
     import "fmt"
     func main() {
@@ -196,7 +196,7 @@ Material for MkDocs provides stunning callouts and content tabs out of the box:
 
 Create `.github/workflows/deploy-mkdocs.yml`:
 
-```yaml`
+```yaml
 name: Deploy MkDocs Documentation to GitHub Pages
 
 on:

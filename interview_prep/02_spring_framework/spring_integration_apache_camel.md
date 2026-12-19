@@ -251,7 +251,7 @@ Hub-and-Spoke EIP Architecture:
 
 In Spring Integration 6.x, integration pipelines are defined using the fluent `IntegrationFlow` builder pattern. Gone are the days of verbose XML beans.
 
-```java`
+```java
 package com.enterprise.integration.flow;
 
 import org.springframework.context.annotation.Bean;
@@ -302,7 +302,7 @@ public class InboundFileProcessingFlow {
 
 Below is the end-to-end data pipeline representing a production financial payment settlement workflow using Gregor Hohpe's Enterprise Integration Patterns:
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     participant Client as External REST / Webhook
@@ -341,7 +341,7 @@ sequenceDiagram
 
 Apache Camel processes messages using an `Exchange` abstraction that traverses a directed graph of processors, interceptors, and endpoints:
 
-```mermaid`
+```mermaid
 graph TD
     subgraph Inbound
         A[Consumer Endpoint<br/>e.g., from('kafka:payments')] -->|Creates| B[Exchange<br/>In Message + Headers]
@@ -369,7 +369,7 @@ graph TD
 
 The Aggregator is stateful. It must track groups of correlated messages until a condition is satisfied:
 
-```mermaid`
+```mermaid
 stateDiagram-v2
     [*] --> WAITING_FOR_MESSAGES: First message arrives (New CorrelationID)
     WAITING_FOR_MESSAGES --> EVALUATING_GROUP: Subsequent message arrives with same CorrelationID
@@ -410,7 +410,7 @@ A `DirectChannel` does not buffer messages. When `channel.send(message)` is invo
 3. If the handler is a `@ServiceActivator` that executes a database update, that database update runs inside the caller's active Spring `@Transactional` context.
 4. If an unhandled exception is thrown 5 handlers downstream, the exception propagates straight back up the call stack to the caller, triggering a database rollback.
 
-```java`
+```java
 // Low-level Spring Integration Dispatcher mechanics simplified:
 public boolean dispatch(Message<?> message) {
     Iterator<MessageHandler> iterator = this.handlers.iterator();
@@ -439,7 +439,7 @@ When switching from `DirectChannel` to `ExecutorChannel`, execution is handed of
 
 To prevent this in production, channels must be configured with `TaskDecorator` or Channel Interceptors:
 
-```java`
+```java
 @Bean
 public ExecutorChannel asyncOrderChannel(ThreadPoolTaskExecutor integrationTaskExecutor) {
     ExecutorChannel channel = new ExecutorChannel("asyncOrderChannel", integrationTaskExecutor);
@@ -474,7 +474,7 @@ Because each pod maintains its own local in-memory group store, **none of the po
 #### 3.2.2 The Enterprise Solution: Distributed `MessageGroupStore`
 Production aggregators deployed in multi-instance environments must use an external persistent store such as `JdbcMessageGroupStore` or `RedisMessageGroupStore`:
 
-```java`
+```java
 @Bean
 public MessageGroupStore redisMessageGroupStore(RedisConnectionFactory connectionFactory) {
     RedisMessageGroupStore store = new RedisMessageGroupStore(connectionFactory);
@@ -503,7 +503,7 @@ public IntegrationFlow aggregatingFlow(MessageGroupStore redisMessageGroupStore)
 
 Inside Apache Camel, the fundamental execution unit is `org.apache.camel.Exchange`.
 
-```java`
+```java
 public interface Exchange {
     ExchangePattern getPattern(); // InOnly (Event) or InOut (Request-Reply)
     Message getIn();             // Inbound message (Body + Headers)
@@ -521,7 +521,7 @@ public interface Exchange {
 #### 3.3.2 The Pluggable TypeConverter Engine
 Camel features a high-performance, lock-free `TypeConverterRegistry`. When an endpoint expects a `String` but receives an `InputStream`, Camel automatically looks up a converter:
 
-```java`
+```java
 @Converter
 public final class CustomOrderConverter {
 
@@ -541,7 +541,7 @@ Camel discovers `@Converter` classes during application startup via classpath in
 
 When an unhandled exception occurs inside a Camel route, the route engine immediately halts further processing and delegates to the configured `ErrorHandler`.
 
-```java`
+```java
 @Component
 public class PaymentRouteBuilder extends RouteBuilder {
 
@@ -613,7 +613,7 @@ Below are JMH microbenchmark results executed on OpenJDK 21 (HotSpot 64-Bit Serv
 #### Scenario 1: Basic Point-to-Point Messaging with DirectChannel in Java DSL
 - **Requirement:** Construct a minimal Spring Integration flow connecting an HTTP controller to an audit logging service via a `DirectChannel`.
 - **Implementation:**
-```java`
+```java
 @Configuration
 public class SimpleDirectFlowConfig {
 
@@ -635,7 +635,7 @@ public class SimpleDirectFlowConfig {
 
 #### Scenario 2: Synchronous `@MessagingGateway` Interface Definition
 - **Requirement:** Define a type-safe Java interface that automatically wraps a domain object in a Spring `Message` and routes it to a channel.
-```java`
+```java
 @MessagingGateway
 public interface OrderProcessingGateway {
 
@@ -646,7 +646,7 @@ public interface OrderProcessingGateway {
 
 #### Scenario 3: Basic Apache Camel Route Copying Files
 - **Requirement:** Create an Apache Camel route that polls a `/dropzone/in` directory and moves files to `/dropzone/out` with deletion upon completion.
-```java`
+```java
 @Component
 public class FileMoveRoute extends RouteBuilder {
     @Override
@@ -660,7 +660,7 @@ public class FileMoveRoute extends RouteBuilder {
 
 #### Scenario 4: JSON Payload Transformation via Jackson in Spring Integration
 - **Requirement:** Parse an incoming JSON string payload into an immutable Java record domain model.
-```java`
+```java
 @Bean
 public IntegrationFlow jsonTransformFlow() {
     return IntegrationFlow.from("jsonInputChannel")
@@ -672,7 +672,7 @@ public IntegrationFlow jsonTransformFlow() {
 
 #### Scenario 5: Header Enrichment Pattern (`HeaderEnricher`)
 - **Requirement:** Inject an authorization token, routing region, and timestamp into message headers prior to external routing.
-```java`
+```java
 @Bean
 public IntegrationFlow headerEnrichmentFlow() {
     return IntegrationFlow.from("rawEventChannel")
@@ -687,7 +687,7 @@ public IntegrationFlow headerEnrichmentFlow() {
 
 #### Scenario 6: Discarding Messages with Filter Pattern
 - **Requirement:** Filter out system health-check messages and route them to a discard channel without failing the flow.
-```java`
+```java
 @Bean
 public IntegrationFlow filteringFlow() {
     return IntegrationFlow.from("inboundTelemetryChannel")
@@ -701,7 +701,7 @@ public IntegrationFlow filteringFlow() {
 
 #### Scenario 7: Content-Based Router in Spring Integration
 - **Requirement:** Inspect message payload type and route domestic transactions to `domesticQueue` and foreign transactions to `internationalQueue`.
-```java`
+```java
 @Bean
 public IntegrationFlow contentBasedRoutingFlow() {
     return IntegrationFlow.from("routingChannel")
@@ -716,7 +716,7 @@ public IntegrationFlow contentBasedRoutingFlow() {
 
 #### Scenario 8: Camel Content-Based Router with `choice().when().otherwise()`
 - **Requirement:** Implement the exact same content-based router in Apache Camel Java DSL.
-```java`
+```java
 @Component
 public class ContentRouterCamelRoute extends RouteBuilder {
     @Override
@@ -735,7 +735,7 @@ public class ContentRouterCamelRoute extends RouteBuilder {
 
 #### Scenario 9: Polling Channel Adapter with Fixed Delay
 - **Requirement:** Query a SQL database staging table every 10 seconds for unprocessed batch rows.
-```java`
+```java
 @Bean
 public IntegrationFlow jdbcPollingFlow(DataSource dataSource) {
     return IntegrationFlow.from(
@@ -749,7 +749,7 @@ public IntegrationFlow jdbcPollingFlow(DataSource dataSource) {
 
 #### Scenario 10: Service Activator Returning `void` (Fire-and-Forget)
 - **Requirement:** Wire a message channel directly to a telemetry metrics collector that performs no reply dispatching.
-```java`
+```java
 @ServiceActivator(inputChannel = "metricsLoggingChannel")
 public void logMetrics(MetricEvent event) {
     meterRegistry.counter("business.events", "type", event.getType()).increment();
@@ -758,7 +758,7 @@ public void logMetrics(MetricEvent event) {
 
 #### Scenario 11: Publishing to Fan-Out `PublishSubscribeChannel`
 - **Requirement:** Broadcast newly created user events to both an email notification service and an analytics tracking service simultaneously.
-```java`
+```java
 @Bean
 public PublishSubscribeChannel userCreatedPubSubChannel() {
     return MessageChannels.publishSubscribe("userCreatedPubSubChannel").getObject();
@@ -781,7 +781,7 @@ public IntegrationFlow userAnalyticsNotificationFlow() {
 
 #### Scenario 12: Wire Tap Pattern for Transparent Audit Logging
 - **Requirement:** Capture an exact clone of all incoming financial wire messages into an audit topic without altering the main latency-critical route.
-```java`
+```java
 @Bean
 public IntegrationFlow wireTapFlow() {
     return IntegrationFlow.from("financialWireChannel")
@@ -800,7 +800,7 @@ public IntegrationFlow auditLoggingSubFlow() {
 
 #### Scenario 13: Camel REST DSL for Inbound HTTP Endpoint Definition
 - **Requirement:** Expose a REST API endpoint `/api/v1/orders` using Camel REST DSL without writing a Spring `@RestController`.
-```java`
+```java
 @Component
 public class CamelRestRoute extends RouteBuilder {
     @Override
@@ -818,7 +818,7 @@ public class CamelRestRoute extends RouteBuilder {
 
 #### Scenario 14: Dynamic Recipient List Pattern in Spring Integration
 - **Requirement:** Evaluate a dynamic SpEL expression on message headers to determine multiple destination channels at runtime.
-```java`
+```java
 @Bean
 public IntegrationFlow dynamicRecipientFlow() {
     return IntegrationFlow.from("dynamicRoutingChannel")
@@ -831,7 +831,7 @@ public IntegrationFlow dynamicRecipientFlow() {
 
 #### Scenario 15: Camel Timer Component for Periodic Cron Heartbeat
 - **Requirement:** Trigger a cache eviction ping every hour at minute 0 using Camel's `timer` component.
-```java`
+```java
 @Component
 public class CacheEvictionRoute extends RouteBuilder {
     @Override
@@ -850,7 +850,7 @@ public class CacheEvictionRoute extends RouteBuilder {
 
 #### Scenario 16: Splitting and Aggregating a Batch Invoice File
 - **Requirement:** Ingest an `InvoiceBatch` holding 5,000 invoices, process each invoice individually in parallel, and aggregate the results into a single settlement summary.
-```java`
+```java
 @Bean
 public IntegrationFlow invoiceBatchSplitAggregateFlow() {
     return IntegrationFlow.from("invoiceBatchInputChannel")
@@ -878,7 +878,7 @@ public IntegrationFlow invoiceBatchSplitAggregateFlow() {
 
 #### Scenario 17: Camel `onException` Handling with Exponential Backoff
 - **Requirement:** Catch `RemoteNetworkException` when invoking an external partner API, retrying 3 times with exponential backoff (1s, 2s, 4s), and route to fallback on exhaustion.
-```java`
+```java
 @Component
 public class PartnerSyncRoute extends RouteBuilder {
     @Override
@@ -901,7 +901,7 @@ public class PartnerSyncRoute extends RouteBuilder {
 
 #### Scenario 18: Idempotent Receiver Pattern via Redis Message Repository
 - **Requirement:** Prevent duplicate processing of payment transactions arriving from an at-least-once message broker using Redis atomic keys.
-```java`
+```java
 @Bean
 public IntegrationFlow idempotentPaymentFlow(RedisConnectionFactory redisConnectionFactory) {
     RedisMetadataStore metadataStore = new RedisMetadataStore(redisConnectionFactory);
@@ -918,7 +918,7 @@ public IntegrationFlow idempotentPaymentFlow(RedisConnectionFactory redisConnect
 
 #### Scenario 19: Apache Camel Idempotent Consumer with Database Repository
 - **Requirement:** Configure Camel's `idempotentConsumer` EIP backed by a JDBC datasource table (`PROCESSED_MESSAGES`).
-```java`
+```java
 @Component
 public class JdbcIdempotentRoute extends RouteBuilder {
 
@@ -940,7 +940,7 @@ public class JdbcIdempotentRoute extends RouteBuilder {
 
 #### Scenario 20: Content Enricher Pattern Querying an External REST Endpoint
 - **Requirement:** Intercept a customer transaction message containing only `customerId`, call a customer profile REST service, and enrich the message with KYC status and tier.
-```java`
+```java
 @Bean
 public IntegrationFlow customerEnricherFlow() {
     return IntegrationFlow.from("rawTxChannel")
@@ -966,7 +966,7 @@ public IntegrationFlow customerProfileQuerySubFlow() {
 
 #### Scenario 21: Claim Check Pattern for 100MB File Payloads
 - **Requirement:** Store huge inbound binary payloads in Amazon S3, replacing the message body with an S3 URI claim check token, passing only the token through Kafka.
-```java`
+```java
 @Bean
 public IntegrationFlow claimCheckFlow(S3PayloadStorageService s3Service) {
     return IntegrationFlow.from("rawHeavyPayloadChannel")
@@ -989,7 +989,7 @@ public IntegrationFlow claimCheckConsumerFlow(S3PayloadStorageService s3Service)
 
 #### Scenario 22: Camel Multicast EIP with Parallel Processing
 - **Requirement:** Fan out an order event to Inventory, Billing, and Shipping services in parallel with an aggregation strategy that confirms all three succeeded.
-```java`
+```java
 @Component
 public class OrderMulticastRoute extends RouteBuilder {
     @Override
@@ -1008,7 +1008,7 @@ public class OrderMulticastRoute extends RouteBuilder {
 
 #### Scenario 23: Resequencer Pattern for Out-of-Order Message Streams
 - **Requirement:** Reorder a stream of out-of-order financial trade ticks arriving from UDP sockets using a sliding window buffer of 500ms.
-```java`
+```java
 @Bean
 public IntegrationFlow tradeResequencerFlow() {
     return IntegrationFlow.from("udpTradeInboundChannel")
@@ -1024,7 +1024,7 @@ public IntegrationFlow tradeResequencerFlow() {
 
 #### Scenario 24: Camel SEDA Component for Asynchronous In-Memory Staging
 - **Requirement:** Decouple a latency-sensitive webhook receiver from a slow PDF generator using Camel's SEDA in-memory concurrent queue.
-```java`
+```java
 @Component
 public class SedaDecouplingRoute extends RouteBuilder {
     @Override
@@ -1044,7 +1044,7 @@ public class SedaDecouplingRoute extends RouteBuilder {
 
 #### Scenario 25: Poller Tuning with CronTrigger and Emergency Shutdown
 - **Requirement:** Configure an inbound SFTP poller that activates only between 01:00 and 04:00 AM on weekdays.
-```java`
+```java
 @Bean
 public IntegrationFlow sftpNightlyPollerFlow(SessionFactory<SftpClient.DirEntry> sftpSessionFactory) {
     return IntegrationFlow.from(
@@ -1060,7 +1060,7 @@ public IntegrationFlow sftpNightlyPollerFlow(SessionFactory<SftpClient.DirEntry>
 
 #### Scenario 26: Message Bridge Pattern Connecting JMS and Kafka
 - **Requirement:** Ingest legacy IBM MQ JMS messages and bridge them directly into an Apache Kafka topic with header mapping.
-```java`
+```java
 @Bean
 public IntegrationFlow jmsToKafkaBridgeFlow(ConnectionFactory jmsConnectionFactory, 
                                            KafkaTemplate<String, String> kafkaTemplate) {
@@ -1075,7 +1075,7 @@ public IntegrationFlow jmsToKafkaBridgeFlow(ConnectionFactory jmsConnectionFacto
 
 #### Scenario 27: Camel Dynamic Recipient List with Expression Evaluation
 - **Requirement:** Compute destination endpoints dynamically using a customer's preferred delivery channels stored in headers (`EMAIL,SMS,WEBHOOK`).
-```java`
+```java
 @Component
 public class DynamicNotificationRoute extends RouteBuilder {
     @Override
@@ -1092,7 +1092,7 @@ public class DynamicNotificationRoute extends RouteBuilder {
 
 #### Scenario 28: Content-Based Filter with Dead Letter Channel Routing
 - **Requirement:** Inspect XML schema compliance in Camel; if validation fails, route the invalid XML to an S3 error bucket and stop further processing.
-```java`
+```java
 @Component
 public class XmlValidationRoute extends RouteBuilder {
     @Override
@@ -1112,7 +1112,7 @@ public class XmlValidationRoute extends RouteBuilder {
 
 #### Scenario 29: Message Channel Interceptor for Security Auditing
 - **Requirement:** Intercept every message on `secureChannel`, verify that `Authorization` header contains an active JWT, or reject the message.
-```java`
+```java
 @Component
 public class JwtAuthenticationChannelInterceptor implements ChannelInterceptor {
     private final JwtTokenValidator tokenValidator;
@@ -1134,7 +1134,7 @@ public class JwtAuthenticationChannelInterceptor implements ChannelInterceptor {
 
 #### Scenario 30: PriorityQueue Channel for VIP Customer Orders
 - **Requirement:** Route incoming orders through a `PriorityChannel` such that orders with `VIP=true` are dispatched ahead of standard orders.
-```java`
+```java
 @Bean
 public PriorityChannel vipPriorityChannel() {
     return MessageChannels.priority("vipPriorityChannel", 
@@ -1148,7 +1148,7 @@ public PriorityChannel vipPriorityChannel() {
 
 #### Scenario 31: Distributed Saga Pattern via Apache Camel Saga EIP
 - **Requirement:** Coordinate a distributed travel booking transaction across Flight, Hotel, and Car Rental services with automatic compensation actions on failure.
-```java`
+```java
 @Component
 public class TravelBookingSagaRoute extends RouteBuilder {
     @Override
@@ -1175,7 +1175,7 @@ public class TravelBookingSagaRoute extends RouteBuilder {
 
 #### Scenario 32: Asynchronous Distributed Aggregator with Group Timeout Reaper
 - **Requirement:** Aggregate medical test results across 5 external lab microservices; if any lab fails to respond within 8 seconds, dispatch partial results with an `INCOMPLETE_FLAG` header.
-```java`
+```java
 @Bean
 public IntegrationFlow medicalLabAggregatorFlow(MessageGroupStore redisStore) {
     return IntegrationFlow.from("labResultsChannel")
@@ -1198,7 +1198,7 @@ public IntegrationFlow medicalLabAggregatorFlow(MessageGroupStore redisStore) {
 
 #### Scenario 33: Apache Camel Circuit Breaker with Resilience4j EIP
 - **Requirement:** Wrap an unreliable credit bureau HTTP REST call inside a Resilience4j circuit breaker with fallback.
-```java`
+```java
 @Component
 public class CircuitBreakerRoute extends RouteBuilder {
     @Override
@@ -1222,7 +1222,7 @@ public class CircuitBreakerRoute extends RouteBuilder {
 
 #### Scenario 34: Reactive Integration with Project Reactor and `FluxMessageChannel`
 - **Requirement:** Ingest high-volume real-time IoT telemetry from MQTT, buffer using non-blocking reactive backpressure, and persist via Reactive Cassandra.
-```java`
+```java
 @Bean
 public FluxMessageChannel reactiveIotChannel() {
     return MessageChannels.flux("reactiveIotChannel").getObject();
@@ -1244,7 +1244,7 @@ public IntegrationFlow reactiveIotPipeline(FluxMessageChannel reactiveIotChannel
 
 #### Scenario 35: Dynamic Route Reloading in Apache Camel via RouteController
 - **Requirement:** Stop, update, and reload Camel route XML/YAML definitions at runtime via REST API without restarting the Spring Boot JVM.
-```java`
+```java
 @Service
 public class DynamicCamelRouteManager {
 
@@ -1269,7 +1269,7 @@ public class DynamicCamelRouteManager {
 
 #### Scenario 36: Zero-Copy Binary Streaming over Camel Netty TCP Sockets
 - **Requirement:** Stream gigabyte-sized video surveillance streams directly through Netty sockets without buffering frames in JVM heap memory.
-```java`
+```java
 @Component
 public class NettyStreamingRoute extends RouteBuilder {
     @Override
@@ -1283,7 +1283,7 @@ public class NettyStreamingRoute extends RouteBuilder {
 
 #### Scenario 37: Header Value Mapping with Transformer and SpEL Elvis Operator
 - **Requirement:** Transform legacy header keys (`cust_num`, `tx_amt`) to normalized cloud headers (`customerId`, `amount`) with default fallback values.
-```java`
+```java
 @Bean
 public IntegrationFlow headerNormalizationFlow() {
     return IntegrationFlow.from("rawLegacyChannel")
@@ -1298,7 +1298,7 @@ public IntegrationFlow headerNormalizationFlow() {
 
 #### Scenario 38: Camel Message Throttler with Leaky Bucket Rate Limiting
 - **Requirement:** Restrict outbound WhatsApp notifications to exactly 80 requests per second to comply with telecom provider rate limits.
-```java`
+```java
 @Component
 public class WhatsAppRateLimiterRoute extends RouteBuilder {
     @Override
@@ -1315,7 +1315,7 @@ public class WhatsAppRateLimiterRoute extends RouteBuilder {
 
 #### Scenario 39: Two-Way Synchronous Request-Reply over Asynchronous JMS
 - **Requirement:** Send an inquiry message to an IBM MQ queue, generate a unique `JMSCorrelationID`, wait on a temporary reply queue, and return response to calling REST thread.
-```java`
+```java
 @Bean
 public IntegrationFlow jmsRequestReplyFlow(ConnectionFactory jmsConnectionFactory) {
     return IntegrationFlow.from("accountInquiryChannel")
@@ -1331,7 +1331,7 @@ public IntegrationFlow jmsRequestReplyFlow(ConnectionFactory jmsConnectionFactor
 
 #### Scenario 40: Camel Custom DataFormat for Fixed-Length COBOL Copybook Parsing
 - **Requirement:** Unmarshal 120-byte fixed-width legacy banking records into Java records using a custom `DataFormat`.
-```java`
+```java
 public class CobolCopybookDataFormat implements DataFormat {
     @Override
     public void marshal(Exchange exchange, Object graph, OutputStream stream) throws Exception {
@@ -1352,7 +1352,7 @@ public class CobolCopybookDataFormat implements DataFormat {
 
 #### Scenario 41: Dynamic Router Pattern with Loop Terminator in Camel
 - **Requirement:** Route an insurance claim through a series of dynamic rule evaluators until no further evaluators remain.
-```java`
+```java
 @Component
 public class DynamicInsuranceClaimRoute extends RouteBuilder {
     @Override
@@ -1375,7 +1375,7 @@ public class ClaimRoutingSlipBean {
 
 #### Scenario 42: Transactional Synchronization via JTA / Atomikos
 - **Requirement:** Read from a JMS queue and insert into PostgreSQL database within a single distributed two-phase commit (2PC) XA transaction.
-```java`
+```java
 @Bean
 public IntegrationFlow transactionalJmsToDbFlow(ConnectionFactory xaJmsFactory,
                                                DataSource xaDataSource,
@@ -1392,7 +1392,7 @@ public IntegrationFlow transactionalJmsToDbFlow(ConnectionFactory xaJmsFactory,
 
 #### Scenario 43: Camel Splitter with Streaming for Massive 20GB XML Records
 - **Requirement:** Tokenize a 20GB XML catalog file into `<Product>` XML elements without loading the entire DOM tree into memory.
-```java`
+```java
 @Component
 public class HugeXmlSplitterRoute extends RouteBuilder {
     @Override
@@ -1407,7 +1407,7 @@ public class HugeXmlSplitterRoute extends RouteBuilder {
 
 #### Scenario 44: Graceful Degradation with Channel Failover
 - **Requirement:** Route notifications to primary SMS provider; if provider returns 500 error, fail over to backup SMS provider instantly.
-```java`
+```java
 @Bean
 public IntegrationFlow smsFailoverFlow() {
     DirectChannel failoverChannel = new DirectChannel(new FailoverDispatcher());
@@ -1421,7 +1421,7 @@ public IntegrationFlow smsFailoverFlow() {
 
 #### Scenario 45: Camel Polling Consumer with Dynamic Timeout Extraction
 - **Requirement:** Manually poll a specific cloud SQS queue for incoming orders only when signaled by an external scheduling event.
-```java`
+```java
 @Service
 public class ManualPollerService {
 
@@ -1445,7 +1445,7 @@ public class ManualPollerService {
 
 #### Scenario 46: Java 21 Virtual Thread Integration in Spring Integration Channels
 - **Requirement:** Dispatch integration flow messages across 256 virtual threads without exhausting native OS threads during high-latency network calls.
-```java`
+```java
 @Configuration
 public class VirtualThreadIntegrationConfig {
 
@@ -1467,7 +1467,7 @@ public class VirtualThreadIntegrationConfig {
 
 #### Scenario 47: Distributed W3C Trace Context Propagation Across Camel Routes
 - **Requirement:** Propagate OpenTelemetry W3C `traceparent` headers across Camel routes spanning Kafka, HTTP, and JMS boundaries.
-```java`
+```java
 @Component
 public class TracePropagationRoute extends RouteBuilder {
 
@@ -1494,7 +1494,7 @@ public class TracePropagationRoute extends RouteBuilder {
 
 #### Scenario 48: High-Throughput Zero-Copy File Channel Adapter via Linux `sendfile()`
 - **Requirement:** Stream 50GB file archives directly to outbound network sockets bypassing JVM user-space memory buffers.
-```java`
+```java
 @Bean
 public IntegrationFlow zeroCopyFileTransferFlow() {
     return IntegrationFlow.from("largeFileChannel")
@@ -1517,7 +1517,7 @@ public IntegrationFlow zeroCopyFileTransferFlow() {
 
 #### Scenario 49: Enterprise Distributed Lock Synchronization via ShedLock in Poller
 - **Requirement:** Coordinate a polling channel adapter across 20 clustered microservice instances ensuring exactly one pod polls at any given second.
-```java`
+```java
 @Configuration
 public class ClusteredPollerConfig {
 
@@ -1536,7 +1536,7 @@ public class ClusteredPollerConfig {
 
 #### Scenario 50: Dynamic Endpoint URI Injection with Apache Camel RecipientList
 - **Requirement:** Prevent SSRF (Server-Side Request Forgery) attacks when evaluating user-controlled dynamic recipient list URIs.
-```java`
+```java
 @Component
 public class SecureDynamicRecipientRoute extends RouteBuilder {
     private static final Set<String> ALLOWED_HOSTS = Set.of("partner1.internal", "partner2.internal");
@@ -1559,7 +1559,7 @@ public class SecureDynamicRecipientRoute extends RouteBuilder {
 
 #### Scenario 51: Kafka Header Schema Registry Deserialization Bridge
 - **Requirement:** Bridge Confluent Schema Registry Avro records from Kafka into an enterprise JSON integration channel.
-```java`
+```java
 @Bean
 public IntegrationFlow kafkaAvroToJsonBridgeFlow(ConsumerFactory<String, SpecificRecord> consumerFactory) {
     return IntegrationFlow.from(Kafka.messageDrivenChannelAdapter(consumerFactory, "avro.orders.topic"))
@@ -1574,7 +1574,7 @@ public IntegrationFlow kafkaAvroToJsonBridgeFlow(ConsumerFactory<String, Specifi
 
 #### Scenario 52: Dynamic Throttle Resizing via JMX / REST in Apache Camel
 - **Requirement:** Adjust the message throttle rate dynamically in production without taking Camel routes offline.
-```java`
+```java
 @Component
 public class DynamicThrottlerRoute extends RouteBuilder {
     private final AtomicInteger currentPermits = new AtomicInteger(100);
@@ -1600,7 +1600,7 @@ public class DynamicThrottlerRoute extends RouteBuilder {
 
 #### Scenario 53: Camel Stream Caching Engine Tuning for Spooling to Disk
 - **Requirement:** Prevent memory exhaustion when consuming massive multi-megabyte XML files by spooling payload streams to temporary disk storage.
-```java`
+```java
 @Component
 public class StreamCachingConfigRoute extends RouteBuilder {
     @Override
@@ -1619,7 +1619,7 @@ public class StreamCachingConfigRoute extends RouteBuilder {
 
 #### Scenario 54: Self-Healing Dead-Letter Reprocessing Orchestrator
 - **Requirement:** Automatically poll a Dead-Letter Queue every 15 minutes, inspect failure error codes, and replay messages if the root cause was a transient 503 error.
-```java`
+```java
 @Bean
 public IntegrationFlow selfHealingDltReprocessor(KafkaTemplate<String, Object> kafkaTemplate) {
     return IntegrationFlow.from(Kafka.messageDrivenChannelAdapter(dltConsumerFactory(), "payments.DLT"))
@@ -1638,7 +1638,7 @@ public IntegrationFlow selfHealingDltReprocessor(KafkaTemplate<String, Object> k
 
 #### Scenario 55: Resilient Heterogeneous Message Routing Across Kafka and IBM MQ
 - **Requirement:** If primary high-speed Kafka brokers are unreachable, dynamically failover message publishing to a standby legacy IBM MQ queue.
-```java`
+```java
 @Bean
 public IntegrationFlow resilientBrokerBridgeFlow(KafkaTemplate<String, String> kafkaTemplate,
                                                 JmsTemplate jmsTemplate) {
@@ -1658,7 +1658,7 @@ public IntegrationFlow resilientBrokerBridgeFlow(KafkaTemplate<String, String> k
 
 #### Scenario 56: Apache Camel Kafka Custom Partitioner & Sticky Key Routing
 - **Requirement:** Route high-priority enterprise financial transactions to dedicated Kafka partitions using dynamic partition key hashing to guarantee strict per-account FIFO order.
-```java`
+```java
 @Component
 public class PartitionKeyRoutingRoute extends RouteBuilder {
     @Override
@@ -1678,7 +1678,7 @@ public class PartitionKeyRoutingRoute extends RouteBuilder {
 
 #### Scenario 57: Dynamic Header-Based Content Filtering with SpEL in Spring Integration
 - **Requirement:** Evaluate complex boolean expressions on nested header values using SpEL to drop non-compliant telemetry pings before reaching message brokers.
-```java`
+```java
 @Bean
 public IntegrationFlow dynamicHeaderFilterFlow() {
     return IntegrationFlow.from("inboundTelemetryHeadersChannel")
@@ -1691,7 +1691,7 @@ public IntegrationFlow dynamicHeaderFilterFlow() {
 
 #### Scenario 58: Spring Integration SFTP Synchronizer with Local File Duplicate Filtering
 - **Requirement:** Synchronize remote bank clearing files from an external partner SFTP server to a local NVMe volume without repeatedly downloading already-processed checksums.
-```java`
+```java
 @Bean
 public IntegrationFlow sftpSynchronizerFlow(SessionFactory<SftpClient.DirEntry> sftpSessionFactory) {
     SftpInboundFileSynchronizer synchronizer = new SftpInboundFileSynchronizer(sftpSessionFactory);
@@ -1714,7 +1714,7 @@ public IntegrationFlow sftpSynchronizerFlow(SessionFactory<SftpClient.DirEntry> 
 
 #### Scenario 59: Camel Content Enricher with AggregationStrategy Merging JSON Object Trees
 - **Requirement:** Enrich an inbound raw order payload by joining it with customer credit profile JSON data retrieved from a downstream REST service, outputting a consolidated JSON document.
-```java`
+```java
 @Component
 public class JsonEnrichmentRoute extends RouteBuilder {
 
@@ -1747,7 +1747,7 @@ public class JsonEnrichmentRoute extends RouteBuilder {
 
 #### Scenario 60: Custom Apache Camel Predicate and Expression in Java DSL
 - **Requirement:** Construct a custom reusable business predicate that inspects order items for hazardous material compliance codes prior to dispatching shipping requests.
-```java`
+```java
 public class HazardousMaterialPredicate implements Predicate {
     @Override
     public boolean matches(Exchange exchange) {
@@ -1770,7 +1770,7 @@ from("direct:shippingDispatcher")
 
 #### Scenario 61: Distributed Tracing with OpenTelemetry Context Injection in Channel Interceptors
 - **Requirement:** Automatically inject OpenTelemetry trace and span contexts into outgoing message headers across all Spring Integration channels to ensure distributed trace graph continuity.
-```java`
+```java
 @Component
 public class OpenTelemetryChannelInterceptor implements ChannelInterceptor {
     private final Tracer tracer;
@@ -1796,7 +1796,7 @@ public class OpenTelemetryChannelInterceptor implements ChannelInterceptor {
 
 #### Scenario 62: Camel Resequencer with Stream-Based Reordering & Batch Timeouts
 - **Requirement:** Reorder streaming financial quotes received out of sequence over UDP multicasts using Camel's `stream()` resequencer with gap timeouts.
-```java`
+```java
 @Component
 public class FinancialQuoteResequencerRoute extends RouteBuilder {
     @Override
@@ -1815,7 +1815,7 @@ public class FinancialQuoteResequencerRoute extends RouteBuilder {
 
 #### Scenario 63: Spring Integration Custom Channel Interceptor for AES-GCM Payload Encryption
 - **Requirement:** Transparently encrypt sensitive PCI-DSS credit card payloads before handing them off to intermediate channels and decrypt them at terminal service activators.
-```java`
+```java
 public class AesGcmPayloadEncryptingInterceptor implements ChannelInterceptor {
     private final SecretKey secretKey;
     private static final int GCM_IV_LENGTH = 12;
@@ -1855,7 +1855,7 @@ public class AesGcmPayloadEncryptingInterceptor implements ChannelInterceptor {
 
 #### Scenario 64: Camel Dynamic Endpoint with `toD` and Simple Language URI Formatting
 - **Requirement:** Dynamically route HTTP REST calls to regional multi-tenant microservices without leaking unmanaged memory via legacy `recipientList`.
-```java`
+```java
 @Component
 public class DynamicRegionalDispatchRoute extends RouteBuilder {
     @Override
@@ -1871,7 +1871,7 @@ public class DynamicRegionalDispatchRoute extends RouteBuilder {
 
 #### Scenario 65: Spring Integration MQTT Inbound/Outbound Adapters for IoT Fleet Management
 - **Requirement:** Connect an enterprise Spring Integration pipeline to an external Mosquitto/HiveMQ MQTT broker for bi-directional telemetry command and control.
-```java`
+```java
 @Configuration
 public class MqttFleetIntegrationConfig {
 
@@ -1909,7 +1909,7 @@ public class MqttFleetIntegrationConfig {
 - **Symptom:** At 03:00 AM on Black Friday, the order processing gateway pod crashed with `java.lang.OutOfMemoryError: Java heap space`. Heap analysis showed 3.2GB of 4GB heap was occupied by `java.util.concurrent.LinkedBlockingQueue$Node` instances inside `orderQueueChannel`.
 - **Root Cause:** A developer created a `QueueChannel` without specifying a capacity. The default constructor creates an unbounded `LinkedBlockingQueue` (Integer.MAX_VALUE). When downstream payment services experienced latency, producers continued dumping 50,000 orders/sec into the in-memory queue until the JVM exhausted memory.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Unbounded in-memory queue accepts infinite items until OOM crash!
 @Bean
 public MessageChannel orderQueueChannel() {
@@ -1917,7 +1917,7 @@ public MessageChannel orderQueueChannel() {
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Enforce strict bounded capacity and explicit backpressure / rejection
 @Bean
 public MessageChannel orderQueueChannel() {
@@ -1941,7 +1941,7 @@ public IntegrationFlow orderFlow() {
 - **Symptom:** A banking customer reported that a $2,500,000 corporate payroll batch containing 200 employee transfers was missing 1 transfer. The 199 transfers completed, but the 200th transfer never arrived. The batch was completely stuck and never finalized.
 - **Root Cause:** The 200th transfer suffered a network drop between the client and API gateway. The Spring Integration aggregator was configured with `releaseStrategy(g -> g.size() == 200)`. Because message 200 never arrived, the group stayed in memory indefinitely. No `groupTimeout` or reaper task was configured.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: No groupTimeout or expiry handler! Waits forever for missing messages!
 @Bean
 public IntegrationFlow payrollAggregatorFlow() {
@@ -1954,7 +1954,7 @@ public IntegrationFlow payrollAggregatorFlow() {
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Add groupTimeout, sendPartialResultOnExpiry, and expiry discard logging
 @Bean
 public IntegrationFlow payrollAggregatorFlow() {
@@ -1985,7 +1985,7 @@ public IntegrationFlow payrollAggregatorFlow() {
 - **Symptom:** During an active security breach investigation, security teams found that 75% of application log lines showed `[traceId=undefined, spanId=undefined]`. It was impossible to correlate fraudulent transactions across logs.
 - **Root Cause:** A developer refactored the pipeline from `DirectChannel` to `ExecutorChannel` to improve performance. The worker thread pool executed handlers on new threads where the calling thread's SLF4J MDC `ThreadLocal` was not propagated.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Asynchronous thread pool drops calling thread's MDC context!
 @Bean
 public MessageChannel asyncOrderChannel() {
@@ -1996,7 +1996,7 @@ public MessageChannel asyncOrderChannel() {
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Configure TaskDecorator to copy MDC across thread boundaries
 @Bean
 public MessageChannel asyncOrderChannel() {
@@ -2025,14 +2025,14 @@ public MessageChannel asyncOrderChannel() {
 - **Symptom:** A high-throughput Camel route ingesting Kafka messages hung immediately after receiving its first message. Kafka consumer group rebalances escalated across the entire cluster.
 - **Root Cause:** A developer used `to("kafka:orders")` inside an InOut exchange flow without setting the exchange pattern to `InOnly`. Camel defaulted to `InOut` request-reply semantics, expecting a response message on a Kafka reply topic that did not exist. The calling thread blocked waiting for a reply timeout.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Camel assumes InOut request-reply; waits forever for reply message on Kafka!
 from("direct:inboundOrder")
         .setExchangePattern(ExchangePattern.InOut)
         .to("kafka:orders.topic?brokers={{kafka.bootstrap-servers}}"); // ⚠️ Hangs waiting for reply!
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Explicitly set pattern to InOnly for fire-and-forget message brokers
 from("direct:inboundOrder")
         .setExchangePattern(ExchangePattern.InOnly) // ✅ Fire-and-forget
@@ -2046,7 +2046,7 @@ from("direct:inboundOrder")
 - **Symptom:** A Camel application dynamically compiling Groovy transformation scripts crashed every 48 hours with `java.lang.OutOfMemoryError: Metaspace`.
 - **Root Cause:** Groovy scripts were repeatedly loaded into dynamically generated classloaders. Each new classloader registered custom Camel `@Converter` methods into the global `TypeConverterRegistry`. Because the registry maintained strong references to the converter classes, old classloaders could never be garbage collected.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Dynamically registering type converters per request leaks Metaspace!
 public void processPayload(String script, Exchange exchange) {
     GroovyClassLoader gcl = new GroovyClassLoader();
@@ -2056,7 +2056,7 @@ public void processPayload(String script, Exchange exchange) {
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Use static compiled type converters and stateless reusable script engines
 @Converter
 public final class StaticOrderConverter {
@@ -2074,14 +2074,14 @@ public final class StaticOrderConverter {
 - **Symptom:** ActiveMQ message broker CPU spiked to 100%. Network bandwidth between the application and ActiveMQ saturated at 10 Gbps, crashing all message processing across the bank.
 - **Root Cause:** A corrupt message containing unparseable characters arrived on the queue. The Camel route threw a `JsonParseException`. Because default error handling had no maximum redelivery limit and no Dead Letter Channel, ActiveMQ rejected the message, immediately redelivered it, and repeated this cycle 200,000 times per minute!
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: No Dead Letter Channel or redelivery limit! Infinite redelivery storm!
 from("jms:queue:inboundTransactions")
         .unmarshal().json(JsonLibrary.Jackson, Transaction.class)
         .to("bean:transactionProcessor");
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Configure Dead Letter Channel with exponential backoff and hard limit
 errorHandler(deadLetterChannel("jms:queue:transactions.DLQ")
         .maximumRedeliveries(3)
@@ -2102,7 +2102,7 @@ from("jms:queue:inboundTransactions")
 - **Symptom:** In a multi-pod Kubernetes deployment, 40% of aggregated financial batches were lost. The logs showed batches waiting for items that were received on sibling pods.
 - **Root Cause:** A developer used default in-memory `SimpleMessageGroupStore` on an aggregator. When Kubernetes routed messages across 3 pods, messages sharing the same `correlationId` were partitioned across different pods, preventing any single pod from completing the group.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: In-memory store fails in multi-instance clustered deployments!
 @Bean
 public IntegrationFlow aggregatingFlow() {
@@ -2113,7 +2113,7 @@ public IntegrationFlow aggregatingFlow() {
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Use shared persistent RedisMessageGroupStore or JdbcMessageGroupStore
 @Bean
 public IntegrationFlow aggregatingFlow(RedisConnectionFactory redisConnectionFactory) {
@@ -2132,7 +2132,7 @@ public IntegrationFlow aggregatingFlow(RedisConnectionFactory redisConnectionFac
 - **Symptom:** Tomcat reported `All 200 threads busy`. Inbound REST health checks timed out with 503, causing Kubernetes liveness probes to kill healthy pods in an endless restart loop.
 - **Root Cause:** A REST controller posted a message to a `DirectChannel`. 4 steps down the pipeline, a `@ServiceActivator` invoked a slow third-party SOAP service that took 45 seconds to respond. Because `DirectChannel` is strictly synchronous, Tomcat HTTP worker threads were held hostage waiting for SOAP responses.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Synchronous DirectChannel blocks web worker thread on slow external calls!
 @RestController
 public class OrderController {
@@ -2146,7 +2146,7 @@ public class OrderController {
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Decouple HTTP ingress from slow downstream processing via Queue or ExecutorChannel
 @Bean
 public MessageChannel decoupledOrderChannel() {
@@ -2165,7 +2165,7 @@ public MessageChannel decoupledOrderChannel() {
 - **Symptom:** A retail customer's credit card was billed twice for the exact same order within 4 milliseconds.
 - **Root Cause:** Two duplicate Kafka messages arrived at nearly the exact same millisecond across two consumer threads. The idempotent filter read the database table (`SELECT count(*) FROM processed WHERE id = ?`), saw 0 for both threads, and both threads proceeded to charge the card before inserting into the table.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Non-atomic check-then-act race condition in custom idempotency filter!
 public boolean isDuplicate(String orderId) {
     Integer count = jdbcTemplate.queryForObject(
@@ -2178,7 +2178,7 @@ public boolean isDuplicate(String orderId) {
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Rely on atomic database unique constraint or Redis SETNX
 public boolean isDuplicate(String orderId) {
     // Atomic Redis SETNX: Returns true ONLY if key was newly set
@@ -2195,13 +2195,13 @@ public boolean isDuplicate(String orderId) {
 - **Symptom:** During an unexpected traffic surge, 15,000 customer loan applications disappeared from the system without any error logs in the application.
 - **Root Cause:** A Camel route forwarded messages to `seda:loanQueue?size=5000`. By default, when a SEDA queue is full, Camel's `blockWhenFull` parameter is `false`, and `offerToQueue` silently drops messages or throws an unlogged warning.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: SEDA drops messages when queue exceeds 5000 items!
 from("direct:inboundLoan")
         .to("seda:loanQueue?size=5000"); // ⚠️ Default drops messages when full!
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Enforce blockWhenFull=true and configure explicit timeout
 from("direct:inboundLoan")
         .to("seda:loanQueue?size=5000&blockWhenFull=true&offerTimeout=5000");
@@ -2382,7 +2382,7 @@ The gateway validates messages, applies wire tap auditing, filters out blacklist
 
 ### 1. Complete Runnable Topic Code Cheatsheet (B2B EDI & ISO 20022 Message Router)
 
-```java`
+```java
 package com.cheatsheet.integration.router;
 
 import org.apache.camel.CamelContext;
@@ -2873,7 +2873,7 @@ public class B2bMessageRouterApplication {
 * **Outage Incident**: Ingesting 20,000 batch payment files crashed the integration service with `java.lang.OutOfMemoryError: Java heap space` after 72 hours.
 * **Root Cause**: An Aggregator was configured with the default `SimpleMessageGroupStore` (in-memory `ConcurrentHashMap`) without a `groupTimeout` or reaper. When partner files arrived with missing fragments, the aggregator waited indefinitely, accumulating millions of orphaned message objects in JVM memory.
 
-```java`
+```java
 // ❌ BUG: Leaks incomplete message groups in memory forever when items are lost!
 @Bean
 public IntegrationFlow leakyAggregatorFlow() {
@@ -2909,7 +2909,7 @@ public IntegrationFlow resilientAggregatorFlow(MessageGroupStore redisMessageGro
 * **Outage Incident**: Splunk logs for high-value payments lost `traceId`, `spanId`, and `userId` metadata mid-flight, making incident forensics impossible during a SEV-1 outage.
 * **Root Cause**: The integration pipeline transitioned from a synchronous `DirectChannel` to an asynchronous `ExecutorChannel`. The underlying `ThreadPoolTaskExecutor` created new worker threads without copying `ThreadLocal` SLF4J MDC and OpenTelemetry tracing contexts.
 
-```java`
+```java
 // ❌ BUG: Drops MDC / Micrometer Tracing context upon handoff to worker threads!
 @Bean
 public MessageChannel asyncWorkerChannel() {
@@ -2946,7 +2946,7 @@ public MessageChannel asyncWorkerChannel() {
 * **Outage Incident**: Inbound HTTP REST endpoint thread pool became 100% saturated with 200 HTTP 504 Gateway Timeouts under moderate load.
 * **Root Cause**: The REST controller dispatched directly into a Spring Integration `DirectChannel`. Downstream service activators performed blocking SFTP uploads and external SOAP calls on the caller's Netty/Tomcat thread.
 
-```java`
+```java
 // ❌ BUG: Blocks HTTP worker threads during downstream network latency!
 @Bean
 public IntegrationFlow synchronousBlockingFlow() {
@@ -2973,7 +2973,7 @@ public IntegrationFlow asynchronousDecoupledFlow() {
 * **Vulnerability Description**: Attackers submit maliciously crafted ISO 20022 XML (`pacs.008`) payloads containing `<!DOCTYPE>` declarations pointing to internal files (`file:///etc/passwd`) or internal network URLs (SSRF).
 * **Mitigation**: Disallow DOCTYPE declarations and disable external DTDs in the XML DocumentBuilderFactory.
 
-```java`
+```java
 // 🚨 VULNERABILITY: Insecure DocumentBuilderFactory susceptible to XXE and SSRF attacks
 DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
 Document doc = dbf.newDocumentBuilder().parse(inputStream); // 💥 Vulnerable to XXE!
@@ -2994,7 +2994,7 @@ Document safeDoc = safeDbf.newDocumentBuilder().parse(inputStream);
 * **Vulnerability Description**: Account numbers, customer Social Security Numbers (SSNs), and authorization tokens placed into unencrypted `MessageHeaders` that are emitted into telemetry logs, wire taps, and Kafka DLQ topics.
 * **Mitigation**: Filter headers using a custom `HeaderFilterStrategy` or mask sensitive headers before wire tapping or forwarding to external brokers.
 
-```java`
+```java
 // 🚨 VULNERABILITY: Leaking raw sensitive credentials into wire tap and logging headers
 Message<String> vulnerableMsg = MessageBuilder.withPayload(body)
         .setHeader("X-API-KEY", "secret-token-12345")

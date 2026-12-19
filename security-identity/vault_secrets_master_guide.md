@@ -100,7 +100,7 @@ Imagine a 5-star hotel with electronic room keys:
 ## 4. Beginner Code Walkthrough
 
 ### 1. Spring Cloud Vault Configuration (`application.yml`)
-```yaml`
+```yaml
 spring:
   application:
     name: payment-service
@@ -191,7 +191,7 @@ spring:
 
 ## Blueprint 1: Ephemeral PostgreSQL Credentials for Microservices
 
-```hcl`
+```hcl
 # 1. Mount database engine
 path "database/config/production-postgres" {
   plugin_name = "postgresql-database-plugin"
@@ -225,7 +225,7 @@ path "database/roles/order-service-role" {
 - **Severity**: P0 Enterprise Outage (All microservices unable to fetch DB passwords on startup).
 - **RCA**: A node rebooted after an OS patch. Vault restarted into its default **Sealed state**. Engineers could not find the 3 Shamir keyholders because 2 were on vacation and 1 had lost their key share.
 - **Remediation**:
-```hcl`
+```hcl
 # Migrate cluster to Cloud KMS Auto-Unseal:
 seal "awskms" {
   region     = "us-east-1"

@@ -82,7 +82,7 @@ Before configuring caching in Spring Boot 3, engineers must understand in-memory
 
 ## 3. Beginner Code Walkthrough: Declarative Caching
 
-```java`
+```java
 package com.example.redis.service;
 
 import org.springframework.cache.annotation.CacheEvict;
@@ -204,7 +204,7 @@ public class ProductCatalogService {
      - **Integer Encoding (`OBJ_ENCODING_INT`)**: If the string is an integer between $-2^{63}$ and $2^{63}-1$, Redis stores it directly as a 64-bit primitive integer in the `ptr` field of the Redis Object (`robj`), consuming **zero auxiliary heap memory**!
 
 1. **Full Syntax & Method Signatures**:
-   ```java`
+   ```java
    // StringRedisTemplate opsForValue()
    void set(String key, String value);
    void set(String key, String value, Duration timeout);
@@ -216,7 +216,7 @@ public class ProductCatalogService {
    ```
 
 1. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java`
+   ```java
    @Autowired
    private StringRedisTemplate redisTemplate;
 
@@ -258,7 +258,7 @@ public class ProductCatalogService {
 
 2. **How It Breaks: Top Beginner Mistakes & Failure Dynamics**:
    - **The Non-Atomic `SETNX` without TTL Leak**:
-     ```java`
+     ```java
      // 💥 DISASTER: Two-step non-atomic locking!
      redisTemplate.opsForValue().setIfAbsent("lock:order", "1");
      // If JVM crashes, OOMs, or is killed HERE, the lock key NEVER expires!
@@ -284,7 +284,7 @@ public class ProductCatalogService {
      - **`hashtable` (SipHash)**: When thresholds are exceeded, Redis automatically migrates the hash to a dynamic hash table with bucket array, collision chaining, and incremental rehash.
 
 3. **Full Syntax & Method Signatures**:
-   ```java`
+   ```java
    // StringRedisTemplate opsForHash()
    void put(String key, Object hashKey, Object value);             // HSET key field val
    void putAll(String key, Map<?, ?> m);                          // HMSET key f1 v1 f2 v2
@@ -295,7 +295,7 @@ public class ProductCatalogService {
    ```
 
 1. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java`
+   ```java
    public void runHashExamples() {
        HashOperations<String, Object, Object> hashOps = redisTemplate.opsForHash();
        String cartKey = "cart:user:405";
@@ -349,7 +349,7 @@ public class ProductCatalogService {
      - **The QuickList Hybrid**: A doubly-linked list where each individual node is a compact `ziplist` containing multiple elements. This provides fast $O(1)$ head/tail operations while retaining contiguous CPU cache locality and zero memory fragmentation.
 
 3. **Full Syntax & Method Signatures**:
-   ```java`
+   ```java
    // StringRedisTemplate opsForList()
    Long leftPush(String key, String value);                       // LPUSH (Head)
    Long rightPush(String key, String value);                      // RPUSH (Tail)
@@ -361,7 +361,7 @@ public class ProductCatalogService {
    ```
 
 1. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java`
+   ```java
    public void runListExamples() {
        ListOperations<String, String> listOps = redisTemplate.opsForList();
        String auditKey = "audit:recent:events";
@@ -395,7 +395,7 @@ public class ProductCatalogService {
    - **`hashtable`**: Upgrades to a hash table with empty values when string elements are added or capacity exceeds thresholds.
 
 3. **Full Syntax & Method Signatures**:
-   ```java`
+   ```java
    // StringRedisTemplate opsForSet()
    Long add(String key, String... values);                        // SADD
    Boolean isMember(String key, Object o);                        // SISMEMBER (O(1))
@@ -406,7 +406,7 @@ public class ProductCatalogService {
    ```
 
 1. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java`
+   ```java
    public void runSetExamples() {
        SetOperations<String, String> setOps = redisTemplate.opsForSet();
 
@@ -448,7 +448,7 @@ public class ProductCatalogService {
        Provides $O(\log N)$ search, insertion, deletion, and range scans without the complex rebalancing rotations of AVL or Red-Black trees.
 
 1. **Full Syntax & Method Signatures**:
-   ```java`
+   ```java
    // StringRedisTemplate opsForZSet()
    Boolean add(String key, String value, double score);           // ZADD
    Double incrementScore(String key, String value, double delta); // ZINCRBY
@@ -459,7 +459,7 @@ public class ProductCatalogService {
    ```
 
 1. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java`
+   ```java
    public void runZSetExamples() {
        ZSetOperations<String, String> zsetOps = redisTemplate.opsForZSet();
        String leaderboardKey = "leaderboard:gaming:season1";
@@ -482,7 +482,7 @@ public class ProductCatalogService {
    ```
 
 1. **Sliding Window Rate Limiter Blueprint (Using ZSet & Unix Milliseconds)**:
-   ```java`
+   ```java
    public boolean isAllowed(String userId, int maxRequests, long windowMillis) {
        String key = "ratelimit:sliding:" + userId;
        long now = System.currentTimeMillis();
@@ -517,7 +517,7 @@ public class ProductCatalogService {
    - **Pending Entries List (PEL)**: Tracks messages delivered to a consumer but not yet acknowledged via `XACK`. If a worker pod crashes, pending messages in the PEL are reclaimed via `XCLAIM`.
 
 3. **Full Syntax & Method Signatures**:
-   ```java`
+   ```java
    // StringRedisTemplate opsForStream()
    RecordId add(String key, Map<String, String> content);         // XADD key * f1 v1
    List<MapRecord<String, Object, Object>> read(Consumer consumer, StreamOffset<String> offset);
@@ -526,7 +526,7 @@ public class ProductCatalogService {
    ```
 
 1. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java`
+   ```java
    public void runStreamExamples() {
        StreamOperations<String, Object, Object> streamOps = redisTemplate.opsForStream();
        String streamKey = "stream:orders";
@@ -572,7 +572,7 @@ public class ProductCatalogService {
 1. **The Native Redis Lock Algorithm (Single Node)**:
    - **Acquire**: `SET lock:order:101 UUID_TOKEN NX PX 10000` (Atomic Set if Not Exists with 10s lease).
    - **Release**: Must be executed via **Lua script** to ensure the client only releases the lock if the value matches its own `UUID_TOKEN` (preventing deleting another client's lock):
-     ```lua`
+     ```lua
      if redis.call('get', KEYS[1]) == ARGV[1] then
          return redis.call('del', KEYS[1])
      else
@@ -585,7 +585,7 @@ public class ProductCatalogService {
    - *Watchdog Solution*: If no explicit lease time is provided (`lock.lock()`), Redisson starts a background Netty timer task that periodically renews the lock expiration every **10 seconds** (`lockWatchdogTimeout / 3`) as long as the holding thread is alive.
 
 2. **Production Flash Sale Code Blueprint**:
-   ```java`
+   ```java
    @Service
    public class InventoryBookingService {
        private final RedissonClient redisson;
@@ -626,7 +626,7 @@ public class ProductCatalogService {
    - Lua scripts run atomically inside the single-threaded Redis engine: no other command can execute while a Lua script is running!
 
 2. **Production Rate Limiter Lua Script**:
-   ```java`
+   ```java
    @Service
    public class RedisLuaRateLimiter {
        private final StringRedisTemplate redisTemplate;
@@ -719,7 +719,7 @@ $$\text{Total RAM} = \Big(\text{Key Count} \times (\text{Avg Key Size} + \text{A
 - **Root Cause:** A nightly batch job populated 500,000 product catalog entries with an exact fixed expiration of 24 hours (`entryTtl(Duration.ofHours(24))`). At midnight, all 500,000 keys expired at the same millisecond, sending a thundering herd directly to PostgreSQL.
 - **The Permanent Fix:**
   Added random jitter to the TTL configuration:
-  ```java`
+  ```java
   Duration jitter = Duration.ofSeconds(ThreadLocalRandom.current().nextInt(0, 300));
   redisTemplate.opsForValue().set(key, value, Duration.ofHours(24).plus(jitter));
   ```

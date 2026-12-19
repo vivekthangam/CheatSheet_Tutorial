@@ -16,7 +16,7 @@ Before modern enterprise hyperscale clouds, large global corporations operated h
 2. **The Hybrid Network Wall**: Connecting corporate branch offices in London, Tokyo, and New York required expensive, slow MPLS circuits with zero elasticity and months of provisioning lead time.
 3. **The Governance Abyss**: Without centralized hierarchy, rogue business units spun up unapproved shadow IT servers on corporate credit cards without security guardrails or audit compliance.
 
-```mermaid`
+```mermaid
 flowchart LR
     classDef branch fill:#1e1e2e,stroke:#3b82f6,stroke-width:2px,color:#f8fafc,rx:8,ry:8
     classDef link fill:#0f172a,stroke:#f59e0b,stroke-width:2px,color:#fbbf24,stroke-dasharray: 4 4
@@ -53,7 +53,7 @@ flowchart LR
 <details>
 <summary><b>View Text-Based Representation (ASCII Fallback)</b></summary>
 
-```text`
+```text
 Fragmented Traditional Enterprise IT (Siloed, Disjointed, Vulnerable):
 [London Office] ──(Custom VPN)──> [Local AD DC] ──> File Share (No Encryption at Rest)
 [New York HQ]   ──(MPLS $50k/mo)─> [Corporate DC]──> Custom App Server (Manual Patching)
@@ -74,7 +74,7 @@ Microsoft Azure organizes enterprise cloud computing into a **strict, sovereign 
 - **The 4-Tier Governance Hierarchy**: Management Groups govern Subscriptions; Subscriptions isolate billing and quotas; Resource Groups group lifecycle-coupled resources; Resources are the actual running services.
 - **Enterprise Azure Hybrid Cloud Fabric**: Seamlessly bridges on-premises Hyper-V/VMware data centers to Azure via ExpressRoute, Azure Arc, and Azure Stack.
 
-```mermaid`
+```mermaid
 flowchart TD
     classDef root fill:#1e1e2e,stroke:#6366f1,stroke-width:3px,color:#f8fafc,rx:10,ry:10
     classDef mg fill:#1e1e2e,stroke:#3b82f6,stroke-width:2px,color:#f8fafc,rx:8,ry:8
@@ -125,7 +125,7 @@ flowchart TD
 <details>
 <summary><b>View Text-Based Representation (ASCII Fallback)</b></summary>
 
-```text`
+```text
 Microsoft Azure 4-Tier Governance Hierarchy:
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ ROOT MANAGEMENT GROUP (Tenant Level / Enterprise Security Guardrails)   │
@@ -158,7 +158,7 @@ Microsoft Azure 4-Tier Governance Hierarchy:
 
 Every enterprise workload on Azure is constructed from five foundational pillars:
 
-```mermaid`
+```mermaid
 flowchart TD
     classDef idSec fill:#1e1e2e,stroke:#6366f1,stroke-width:2px,color:#f8fafc,rx:8,ry:8
     classDef net fill:#1e1e2e,stroke:#3b82f6,stroke-width:2px,color:#f8fafc,rx:8,ry:8
@@ -205,7 +205,7 @@ flowchart TD
 <details>
 <summary><b>View Text-Based Representation (ASCII Fallback)</b></summary>
 
-```text`
+```text
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ 1. IDENTITY & GOVERNANCE (The Corporate Directorate & Policy Guard)     │
 │    Microsoft Entra ID, Azure RBAC, Management Groups, Azure Policy      │
@@ -260,7 +260,7 @@ flowchart TD
 
 Understanding how traffic flows through an enterprise Azure deployment:
 
-```mermaid`
+```mermaid
 flowchart TD
     classDef edge fill:#1e1e2e,stroke:#3b82f6,stroke-width:2px,color:#f8fafc,rx:8,ry:8
     classDef hub fill:#1e1e2e,stroke:#f59e0b,stroke-width:2px,color:#f8fafc,rx:8,ry:8
@@ -303,7 +303,7 @@ flowchart TD
 <details>
 <summary><b>View Text-Based Representation (ASCII Fallback)</b></summary>
 
-```text`
+```text
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ 1. GLOBAL TRAFFIC ROUTING: Azure Front Door (Anycast Layer 7 Edge)      │
 │    Terminates client TLS 1.3 at nearest PoP ──> WAF inspects OWASP Top 10│
@@ -349,7 +349,7 @@ Below is a complete, production-grade Terraform script building a foundational A
 
 Create `azure_network.tf`:
 
-```hcl`
+```hcl
 # ==============================================================================
 # Production Azure Hub-and-Spoke VNet Topology (AzureRM v3.x)
 # ==============================================================================
@@ -568,7 +568,7 @@ resource "azurerm_subnet_network_security_group_association" "nsg_assoc" {
 
 A comprehensive architectural encyclopedia of the core Microsoft Azure services catalog detailing exact enterprise capabilities, engineering advantages, operational disadvantages, hard limits/quotas, and production implementation blueprints.
 
-```mermaid`
+```mermaid
 flowchart TB
     classDef head fill:#1e1e2e,stroke:#6366f1,stroke-width:3px,color:#f8fafc,rx:10,ry:10
     classDef comp fill:#1e1e2e,stroke:#10b981,stroke-width:2px,color:#f8fafc,rx:8,ry:8
@@ -609,7 +609,7 @@ flowchart TB
 <details>
 <summary><b>View Text-Based Representation (ASCII Fallback)</b></summary>
 
-```text`
+```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ AZURE SERVICE EVALUATION MATRIX: COMPUTE, STORAGE, DATA & NETWORK           │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -639,7 +639,7 @@ flowchart TB
   - **Default vCPU Quota**: 20 to 100 vCPUs per subscription region (requires quota increase request).
   - **Max Data Disks per VM**: 64 disks on large instances (e.g. `Standard_M128ms`).
 - **Production Azure CLI VMSS Creation**:
-```bash`
+```bash
 az vmss create \
   --resource-group rg-compute-prod \
   --name vmss-api-prod \
@@ -671,7 +671,7 @@ az vmss create \
   - **Storage Limits**: 50 GB (Standard) to **1 Terabyte (TB)** (Isolated v2).
   - **HTTP Request Timeout**: **230 seconds** (Hard limit enforced by Azure frontend load balancers).
 - **Production Bicep App Service Definition**:
-```bicep`
+```bicep
 resource appServicePlan 'Microsoft.Web/serverfarms@2023-01-01' = {
   name: 'asp-enterprise-prod'
   location: 'eastus2'
@@ -715,7 +715,7 @@ resource webApp 'Microsoft.Web/sites@2023-01-01' = {
   - **Premium Plan Timeout**: Default 30 minutes; can be set to **Unbounded** (Infinity).
   - **Memory Limit**: 1.5 GB per instance on Consumption; up to **14 GB** on Premium EP3.
 - **Production C# Azure Function (Service Bus Trigger)**:
-```csharp`
+```csharp
 using System.Text.Json;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
@@ -752,7 +752,7 @@ public class OrderProcessorFunction
   - **Max Pods per Node**: 250 pods (Azure CNI) or 110 pods (default).
   - **Max Clusters per Subscription**: 100 default.
 - **Production Terraform AKS Cluster**:
-```hcl`
+```hcl
 resource "azurerm_kubernetes_cluster" "prod_aks" {
   name                = "aks-enterprise-core"
   location            = "eastus2"
@@ -798,7 +798,7 @@ resource "azurerm_kubernetes_cluster" "prod_aks" {
   - **Max Single Block Blob Size**: **190.7 Terabytes (TB)** ($50,000\text{ blocks} \times 4,000\text{ MiB}$).
   - **Max Egress Throughput**: Up to 50 Gbps per storage account.
 - **Production Azure CLI Lifecycle Policy Creation**:
-```bash`
+```bash
 az storage account management-policy create \
   --account-name corpstorageprod \
   --resource-group rg-storage-prod \
@@ -822,7 +822,7 @@ az storage account management-policy create \
   - **Max Storage per Logical Partition**: **20 Gigabytes (GB)** (Partition key must be chosen carefully to prevent split overflows).
   - **Max RU/s per Physical Partition**: **10,000 RU/s**.
 - **Production Cosmos DB SQL Query (Node.js SDK)**:
-```typescript`
+```typescript
 import { CosmosClient } from "@azure/cosmos";
 
 const client = new CosmosClient({ endpoint: process.env.COSMOS_ENDPOINT!, key: process.env.COSMOS_KEY! });
@@ -851,7 +851,7 @@ async function getOrdersByUser(userId: string) {
   - **Max Database Size**: General Purpose caps at **4 TB**; Business Critical caps at **4 TB**; Hyperscale caps at **100 TB**.
   - **Max vCores**: Up to 128 vCores per database.
 - **Production T-SQL Read Scale-Out Connection String**:
-```text`
+```text
 Server=tcp:corp-sql-prod.database.windows.net,1433;Database=BillingDB;
 User ID=sqladmin;Password=Secret!;Encrypt=True;TrustServerCertificate=False;
 ApplicationIntent=ReadOnly;
@@ -874,7 +874,7 @@ ApplicationIntent=ReadOnly;
   - **Subnet CIDR Limits**: `/8` (16 million IPs) to `/29` (8 IPs). Remember: **Azure reserves 5 IP addresses per subnet** (first 4 and last 1).
   - **Max VNet Peerings per VNet**: 500.
 
-```mermaid`
+```mermaid
 flowchart TD
     classDef backbone fill:#1e1e2e,stroke:#6366f1,stroke-width:3px,color:#f8fafc,rx:10,ry:10
     classDef pop fill:#1e1e2e,stroke:#3b82f6,stroke-width:2px,color:#f8fafc,rx:8,ry:8
@@ -913,7 +913,7 @@ flowchart TD
 
 ::: details View Text-Based Representation (ASCII Fallback)
 
-```text`
+```text
 Microsoft Global WAN & Edge PoP Architecture:
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ MICROSOFT GLOBAL ANYCAST FIBER BACKBONE (175,000+ Miles Dark Fiber)        │
@@ -959,7 +959,7 @@ Traditional cloud VMs process network packets through a software-emulated switch
 
 Azure **Accelerated Networking**bypasses the host hypervisor entirely using**Single Root I/O Virtualization (SR-IOV)** directly offloaded to FPGA-based SmartNICs (Project Catapult / Mellanox):
 
-```mermaid`
+```mermaid
 flowchart TD
     classDef soft fill:#1e1e2e,stroke:#ef4444,stroke-width:2px,color:#f8fafc,rx:8,ry:8
     classDef hard fill:#1e1e2e,stroke:#10b981,stroke-width:2px,color:#f8fafc,rx:8,ry:8
@@ -987,7 +987,7 @@ flowchart TD
 <details>
 <summary><b>View Text-Based Representation (ASCII Fallback)</b></summary>
 
-```text`
+```text
 Standard Azure VM Networking vs Accelerated Networking (SR-IOV):
 ┌─────────────────────────────────┐   ┌───────────────────────────────────────────┐
 │ STANDARD NETWORKING (Software)  │   │ ACCELERATED NETWORKING (Hardware SR-IOV)  │
@@ -1028,7 +1028,7 @@ Standard Azure VM Networking vs Accelerated Networking (SR-IOV):
 
 When a client application or developer authenticates against Azure, Microsoft Entra ID executes a multi-stage zero-trust decision tree before issuing cryptographically signed JSON Web Tokens (JWTs):
 
-```mermaid`
+```mermaid
 flowchart TD
     classDef client fill:#1e1e2e,stroke:#3b82f6,stroke-width:2px,color:#f8fafc,rx:8,ry:8
     classDef decision fill:#1e1e2e,stroke:#f59e0b,stroke-width:2px,color:#f8fafc,rx:8,ry:8
@@ -1064,7 +1064,7 @@ flowchart TD
 <details>
 <summary><b>View Text-Based Representation (ASCII Fallback)</b></summary>
 
-```text`
+```text
 Microsoft Entra ID Zero-Trust Authentication Engine:
               [ User / Service Principal Login Request ]
                                  │
@@ -1121,7 +1121,7 @@ Microsoft Entra ID Zero-Trust Authentication Engine:
 
 Every Azure Storage Account is powered by the **Object Exchange (X-Store)** architecture, composed of three independent internal distributed layers:
 
-```mermaid`
+```mermaid
 flowchart TD
     classDef front fill:#1e1e2e,stroke:#3b82f6,stroke-width:2px,color:#f8fafc,rx:8,ry:8
     classDef part fill:#1e1e2e,stroke:#f59e0b,stroke-width:2px,color:#f8fafc,rx:8,ry:8
@@ -1157,7 +1157,7 @@ flowchart TD
 
 ::: details View Text-Based Representation (ASCII Fallback)
 
-```text`
+```text
 Azure Storage Three-Tier Distributed Architecture:
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ 1. FRONT-END LAYER: Stateless HTTP REST / SMB / NFS Terminating Fleet       │
@@ -1194,7 +1194,7 @@ Azure Storage Three-Tier Distributed Architecture:
    - **Partition Hotspotting (HTTP 503 ServerBusy)**: When an application writes thousands of files whose names share a sequential prefix (e.g., `logs/2026-09-11-00-01.json`), all requests map to the same partition server range, exhausting that node's CPU and disk queue depth. Remediation: Prepend a random hash prefix or reverse the timestamp (e.g., `<hash>-logs/...`) to distribute partitions uniformly across hundreds of partition nodes.
    - **Silent Bit Rot & Scrubbing**: Physical flash memory degradation (silent data corruption) is mitigated by background scrubbing engines continuously calculating CRC64 checksums across sealed extents and regenerating corrupt blocks using Reed-Solomon parity.
 
-```text`
+```text
 ┌─────────────────────────────────┐   ┌───────────────────────────────────────────┐
 │ STANDARD NETWORKING (Software)  │   │ ACCELERATED NETWORKING (Hardware SR-IOV)  │
 ├─────────────────────────────────┤   ├───────────────────────────────────────────┤
@@ -1294,7 +1294,7 @@ Enterprise infrastructure requires strict hierarchical segregation to enforce co
 
 Create `management_groups.tf`:
 
-```hcl`
+```hcl
 # ==============================================================================
 # Enterprise Management Group Hierarchy (CAF Foundation)
 # ==============================================================================
@@ -1353,7 +1353,7 @@ A production Kubernetes cluster where pods authenticate to Azure Key Vault to fe
 
 Create `aks_workload_identity.tf`:
 
-```hcl`
+```hcl
 # ==============================================================================
 # Hardened AKS Cluster with Workload Identity & OIDC Issuer
 # ==============================================================================
@@ -1423,7 +1423,7 @@ An automated Azure Logic App / Azure Automation runbook script in PowerShell tha
 
 Create `purge_orphaned_disks.ps1`:
 
-```powershell`
+```powershell
 # ==============================================================================
 # Azure FinOps: Automated Orphaned Managed Disks Cleaner
 # ==============================================================================
@@ -1475,7 +1475,7 @@ At 14:10 EST, corporate on-premises offices across North America lost all connec
 ### The Outage & War Room Triage
 - **Symptoms**: Enterprise routers dropped BGP peering or became CPU saturated. Traceroute showed traffic entering on-premises edge routers and disappearing into a loop.
 - **Forensic CLI Diagnostics**:
-```bash`
+```bash
 # Query effective routes on the Azure ExpressRoute Circuit Gateway
 az network vnet-gateway list-learned-routes \
   --resource-group rg-connectivity-prod \
@@ -1499,7 +1499,7 @@ The ExpressRoute BGP Route Leak Loop:
 
 ### The Emergency Remediation
 1. Immediately apply an inbound BGP route-map filter on the on-premises edge router blocking unapproved prefixes:
-```text`
+```text
 ip prefix-list BLOCK_DEFAULT_LEAK seq 5 deny 0.0.0.0/0
 ip prefix-list BLOCK_DEFAULT_LEAK seq 10 permit 0.0.0.0/0 le 32
 router bgp 65001
@@ -1517,7 +1517,7 @@ During Black Friday checkout, the e-commerce shopping cart API reported a $68\%$
 
 ### The Outage & War Room Triage
 - **Symptoms**: Application logs showed millions of errors:
-```text`
+```text
 Microsoft.Azure.Cosmos.CosmosException : Response status code does not indicate success:
 TooManyRequests (429); Substatus: 3200; ActivityId: 8a1b2c3d-...; Reason: Request rate is large.
 ```

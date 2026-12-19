@@ -52,7 +52,7 @@ In enterprise software engineering, the **Observer Pattern** decouples the core 
 
 This blueprint implements a high-throughput financial exchange price feed. It uses **Double-Checked Synchronization**, **Deadlock-Free Snapshotting**, and **Weak References (`weakref`)** to solve the notorious *Lapsed Listener Problem* (preventing memory leaks when observers are deleted).
 
-```python`
+```python
 """
 Thread-Safe Synchronous Observer Engine in Python 3.12+.
 Features zero-leak weak referencing and reentrant lock snapshotting.
@@ -217,7 +217,7 @@ if __name__ == "__main__":
 
 In modern asynchronous architectures (such as FastAPI, microservice event gateways, and WebSocket streamers), notifications must not block the main event loop. This blueprint demonstrates an **Asynchronous Topic-Based Event Bus**with**Wildcard Subscriptions**, **Slow-Consumer Backpressure**, and **Isolated Task Queues**.
 
-```python`
+```python
 """
 Asynchronous Non-Blocking Event Bus in Python 3.12+.
 Features wildcard topic matching, concurrent fan-out, and timeout isolation.
@@ -351,7 +351,7 @@ if __name__ == "__main__":
 ### 1. The Lapsed Listener Problem (Hidden Memory Leaks)
 In CPython, an object is deallocated when its reference count drops to zero (`ob_refcnt == 0`).
 - If a short-lived component (e.g., a modal dialog or dynamic microservice connection) registers itself with a long-lived publisher (e.g., `GlobalAppEventBus`):
-  ```python`
+  ```python
   self.bus.register(self) # The bus now holds a STRONG reference to self!
   ```
 - When the caller deletes the short-lived component (`del component`), the object **cannot be garbage-collected** because the publisher still holds a pointer to it in `self._subscribers`.
@@ -360,7 +360,7 @@ In CPython, an object is deallocated when its reference count drops to zero (`ob
 
 ### 2. Deadlock-Free Snapshotting Under Concurrency
 A severe anti-pattern in naive Observer implementations is holding the publisher's lock while notifying listeners:
-```python`
+```python
 # ❌ DEADLOCK DANGER
 def publish(self, event):
     with self._lock:

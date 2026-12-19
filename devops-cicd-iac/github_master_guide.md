@@ -110,7 +110,7 @@ Look at a modern, high-security embassy headquarters:
 
 Use the official **GitHub CLI (`gh`)** to operate at maximum developer velocity:
 
-```bash`
+```bash
 # 1. Authenticate with GitHub via browser SSO
 gh auth login -p https -w
 # Completes OAuth web handshake and stores token in system keychain
@@ -194,7 +194,7 @@ gh pr merge --squash --delete-branch
 ### Mistake 2: Missing or Misconfigured `CODEOWNERS` File
 - **The Disaster:** A developer refactors database migrations or security auth logic. The PR is approved by an intern in the marketing department and merged to production, causing a multi-hour database lockup.
 - **The Fix:**Commit a `.github/CODEOWNERS` file at the repository root and mandate**"Require review from Code Owners"** in branch protection:
-  ```text`
+  ```text
   # Global default owners
   * @enterprise/platform-team
 
@@ -563,7 +563,7 @@ Platform engineers spend hundreds of hours manually checking branch protection c
 ### The Solution: Declarative Ruleset via Terraform GitHub Provider
 A declarative Terraform manifest that automatically enforces an unbreakable production baseline across all repositories in the organization.
 
-```hcl`
+```hcl
 # ruleset-production-baseline.tf
 resource "github_organization_ruleset" "production_baseline" {
   name        = "enterprise-production-baseline"
@@ -628,7 +628,7 @@ CI/CD pipelines and internal developer portals using personal API tokens fail wh
 ### The Solution: Standalone GitHub App with Ephemeral Token Exchange
 An internal automation daemon that signs an asymmetric RSA private key JWT, authenticates as a GitHub App, exchanges it for a **short-lived 1-hour installation token**, and performs operations via the GitHub API.
 
-```javascript`
+```javascript
 // github-app-token-generator.js
 const fs = require('fs');
 const jwt = require('jsonwebtoken');
@@ -712,7 +712,7 @@ Configure GitHub Enterprise Cloud to stream audit log events in real time with s
 ```
 
 ### Sample Audit Log JSON Event
-```json`
+```json
 {
   "actor": "alice_enterprise",
   "action": "repo.add_member",
@@ -739,7 +739,7 @@ Vulnerabilities, SQL injections, and hardcoded tokens slip through standard pull
 2. **Dependabot:** Weekly automated pull requests updating outdated and vulnerable dependencies.
 3. **CodeQL Semantic Analysis:** Compiles application source code into a relational database, queries the Abstract Syntax Tree (AST) using Datalog queries, and detects taint-flow vulnerabilities (e.g., user input reaching an unsanitized SQL query).
 
-```yaml`
+```yaml
 # .github/workflows/codeql-analysis.yml
 name: "CodeQL Advanced Security Analysis"
 
@@ -796,7 +796,7 @@ jobs:
 ### Incident Telemetry & Alert
 - **Severity:** P1 Blocker (Corporate CI/CD Fleet Completely Down)
 - **Terminal Error in CI Runner:**
-  ```text`
+  ```text
   HTTP/2 403 Forbidden
   x-ratelimit-limit: 5000
   x-ratelimit-remaining: 0
@@ -817,7 +817,7 @@ jobs:
 6. GitHub began rejecting all subsequent API calls with `HTTP 403`, halting all pull request builds, deployments, and developer merges company-wide.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash`
+```bash
 # 1. Rotate the CI bot to a secondary backup PAT temporarily
 # Update Jenkins credentials binding with backup token
 
@@ -843,7 +843,7 @@ gh api /enterprises/my-corp/audit-log --paginate -q '.[] | select(.action == "ap
 ### Root Cause Analysis (RCA) - Deep Systems Forensics
 1. The platform team recently moved `.github/CODEOWNERS` to `.github/codeowners` (lowercase). On Linux filesystems, this was ignored, but on macOS it was visible.
 2. Furthermore, the file contained a syntax error:
-   ```text`
+   ```text
    /src/payments/ @enterprise/financial-engineers
    ```
    In GitHub's CODEOWNERS parser, if a team has not been granted explicit **Write or Read access to the repository**, GitHub **silently ignores the team declaration without throwing an error!**
@@ -851,7 +851,7 @@ gh api /enterprises/my-corp/audit-log --paginate -q '.[] | select(.action == "ap
 2. The branch protection rule evaluated the required CODEOWNERS check as "satisfied" because no valid owners were parsed for that path!
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash`
+```bash
 # 1. Revert the unapproved merge commit immediately on main
 git revert -m 1 <merge-commit-sha>
 git push origin main
@@ -873,7 +873,7 @@ gh api /repos/enterprise/payment-service/codeowners/errors
 - **Severity:** P2 Major Incident (All continuous delivery pipelines frozen)
 - **Prometheus Metric Anomaly:** `argocd_app_sync_total` flatlines at 0; GitHub Webhook delivery graph shows 100% failure rate with `HTTP 502 Bad Gateway`.
 - **Log Excerpt (GitHub Webhook Deliveries Tab):**
-  ```text`
+  ```text
   Delivery ID: 8a9b0c1d-2e3f-4a5b-6c7d-8e9f0a1b2c3d
   Response: 502 Bad Gateway
   Elapsed: 10,002 ms (Timed out)
@@ -886,7 +886,7 @@ gh api /repos/enterprise/payment-service/codeowners/errors
 4. Because the webhooks never reached ArgoCD and Jenkins, continuous deployment halted, leaving production environments stuck on stale code revisions.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash`
+```bash
 # 1. Renew the ingress SSL certificate on the webhook listener
 kubectl apply -f ingress-tls-cert.yaml -n monitoring
 
@@ -911,7 +911,7 @@ gh api /repos/enterprise/payment-service/hooks/381920/deliveries --paginate | \
 - **Severity:** P1 Security Breach (Source Code Exfiltration)
 - **SIEM / Splunk Alert:** `CRITICAL: AnomalousHighVolumeGitClone - Actor: bob_contractor`
 - **Audit Log Evidence:**
-  ```text`
+  ```text
   actor: "bob_contractor"
   action: "git.clone"
   actor_ip: "185.220.101.5" (Tor Exit Node)
@@ -923,7 +923,7 @@ gh api /repos/enterprise/payment-service/hooks/381920/deliveries --paginate | \
 2. Threat actors extracted the token and used an automated script routing through Tor exit nodes to enumerate and clone all 42 private repositories in the contractor's organization.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash`
+```bash
 # 1. Instantly revoke the compromised user's access at the Enterprise level
 gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 
@@ -946,7 +946,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 ### Incident Telemetry & Alert
 - **Severity:** P1 Blocker (All 4,000 developers locked out of GitHub)
 - **Error in Browser on Login:**
-  ```text`
+  ```text
   SAML Single Sign-On Error
   The SAML response from your identity provider failed validation: 
   The signature validation failed. The signing certificate has expired.
@@ -958,7 +958,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 3. Every developer attempting to authenticate received an invalid signature response, blocking web UI access and CLI Git operations over HTTPS.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash`
+```bash
 # 1. Log in using the Emergency Recovery Key / Fallback Admin URL:
 # Navigate to: https://github.com/enterprises/my-corp/sso?recovery=true
 # (Uses dedicated 2FA break-glass recovery admin account)
@@ -1008,7 +1008,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 - **What the Interviewer Evaluates:** Specificity rules, file precedence, and parser behavior.
 - **Standout Technical Answer:**
   "The `CODEOWNERS` parser follows a strict **Last-Matching-Rule-Wins** precedence (identical to `.gitignore`):
-  ```text`
+  ```text
   # Rule 1: Global fallback
   * @enterprise/general-devs
 
@@ -1417,7 +1417,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
 - **What the Interviewer Evaluates:** Diff rendering customization, linguist overrides, and generated file management.
 - **Standout Technical Answer:**
   "Define custom directives inside `.gitattributes`:
-  ```text`
+  ```text
   # 1. Mark minified or generated code to collapse automatically in PR diffs
   dist/*.js linguist-generated=true
   schema.graphql linguist-generated=true
@@ -1543,7 +1543,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
   1. GitHub acts as a trusted **OIDC Identity Provider (IdP)**.
   2. In AWS IAM, create an OIDC Identity Provider trusting `https://token.actions.githubusercontent.com`.
   3. Create an IAM Role with an **AssumeRoleWithWebIdentity** trust policy restricting access to specific claims:
-     ```json`
+     ```json
      "Condition": {
        "StringEquals": {
          "token.actions.githubusercontent.com:sub": "repo:enterprise/payment-service:ref:refs/heads/main"
@@ -1700,7 +1700,7 @@ gh api -X DELETE /enterprises/my-corp/users/bob_contractor
   "**The Problem:**Dependabot scans 100 repositories on Monday morning, detects 15 outdated npm packages per repo, and opens**1,500 individual Pull Requests simultaneously**, saturating CI runners and creating PR review fatigue.
   **The Solution: Dependabot Grouped Updates:**
   Configure `dependabot.yml` with grouping rules:
-  ```yaml`
+  ```yaml
   version: 2
   updates:
     - package-ecosystem: "npm"

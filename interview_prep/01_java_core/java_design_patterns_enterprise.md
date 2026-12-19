@@ -159,7 +159,7 @@ Modern Java fundamentally transforms these patterns:
 
 ### 2.1 Complete Enterprise Pattern Taxonomy
 
-```mermaid`
+```mermaid
 flowchart TD
     Root["Enterprise Software Design Patterns"] --> Creational["1. Creational Patterns<br/>(Object Instantiation)"]
     Root --> Structural["2. Structural Patterns<br/>(Composition & Interfaces)"]
@@ -209,7 +209,7 @@ flowchart TD
 
 ### 2.2 Modern Pattern Matching Visitor Replacement
 
-```mermaid`
+```mermaid
 flowchart TD
     Start["Client Evaluates Abstract Expression Tree"] --> Inspect["Inspect Sealed Interface: Expression"]
 
@@ -242,7 +242,7 @@ flowchart TD
 
 ### 2.3 LMAX Disruptor Lock-Free RingBuffer Sequence Architecture
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     participant Producer as Producer Thread
@@ -271,7 +271,7 @@ sequenceDiagram
 
 ### 2.4 Half-Sync / Half-Async Concurrency Pipeline
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph AsyncTier ["Async Ingress Tier (Non-Blocking)"]
         SocketIngress["Network Sockets / Reactor Ingress"] --> AsyncDemux["Asynchronous Demultiplexer (epoll / kqueue)"]
@@ -302,7 +302,7 @@ flowchart TD
 
 ### 2.5 Distributed Saga Orchestration & Reverse Compensation Flow
 
-```mermaid`
+```mermaid
 stateDiagram-v2
     [*] --> SagaStarted: Start Order Saga
 
@@ -345,7 +345,7 @@ In Java 7 and earlier, every Strategy pattern instance was compiled into an anon
 #### The Modern JVM Execution Reality (`invokedynamic`):
 In Java 17+, lambda-based strategies compile to the `invokedynamic` (indy) bytecode instruction pointing to a bootstrap method (`LambdaMetafactory.metafactory`):
 
-```java`
+```java
 // Modern Functional Strategy Definition
 public record PricingEngine(Function<Order, BigDecimal> discountStrategy) {
     public BigDecimal calculatePrice(Order order) {
@@ -411,7 +411,7 @@ Pad sequence cursors with dummy variables or utilize JDK 8+ `@jdk.internal.vm.an
 
 Consider the classical Double-Checked Locking Singleton implementation:
 
-```java`
+```java
 // ❌ BROKEN WITHOUT VOLATILE: Instruction reordering hazard!
 public class DatabaseConnectionPool {
     private static DatabaseConnectionPool instance;
@@ -454,7 +454,7 @@ Declare `private static volatile DatabaseConnectionPool instance;`. The `volatil
 ### Engine 1: Modern Functional Strategy & Rule Engine
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.patterns.strategy;
 
 import java.math.BigDecimal;
@@ -564,7 +564,7 @@ public final class ModernStrategyRuleEngine {
 ### Engine 2: Modern Sealed Type Visitor Pattern with Exhaustive Pattern Matching
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.patterns.visitor;
 
 import java.math.BigDecimal;
@@ -660,7 +660,7 @@ public final class ModernPatternMatchingVisitorEngine {
 ### Engine 3: Thread-Safe Singleton & Lock-Free Object Pool with Double-Checked Locking
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.patterns.singleton;
 
 import java.util.Objects;
@@ -766,7 +766,7 @@ public final class ThreadSafeSingletonPoolEngine {
 ### Engine 4: Modern Functional Chain of Responsibility & Middleware Pipeline
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.patterns.chain;
 
 import java.util.*;
@@ -879,7 +879,7 @@ public final class ModernChainOfResponsibilityEngine {
 ### Engine 5: LMAX Disruptor-Style Lock-Free RingBuffer Concurrency Engine
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.patterns.concurrency;
 
 import java.util.Objects;
@@ -1039,7 +1039,7 @@ public final class LmaxDisruptorRingBufferEngine {
 ### Engine 6: Half-Sync / Half-Async Asynchronous Event Processing Engine
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.patterns.halfsync;
 
 import java.util.Objects;
@@ -1152,7 +1152,7 @@ public final class HalfSyncHalfAsyncEngine<T, R> implements AutoCloseable {
 ### Engine 7: Enterprise Transactional Outbox & Event Sourcing Engine
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.patterns.eventsourcing;
 
 import java.time.Instant;
@@ -1345,7 +1345,7 @@ public final class TransactionalOutboxEventSourcingEngine {
 ### Engine 8: Resilient Saga Orchestration Engine with Reverse Compensation
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.patterns.saga;
 
 import java.util.*;
@@ -1577,7 +1577,7 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Multi-threaded trading engine intermittently threw `NullPointerException` on startup; trade accounts initialized with null currency ledgers.
 - **Root Cause:** The database singleton used double-checked locking without `volatile`. The JVM reordered constructor initialization and field assignment, allowing concurrent threads to read an uninitialized instance.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Missing volatile keyword allows publication before constructor finishes!
   public class AccountRegistry {
       private static AccountRegistry instance;
@@ -1594,7 +1594,7 @@ public final class ResilientSagaOrchestratorEngine {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: volatile keyword enforces JMM memory barrier preventing reordering
   public class AccountRegistry {
       private static volatile AccountRegistry instance;
@@ -1621,7 +1621,7 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Customers charged on credit cards, but zero orders created in fulfillment warehouse; \$1.2M in missing orders during Black Friday.
 - **Root Cause:** Application executed two separate writes: first updated database, then published to Kafka. When the Kafka broker timed out, the database committed, but Kafka never received the message.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Dual-write antipattern! Not atomic; network partition causes permanent desync
   @Transactional
   public void processOrder(Order order) {
@@ -1630,7 +1630,7 @@ public final class ResilientSagaOrchestratorEngine {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Transactional Outbox pattern guarantees atomic single-transaction write
   @Transactional
   public void processOrder(Order order) {
@@ -1648,7 +1648,7 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Low-latency matching engine P99 latency degraded from 800 nanoseconds to 45 microseconds under high-throughput trading load.
 - **Root Cause:** Producer cursor and consumer cursor atomic variables resided on the exact same 64-byte L1 CPU cache line, causing constant cache invalidation and bus locking across CPU cores.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Adjacent variables share the same 64-byte cache line causing False Sharing
   public class Sequencer {
       public final AtomicLong producerCursor = new AtomicLong(0);
@@ -1656,7 +1656,7 @@ public final class ResilientSagaOrchestratorEngine {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Apply 56 bytes of padding or @Contended to isolate cache lines
   public class Sequencer {
       public static class PaddedAtomicLong extends AtomicLong {
@@ -1675,14 +1675,14 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Warehouses ran out of allocatable stock because cancelled orders left inventory reserved indefinitely.
 - **Root Cause:** A microservice participating in a Saga threw an unhandled runtime exception during its compensation rollback method. The orchestrator crashed without completing rollbacks for prior steps.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: If compensation throws exception, remaining steps are never rolled back!
   for (SagaStep step : executedSteps) {
       step.compensate(context); // Throws unhandled exception; halts loop
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Catch compensation errors, record audit failures, and retry via dead-letter queue
   for (SagaStep step : executedSteps) {
       try {
@@ -1701,14 +1701,14 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Microservice CPU utilization pegged at 95%; throughput dropped by 40% after rolling out 8 new regional tax strategies.
 - **Root Cause:** C2 compiler deoptimized the `calculateTax()` call-site from inlined monomorphic code to megamorphic vtable lookup across 9 strategy implementations in a tight 1,000,000-iteration loop.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Interface dispatch with 9 subclasses in tight loop causes megamorphic deopt
   public BigDecimal computeTaxes(List<Item> items, TaxStrategy strategy) {
       return items.stream().map(strategy::calculate).reduce(BigDecimal.ZERO, BigDecimal::add);
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Sealed hierarchy with pattern matching compiles to branch-predictable switch
   public sealed interface TaxRule permits UsTax, EuTax, UkTax, AsiaTax, LatAmTax { ... }
   // Modern Java switch expression compiles to fast tableswitch bytecode
@@ -1721,7 +1721,7 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Partial billing records written to PostgreSQL without debiting customer balance; transactions failed to roll back on error.
 - **Root Cause:** Service method called another `@Transactional` method on the same `this` class reference, bypassing the Spring AOP dynamic proxy.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Self-invocation calls internal method directly, bypassing Spring AOP proxy!
   @Service
   public class BillingService {
@@ -1735,7 +1735,7 @@ public final class ResilientSagaOrchestratorEngine {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Extract transaction-boundary method to separate injected collaborator
   @Service
   public class BillingService {
@@ -1755,7 +1755,7 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** User Profile service crashed with `OutOfMemoryError: Java heap space` on loading active power-user accounts.
 - **Root Cause:** Power users accumulated over 250,000 domain events. Replaying the entire event stream into the aggregate root allocated millions of objects on every request.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Replaying 250,000 events on every read request causes heap explosion
   public UserAggregate loadUser(String userId) {
       List<DomainEvent> events = eventStore.loadAll(userId);
@@ -1763,7 +1763,7 @@ public final class ResilientSagaOrchestratorEngine {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Point-in-time Snapshots every 100 events reduce replay to <100 events
   public UserAggregate loadUser(String userId) {
       Snapshot snapshot = snapshotStore.loadLatest(userId);
@@ -1779,12 +1779,12 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Entire application thread responsiveness degraded to near zero; health checks failed across all microservices.
 - **Root Cause:** A developer used parallel streams (`items.parallelStream()`) to execute blocking REST calls to an external third-party API, starving the shared `ForkJoinPool.commonPool()`.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Blocking I/O inside parallel streams starves the JVM shared CommonPool!
   items.parallelStream().map(item -> restClient.fetchPricing(item)).toList();
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Use Java 21 Virtual Threads executor for blocking I/O tasks
   try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
       List<Future<Price>> futures = items.stream()
@@ -1801,7 +1801,7 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** JVM heap memory usage increased steadily by 500 MB per day, triggering frequent major GC pauses until crashing after 5 days.
 - **Root Cause:** UI and websocket session listeners registered themselves with a global singleton `OrderEventMulticaster` but never unregistered on session disconnect.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Strong reference retention prevents disconnected sessions from being GC'd
   public class OrderEventMulticaster {
       private final List<OrderListener> listeners = new ArrayList<>();
@@ -1809,7 +1809,7 @@ public final class ResilientSagaOrchestratorEngine {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Use WeakReference or WeakHashMap to allow automatic GC cleanup
   public class OrderEventMulticaster {
       private final Set<OrderListener> listeners = Collections.newSetFromMap(new WeakHashMap<>());
@@ -1824,14 +1824,14 @@ public final class ResilientSagaOrchestratorEngine {
 - **Symptom:** Database recovered from outage, but immediately crashed again 10 seconds later as thousands of waiting requests flooded the connection pool.
 - **Root Cause:** Circuit breaker transition from `OPEN` to `HALF_OPEN` permitted all waiting concurrent requests through simultaneously instead of rate-limiting test probes.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Half-open state allowing 1,000 threads through simultaneously crashes recovering DB
   if (state == State.HALF_OPEN) {
       return executeTarget(); // Unbounded throughput!
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Permit strictly bounded probe calls (e.g. 5 requests) during HALF_OPEN
   if (state == State.HALF_OPEN) {
       if (permittedProbePermits.tryAcquire()) {
@@ -2022,7 +2022,7 @@ public final class ResilientSagaOrchestratorEngine {
 
 ### 8.5 Enterprise Multi-Threaded Concurrency & Stress Test Harness
 
-```java`
+```java
 package com.enterprise.patterns.test;
 
 import com.enterprise.patterns.chain.ModernChainOfResponsibilityEngine;

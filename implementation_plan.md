@@ -210,7 +210,7 @@ Each file targets a **minimum of 50 questions** distributed across tiers:
 - **Average vs. Elite:** Average says "threads run code in parallel." Elite explains the JVM thread maps 1:1 to an OS thread, discusses context-switching cost, and mentions the JMM (Java Memory Model).
 
 **3. Standout Technical Answer:**
-```java`
+```java
 // Two ways to create a thread in Java:
 
 // Way 1: Extend Thread class (NOT recommended — tight coupling)
@@ -271,13 +271,13 @@ public class Main {
 ### Layer 6: 🟣 Beginner Mistakes (Java Threads)
 
 #### ❌ Mistake 1: Calling `run()` instead of `start()`
-```java`
+```java
 // BUG: Runs on the MAIN thread, not a new thread
 Thread t = new Thread(() -> heavyComputation());
 t.run();  // ← WRONG! This is a regular method call
 ```
 💥 **Why It Fails:** No new thread is created. The computation runs on the calling thread, blocking it.
-```java`
+```java
 // FIX:
 t.start();  // ← Creates a new OS thread and invokes run() on it
 ```
@@ -286,7 +286,7 @@ t.start();  // ← Creates a new OS thread and invokes run() on it
 ---
 
 #### ❌ Mistake 2: Sharing mutable state without synchronization
-```java`
+```java
 // BUG: Race condition — counter may not reach 2,000,000
 class Counter {
     int count = 0;  // ← shared mutable state, no synchronization
@@ -299,7 +299,7 @@ t1.start(); t2.start(); t1.join(); t2.join();
 System.out.println(c.count);  // ← Prints less than 2,000,000!
 ```
 💥 **Why It Fails:** `count++` is three operations (read, increment, write). Two threads can read the same value and write back the same incremented value, losing one update.
-```java`
+```java
 // FIX: Use AtomicInteger or synchronized
 class Counter {
     AtomicInteger count = new AtomicInteger(0);
@@ -311,7 +311,7 @@ class Counter {
 ---
 
 #### ❌ Mistake 3: Catching `InterruptedException` and silently swallowing it
-```java`
+```java
 // BUG: Clears the interrupt flag, callers can't detect cancellation
 try {
     Thread.sleep(5000);
@@ -320,7 +320,7 @@ try {
 }
 ```
 💥 **Why It Fails:** The interrupt flag is cleared when the exception is caught. Any code above in the call stack that checks `Thread.interrupted()` will now see `false`, breaking cooperative cancellation.
-```java`
+```java
 // FIX: Re-set the interrupt flag
 try {
     Thread.sleep(5000);
@@ -346,7 +346,7 @@ Thread-2: locked [Appender.lock] → waiting for [Logger.lock]
 The patched version changed the lock acquisition order internally, creating a deadlock when combined with custom synchronization.
 
 **The Fix:**
-```java`
+```java
 // 1. Take a thread dump to identify the deadlock
 // jcmd <pid> Thread.print
 // 2. Remove synchronized blocks from custom Appender
@@ -370,7 +370,7 @@ The patched version changed the lock acquisition order internally, creating a de
 **Root Cause Analysis:** Virtual threads cannot unmount from their carrier thread when inside a `synchronized` block or native method. This means the carrier thread is blocked, defeating the purpose of virtual threads.
 
 **The Fix:**
-```java`
+```java
 // BEFORE (pins the carrier thread):
 synchronized (lock) {
     httpClient.send(request, bodyHandler);  // blocking I/O inside synchronized
@@ -408,7 +408,7 @@ try {
 - **Average vs. Elite:** Average says "a Pod wraps a container." Elite explains the `pause` container, Linux namespaces, and why naked Pods should never be deployed.
 
 **3. Standout Technical Answer:**
-```yaml`
+```yaml
 apiVersion: v1
 kind: Pod
 metadata:
@@ -454,7 +454,7 @@ spec:
 ### Layer 6: 🟣 Beginner Mistakes (Kubernetes)
 
 #### ❌ Mistake 1: Deploying Naked Pods in Production
-```yaml`
+```yaml
 # BUG: No controller — if the node dies, this Pod is lost forever
 apiVersion: v1
 kind: Pod
@@ -466,7 +466,7 @@ spec:
       image: myapi:latest
 ```
 💥 **Why It Fails:** No Deployment/ReplicaSet watching it. Node failure = permanent data/service loss.
-```yaml`
+```yaml
 # FIX: Always use a Deployment
 apiVersion: apps/v1
 kind: Deployment
@@ -496,12 +496,12 @@ spec:
 **Root Cause Analysis:** The JVM's resident memory = heap (`-Xmx`) + metaspace (~64 MB) + thread stacks (1 MB/thread × N threads) + direct byte buffers + JIT codecache (~48 MB). For a typical app: 256 + 64 + 50 + 48 ≈ 418 MB. The `256Mi` limit was far too low.
 
 **The Fix:**
-```yaml`
+```yaml
 resources:
   requests: { memory: "512Mi" }      # 2× heap for JVM overhead
   limits: { memory: "512Mi" }
 ```
-```bash`
+```bash
 # JVM flags to constrain total memory:
 -XX:MaxRAMPercentage=75.0   # Use 75% of container memory for heap
 -XX:MaxMetaspaceSize=128m
@@ -521,14 +521,14 @@ resources:
 ### Layer 6: 🟣 Beginner Mistakes (Spring Security)
 
 #### ❌ Mistake 1: Using `hasRole('ADMIN')` but JWT has authority `ADMIN` without `ROLE_` prefix
-```java`
+```java
 // BUG: hasRole() internally checks for ROLE_ADMIN, but JWT only has "ADMIN"
 .authorizeHttpRequests(auth -> auth
     .requestMatchers("/admin/**").hasRole("ADMIN")  // ← expects ROLE_ADMIN
 )
 ```
 💥 **Why It Fails:**Spring Security's `hasRole("X")` adds the `ROLE_` prefix automatically. If your JWT populates the authority as `"ADMIN"`, the check is against `"ROLE_ADMIN"` vs `"ADMIN"` →**403 Forbidden**.
-```java`
+```java
 // FIX: Use hasAuthority() instead
 .requestMatchers("/admin/**").hasAuthority("ADMIN")  // ← exact match, no prefix
 ```
@@ -544,7 +544,7 @@ resources:
 **Root Cause Analysis:**Spring Security 6.1 changed the default filter chain ordering. `AuthorizationFilter` now runs**before** the `CorsFilter`, so `OPTIONS` requests (which have no `Authorization` header) were rejected.
 
 **The Fix:**
-```java`
+```java
 @Bean
 public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
     return http

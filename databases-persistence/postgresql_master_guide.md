@@ -102,7 +102,7 @@ Imagine a historical records archive in a government courthouse:
 ## 4. Beginner Code Walkthrough
 
 ### 1. Robust Connection Pooling in Node.js (pg Pool)
-```javascript`
+```javascript
 const { Pool } = require('pg');
 
 // 1. Configure production connection pool
@@ -287,7 +287,7 @@ async function transferFunds(senderId, receiverId, amount) {
 
 1. **Range & Hash Partitioning**:
    - Divides large tables into distinct physical tables while presenting a single logical table to applications:
-   ```sql`
+   ```sql
    CREATE TABLE orders (
        id BIGINT,
        order_date DATE NOT NULL,
@@ -316,7 +316,7 @@ async function transferFunds(senderId, receiverId, amount) {
 ## 2.10 Query Optimizer & `EXPLAIN (ANALYZE, BUFFERS)` Forensics
 
 1. **Interpreting Cost & Buffers**:
-   ```sql`
+   ```sql
    EXPLAIN (ANALYZE, BUFFERS) 
    SELECT * FROM users WHERE email = 'alice@corp.com';
    ```
@@ -351,7 +351,7 @@ async function transferFunds(senderId, receiverId, amount) {
 
 ## Blueprint 1: Hardened PgBouncer Transaction Pooling Configuration
 
-```ini`
+```ini
 ; /etc/pgbouncer/pgbouncer.ini
 [databases]
 production_db = host=127.0.0.1 port=5432 dbname=production_db auth_user=pgbouncer_admin
@@ -382,7 +382,7 @@ client_idle_timeout = 60
 
 ## Blueprint 2: High-Performance JSONB Document Modeling with GIN Indexing
 
-```sql`
+```sql
 -- Table with optimized JSONB column and GIN index
 CREATE TABLE customer_profiles (
     customer_id BIGSERIAL PRIMARY KEY,
@@ -403,7 +403,7 @@ WHERE metadata @> '{"tier": "ENTERPRISE", "region": "APAC"}';
 
 ## Blueprint 3: Zero-Downtime Table Partitioning Migration
 
-```sql`
+```sql
 -- Step 1: Create partitioned parent
 CREATE TABLE telemetry_events (
     id BIGINT GENERATED ALWAYS AS IDENTITY,
@@ -423,7 +423,7 @@ CREATE TABLE telemetry_2026_10 PARTITION OF telemetry_events
 
 ## Blueprint 4: Aggressive Autovacuum Tuning for High-Throughput OLTP
 
-```ini`
+```ini
 ; postgresql.conf optimization for high-write databases
 autovacuum = on
 autovacuum_max_workers = 5

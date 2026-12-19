@@ -135,7 +135,7 @@ Every high-scoring LLD solution rests on five structural pillars:
 
 ### 2.1 Multi-Floor Parking Lot Spot Allocation Engine
 
-```mermaid`
+```mermaid
 flowchart TD
     A1["Vehicle Arrives at Entry Gate<br/>(LicensePlate, VehicleSize)"] --> A2["EntryPanel queries ParkingLotController"]
     A2 --> A3{"Check Available Spot for VehicleSize?<br/>(Atomic Search across Floors)"}
@@ -173,7 +173,7 @@ flowchart TD
 
 ### 2.2 Rate Limiting Algorithms Architectural Matrix
 
-```mermaid`
+```mermaid
 flowchart LR
     subgraph TB ["Token Bucket Engine"]
         direction TB
@@ -200,7 +200,7 @@ flowchart LR
 
 ### 2.3 Splitwise Min-Cash-Flow Debt Simplification Graph
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph Raw ["1. Initial Raw Expense Debts (O(N²) Complex Transactions)"]
         U1["Alice"] -- "$40" --> U2["Bob"]
@@ -236,7 +236,7 @@ flowchart TD
 
 ### 2.4 Multi-Elevator SCAN / LOOK Scheduling State Machine
 
-```mermaid`
+```mermaid
 stateDiagram-v2
     [*] --> IDLE
 
@@ -262,7 +262,7 @@ stateDiagram-v2
 
 ### 2.5 Multi-Tier LRU / LFU Eviction Cache Structure
 
-```mermaid`
+```mermaid
 flowchart LR
     subgraph Lookup ["O(1) Hash Table Lookup"]
         KeyMap["ConcurrentHashMap&lt;Key, Node&gt;<br/>Key 1 ──► Node A<br/>Key 2 ──► Node B<br/>Key 3 ──► Node C"]
@@ -307,7 +307,7 @@ In multi-core SMP architectures, each CPU core has its own private L1 and L2 cac
 - **Volatile Fences:**
   - A write to a `volatile` field emits a `StoreLoad` barrier on x86, preventing subsequent reads from floating above the write and flushing the CPU store buffer to the coherent L3 cache.
 - **`StampedLock` Optimistic Read Internals:**
-  ```java`
+  ```java
   long stamp = lock.tryOptimisticRead();
   int currentCapacity = this.capacity;
   // Read fields without locking...
@@ -341,7 +341,7 @@ The Twitter Snowflake ID generator packs four distinct components into a primiti
 5. **Sequence Number (12 bits):**Generates $2^{12} = 4,096$ IDs per millisecond per node. Peak throughput:**4,096,000 IDs/sec per instance**.
 
 **Bit-Twiddling Assembly Expression:**
-```java`
+```java
 long id = ((currentTimestamp - CUSTOM_EPOCH) << 22)
         | (datacenterId << 17)
         | (workerId << 12)
@@ -355,7 +355,7 @@ long id = ((currentTimestamp - CUSTOM_EPOCH) << 22)
 ### Engine 1: Multi-Floor Concurrent Parking Lot Management System
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.lld.parkinglot;
 
 import java.math.BigDecimal;
@@ -539,7 +539,7 @@ public class ParkingLotManager {
 ### Engine 2: High-Throughput In-Memory & Distributed Rate Limiter
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.lld.ratelimiter;
 
 import java.time.Instant;
@@ -662,7 +662,7 @@ public class SlidingWindowCounterRateLimiter implements RateLimiter {
 ### Engine 3: Splitwise Group Expense Sharing & Min-Cash-Flow Simplification
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.lld.splitwise;
 
 import java.math.BigDecimal;
@@ -781,7 +781,7 @@ public class DebtSimplificationEngine {
 ### Engine 4: Multi-Elevator Dispatching Controller (SCAN / LOOK Algorithm)
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.lld.elevator;
 
 import java.util.*;
@@ -937,7 +937,7 @@ public class ElevatorDispatcher {
 ### Engine 5: Multi-Tier In-Memory Eviction Cache (LRU / LFU with StampedLock)
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.lld.cache;
 
 import java.time.Instant;
@@ -1059,7 +1059,7 @@ public class HighPerformanceLruCache<K, V> {
 ### Engine 6: Distributed Snowflake ID Generator with Clock Drift Protection
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.lld.snowflake;
 
 public class SnowflakeIdGenerator {
@@ -1153,7 +1153,7 @@ public class SnowflakeIdGenerator {
 ### Engine 7: In-Memory Key-Value Store with Write-Ahead Logging (WAL) & ACID Transactions
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.lld.kvstore;
 
 import java.io.*;
@@ -1393,7 +1393,7 @@ public class TransactionalKeyValueStore {
 ### Engine 8: Distributed Circuit Breaker & Bulkhead Fault Tolerance Engine
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.lld.resilience;
 
 import java.time.Duration;
@@ -1634,7 +1634,7 @@ public class EnterpriseCircuitBreaker {
 - **Symptom:** Two luxury SUVs attempted to park in the exact same spot on Floor 2, resulting in a physical accident and entrance barrier deadlock.
 - **Root Cause Analysis:** Spot assignment checked `if (spot.isAvailable())` and assigned the vehicle without an atomic synchronization barrier. Under high arrival throughput, two threads evaluated `isAvailable() == true` simultaneously.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Race condition! Check-then-act without lock
   if (spot.isAvailable()) {
       Thread.sleep(10); // Small processing delay
@@ -1643,7 +1643,7 @@ public class EnterpriseCircuitBreaker {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Atomic spot allocation via ReentrantLock
   public boolean tryAssign(Vehicle vehicle) {
       if (!spotType.canFit(vehicle.size())) return false;
@@ -1669,7 +1669,7 @@ public class EnterpriseCircuitBreaker {
 - **Symptom:** Downstream payment microservices crashed under a $2\times$ traffic surge that should have been rejected by the API rate limiter.
 - **Root Cause Analysis:** A naive Fixed Window rate limiter reset its counter at the start of each minute. An attacker sent 1,000 requests at 11:59:59 and another 1,000 requests at 12:00:01, pushing 2,000 requests across a 2-second window.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Fixed window allows 2x burst across minute boundaries
   long currentMinute = System.currentTimeMillis() / 60000;
   if (counter.get() < 1000) {
@@ -1678,7 +1678,7 @@ public class EnterpriseCircuitBreaker {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Weighted sliding window counter smooths boundary spikes
   double weight = 1.0 - (timeIntoCurrentWindow / windowSizeMillis);
   double estimatedCount = currentWindowCount.get() + (previousWindowCount.get() * weight);
@@ -1695,7 +1695,7 @@ public class EnterpriseCircuitBreaker {
 - **Symptom:** End-of-month debt settlement engine hung at 100% CPU on Kubernetes workers.
 - **Root Cause Analysis:** Floating-point rounding errors (`float` / `double`) created minute fractional imbalances (e.g. \$0.0000001), causing the while loop in debt simplification to never reach exact zero.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Double precision drift prevents zero termination
   double balance = credit - debt;
   while (balance != 0.0) { // Never reaches exactly 0.0 due to IEEE 754 precision!
@@ -1703,7 +1703,7 @@ public class EnterpriseCircuitBreaker {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Strict BigDecimal with fixed rounding scale
   BigDecimal settledAmount = creditAmt.min(debtAmt).setScale(2, RoundingMode.HALF_UP);
   ```
@@ -1725,7 +1725,7 @@ public class EnterpriseCircuitBreaker {
 - **Symptom:** Production JVM crashed with `java.lang.OutOfMemoryError: Java heap space` despite LRU cache having a declared maximum capacity of 50,000 entries.
 - **Root Cause Analysis:** During eviction, the node was removed from the doubly linked list, but `lookupMap.remove(lru.key)` was omitted due to an exception in an unhandled edge case, retaining millions of dead objects in the map.
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Atomic compound detachment and map eviction in finally block
   Node<K, V> lru = tail.prev;
   detach(lru);
@@ -1739,7 +1739,7 @@ public class EnterpriseCircuitBreaker {
 - **Symptom:** Distributed order database threw duplicate key errors on UUID generation.
 - **Root Cause Analysis:** System administrator ran an NTP sync command that rewound server physical time by 250 milliseconds. The generator issued identical timestamps and sequence numbers.
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Explicit clock backward drift check and refusal
   if (currentTimestamp < lastTimestamp) {
       throw new IllegalStateException("Clock moved backwards! Refusing to generate IDs.");
@@ -1953,7 +1953,7 @@ In Tier-1 enterprise and FAANG engineering interviews, Low-Level Design (LLD) is
 
 #### Q6: How do you handle NTP backward clock rewinds in distributed Snowflake generators without throwing fatal exceptions under minor drift?
 - **Candidate Answer:**
-  ```java`
+  ```java
   long timeDiff = lastTimestamp - currentTimestamp;
   if (timeDiff <= 5) {
       // Minor drift (<= 5ms): Spin-wait for 2x drift time
@@ -1977,7 +1977,7 @@ In Tier-1 enterprise and FAANG engineering interviews, Low-Level Design (LLD) is
 
 #### Q9: How do you design an audit log in an LLD system without blocking the critical transaction path?
 - **Candidate Answer:**Implement the**Observer / Event-Driven Pattern** with a bounded ring buffer or `Disruptor`:
-  ```java`
+  ```java
   public interface DomainEventListener {
       void onEvent(DomainEvent event);
   }
@@ -2000,7 +2000,7 @@ In Tier-1 enterprise and FAANG engineering interviews, Low-Level Design (LLD) is
 
 #### Q12: How do you implement a token bucket rate limiter without background refill timer threads?
 - **Candidate Answer:**Use**Lazy Refill on Demand**. Instead of a background daemon thread ticking every millisecond:
-  ```java`
+  ```java
   long now = System.currentTimeMillis();
   long elapsed = now - lastRefillTimestamp;
   if (elapsed > 0) {
@@ -2031,7 +2031,7 @@ In Tier-1 enterprise and FAANG engineering interviews, Low-Level Design (LLD) is
 
 The following production test harness verifies the thread safety and invariant integrity of our LLD catalog under extreme multi-threaded saturation:
 
-```java`
+```java
 package com.enterprise.lld.test;
 
 import com.enterprise.lld.parkinglot.*;

@@ -99,7 +99,7 @@ The architectural blueprint above depicts the universal transition of algorithmi
     3. **Saved Frame Pointer (EBP/RBP)**: The reference to the calling function's stack base.
   - Deep or unbounded recursion without reaching a base case causes the stack pointer to collide with the thread stack boundary, resulting in an unrecoverable `java.lang.StackOverflowError`.
 
-```text`
+```text
 ========================= RECURSION CALL STACK TRACE =========================
 | Call: fib(4)                                                               |
 |   -> pushes Frame [n=4, returnAddress=Line 12]                             |
@@ -164,7 +164,7 @@ An algorithmic problem can be solved using Dynamic Programming if and only if it
 * **Recurrence Relation**: To land on step $i$, you must either take a $1$-step jump from step $i-1$ or a $2$-step jump from step $i-2$:
   $$DP[i] = DP[i - 1] + DP[i - 2]$$
 
-```java`
+```java
 package com.leetcode.dp.evolution;
 
 import java.util.Arrays;
@@ -268,7 +268,7 @@ public class FibonacciEvolution {
   - Otherwise, we choose the maximum of excluding the item or including it:
     $$DP[i][w] = \max(DP[i - 1][w], \, \text{values}[i - 1] + DP[i - 1][w - \text{weights}[i - 1]])$$
 
-```text`
+```text
 VISUAL 2D TABULATION GRID (Items vs Weight Capacity):
 Item 1 (w=2, v=3), Item 2 (w=3, v=4), Item 3 (w=4, v=5), Capacity W = 5
 
@@ -279,7 +279,7 @@ i=2 [  0     0     3     4     4     7  ] (Item 2: w=3, v=4) -> dp[2][5] = max(d
 i=3 [  0     0     3     4     5     7  ] (Item 3: w=4, v=5)
 ```
 
-```java`
+```java
 package com.leetcode.dp.evolution;
 
 import java.util.Arrays;
@@ -411,7 +411,7 @@ public class Knapsack01Evolution {
   - If characters do not match, take the maximum of skipping a character from either string:
     $$DP[i][j] = \max(DP[i - 1][j], \, DP[i][j - 1])$$
 
-```java`
+```java
 package com.leetcode.dp.evolution;
 
 import java.util.Arrays;
@@ -537,7 +537,7 @@ public class LCSEvolution {
 * **Recurrence Relation**: For every coin denomination $c \in \text{coins}$:
   $$DP[a] = \min\_{c \le a} (DP[a - c] + 1)$$
 
-```java`
+```java
 package com.leetcode.dp.evolution;
 
 import java.util.Arrays;
@@ -689,7 +689,7 @@ The two-pointer technique is an algorithmic pattern that traverses an array or s
 #### 🛠️ Master Reusable Java Templates:
 
 ##### Template 1: Convergent Opposite-End Template
-```java`
+```java
 public int[] twoPointersConvergentTemplate(int[] nums, int target) {
     int left = 0;
     int right = nums.length - 1;
@@ -709,7 +709,7 @@ public int[] twoPointersConvergentTemplate(int[] nums, int target) {
 ```
 
 ##### Template 2: Same-Direction Fast-Slow Template
-```java`
+```java
 public int twoPointersFastSlowTemplate(int[] nums) {
     if (nums == null || nums.length == 0) return 0;
     int slow = 0; // Boundary of valid elements
@@ -752,7 +752,7 @@ Step 3: Sum = 2 + 7 = 9. 9 == 9 (Match!).
 
 ##### 3. 🐢 Approach 1: Naive Nested Loops (Brute Force)
 * **Logic**: Check every possible pair $(i, j)$ where $i < j$.
-```java`
+```java
 public int[] twoSum_BruteForce(int[] numbers, int target) {
     for (int i = 0; i < numbers.length; i++) {
         for (int j = i + 1; j < numbers.length; j++) {
@@ -768,7 +768,7 @@ public int[] twoSum_BruteForce(int[] numbers, int target) {
 
 ##### 4. ⚖️ Approach 2: Binary Search
 * **Logic**: For each element `numbers[i]`, use binary search to locate `target - numbers[i]` in the subarray `[i + 1 ... N - 1]`.
-```java`
+```java
 public int[] twoSum_BinarySearch(int[] numbers, int target) {
     for (int i = 0; i < numbers.length; i++) {
         int complement = target - numbers[i];
@@ -788,7 +788,7 @@ public int[] twoSum_BinarySearch(int[] numbers, int target) {
 ##### 5. ⚡ Approach 3: Optimal Two Pointers (Gold Standard)
 * **Core Insight**: Since the array is sorted, `numbers[left] + numbers[right]` provides a monotonic sum. If the sum is too small, only advancing `left` can increase it; if too large, only retreating `right` can decrease it.
 
-```java`
+```java
 package com.leetcode.twopointers;
 
 public class TwoSumSorted {
@@ -858,21 +858,21 @@ Loop i=2 (nums[2] = -1):
 
 ##### 3. 🐢 Approach 1: Naive 3-Loop Brute Force
 * **Logic**: Three nested loops checking all $(i, j, k)$ triplets, inserting sorted triplets into a `HashSet` to deduplicate.
-```java`
+```java
 // Time Complexity: O(N^3). Space Complexity: O(N) for HashSet.
 // For N = 3000, N^3 = 2.7 * 10^10 operations -> Catastrophic TLE.
 ```
 
 ##### 4. ⚖️ Approach 2: Hash Map with Outer Loop
 * **Logic**: Fix `nums[i]`, then run 2Sum with a Hash Set for the remaining elements. Still requires complex sorting and hashing to prevent duplicate triplets.
-```java`
+```java
 // Time Complexity: O(N^2). Space Complexity: O(N) extra memory for sets.
 ```
 
 ##### 5. ⚡ Approach 3: Sort + Two Pointers (Gold Standard)
 * **Core Insight**: Sort array in $O(N \log N)$. Fix element $i$ with an outer loop, and solve Two Sum II on the remaining subarray `[i + 1 ... N - 1]` with Two Pointers in $O(N)$. Total runtime: $O(N^2)$. Duplicate triplets are skipped completely in $O(1)$ by jumping pointer indices.
 
-```java`
+```java
 package com.leetcode.twopointers;
 
 import java.util.ArrayList;
@@ -944,7 +944,7 @@ public class ThreeSum {
 
 ##### 2. ⚡ Optimal Solution: Nested Two Pointers ($K$-Sum Paradigm)
 
-```java`
+```java
 package com.leetcode.twopointers;
 
 import java.util.ArrayList;
@@ -1029,7 +1029,7 @@ Step 3: L = 1 (h = 8), R = 7 (h = 3), Width = 6 -> Area = 6 * 3 = 18.
 ```
 
 ##### 3. ⚡ Optimal Two Pointers Solution
-```java`
+```java
 package com.leetcode.twopointers;
 
 public class ContainerWithMostWater {
@@ -1092,7 +1092,7 @@ Water:      0  0  1  0  1  2  1  0  0  1  0  0  --> Total Trapped Water = 6 unit
 ```
 
 ##### 3. ⚡ Optimal Solution (Two Pointers in $O(1)$ Space)
-```java`
+```java
 package com.leetcode.twopointers;
 
 public class TrappingRainWater {
@@ -1177,7 +1177,7 @@ Result: true (All symmetrical alphanumeric pairs matched).
 
 ##### 3. 🐢 Approach 1: Regex Replacement + String Reversal (Naive)
 * **Logic**: Strip non-alphanumerics via regex, lowercase the string, reverse it with `StringBuilder`, and compare equality.
-```java`
+```java
 public boolean isPalindrome_Naive(String s) {
     String cleaned = s.replaceAll("[^a-zA-Z0-9]", "").toLowerCase();
     String reversed = new StringBuilder(cleaned).reverse().toString();
@@ -1190,7 +1190,7 @@ public boolean isPalindrome_Naive(String s) {
 ##### 4. ⚡ Approach 2: Optimal In-Place Two Pointers (Gold Standard)
 * **Core Insight**: Maintain two convergent pointers on the raw string. Advance `left` forward over non-alphanumerics; retreat `right` backward over non-alphanumerics. Compare characters in-place without generating a single heap object.
 
-```java`
+```java
 package com.leetcode.twopointers;
 
 public class ValidPalindrome {
@@ -1270,7 +1270,7 @@ Final: slow = 4, unique elements = slow + 1 = 5 (nums[0...4] = [0, 1, 2, 3, 4]).
 
 ##### 3. ⚡ Optimal Solution (Same-Direction Fast & Slow Pointers)
 
-```java`
+```java
 package com.leetcode.twopointers;
 
 public class RemoveDuplicatesSortedArray {
@@ -1338,7 +1338,7 @@ Final Array: [ 1, 3, 12, 0, 0 ]
 
 ##### 3. ⚡ Optimal Solution: In-Place Partitioning Two Pointers
 
-```java`
+```java
 package com.leetcode.twopointers;
 
 public class MoveZeroes {
@@ -1411,7 +1411,7 @@ Final Array: [ 0, 0, 1, 1, 2, 2 ]
 
 ##### 3. ⚡ Optimal Solution (Dutch National Flag Algorithm)
 
-```java`
+```java
 package com.leetcode.twopointers;
 
 public class SortColors {
@@ -1498,7 +1498,7 @@ Total Minimum Boats = 3.
 
 ##### 3. ⚡ Optimal Solution (Greedy Convergent Two Pointers)
 
-```java`
+```java
 package com.leetcode.twopointers;
 
 import java.util.Arrays;
@@ -1557,7 +1557,7 @@ Result = 2 (Difference = 1, closest to target 1).
 ```
 
 ##### 3. ⚡ Optimal Two Pointers Implementation
-```java`
+```java
 package com.leetcode.twopointers;
 
 import java.util.Arrays;
@@ -1618,7 +1618,7 @@ Total Count = 2.
 ```
 
 ##### 3. ⚡ Optimal Two Pointers Solution
-```java`
+```java
 package com.leetcode.twopointers;
 
 import java.util.Arrays;
@@ -1668,7 +1668,7 @@ Total Subarrays = 1 + 2 + 2 + 3 = 8.
 ```
 
 ##### 3. ⚡ Optimal Two Pointers Solution
-```java`
+```java
 package com.leetcode.twopointers;
 
 public class SubarrayProductLessThanK {
@@ -1717,7 +1717,7 @@ s[0]='a', t[0]='a' -> Match! Both strings exhausted simultaneously -> Return tru
 ```
 
 ##### 3. ⚡ Optimal O(1) Space Two Pointers Solution
-```java`
+```java
 package com.leetcode.twopointers;
 
 public class BackspaceStringCompare {
@@ -1789,7 +1789,7 @@ Resulting unsorted window: [6, 4, 8, 10, 9] (indices 1 to 5). Length = 5 - 1 + 1
 ```
 
 ##### 3. ⚡ Optimal O(N) Time O(1) Space Two Pointers Solution
-```java`
+```java
 package com.leetcode.twopointers;
 
 public class ShortestUnsortedSubarray {
@@ -1847,7 +1847,7 @@ Result = 2.
 ```
 
 ##### 3. ⚡ Optimal Two Pointers Solution
-```java`
+```java
 package com.leetcode.twopointers;
 
 public class MinimumSizeSubarraySum {
@@ -1892,7 +1892,7 @@ Mountain Length = 5 - 1 + 1 = 5 ([1, 4, 7, 3, 2]).
 ```
 
 ##### 3. ⚡ Optimal Two Pointers Peak Expansion Solution
-```java`
+```java
 package com.leetcode.twopointers;
 
 public class LongestMountainInArray {
@@ -1948,7 +1948,7 @@ Step 2: Walk string with two pointers [start, end]:
 ```
 
 ##### 3. ⚡ Optimal Two Pointers Greedy Solution
-```java`
+```java
 package com.leetcode.twopointers;
 
 import java.util.ArrayList;
@@ -1998,7 +1998,7 @@ Phase 3: Clean spaces with two pointers -> "blue is sky the"
 ```
 
 ##### 3. ⚡ Optimal In-Place Two Pointers Reversal
-```java`
+```java
 package com.leetcode.twopointers;
 
 public class ReverseWordsInString {
@@ -2065,7 +2065,7 @@ Return true.
 ```
 
 ##### 3. ⚡ Optimal Two Pointers Solution
-```java`
+```java
 package com.leetcode.twopointers;
 
 public class ValidPalindromeII {
@@ -2146,7 +2146,7 @@ As illustrated in the architectural blueprint above, the pattern encompasses thr
 #### 🛠️ Master Reusable Java Templates
 
 ##### Template 1: Fixed-Size Window Template ($K$)
-```java`
+```java
 public int fixedSlidingWindowTemplate(int[] nums, int k) {
     if (nums == null || nums.length < k || k <= 0) return 0;
 
@@ -2167,7 +2167,7 @@ public int fixedSlidingWindowTemplate(int[] nums, int k) {
 ```
 
 ##### Template 2: Dynamic Shrinkable Window (Longest Subarray)
-```java`
+```java
 public int dynamicSlidingWindowLongestTemplate(String s) {
     int left = 0, maxLength = 0;
     int[] freq = new int[128]; // Or Map<Character, Integer>
@@ -2219,14 +2219,14 @@ Maximum Substring Length = 3 ("abc").
 
 ##### 3. 🐢 Approach 1: Brute Force (All Substrings)
 * **Logic**: Check all $\frac{N(N-1)}{2}$ substrings, testing for uniqueness with a Set in $O(N)$.
-```java`
+```java
 // Time Complexity: O(N^3). Space Complexity: O(min(N, M)). Causes TLE for N = 50,000.
 ```
 
 ##### 4. ⚡ Approach 2: Optimal Sliding Window with Last-Seen Index Array (Gold Standard)
 * **Core Insight**: Instead of shrinking `left` one step at a time via a while-loop, we store the **last observed index of every character** in a direct-mapped 128-element integer array. When a duplicate is encountered, `left` immediately jumps past the duplicate in $O(1)$ time.
 
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 import java.util.Arrays;
@@ -2305,7 +2305,7 @@ Final Result: "BANC".
 
 ##### 3. ⚡ Optimal Sliding Window Solution (Two-Array Frequency Map)
 
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 public class MinimumWindowSubstring {
@@ -2395,7 +2395,7 @@ Result: 4.
 
 ##### 3. ⚡ Optimal Solution: Sliding Window with Max Frequency Tracking
 
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 public class CharacterReplacement {
@@ -2463,7 +2463,7 @@ Max Consecutive Ones = 6 (subarray from index 3 to 10 with flips).
 
 ##### 3. ⚡ Optimal Sliding Window Solution
 
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 public class MaxConsecutiveOnesIII {
@@ -2524,7 +2524,7 @@ Result: [ 3, 3, 5, 5, 6, 7 ].
 
 ##### 3. ⚡ Optimal Solution (Monotonic Deque in $O(N)$ Time)
 
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 import java.util.ArrayDeque;
@@ -2594,7 +2594,7 @@ public class SlidingWindowMaximum {
   - This strict monotonicity ensures that once a window meets or exceeds `target`, any further expansion of $R$ only lengthens the subarray without creating a smaller valid candidate. Therefore, we must greedily shrink from $L$ to locate the minimal valid window ending at $R$.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 nums = [ 2, 3, 1, 2, 4, 3 ], target = 7
 
 Initial State: L = 0, currentSum = 0, minLen = infinity
@@ -2623,7 +2623,7 @@ Final Result: minLen = 2 (Subarray [4, 3]).
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 public class MinimumSizeSubarraySum {
@@ -2692,7 +2692,7 @@ public class MinimumSizeSubarraySum {
 | - To achieve strict $O(                                                                                               | s2  | )$ time without paying an $O(26)$ comparison penalty on every window slide, maintain a `matches` counter representing how many of the 26 English character frequencies currently match between `s1` and the active window of `s2`. |
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 s1 = "ab", s2 = "eidbaooo"
 Window length K = |s1| = 2.
 Target Frequencies: freq1['a'] = 1, freq1['b'] = 1, all others = 0.
@@ -2714,7 +2714,7 @@ Slide 3: Remove 'd' (idx 2), Add 'a' (idx 4). Window: "ba"
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 public class PermutationInString {
@@ -2814,7 +2814,7 @@ public class PermutationInString {
 | - A fixed sliding window of size $K = | p   | $ is evaluated across `s`. Whenever the character vector of the window matches `p`'s vector, the starting index $R - K + 1$ is recorded into the output list. |
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 s = "cbaebabacd", p = "abc"
 pLen = 3. Target Freq: 'a':1, 'b':1, 'c':1.
 
@@ -2831,7 +2831,7 @@ Output: [0, 6]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 import java.util.ArrayList;
@@ -2937,7 +2937,7 @@ public class FindAllAnagramsInAString {
   - Because all numbers are $\ge 1$, any subsegment of a valid product window is guaranteed to have a product less than or equal to the full window product, and thus strictly $< k$.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 nums = [ 10, 5, 2, 6 ], k = 100
 
 R = 0 (val = 10): prod = 10 < 100.
@@ -2962,7 +2962,7 @@ Final Result: 8 contiguous subarrays.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 public class SubarrayProductLessThanK {
@@ -3030,7 +3030,7 @@ public class SubarrayProductLessThanK {
   - When a third fruit type enters at $R$, contract $L$ rightward until the frequency of one fruit type drops to zero and is evicted from the basket set.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 fruits = [ 1, 2, 3, 2, 2 ]
 Baskets allowed = 2 distinct fruit types.
 
@@ -3049,7 +3049,7 @@ Maximum Fruits Picked = 4 (Subarray [2, 3, 2, 2]).
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 import java.util.HashMap;
@@ -3125,7 +3125,7 @@ public class FruitIntoBaskets {
   - Because all numbers are strictly positive, any subsegment without duplicates maintains monotonic sum growth upon expansion.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 nums = [ 4, 2, 4, 5, 6 ]
 
 Initial State: L = 0, currentSum = 0, maxSum = 0, seen = {}
@@ -3144,7 +3144,7 @@ Final Result: 17 (Subarray [2, 4, 5, 6]).
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 public class MaximumErasureValue {
@@ -3223,7 +3223,7 @@ public class MaximumErasureValue {
   - If $\text{Operations Required} \le k$, the window $[L, R]$ is valid. If it exceeds $k$, we must contract $L$.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 nums = [ 1, 4, 8, 13 ], k = 5
 Sorted: [ 1, 4, 8, 13 ]
 
@@ -3248,7 +3248,7 @@ Max Frequency = 2.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 import java.util.Arrays;
@@ -3328,7 +3328,7 @@ public class FrequencyOfMostFrequentElement {
     $$\text{normalizedMod} = ((rem \pmod k) + k) \pmod k$$
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 nums = [ 4, 5, 0, -2, -3, 1 ], k = 5
 Prefix Sums: P = [ 4, 9, 9, 7, 4, 5 ]
 Normalized Remainder Buckets mod 5:
@@ -3353,7 +3353,7 @@ Final Total Divisible Subarrays = 0 + 1 + 2 + 0 + 3 + 1 = 7.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 public class SubarraySumsDivisibleByK {
@@ -3425,7 +3425,7 @@ public class SubarraySumsDivisibleByK {
   - Subtracting $\text{AtMost}(k-1)$ eliminates all subarrays containing $0, 1, \dots, k-1$ odd numbers, leaving strictly those with **exactly** $k$ odd numbers.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 nums = [ 1, 1, 2, 1, 1 ], k = 3
 Parity Array: [ Odd, Odd, Even, Odd, Odd ] (1, 1, 0, 1, 1)
 
@@ -3446,7 +3446,7 @@ The 2 nice subarrays are: [1, 1, 2, 1] and [1, 2, 1, 1].
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 public class CountNumberOfNiceSubarrays {
@@ -3524,7 +3524,7 @@ public class CountNumberOfNiceSubarrays {
   - In `atMost(K)`, the window invariant is `distinctCount <= k`. Expanding $R$ and shrinking $L$ is strictly monotonic.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 nums = [ 1, 2, 1, 2, 3 ], k = 2
 
 AtMost(2 Distinct Integers):
@@ -3547,7 +3547,7 @@ Exact(2 Distinct Integers) = AtMost(2) - AtMost(1) = 12 - 5 = 7.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 public class SubarraysWithKDifferentIntegers {
@@ -3629,7 +3629,7 @@ public class SubarraysWithKDifferentIntegers {
   - After recording the window length, resume the forward search from $L + 1$.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 s1 = "abcdebdde", s2 = "bde"
 
 Forward Pass 1:
@@ -3662,7 +3662,7 @@ Shortest Window: "bcde" (leftmost starting index wins ties).
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 public class MinimumWindowSubsequence {
@@ -3757,7 +3757,7 @@ public class MinimumWindowSubsequence {
   - Whenever `maxDeque.peekFirst() - minDeque.peekFirst() > limit`, we shrink $L$ by incrementing it and evicting expired elements from the fronts of both deques.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 nums = [ 8, 2, 4, 7 ], limit = 4
 
 R = 0 (val = 8): maxDeque = [8], minDeque = [8].
@@ -3781,7 +3781,7 @@ Maximum Subarray Length = 2.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 import java.util.ArrayDeque;
@@ -3873,7 +3873,7 @@ public class LongestSubarrayAbsoluteLimit {
   - Insertion and deletion take strictly $O(\log k)$ time, yielding overall $O(N \log k)$ runtime.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 nums = [ 1, 3, -1, -3, 5, 3, 6, 7 ], k = 3
 
 Window 0: [1, 3, -1] -> Sorted: [-1, 1, 3].
@@ -3892,7 +3892,7 @@ Median = -1.0.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 import java.util.Comparator;
@@ -3996,7 +3996,7 @@ public class SlidingWindowMedian {
   - The problem is thus reduced to finding a **Fixed-Size Window of width $minutes$** that maximizes the sum of suppressed grumpy minutes!
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 customers = [ 1, 0, 1, 2, 1, 1, 7, 5 ], grumpy = [ 0, 1, 0, 1, 0, 1, 0, 1 ], minutes = 3
 
 Baseline Satisfied (grumpy == 0):
@@ -4014,7 +4014,7 @@ Max Total Satisfied = Baseline (10) + Max Extra (6) = 16.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 public class GrumpyBookstoreOwner {
@@ -4099,7 +4099,7 @@ public class GrumpyBookstoreOwner {
   - For each offset, the window slides by chunks of $W$ characters. A window is valid if every word from `words` appears with exact frequency. This guarantees overall $O(W \cdot \frac{N}{W}) = O(N)$ time!
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 s = "barfoothefoobarman", words = ["foo", "bar"]
 Word length W = 3, Total words C = 2. Window width = 6.
 Target word counts: {"foo": 1, "bar": 1}.
@@ -4123,7 +4123,7 @@ Final Output: [0, 9].
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.slidingwindow;
 
 import java.util.ArrayList;
@@ -4264,7 +4264,7 @@ The architectural blueprint above details the state mechanics of two pointers mo
 #### 🛠️ Master Reusable Java Templates
 
 ##### Template A: Universal Cycle Detection & Entrance Localization
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class FloydCycleDetectionTemplate {
@@ -4317,7 +4317,7 @@ public class FloydCycleDetectionTemplate {
 ```
 
 ##### Template B: Linked List Middle Splitter (Odd vs. Even Halves)
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class ListMiddleFinderTemplate {
@@ -4367,7 +4367,7 @@ public class ListMiddleFinderTemplate {
   - If a cycle exists, once both pointers enter the loop, the distance between `fast` and `slow` decrements by $1$ after each iteration ($2 - 1 = 1$). Since the initial distance between them is at most $C - 1$, they are mathematically guaranteed to meet in fewer than $C$ iterations inside the loop.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 List: 3 -> 2 -> 0 -> -4
            ^          |
            |__________|  (Cycle: 2 -> 0 -> -4 -> 2, C = 3)
@@ -4381,7 +4381,7 @@ Collision confirmed -> Return true.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class LinkedListCycle {
@@ -4456,7 +4456,7 @@ public class LinkedListCycle {
   - Because $L\_1 = (n-1)C + (C - L\_2)$, stepping pointer $p\_1$ from `head` and pointer $p\_2$ from $M$ simultaneously at $1$ step per tick guarantees that they meet at the cycle entrance after $L\_1$ steps.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 List: 3 -> 2 -> 0 -> -4
            ^          |
            |__________|
@@ -4477,7 +4477,7 @@ Cycle entrance localized: Node with value 2.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class LinkedListCycleII {
@@ -4570,7 +4570,7 @@ public class LinkedListCycleII {
   - This forms an **Implicit Directed Graph** where each number has exactly one outgoing directed edge to $f(n)$. Floyd's cycle-finding algorithm detects cycles in $O(1)$ space without a hash set!
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 n = 19
 f(19) = 1^2 + 9^2 = 1 + 81 = 82
 f(82) = 8^2 + 2^2 = 64 + 4 = 68
@@ -4585,7 +4585,7 @@ fast reaches 1 -> Terminate and return true.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class HappyNumber {
@@ -4661,7 +4661,7 @@ public class HappyNumber {
   - Finding the duplicate number is strictly isomorphic to **LeetCode #142: Finding the Cycle Entrance**.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 nums = [ 1, 3, 4, 2, 2 ]
 Index:   0  1  2  3  4
 
@@ -4694,7 +4694,7 @@ Duplicate = 2.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class FindTheDuplicateNumber {
@@ -4767,7 +4767,7 @@ public class FindTheDuplicateNumber {
   - Therefore, the single loop condition `while (fast != null && fast.next != null)` cleanly unifies both odd and even parity cases without any special branches!
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Case 1: Odd Length (N = 5): [ 1 -> 2 -> 3 -> 4 -> 5 -> null ]
 Initial: slow = 1, fast = 1
 Step 1:  slow = 2, fast = 3
@@ -4783,7 +4783,7 @@ Result: slow is at Node 4 (The second middle!).
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class MiddleOfTheLinkedList {
@@ -4852,7 +4852,7 @@ public class MiddleOfTheLinkedList {
   4. **Phase 4 (Data Structure Restoration)**: Crucial enterprise practice: Re-reverse the second half back to its original orientation before returning, guaranteeing zero mutation side-effects for callers.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Original: 1 -> 2 -> 2 -> 1 -> null
 
 Phase 1 (Locate Middle):
@@ -4873,7 +4873,7 @@ Re-reverse second half and reconnect to slow.next -> list preserved!
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class PalindromeLinkedList {
@@ -4976,7 +4976,7 @@ public class PalindromeLinkedList {
   - **Amortized $O(N)$ Optimization via Marker Tagging**: Once a traversal starting at index $i$ fails to find a valid cycle, every node along that path can NEVER be part of any valid cycle! By marking all visited nodes along failed paths with `0`, we ensure every index in the array is examined at most twice across the entire algorithm, maintaining strict $O(N)$ execution.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 nums = [ 2, -1, 1, 2, 2 ], N = 5
 
 i = 0 (val = 2, direction: Forward):
@@ -4999,7 +4999,7 @@ VALID CYCLE DETECTED -> Return true!
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class CircularArrayLoop {
@@ -5109,7 +5109,7 @@ public class CircularArrayLoop {
   3. **Stage 3 (Interweave & Merge)**: Merge the two independent lists together by alternating links: $1\text{st} \to 2\text{nd} \to 1\text{st.next} \to 2\text{nd.next}$.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Original List: 1 -> 2 -> 3 -> 4 -> 5 -> null
 
 Stage 1: Locate Middle
@@ -5137,7 +5137,7 @@ Merge complete!
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class ReorderList {
@@ -5236,7 +5236,7 @@ public class ReorderList {
     - When `fast` reaches `null` (one position past the tail), `slow` will have advanced until it is exactly $n + 1$ nodes from `null`, placing it directly on the node immediately preceding the $n$-th node from the end!
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 List: 1 -> 2 -> 3 -> 4 -> 5 -> null, n = 2
 Target to delete: 4 (2nd from end). Predecessor: 3.
 
@@ -5258,7 +5258,7 @@ Result: dummy.next = 1 -> 2 -> 3 -> 5.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class RemoveNthFromEnd {
@@ -5343,7 +5343,7 @@ public class RemoveNthFromEnd {
   - If $N < k$, $B = 0$ and $R = N$, meaning the first $N$ buckets each receive $1$ node, and the trailing $k - N$ buckets receive empty `null` references.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 List: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10, k = 3
 N = 10, k = 3
 Base size B = 10 / 3 = 3
@@ -5362,7 +5362,7 @@ Output: [ [1->2->3->4], [5->6->7], [8->9->10] ].
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class SplitLinkedListInParts {
@@ -5450,7 +5450,7 @@ public class SplitLinkedListInParts {
     - Because `fast` is already $n - k$ steps ahead of `slow`, when `fast` arrives at the last node ($n$-th node), `slow` will have arrived at index $n - k + 1$, which is **precisely the $k$-th node from the end** (`secondNode`)!
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 List: [ 1 -> 2 -> 3 -> 4 -> 5 ], k = 2
 Target: Swap 2nd from beginning (node 2) with 2nd from end (node 4).
 
@@ -5475,7 +5475,7 @@ Result: [ 1 -> 4 -> 3 -> 2 -> 5 ].
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class SwappingNodesInALinkedList {
@@ -5556,7 +5556,7 @@ public class SwappingNodesInALinkedList {
   - This allows evaluating all twin sums with a standard two-pointer linear pass in $O(1)$ space.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 List: [ 5 -> 4 -> 2 -> 1 ], N = 4 (Even)
 Twin pairs: (5, 1) and (4, 2).
 
@@ -5576,7 +5576,7 @@ Result: 6.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class MaximumTwinSum {
@@ -5669,7 +5669,7 @@ public class MaximumTwinSum {
   - Splice the tail of the odd chain to the head of the even chain: `odd.next = evenHead`.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Original: 1 -> 2 -> 3 -> 4 -> 5 -> null
 odd = 1, even = 2, evenHead = 2
 
@@ -5689,7 +5689,7 @@ Result: 1 -> 3 -> 5 -> 2 -> 4 -> null.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class OddEvenLinkedList {
@@ -5765,7 +5765,7 @@ public class OddEvenLinkedList {
   - We then delete the middle node in a single instruction: `slow.next = slow.next.next`.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 List: [ 1 -> 3 -> 4 -> 7 -> 1 -> 2 -> 6 ], n = 7
 Middle node to delete: index 3 (value 7). Predecessor needed: index 2 (value 4).
 
@@ -5782,7 +5782,7 @@ Result: [ 1 -> 3 -> 4 -> 1 -> 2 -> 6 ].
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class DeleteTheMiddleNodeOfALinkedList {
@@ -5861,7 +5861,7 @@ public class DeleteTheMiddleNodeOfALinkedList {
   - We capture `newHead = newTail.next`, and sever the ring: `newTail.next = null`.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 List: [ 1 -> 2 -> 3 -> 4 -> 5 ], L = 5, k = 2
 Effective rotation: k' = 2 % 5 = 2.
 Steps to new tail: L - k' = 5 - 2 = 3 steps from head (node 3).
@@ -5881,7 +5881,7 @@ Result Head: 4
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class RotateList {
@@ -5974,7 +5974,7 @@ public class RotateList {
   - Splicing: `less.next = greaterHead.next` connects the less-partition directly into the greater-partition.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Input List: 1 -> 4 -> 3 -> 2 -> 5 -> 2, x = 3
 Dummy nodes: lessHead (0), greaterHead (0)
 
@@ -5993,7 +5993,7 @@ Result: 1 -> 2 -> 2 -> 4 -> 3 -> 5 -> null.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class PartitionList {
@@ -6089,7 +6089,7 @@ public class PartitionList {
   - If $c = 0$ (no intersection), both pointers will reach `null` simultaneously after $a + b$ steps and terminate ($null == null$).
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 List A: a1 -> a2 -> c1 -> c2 -> c3 -> null   (a = 2, c = 3)
 List B: b1 -> b2 -> b3 -> c1 -> c2 -> c3 -> null (b = 3, c = 3)
 
@@ -6103,7 +6103,7 @@ Collision at step 10 on node c1! Return c1.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class IntersectionOfTwoLinkedLists {
@@ -6182,7 +6182,7 @@ public class IntersectionOfTwoLinkedLists {
     4. **Reconnection**: Connect `groupPrev.next = kth`, and advance `groupPrev = groupStart`.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 List: 1 -> 2 -> 3 -> 4 -> 5, k = 2
 dummy -> 1 -> 2 -> 3 -> 4 -> 5 -> null
 groupPrev = dummy
@@ -6209,7 +6209,7 @@ Final List: 2 -> 1 -> 4 -> 3 -> 5 -> null.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class ReverseNodesInKGroup {
@@ -6316,7 +6316,7 @@ public class ReverseNodesInKGroup {
   - **Severing Invariant**: When `fast` finishes, `slow` is at the middle. We must sever `prev.next = null` to create two genuinely independent terminating lists before recurring.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 List: [ 4 -> 2 -> 1 -> 3 ]
 
 Divide Phase:
@@ -6336,7 +6336,7 @@ Result: 1 -> 2 -> 3 -> 4.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class SortListMergeSort {
@@ -6448,7 +6448,7 @@ public class SortListMergeSort {
   - Advance `head = head.next`.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 List: [ 1 -> 2 -> 3 -> 3 -> 4 -> 4 -> 5 ], dummy -> 1
 prev = dummy, head = 1
 
@@ -6475,7 +6475,7 @@ Result: dummy.next = [ 1 -> 2 -> 5 ].
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.fastslow;
 
 public class RemoveDuplicatesFromSortedListII {
@@ -6579,7 +6579,7 @@ By sorting all point events chronologically and sweeping an accumulator across t
 #### 🛠️ Master Reusable Java Templates
 
 ##### Template A: Sort & Sequential Interval Aggregation
-```java`
+```java
 package com.leetcode.intervals;
 
 import java.util.ArrayList;
@@ -6624,7 +6624,7 @@ public class IntervalMergeTemplate {
 ```
 
 ##### Template B: Sweep-Line Event Horizon Processing
-```java`
+```java
 package com.leetcode.intervals;
 
 import java.util.Arrays;
@@ -6685,7 +6685,7 @@ public class SweepLineTemplate {
   - If $\text{start}\_i > \text{end}\_{i-1}$, interval $i-1$ is complete and can never overlap with any subsequent interval $j > i$ because $\text{start}\_j \ge \text{start}\_i > \text{end}\_{i-1}$.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Input Intervals: [[1, 3], [8, 10], [2, 6], [15, 18]]
 
 Step 1: Sort by start time
@@ -6710,7 +6710,7 @@ Result: [[1, 6], [8, 10], [15, 18]]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.intervals;
 
 import java.util.ArrayList;
@@ -6793,7 +6793,7 @@ public class MergeIntervals {
     - **Phase 3 (Post-Overlap Epoch)**: All intervals where $\text{start}\_i > \text{newInterval}[1]$. These intervals are completely to the right; copy them directly.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Existing Intervals: [[1, 2], [3, 5], [6, 7], [8, 10], [12, 16]]
 newInterval: [4, 8]
 
@@ -6821,7 +6821,7 @@ Final Output: [[1, 2], [3, 10], [12, 16]]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.intervals;
 
 import java.util.ArrayList;
@@ -6900,7 +6900,7 @@ public class InsertInterval {
   - Sorting by start time fails (e.g. $[1, 100]$ vs $[2, 3], [4, 5]$).
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Intervals: [[1, 2], [2, 3], [3, 4], [1, 3]]
 
 Step 1: Sort by END time ascending
@@ -6925,7 +6925,7 @@ Final Removals: 1
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.intervals;
 
 import java.util.Arrays;
@@ -7000,7 +7000,7 @@ public class NonOverlappingIntervals {
   - Checking adjacent pairs reduces verification to a single $O(N)$ linear pass.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Meetings: [[0, 30], [5, 10], [15, 20]]
 
 Step 1: Sort by start time
@@ -7014,7 +7014,7 @@ Step 2: Adjacent Overlap Inspection
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.intervals;
 
 import java.util.Arrays;
@@ -7083,7 +7083,7 @@ public class MeetingRooms {
     - Peak heap size equals the total rooms provisioned.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Meetings: [[0, 30], [5, 10], [15, 20]]
 Sorted by start time: [[0, 30], [5, 10], [15, 20]]
 
@@ -7105,7 +7105,7 @@ All meetings scheduled. Total rooms allocated = 2.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.intervals;
 
 import java.util.Arrays;
@@ -7224,7 +7224,7 @@ public class MeetingRoomsII {
     - Therefore, advancing the pointer with the smaller finish boundary ($\min(e\_A, e\_B)$) is strictly necessary and sufficient.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 List A: [[0, 2], [5, 10], [13, 23], [24, 25]]
 List B: [[1, 5], [8, 12], [15, 24], [25, 26]]
 
@@ -7251,7 +7251,7 @@ Step 4: A[2] = [13, 23], B[1] = [8, 12]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.intervals;
 
 import java.util.ArrayList;
@@ -7336,7 +7336,7 @@ public class IntervalIntersections {
     - `Integer.compare(a[1], b[1])` **must** be used to prevent comparator failure and sort corruption!
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Balloons: [[10, 16], [2, 8], [1, 6], [7, 12]]
 
 Step 1: Sort by x_end ascending
@@ -7356,7 +7356,7 @@ All balloons destroyed. Minimum arrows = 2.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.intervals;
 
 import java.util.Arrays;
@@ -7427,7 +7427,7 @@ public class MinimumArrowsBalloons {
     - Merging $K$ sorted lists can be executed using a Min-Heap of size $K$ (one element per employee), achieving $O(N \log K)$ runtime rather than $O(N \log N)$, where $K \le 50$ and $N \le 10^4$.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Employee 1: [[1, 2], [5, 6]]
 Employee 2: [[1, 3]]
 Employee 3: [[4, 10]]
@@ -7453,7 +7453,7 @@ Result: Free Time = [[3, 4]]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.intervals;
 
 import java.util.ArrayList;
@@ -7579,7 +7579,7 @@ public class EmployeeFreeTime {
       - If $\text{currentEnd} \ge \text{time}$, we can exit early.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 clips = [[0,2],[4,6],[8,10],[1,9],[1,5],[5,9]], time = 10
 
 maxReach precomputations:
@@ -7602,7 +7602,7 @@ Total clips used = 3.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.intervals;
 
 public class VideoStitching {
@@ -7691,7 +7691,7 @@ public class VideoStitching {
   - Both queries execute in $O(\log N)$ time, yielding overall $O(N \log N)$ complexity for $N$ bookings.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Calls:
 1. book(10, 20) -> calendar is empty. Inserts [10, 20). Returns true.
 2. book(15, 25) ->
@@ -7707,7 +7707,7 @@ Calendar State: [10, 20), [20, 30)
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.intervals;
 
 import java.util.TreeMap;
@@ -7784,7 +7784,7 @@ public class MyCalendar {
       - Add $[start, end)$ to `bookings` and return `true`.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Events:
 1. book(10, 20) -> overlaps=[], bookings=[[10, 20)]. Return true.
 2. book(50, 60) -> overlaps=[], bookings=[[10, 20), [50, 60)]. Return true.
@@ -7801,7 +7801,7 @@ Events:
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.mergeintervals;
 
 import java.util.ArrayList;
@@ -7882,7 +7882,7 @@ public class MyCalendarTwo {
     $$T\_{\text{total}} = \sum\_{i=1}^{400} i \approx \frac{400^2}{2} = 8 \times 10^4 \text{ ops (under 2 ms on JVM!)}$$
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 Calls:
 1. book(10, 20) -> timeline: {10: +1, 20: -1}.
    Prefix sum: t=10 (+1 -> max=1), t=20 (-1 -> max=1). Return 1.
@@ -7908,7 +7908,7 @@ Calls:
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.mergeintervals;
 
 import java.util.TreeMap;
@@ -7983,7 +7983,7 @@ public class MyCalendarThree {
   - A single prefix sum pass computes the exact passenger load at every kilometer in $O(N + D)$ time, where $D = 1001$. If at any point the running sum exceeds `capacity`, the vehicle is overloaded.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 trips = [[2, 1, 5], [3, 3, 7]], capacity = 4
 
 Difference array updates:
@@ -7999,7 +7999,7 @@ Immediate Return: false
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.mergeintervals;
 
 public class CarPooling {
@@ -8076,7 +8076,7 @@ public class CarPooling {
   - Overall time complexity is reduced from $O(M \times N)$ to strictly $O(M + N)$.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 n = 5, bookings = [[1, 2, 10], [2, 3, 20], [2, 5, 25]]
 0-indexed flights: [0, 1, 2, 3, 4]
 
@@ -8099,7 +8099,7 @@ Result: [10, 55, 45, 25, 25]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.mergeintervals;
 
 public class CorporateFlightBookings {
@@ -8170,7 +8170,7 @@ public class CorporateFlightBookings {
   - Total computational cost is strictly $O(K + N)$ operations with zero additional heap allocation.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 length = 5, updates = [[1, 3, 2], [2, 4, 3], [0, 2, -2]]
 Initial Array: [0, 0, 0, 0, 0]
 
@@ -8197,7 +8197,7 @@ Final Result: [-2, 0, 3, 5, 3]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.mergeintervals;
 
 public class RangeAddition {
@@ -8268,7 +8268,7 @@ public class RangeAddition {
   - The final attack $t\_{n-1}$ always runs for the full uninterrupted `duration`.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 timeSeries = [1, 4], duration = 3
 
 Interval 1: [1, 4) -> gap = 4 - 1 = 3 >= duration (3)
@@ -8289,7 +8289,7 @@ Total Poison Time: 1 + 2 = 3 seconds.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.mergeintervals;
 
 public class TeemoAttacking {
@@ -8355,7 +8355,7 @@ public class TeemoAttacking {
   - Maintain a pointer $i$ at the start of the contiguous block. Advance $j$ until continuity breaks. Format the range, then advance $i = j + 1$.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 nums = [0, 1, 2, 4, 5, 7]
 
 Block 1: start = 0
@@ -8377,7 +8377,7 @@ Result: ["0->2", "4->5", "7"]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.mergeintervals;
 
 import java.util.ArrayList;
@@ -8461,7 +8461,7 @@ public class SummaryRanges {
     - Using `long expected` completely avoids signed 32-bit overflow bugs.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 nums = [0, 1, 3, 50, 75], lower = 0, upper = 99
 expected = 0
 
@@ -8478,7 +8478,7 @@ Result: [[2, 2], [4, 49], [51, 74], [76, 99]]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.mergeintervals;
 
 import java.util.ArrayList;
@@ -8562,7 +8562,7 @@ public class MissingRanges {
   - `addNum` runs in $O(\log N)$ time, and `getIntervals` runs in $O(N)$ time.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 addNum(1) -> map: {[1, 1]}
 addNum(3) -> map: {[1, 1], [3, 3]}
 addNum(7) -> map: {[1, 1], [3, 3], [7, 7]}
@@ -8578,7 +8578,7 @@ addNum(6) ->
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.mergeintervals;
 
 import java.util.TreeMap;
@@ -8673,7 +8673,7 @@ public class SummaryRangesStream {
     - Traverse with two pointers: if `starts[startPtr] <= ends[endPtr]`, an interval overlaps with existing groups; increment group count. Otherwise, advance `endPtr` to reuse an open group.
 
 ##### 2. 👁️ Visual Execution Trace
-```text`
+```text
 intervals = [[5, 10], [6, 8], [1, 5], [2, 3], [1, 10]]
 
 Decomposed arrays:
@@ -8691,7 +8691,7 @@ Peak concurrent groups needed = 3.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.mergeintervals;
 
 import java.util.Arrays;
@@ -8823,7 +8823,7 @@ The architectural blueprint above details the mechanical transformation of an un
 #### 🛠️ Master Reusable Java Templates:
 
 ##### Template A: In-Place Cyclic Home Swapping ($[1 \dots N]$ Domain)
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 /**
@@ -8863,7 +8863,7 @@ public final class CyclicSortMasterTemplate {
 ```
 
 ##### Template B: In-Place Sign-Bit Visited Tagging (Direct Hash Table)
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 import java.util.ArrayList;
@@ -8951,7 +8951,7 @@ Result = 2.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 public class MissingNumber {
@@ -9087,7 +9087,7 @@ Output: [5, 6]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 import java.util.ArrayList;
@@ -9232,7 +9232,7 @@ Output: [2, 3]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 import java.util.ArrayList;
@@ -9358,7 +9358,7 @@ Output: [2, 3]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 public class SetMismatch {
@@ -9495,7 +9495,7 @@ Result = 2.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 public class FirstMissingPositive {
@@ -9606,7 +9606,7 @@ Final Swaps = 1.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 public class CouplesHoldingHands {
@@ -9755,7 +9755,7 @@ Global Max Length = 4.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 public class ArrayNesting {
@@ -9885,7 +9885,7 @@ The 5th missing positive is 9. Correct!
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 public class KthMissingPositiveNumber {
@@ -9991,7 +9991,7 @@ Output: true.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 import java.util.HashMap;
@@ -10129,7 +10129,7 @@ i = 4: val = |nums[4]| = 2 -> targetIndex = 2 - 1 = 1.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 public class FindDuplicateNumberVariants {
@@ -10257,7 +10257,7 @@ Final Sorted Output: [0, 0, 1, 1, 2, 2]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 public class SortColorsDutchNationalFlag {
@@ -10362,7 +10362,7 @@ Min Swaps = (2 - 1) + (2 - 1) = 2 swaps.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 import java.util.Arrays;
@@ -10510,7 +10510,7 @@ Result: [3, 4]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 public class MissingTwoNumbers {
@@ -10651,7 +10651,7 @@ Maximum Gap = 3.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 import java.util.Arrays;
@@ -10764,7 +10764,7 @@ Result = 3.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 public class HIndexCalculator {
@@ -10858,7 +10858,7 @@ Output: [1, 2]
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 import java.util.ArrayList;
@@ -11027,7 +11027,7 @@ Result: true.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 public class CheckIfArrayPairsDivisibleByK {
@@ -11125,7 +11125,7 @@ Maximum Length = 4 (Subarray nums[0 ... 3]: [0, 1, 0, 1]).
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 import java.util.Arrays;
@@ -11258,7 +11258,7 @@ Total Divisible Subarrays = 0 + 1 + 2 + 0 + 3 + 1 = 7.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 public class SubarraySumsDivisibleByK {
@@ -11349,7 +11349,7 @@ Return index 2.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.cyclicsort;
 
 public class FirstUniqueCharacterInString {
@@ -11468,7 +11468,7 @@ State After Step 1:
 #### 🛠️ Master Reusable Java Templates
 
 ##### Template A: Canonical Complete In-Place Reversal ($O(N)$ Time, $O(1)$ Space)
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 /**
@@ -11500,7 +11500,7 @@ public class LinkedListReversalTemplate {
 ```
 
 ##### Template B: Bounded Sublist Reversal with Sentinel ($[left, right]$ Single-Pass)
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 /**
@@ -11578,7 +11578,7 @@ Final Chain: [Node 3] -> [Node 2] -> [Node 1] -> null
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class ReverseLinkedList {
@@ -11686,7 +11686,7 @@ Return dummy.next: [1] -> [4] -> [3] -> [2] -> [5].
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class ReverseLinkedListII {
@@ -11798,7 +11798,7 @@ Result: [2] -> [1] -> [4] -> [3] -> [5].
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class ReverseNodesInKGroup {
@@ -11919,7 +11919,7 @@ Resulting List: [4] -> [5] -> [1] -> [2] -> [3] -> null
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class RotateList {
@@ -12032,7 +12032,7 @@ Termination: prev.next is null. Return dummy.next ([2]).
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class SwapNodesInPairs {
@@ -12152,7 +12152,7 @@ Result: [1] -> [3] -> [5] -> [2] -> [4] -> null.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class OddEvenLinkedList {
@@ -12240,7 +12240,7 @@ Result: [5] -> [6, 2] -> [3, 9, 1] -> [0, 4, 8, 7] -> null.
 
 | --- | --- | --- |
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class ReverseEvenLengthGroups {
@@ -12359,7 +12359,7 @@ Resulting List: [3] -> [7] -> [8] (378). Correct!
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class DoubleLinkedListNumber {
@@ -12488,7 +12488,7 @@ Result: [7] -> [0] -> [8] (Represents 807 = 342 + 465).
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class AddTwoNumbers {
@@ -12586,7 +12586,7 @@ Result: [1] -> [2] -> [2] -> [4] -> [3] -> [5] -> null.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class PartitionList {
@@ -12693,7 +12693,7 @@ Return true.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class PalindromeLinkedList {
@@ -12831,7 +12831,7 @@ Merge complete!
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class ReorderList {
@@ -12938,7 +12938,7 @@ Result: dummy -> [1] -> [1] -> [2] -> [3] -> [4] -> [4] -> null.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class MergeTwoSortedLists {
@@ -13053,7 +13053,7 @@ Auxiliary Space: O(1) in-place array re-use!
 
 | --- | --- | --- |
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 import java.util.Comparator;
@@ -13196,7 +13196,7 @@ Result: [1] -> [2] -> [3] -> null.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class RemoveDuplicatesFromSortedList {
@@ -13296,7 +13296,7 @@ Termination: Return dummy.next: [1] -> [2] -> [5] -> null.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class RemoveDuplicatesFromSortedListII {
@@ -13402,7 +13402,7 @@ Result: Return A'.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class CopyListWithRandomPointer {
@@ -13511,7 +13511,7 @@ curr advances to [7] and continues smoothly!
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class FlattenMultilevelDoublyLinkedList {
@@ -13626,7 +13626,7 @@ Result: [1] -> [2] -> [3] -> [4] -> null.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 public class InsertionSortList {
@@ -13731,7 +13731,7 @@ Result: [7] -> [8] -> [0] -> [7] (7807 = 7243 + 564).
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.inplacereversal;
 
 import java.util.ArrayDeque;
@@ -13899,7 +13899,7 @@ Memory Allocation Engine:
 #### 🛠️ Master Reusable Java Templates
 
 ##### Template A: Canonical Level-Order Traversal with Snapshotting ($O(N)$ Time, $O(W)$ Space)
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -13953,7 +13953,7 @@ public class TreeBFSTemplates {
 ```
 
 ##### Template B: Shortest Path / Minimum Depth Early-Exit BFS ($O(N)$ Time, $O(W)$ Space)
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -14039,7 +14039,7 @@ Final Output: [[3], [9, 20], [15, 7]].
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -14155,7 +14155,7 @@ Final Zigzag Output: [[3], [20, 9], [15, 7]].
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -14263,7 +14263,7 @@ Right Side View: [ 1, 3, 4 ].
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -14381,7 +14381,7 @@ Resulting Array: [ 3.00000, 14.50000, 11.00000 ].
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -14484,7 +14484,7 @@ Subtree at [20] -> [15, 7, 10] is NEVER traversed!
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -14611,7 +14611,7 @@ Level 2:  [ 4 ] -> [ 5 ] -----> [ 6 ] -> [ 7 ] -----> null
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -14768,7 +14768,7 @@ Global Max Width: max(1, 2, 4) = 4.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -14911,7 +14911,7 @@ Poll [ 3 ]:     3 == 3! TARGET MATCH DETECTED!
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -15045,7 +15045,7 @@ Iteration 4:
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -15227,7 +15227,7 @@ Queue holds valid landing squares. First to touch 36 returns moves!
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -15349,7 +15349,7 @@ Queue Progression & Accumulator State:
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -15459,7 +15459,7 @@ Execution State at Row 2:
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -15572,7 +15572,7 @@ In-Place Reference Inversion (Two Pointers):
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -15699,7 +15699,7 @@ Case 3: Different Depths (Pruning)
 
 | --- | --- | --- |
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -15834,7 +15834,7 @@ All null checks pass. Queue empty -> RETURN TRUE!
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 | --- | --- | --- |
@@ -15973,7 +15973,7 @@ Phase 2: Radial BFS Expansion from [ 5 ]:
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -16135,7 +16135,7 @@ Wavefront Propagation:
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -16260,7 +16260,7 @@ Radial Wavefront from "0000":
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -16388,7 +16388,7 @@ Level 1: queue = [ "AACCGGTA" ].
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -16515,7 +16515,7 @@ Maximum Manhattan Distance to nearest land: 2.
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treebfs;
 
 import java.util.ArrayDeque;
@@ -16652,7 +16652,7 @@ Tree Depth-First Search (DFS) is the algorithmic paradigm of exploring a branch 
 #### 🛠️ Master Reusable Java Templates
 
 ##### Template 1: Top-Down Root-to-Leaf Path Backtracking Template
-```java`
+```java
 package com.leetcode.treedfs;
 
 import java.util.ArrayList;
@@ -16701,7 +16701,7 @@ public class TreeDFSBacktrackingTemplate {
 ```
 
 ##### Template 2: Bottom-Up Post-Order Dynamic Programming Template
-```java`
+```java
 package com.leetcode.treedfs;
 
 public class TreeDFSPostOrderTemplate {
@@ -16792,7 +16792,7 @@ DFS Traversal Trace:
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treedfs;
 
 import java.util.ArrayDeque;
@@ -16931,7 +16931,7 @@ Buffer perfectly restored for sibling branches!
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treedfs;
 
 import java.util.ArrayList;
@@ -17057,7 +17057,7 @@ Unwinding (Backtracking):
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treedfs;
 
 import java.util.HashMap;
@@ -17179,7 +17179,7 @@ Post-Order Processing at Node [2]:
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treedfs;
 
 public class DiameterBinaryTree {
@@ -17300,7 +17300,7 @@ Global Max Path Sum = 42 (Path: [ 15 ] -> [ 20 ] -> [ 7 ]).
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treedfs;
 
 public class MaxPathSumBinaryTree {
@@ -17419,7 +17419,7 @@ Target Nodes: p = [ 5 ], q = [ 4 ] (Self-Ancestor Case):
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treedfs;
 
 public class LowestCommonAncestor {
@@ -17517,7 +17517,7 @@ Trace using Open Intervals:
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treedfs;
 
 public class ValidateBST {
@@ -17655,7 +17655,7 @@ Tree completely reconstructed in exactly 2N + 1 token polls!
 
 | --- | --- | --- |
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treedfs;
 
 import java.util.ArrayDeque;
@@ -17804,7 +17804,7 @@ Result: Single right-chained list [1 -> 2 -> 3 -> 4 -> 5 -> 6] in O(1) space!
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treedfs;
 
 public class FlattenBinaryTree {
@@ -17939,7 +17939,7 @@ Result: Root [3] with left child [9] and right child [20].
 ```
 
 ##### 3. ⚡ Production-Grade Java Solution
-```java`
+```java
 package com.leetcode.treedfs;
 
 import java.util.HashMap;
@@ -18060,7 +18060,7 @@ Total Good Nodes Tally = 1 + 0 + 1 + 1 + 0 + 1 = 4.
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.treedfs;
 
 import java.util.ArrayDeque;
@@ -18229,7 +18229,7 @@ Total Tree Sum Accumulation:
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.treedfs;
 
 import java.util.ArrayDeque;
@@ -18416,7 +18416,7 @@ $$\text{Amortized Cost per } \texttt{next()} = \frac{2N}{N} = O(1)$$
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.treedfs;
 
 import java.util.ArrayDeque;
@@ -18576,7 +18576,7 @@ Iteration 3:
 ##### 3. ⚡ Production-Grade Java Solution
 
 | --- | --- | --- |
-```java`
+```java
 package com.leetcode.treedfs;
 
 import java.util.ArrayDeque;
@@ -18776,7 +18776,7 @@ Step 2: curr = 2.
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.treedfs;
 
 /**
@@ -18936,7 +18936,7 @@ Global Optimal Revenue = max(S_0, S_1) = max(6, 7) = 7.
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.treedfs;
 
 import java.util.HashMap;
@@ -19125,7 +19125,7 @@ Node B           C (2)              null (2)            Rule 1 (if B's child was
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.treedfs;
 
 | --- | --- | --- |
@@ -19325,7 +19325,7 @@ Total Moves Across All Edges = 2.
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.treedfs;
 
 /**
@@ -19489,7 +19489,7 @@ Global Optimal Maximum Ancestor Difference = max(7, 5, 5, 6) = 7.
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.treedfs;
 
 /**
@@ -19663,7 +19663,7 @@ Result: [ 2, 3, 4, 5, 6 ] (Strictly increasing!).
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.treedfs;
 
 /**
@@ -19895,7 +19895,7 @@ The **Two Heaps Pattern** solves the online median and dynamic rank-selection pr
 #### 🛠️ Master Reusable Java Templates
 
 ##### Template 1: Dynamic Streaming Median Engine (`MedianFinderTemplate`)
-```java`
+```java
 package com.leetcode.twoheaps.templates;
 
 import java.util.Collections;
@@ -19948,7 +19948,7 @@ public class MedianFinderTemplate {
 ```
 
 ##### Template 2: Lazy-Deletion Hash-Heap for Sliding Windows (`LazyDualHeapTemplate`)
-```java`
+```java
 package com.leetcode.twoheaps.templates;
 
 import java.util.Collections;
@@ -20101,7 +20101,7 @@ Step 6: findMedian()
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.Collections;
@@ -20270,7 +20270,7 @@ Window 3: Slide window: Out = -1, In = 3
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.Collections;
@@ -20500,7 +20500,7 @@ Halting Condition: k = 2 projects completed. Final Capital = 4.
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.Arrays;
@@ -20677,7 +20677,7 @@ FINAL RESULT: [-1, 0, 1]
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.Arrays;
@@ -20884,7 +20884,7 @@ Mathematical check: (3 - 1) * (2 + 1) + 2 = 2 * 3 + 2 = 8 == max(6, 8) = 8. Veri
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.ArrayDeque;
@@ -21075,7 +21075,7 @@ HALT: maxHeap empty. Final string: "aba". No adjacent duplicates!
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.PriorityQueue;
@@ -21285,7 +21285,7 @@ FINAL MINIMUM COST = 105.00.
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.Arrays;
@@ -21452,7 +21452,7 @@ MAXIMUM PERFORMANCE = 60 (Engineers E1 [spd 5] and E3 [spd 10] with min eff 4: (
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.Arrays;
@@ -21623,7 +21623,7 @@ FINAL OUTPUT: ans = [2, 2, 0, 2, 1, 2].
 
 ##### 3. ⚡ Production-Grade Java Solution
 
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.PriorityQueue;
@@ -21844,7 +21844,7 @@ Final Schedule Order: [0, 2, 3, 1]
 
 ##### 3. ⚡ Production-Grade Java Implementation
 
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.Arrays;
@@ -22062,7 +22062,7 @@ Step 8: unreserve(5)
 
 ##### 3. ⚡ Production-Grade Java Implementation
 
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.PriorityQueue;
@@ -22281,7 +22281,7 @@ Tie-breaker: Return min room index -> Room 0.
 
 ##### 3. ⚡ Production-Grade Java Implementation
 
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.Arrays;
@@ -22433,7 +22433,7 @@ public final class MeetingRoomsIII {
 | **Day $d + 1$** | Advance to next calendar day | Clean expired events | Greedily pick next earliest expiration date | `attendedCount++` |
 
 ##### 3. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.Arrays;
@@ -22499,7 +22499,7 @@ public class MaximumEventsAttended {
 | **Subsequent pairs** | Pair with smaller `nums2[i]` | Size $> k$ | Pop smallest `nums1` element from heap | `sum1 -= minElement; sum1 += nums1[i];` | New score compared: `maxScore = Math.max(maxScore, sum1 * nums2[i])` |
 
 ##### 3. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.Arrays;
@@ -22560,7 +22560,7 @@ public class MaximumSubsequenceScore {
 | **Completion** | Exactly $k$ workers hired | All sessions finish | Pointers converge smoothly | Return `totalCost` |
 
 ##### 3. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.PriorityQueue;
@@ -22627,7 +22627,7 @@ public class TotalCostToHireKWorkers {
 | **Step k** | One list is completely exhausted | List reaches end | Cannot form range with all $k$ lists! | Final shortest range locked in | Terminate loop and return range! |
 
 ##### 3. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.twoheaps;
 
 | --- | --- | --- | --- | --- |
@@ -22695,7 +22695,7 @@ public class SmallestRangeFromKLists {
 | **k** | Exactly $k$ pairs polled | Final pair added | Loop finishes | Guaranteed smallest $k$ pairs without Cartesian product |
 
 ##### 3. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.ArrayList;
@@ -22755,7 +22755,7 @@ public class FindKPairsWithSmallestSums {
 | **Convergence** | `low == high` | Exact element | Loop terminates | `low` lands exactly on the $k^{\text{th}}$ smallest element! |
 
 ##### 3. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.twoheaps;
 
 public class KthSmallestInSortedMatrix {
@@ -22820,7 +22820,7 @@ public class KthSmallestInSortedMatrix {
 | $\text{bricks} < 0$ | Cannot afford smallest climb! | Reached limit | Traversal halts | Return index $i$ |
 
 ##### 3. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.PriorityQueue;
@@ -22874,7 +22874,7 @@ public class FurthestBuildingYouCanReach {
 | **Op k** | Target halved sum reached | Target achieved in minimal moves | Operation count returned | Globally optimal |
 
 ##### 3. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.twoheaps;
 
 import java.util.Collections;
@@ -22938,7 +22938,7 @@ BACKTRACKING FRAMEWORK:
 * Exhaustive search space $O(2^N)$ or $O(N!)$ where pruning invalid branches is crucial.
 
 #### 🛠️ Master Reusable Java Templates:
-```java`
+```java
 // Template 1: Subsets / Combinations (with index to avoid backward combinations)
 public void backtrackSubsets(int start, int[] nums, `List<Integer> curr, List<List<Integer>>` result) {
     result.add(new ArrayList<>(curr)); // Snapshot current combination
@@ -22977,7 +22977,7 @@ public void backtrackPermutations(int[] nums, boolean[] visited, `List<Integer> 
 * **Constraints**: $1 \le \text{nums.length} \le 10$, $-10 \le \text{nums}[i] \le 10$. All elements are unique.
 
 ##### 2. ⚡ Optimal Backtracking Solution
-```java`
+```java
 package com.leetcode.backtracking;
 
 import java.util.ArrayList;
@@ -23012,7 +23012,7 @@ public class Subsets {
 * **Constraints**: $1 \le \text{nums.length} \le 10$, $-10 \le \text{nums}[i] \le 10$.
 
 ##### 2. ⚡ Optimal Solution (Sort + Duplicate Skipping)
-```java`
+```java
 package com.leetcode.backtracking;
 
 import java.util.ArrayList;
@@ -23052,7 +23052,7 @@ public class SubsetsII {
 * **Constraints**: $1 \le \text{nums.length} \le 6$. All integers are distinct.
 
 ##### 2. ⚡ Optimal Backtracking Solution
-```java`
+```java
 package com.leetcode.backtracking;
 
 import java.util.ArrayList;
@@ -23098,7 +23098,7 @@ public class Permutations {
 * **Constraints**: $1 \le \text{nums.length} \le 8$, $-10 \le \text{nums}[i] \le 10$.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.backtracking;
 
 import java.util.ArrayList;
@@ -23149,7 +23149,7 @@ public class PermutationsII {
 * **Constraints**: $1 \le n \le 20$, $1 \le k \le n$.
 
 ##### 2. ⚡ Optimal Backtracking Solution with Pruning
-```java`
+```java
 package com.leetcode.backtracking;
 
 import java.util.ArrayList;
@@ -23190,7 +23190,7 @@ public class Combinations {
 * **Constraints**: $1 \le \text{candidates.length} \le 30$, $2 \le \text{candidates}[i] \le 40$, $1 \le \text{target} \le 40$.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.backtracking;
 
 import java.util.ArrayList;
@@ -23234,7 +23234,7 @@ public class CombinationSum {
 * **Constraints**: $1 \le \text{candidates.length} \le 100$, $1 \le \text{target} \le 30$.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.backtracking;
 
 import java.util.ArrayList;
@@ -23277,7 +23277,7 @@ public class CombinationSumII {
 * **Constraints**: $0 \le \text{digits.length} \le 4$.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.backtracking;
 
 | --- | --- | --- | --- | --- |
@@ -23324,7 +23324,7 @@ public class LetterCombinationsPhone {
 
 | --- | --- | --- | --- | --- |
 ##### 2. ⚡ Optimal Solution (Catalan Number Backtracking with Valid Count Bounds)
-```java`
+```java
 package com.leetcode.backtracking;
 
 import java.util.ArrayList;
@@ -23370,7 +23370,7 @@ public class GenerateParentheses {
 * **Constraints**: $1 \le n \le 9$.
 
 ##### 2. ⚡ Optimal Solution ($O(1)$ Diagonal Bitset/Boolean Tracking)
-```java`
+```java
 package com.leetcode.backtracking;
 
 import java.util.ArrayList;
@@ -23448,7 +23448,7 @@ RULE 2: Loop condition `low <= high` vs `low < high`:
 * Optimization problems: **"Find the minimum capacity / speed / distance such that condition is satisfied"** (Binary Search on Answer Space).
 
 #### 🛠️ Master Reusable Java Templates:
-```java`
+```java
 // Template 1: Binary Search on Answer Space (Minimization)
 public int binarySearchOnAnswer(int minVal, int maxVal) {
     int low = minVal, high = maxVal;
@@ -23473,7 +23473,7 @@ public int binarySearchOnAnswer(int minVal, int maxVal) {
 * **Constraints**: $1 \le \text{nums.length} \le 10^4$, all integers in `nums` are unique.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.binarysearch;
 
 public class BinarySearch {
@@ -23517,7 +23517,7 @@ New subsegment: [ 0, 1, 2 ] -> Found target 0 at index 4!
 ```
 
 ##### 3. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.binarysearch;
 
 public class SearchRotatedSortedArray {
@@ -23564,7 +23564,7 @@ public class SearchRotatedSortedArray {
 * **Constraints**: $1 \le \text{nums.length} \le 5000$.
 
 ##### 2. ⚡ Optimal Solution (Handling `nums[low] == nums[mid] == nums[high]`)
-```java`
+```java
 package com.leetcode.binarysearch;
 
 public class SearchRotatedArrayII {
@@ -23616,7 +23616,7 @@ public class SearchRotatedArrayII {
 * **Constraints**: $1 \le \text{nums.length} \le 5000$.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.binarysearch;
 
 public class FindMinRotatedSortedArray {
@@ -23650,7 +23650,7 @@ public class FindMinRotatedSortedArray {
 * **Constraints**: $0 \le \text{nums.length} \le 10^5$.
 
 ##### 2. ⚡ Optimal Solution (Two Dedicated Binary Searches)
-```java`
+```java
 package com.leetcode.binarysearch;
 
 public class FirstAndLastPosition {
@@ -23697,7 +23697,7 @@ public class FirstAndLastPosition {
 * **Constraints**: $1 \le m, n \le 100$.
 
 ##### 2. ⚡ Optimal Solution (Virtual 1D Array Flattening)
-```java`
+```java
 package com.leetcode.binarysearch;
 
 | --- | --- |
@@ -23737,7 +23737,7 @@ public class Search2DMatrix {
 * **Constraints**: $1 \le m, n \le 300$.
 
 ##### 2. ⚡ Optimal Solution (Top-Right Pointer Pruning)
-```java`
+```java
 package com.leetcode.binarysearch;
 
 public class Search2DMatrixII {
@@ -23771,7 +23771,7 @@ public class Search2DMatrixII {
 * **Constraints**: $1 \le \text{nums.length} \le 1000$, $\text{nums}[i] \ne \text{nums}[i + 1]$.
 
 ##### 2. ⚡ Optimal Binary Search Solution
-```java`
+```java
 package com.leetcode.binarysearch;
 
 public class FindPeakElement {
@@ -23806,7 +23806,7 @@ public class FindPeakElement {
 * **Constraints**: $1 \le \text{piles.length} \le 10^4$, $\text{piles.length} \le h \le 10^9$.
 
 ##### 2. ⚡ Optimal Solution (Binary Search on Answer Space $[1 \dots \max(\text{piles})]$)
-```java`
+```java
 package com.leetcode.binarysearch;
 
 public class KokoEatingBananas {
@@ -23850,7 +23850,7 @@ public class KokoEatingBananas {
 * **Constraints**: $1 \le \text{days} \le \text{weights.length} \le 5 \times 10^4$.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.binarysearch;
 
 public class ShipWithinDays {
@@ -23934,7 +23934,7 @@ Bitwise Masking Tricks:
 * **Constraints**: $1 \le \text{nums.length} \le 3 \times 10^4$, $-3 \times 10^4 \le \text{nums}[i] \le 3 \times 10^4$.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.bitmanipulation;
 
 public class SingleNumber {
@@ -23958,7 +23958,7 @@ public class SingleNumber {
 * **Constraints**: $1 \le \text{nums.length} \le 3 \times 10^4$.
 
 ##### 2. ⚡ Optimal Solution (32-Bit Sum Modulo 3 / Digital Logic Gate Simulation)
-```java`
+```java
 package com.leetcode.bitmanipulation;
 
 public class SingleNumberII {
@@ -24013,7 +24013,7 @@ Result: [ 3, 5 ]!
 ```
 
 ##### 3. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.bitmanipulation;
 
 public class SingleNumberIII {
@@ -24051,7 +24051,7 @@ public class SingleNumberIII {
 * **Constraints**: $0 \le n \le 10^5$.
 
 ##### 2. ⚡ Optimal DP with Bit Manipulation Solution
-```java`
+```java
 package com.leetcode.bitmanipulation;
 
 public class CountingBits {
@@ -24080,7 +24080,7 @@ public class CountingBits {
 * **Constraints**: $1 \le n \le 2^{31} - 1$.
 
 ##### 2. ⚡ Optimal Solution (Brian Kernighan’s Algorithm)
-```java`
+```java
 package com.leetcode.bitmanipulation;
 
 | --- | --- |
@@ -24109,7 +24109,7 @@ public class HammingWeight {
 * **Constraints**: The input is a 32-bit unsigned integer.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.bitmanipulation;
 
 public class ReverseBits {
@@ -24139,7 +24139,7 @@ public class ReverseBits {
 * **Constraints**: $-1000 \le a, b \le 1000$.
 
 ##### 2. ⚡ Optimal Solution (Half Adder Bitwise Arithmetic)
-```java`
+```java
 package com.leetcode.bitmanipulation;
 
 public class SumTwoIntegers {
@@ -24164,7 +24164,7 @@ public class SumTwoIntegers {
 * **Constraints**: $0 \le \text{left} \le \text{right} \le 2^{31} - 1$.
 
 ##### 2. ⚡ Optimal Solution (Find Common Binary Prefix)
-```java`
+```java
 package com.leetcode.bitmanipulation;
 
 public class BitwiseANDRange {
@@ -24194,7 +24194,7 @@ public class BitwiseANDRange {
 * **Constraints**: $1 \le \text{nums.length} \le 2 \times 10^5$, $0 \le \text{nums}[i] \le 2^{31} - 1$.
 
 ##### 2. ⚡ Optimal Solution (Binary Trie / Bitmask Prefix Set)
-```java`
+```java
 package com.leetcode.bitmanipulation;
 
 import java.util.HashSet;
@@ -24240,7 +24240,7 @@ public class MaxXORPair {
 * **Problem Statement**: Generate all $2^N$ subsets of an array `nums` iteratively using binary bitmasks from $0$ to $2^N - 1$.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.bitmanipulation;
 
 import java.util.ArrayList;
@@ -24297,7 +24297,7 @@ Finding Top K Largest Elements from N items:
 * When sorting the whole array takes $O(N \log N)$, but we only need the top $K$ ($O(N \log K)$ or $O(N)$).
 
 #### 🛠️ Master Reusable Java Templates:
-```java`
+```java
 // QuickSelect Template (O(N) Average Time, O(1) In-Place Space)
 public int quickSelectTemplate(int[] nums, int left, int right, int k) {
     if (left == right) return nums[left];
@@ -24336,7 +24336,7 @@ private int partition(int[] nums, int left, int right) {
 * **Constraints**: $1 \le k \le \text{nums.length} \le 10^5$, $-10^4 \le \text{nums}[i] \le 10^4$.
 
 ##### 2. ⚡ Optimal Solutions (Min-Heap vs QuickSelect)
-```java`
+```java
 package com.leetcode.topkelements;
 
 import java.util.PriorityQueue;
@@ -24411,7 +24411,7 @@ public class KthLargestElement {
 * **Constraints**: $1 \le \text{nums.length} \le 10^5$, $k \in [1, \text{number of unique elements}]$.
 
 ##### 2. ⚡ Optimal Solution (Bucket Sort $O(N)$ Time)
-```java`
+```java
 package com.leetcode.topkelements;
 
 import java.util.ArrayList;
@@ -24466,7 +24466,7 @@ public class TopKFrequentElements {
 * **Constraints**: $n == \text{matrix.length}$, $1 \le n \le 300$, $1 \le k \le n^2$.
 
 ##### 2. ⚡ Optimal Binary Search on Matrix Range Solution
-```java`
+```java
 package com.leetcode.topkelements;
 
 public class KthSmallestMatrix {
@@ -24519,7 +24519,7 @@ public class KthSmallestMatrix {
 * **Constraints**: $1 \le \text{nums1.length}, \text{nums2.length} \le 10^5$, $1 \le k \le 10^4$.
 
 ##### 2. ⚡ Optimal Min-Heap (K-Way Merge Matrix) Solution
-```java`
+```java
 package com.leetcode.topkelements;
 
 import java.util.ArrayList;
@@ -24569,7 +24569,7 @@ public class KPairsSmallestSums {
 * **Constraints**: $1 \le k \le \text{points.length} \le 10^4$.
 
 ##### 2. ⚡ Optimal Solution (Max-Heap of Size K)
-```java`
+```java
 package com.leetcode.topkelements;
 
 import java.util.PriorityQueue;
@@ -24610,7 +24610,7 @@ public class KClosestPointsOrigin {
 * **Constraints**: $1 \le \text{s.length} \le 5 \times 10^5$.
 
 ##### 2. ⚡ Optimal Solution (Bucket Sort)
-```java`
+```java
 package com.leetcode.topkelements;
 
 import java.util.ArrayList;
@@ -24656,7 +24656,7 @@ public class SortCharactersByFrequency {
 * **Constraints**: $1 \le k \le 10^4$, up to $10^4$ calls to `add`.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.topkelements;
 
 import java.util.PriorityQueue;
@@ -24693,7 +24693,7 @@ public class KthLargest {
 * **Constraints**: Up to $2 \times 10^4$ calls to `push` and `pop`.
 
 ##### 2. ⚡ Optimal Solution ($O(1)$ Time Map of Stacks)
-```java`
+```java
 package com.leetcode.topkelements;
 
 import java.util.ArrayDeque;
@@ -24743,7 +24743,7 @@ public class FreqStack {
 * **Constraints**: $1 \le \text{s.length} \le 3 \times 10^5$, $0 \le k \le s.\text{length}$.
 
 ##### 2. ⚡ Optimal Solution (Max-Heap + Cooldown Queue of Size K)
-```java`
+```java
 package com.leetcode.topkelements;
 
 | --- | --- | --- |
@@ -24800,7 +24800,7 @@ public class RearrangeStringKDistanceApart {
 * **Constraints**: $1 \le \text{arr.length} \le 10^5$, $0 \le k \le \text{arr.length}$.
 
 ##### 2. ⚡ Optimal Greedy Solution (Min-Heap / Frequency Array)
-```java`
+```java
 package com.leetcode.topkelements;
 
 import java.util.Arrays;
@@ -24874,7 +24874,7 @@ Sorted output merged across all lists in O(N log K) time!
 * **Constraints**: $0 \le k \le 10^4$, $0 \le \text{length of each list} \le 500$, total nodes $\le 10^4$.
 
 ##### 2. ⚡ Optimal Solution (Min-Heap of Size K)
-```java`
+```java
 package com.leetcode.kwaymerge;
 
 import java.util.PriorityQueue;
@@ -24937,7 +24937,7 @@ Smallest range discovered: [ 20, 24 ] (Length = 4)!
 ```
 
 ##### 3. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.kwaymerge;
 
 import java.util.List;
@@ -24996,7 +24996,7 @@ public class SmallestRangeKLists {
 * **Constraints**: $1 \le n \le 1690$.
 
 ##### 2. ⚡ Optimal Solution (3-Pointer Merging DP in $O(N)$ Time)
-```java`
+```java
 package com.leetcode.kwaymerge;
 
 public class UglyNumberII {
@@ -25035,7 +25035,7 @@ public class UglyNumberII {
 * **Constraints**: $1 \le n \le 10^5$, $1 \le \text{primes.length} \le 100$.
 
 ##### 2. ⚡ Optimal Solution (K-Way Pointer Min-Heap)
-```java`
+```java
 package com.leetcode.kwaymerge;
 
 import java.util.PriorityQueue;
@@ -25080,7 +25080,7 @@ public class SuperUglyNumber {
 * **Constraints**: $0 \le m, n \le 200$, $\text{nums1.length} == m + n$.
 
 ##### 2. ⚡ Optimal Solution (Backward Three-Pointer Merge)
-```java`
+```java
 package com.leetcode.kwaymerge;
 
 public class MergeSortedArray {
@@ -25116,7 +25116,7 @@ public class MergeSortedArray {
 * **Constraints**: $2 \le \text{arr.length} \le 1000$, $1 \le k \le \text{arr.length} \times (\text{arr.length} - 1) / 2$.
 
 ##### 2. ⚡ Optimal Min-Heap K-Way Solution
-```java`
+```java
 package com.leetcode.kwaymerge;
 
 import java.util.PriorityQueue;
@@ -25160,7 +25160,7 @@ public class KthSmallestPrimeFraction {
 * **Constraints**: $0 \le m, n \le 1000$, $1 \le m + n \le 2000$.
 
 ##### 2. ⚡ Optimal Binary Search Partition Solution
-```java`
+```java
 package com.leetcode.kwaymerge;
 
 public class MedianTwoSortedArrays {
@@ -25213,7 +25213,7 @@ public class MedianTwoSortedArrays {
 * **Constraints**: $1 \le \text{nums1.length}, \text{nums2.length} \le 1000$.
 
 ##### 2. ⚡ Optimal Solution (Two Pointers on Sorted Arrays)
-```java`
+```java
 package com.leetcode.kwaymerge;
 
 import java.util.Arrays;
@@ -25252,7 +25252,7 @@ public class IntersectionTwoArrays {
 * **Constraints**: $2 \le \text{nums.length} \le 10^4$, $1 \le k \le N(N-1)/2$.
 
 ##### 2. ⚡ Optimal Binary Search + Sliding Window Solution
-```java`
+```java
 package com.leetcode.kwaymerge;
 
 import java.util.Arrays;
@@ -25302,7 +25302,7 @@ public class KthSmallestPairDistance {
 * **Problem Statement**: Merge all overlapping intervals in an unsorted stream using a Min-Heap priority queue based approach.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.kwaymerge;
 
 import java.util.ArrayList;
@@ -25393,7 +25393,7 @@ Result: [ 1, 1, 4, 2, 1, 1, 0, 0 ]!
 ```
 
 ##### 3. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.monotonicstack;
 
 import java.util.ArrayDeque;
@@ -25432,7 +25432,7 @@ public class DailyTemperatures {
 * **Constraints**: $1 \le \text{nums1.length} \le \text{nums2.length} \le 1000$.
 
 ##### 2. ⚡ Optimal Solution (Monotonic Stack + Hash Map)
-```java`
+```java
 package com.leetcode.monotonicstack;
 
 import java.util.ArrayDeque;
@@ -25473,7 +25473,7 @@ public class NextGreaterElementI {
 * **Constraints**: $1 \le \text{nums.length} \le 10^4$, $-10^9 \le \text{nums}[i] \le 10^9$.
 
 ##### 2. ⚡ Optimal Solution (Virtual Double-Length Pass $2N$)
-```java`
+```java
 package com.leetcode.monotonicstack;
 
 import java.util.ArrayDeque;
@@ -25529,7 +25529,7 @@ When bar of height 2 is popped at index 4 (incoming height 2 <= top height 6, 5)
 ```
 
 ##### 3. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.monotonicstack;
 
 import java.util.ArrayDeque;
@@ -25569,7 +25569,7 @@ public class LargestRectangleHistogram {
 * **Constraints**: $1 \le \text{rows}, \text{cols} \le 200$.
 
 ##### 2. ⚡ Optimal Solution (2D Histogram DP + Monotonic Stack)
-```java`
+```java
 package com.leetcode.monotonicstack;
 
 import java.util.ArrayDeque;
@@ -25628,7 +25628,7 @@ public class MaximalRectangle {
 * **Constraints**: Up to $10^4$ calls to `next(int price)`.
 
 ##### 2. ⚡ Optimal Solution (Monotonic Decreasing Stack with Aggregate Spans)
-```java`
+```java
 package com.leetcode.monotonicstack;
 
 import java.util.ArrayDeque;
@@ -25666,7 +25666,7 @@ public class StockSpanner {
 * **Constraints**: $1 \le k \le \text{num.length} \le 10^5$.
 
 ##### 2. ⚡ Optimal Greedy Monotonic Stack Solution
-```java`
+```java
 package com.leetcode.monotonicstack;
 
 import java.util.ArrayDeque;
@@ -25719,7 +25719,7 @@ public class RemoveKDigits {
 * **Constraints**: $1 \le \text{arr.length} \le 3 \times 10^4$, $1 \le \text{arr}[i] \le 3 \times 10^4$.
 
 ##### 2. ⚡ Optimal Solution (PLE & NLE Monotonic Stack in $O(N)$ Time)
-```java`
+```java
 package com.leetcode.monotonicstack;
 
 import java.util.ArrayDeque;
@@ -25777,7 +25777,7 @@ public class SumSubarrayMinimums {
 * **Constraints**: $1 \le \text{nums.length} \le 10^5$, $1 \le k \le \text{nums.length}$.
 
 ##### 2. ⚡ Optimal Solution (Monotonic Decreasing Deque)
-```java`
+```java
 package com.leetcode.monotonicstack;
 
 import java.util.ArrayDeque;
@@ -25825,7 +25825,7 @@ public class SlidingWindowMaxDeque {
 * **Constraints**: $1 \le \text{nums.length} \le 10^5$, $-10^5 \le \text{nums}[i] \le 10^5$, $1 \le k \le 10^9$.
 
 ##### 2. ⚡ Optimal Solution (Prefix Sums + Monotonic Increasing Deque)
-```java`
+```java
 package com.leetcode.monotonicstack;
 
 import java.util.ArrayDeque;
@@ -25902,7 +25902,7 @@ Directed Acyclic Graph (DAG) Linear Ordering:
 * **Constraints**: $1 \le \text{numCourses} \le 2000$, $0 \le \text{prerequisites.length} \le 5000$.
 
 ##### 2. ⚡ Optimal Solution (Kahn's BFS Algorithm)
-```java`
+```java
 package com.leetcode.topologicalsort;
 
 import java.util.ArrayDeque;
@@ -25958,7 +25958,7 @@ public class CourseSchedule {
 * **Constraints**: $1 \le \text{numCourses} \le 2000$.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.topologicalsort;
 
 import java.util.ArrayDeque;
@@ -26012,7 +26012,7 @@ public class CourseScheduleII {
 * **Constraints**: $1 \le \text{words.length} \le 100$, $1 \le \text{words}[i].\text{length} \le 100$.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.topologicalsort;
 
 import java.util.ArrayDeque;
@@ -26097,7 +26097,7 @@ public class AlienDictionary {
 * **Constraints**: $1 \le n \le 2 \times 10^4$, $\text{edges.length} == n - 1$.
 
 ##### 2. ⚡ Optimal Inward Leaf-Trimming Topo BFS Solution
-```java`
+```java
 package com.leetcode.topologicalsort;
 
 import java.util.ArrayDeque;
@@ -26159,7 +26159,7 @@ public class MinimumHeightTrees {
 * **Constraints**: $1 \le \text{nums.length} \le 10^4$.
 
 ##### 2. ⚡ Optimal Solution (Kahn's Queue Invariant: Queue Size Must Always == 1)
-```java`
+```java
 package com.leetcode.topologicalsort;
 
 import java.util.ArrayDeque;
@@ -26222,7 +26222,7 @@ public class SequenceReconstruction {
 * **Constraints**: $2 \le \text{numCourses} \le 100$, $1 \le \text{queries.length} \le 10^4$.
 
 ##### 2. ⚡ Optimal Solution (Topological BFS Transitive Closure)
-```java`
+```java
 package com.leetcode.topologicalsort;
 
 import java.util.ArrayDeque;
@@ -26287,7 +26287,7 @@ public class CourseScheduleIV {
 * **Constraints**: $1 \le n \le 5000$.
 
 ##### 2. ⚡ Optimal Solution (BFS Level-by-Level Topo Sort)
-```java`
+```java
 package com.leetcode.topologicalsort;
 
 import java.util.ArrayDeque;
@@ -26347,7 +26347,7 @@ public class ParallelCourses {
 * **Constraints**: $1 \le m, n \le 200$.
 
 ##### 2. ⚡ Optimal Topological / DFS Memoization Solution
-```java`
+```java
 package com.leetcode.topologicalsort;
 
 public class LongestIncreasingPath {
@@ -26399,7 +26399,7 @@ public class LongestIncreasingPath {
 * **Constraints**: $1 \le n \le 10^4$.
 
 ##### 2. ⚡ Optimal Solution (DFS 3-Coloring State Cycle Detection)
-```java`
+```java
 package com.leetcode.topologicalsort;
 
 import java.util.ArrayList;
@@ -26451,7 +26451,7 @@ public class EventualSafeStates {
 * **Constraints**: $2 \le k \le 400$, $1 \le \text{conditions.length} \le 10^4$.
 
 ##### 2. ⚡ Optimal Solution (Independent 2D Topological Sort)
-```java`
+```java
 package com.leetcode.topologicalsort;
 
 import java.util.ArrayDeque;
@@ -26546,7 +26546,7 @@ Visual Tree Flattening:
 * **Kruskal’s Minimum Spanning Tree (MST)** algorithm.
 
 #### 🛠️ Master Reusable Java Template:
-```java`
+```java
 public class UnionFind {
     private final int[] parent;
     private final int[] rank;
@@ -26602,7 +26602,7 @@ public class UnionFind {
 * **Constraints**: $1 \le n \le 2000$, $1 \le \text{edges.length} \le 5000$.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.unionfind;
 
 public class NumberConnectedComponents {
@@ -26626,7 +26626,7 @@ public class NumberConnectedComponents {
 * **Constraints**: $1 \le n \le 2000$, $0 \le \text{edges.length} \le 5000$.
 
 ##### 2. ⚡ Optimal Solution (DSU Tree Invariant: No Cycles & Exactly $N-1$ Edges)
-```java`
+```java
 package com.leetcode.unionfind;
 
 public class GraphValidTree {
@@ -26657,7 +26657,7 @@ public class GraphValidTree {
 * **Constraints**: $n == \text{edges.length}$, $3 \le n \le 1000$.
 
 ##### 2. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.unionfind;
 
 public class RedundantConnection {
@@ -26692,7 +26692,7 @@ public class RedundantConnection {
 * **Constraints**: $1 \le \text{accounts.length} \le 1000$, $1 \le \text{accounts}[i].\text{length} \le 10$.
 
 ##### 2. ⚡ Optimal Solution (Email to Account ID Mapping DSU)
-```java`
+```java
 package com.leetcode.unionfind;
 
 import java.util.ArrayList;
@@ -26760,7 +26760,7 @@ public class AccountsMerge {
 * **Constraints**: $1 \le \text{equations.length} \le 500$, variables are lowercase english letters.
 
 ##### 2. ⚡ Optimal Solution (Two-Pass DSU)
-```java`
+```java
 package com.leetcode.unionfind;
 
 public class EqualityEquations {
@@ -26802,7 +26802,7 @@ public class EqualityEquations {
 * **Constraints**: $1 \le m, n \le 200$.
 
 ##### 2. ⚡ Optimal Solution (DSU with Dummy Boundary Node $M \times N$)
-```java`
+```java
 package com.leetcode.unionfind;
 
 public class SurroundedRegionsDSU {
@@ -26860,7 +26860,7 @@ public class SurroundedRegionsDSU {
 
 | --- | --- | --- |
 ##### 2. ⚡ Optimal Solution (Kruskal’s MST with DSU)
-```java`
+```java
 package com.leetcode.unionfind;
 
 import java.util.ArrayList;
@@ -26915,7 +26915,7 @@ public class MinCostConnectPointsKruskal {
 * **Constraints**: $1 \le \text{s.length}, \text{pairs.length} \le 10^5$.
 
 ##### 2. ⚡ Optimal Solution (DSU Connected Indices Sorting)
-```java`
+```java
 package com.leetcode.unionfind;
 
 import java.util.HashMap;
@@ -26963,7 +26963,7 @@ public class SmallestStringWithSwaps {
 * **Constraints**: $0 \le \text{nums.length} \le 10^5$.
 
 ##### 2. ⚡ Optimal DSU Solution
-```java`
+```java
 package com.leetcode.unionfind;
 
 import java.util.HashMap;
@@ -27031,7 +27031,7 @@ public class LongestConsecutiveDSU {
 * **Constraints**: $1 \le m, n \le 10^4$, $1 \le \text{positions.length} \le 10^4$.
 
 ##### 2. ⚡ Optimal Dynamic DSU Solution
-```java`
+```java
 package com.leetcode.unionfind;
 
 import java.util.ArrayList;
@@ -27122,7 +27122,7 @@ State Machine (Stock)    hold[i] = max(hold[i-1], rest[i-1] - p)     O(1) state 
 * **Constraints**: $1 \le \text{nums.length} \le 200$, $1 \le \text{nums}[i] \le 100$.
 
 ##### 2. ⚡ Optimal Solution (1D Backward 0/1 Knapsack)
-```java`
+```java
 package com.leetcode.dp;
 
 public class PartitionEqualSubsetSum {
@@ -27160,7 +27160,7 @@ public class PartitionEqualSubsetSum {
 * **Constraints**: $1 \le \text{nums.length} \le 20$, $0 \le \text{nums}[i] \le 1000$, $-1000 \le \text{target} \le 1000$.
 
 ##### 2. ⚡ Optimal Mathematical Reduction to 0/1 Subset Sum
-```java`
+```java
 package com.leetcode.dp;
 
 public class TargetSum {
@@ -27203,7 +27203,7 @@ public class TargetSum {
 * **Constraints**: $1 \le \text{coins.length} \le 300$, $1 \le \text{coins}[i] \le 5000$, $0 \le \text{amount} \le 5000$.
 
 ##### 2. ⚡ Optimal Solution (1D Forward Unbounded Knapsack)
-```java`
+```java
 package com.leetcode.dp;
 
 public class CoinChangeII {
@@ -27235,7 +27235,7 @@ public class CoinChangeII {
 * **Constraints**: $1 \le \text{text1.length}, \text{text2.length} \le 1000$.
 
 ##### 2. ⚡ Optimal Solution (Space-Optimized 1D Rolling Array)
-```java`
+```java
 package com.leetcode.dp;
 
 public class LongestCommonSubsequence {
@@ -27273,7 +27273,7 @@ public class LongestCommonSubsequence {
 * **Constraints**: $0 \le \text{word1.length}, \text{word2.length} \le 500$.
 
 ##### 2. ⚡ Optimal Levenshtein Distance DP Solution
-```java`
+```java
 package com.leetcode.dp;
 
 public class EditDistance {
@@ -27317,7 +27317,7 @@ public class EditDistance {
 * **Constraints**: $1 \le \text{s.length} \le 1000$.
 
 ##### 2. ⚡ Optimal Expand Around Center Solution
-```java`
+```java
 package com.leetcode.dp;
 
 public class LongestPalindromicSubstring {
@@ -27364,7 +27364,7 @@ public class LongestPalindromicSubstring {
 Instead of picking the *first* balloon to burst (which destroys boundary independence), pick the **LAST balloon $k$ to burst** in interval $[i, j]$.
 
 ##### 3. ⚡ Optimal Solution
-```java`
+```java
 package com.leetcode.dp;
 
 public class BurstBalloons {
@@ -27406,7 +27406,7 @@ public class BurstBalloons {
 * **Constraints**: $1 \le \text{nodes} \le 10^4$.
 
 ##### 2. ⚡ Optimal Tree DP Solution (Post-Order Bottom-Up)
-```java`
+```java
 package com.leetcode.dp;
 
 public class HouseRobberIII {
@@ -27446,7 +27446,7 @@ public class HouseRobberIII {
 * **Constraints**: $1 \le \text{prices.length} \le 5000$.
 
 ##### 2. ⚡ Optimal State Machine DP Solution ($O(1)$ Space)
-```java`
+```java
 package com.leetcode.dp;
 
 public class BestTimeStockCooldown {
@@ -27482,7 +27482,7 @@ public class BestTimeStockCooldown {
 * **Constraints**: $2 \le \text{arr.length} \le 40$, $1 \le \text{arr}[i] \le 15$.
 
 ##### 2. ⚡ Optimal Greedy Monotonic Stack Solution ($O(N)$ Time)
-```java`
+```java
 package com.leetcode.dp;
 
 import java.util.ArrayDeque;

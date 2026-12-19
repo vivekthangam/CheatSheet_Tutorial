@@ -60,7 +60,7 @@
 
 ## 2. Guide Architecture Overview
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph L8 ["Layer 8: Production CLI & Performance Decision Matrix"]
         direction LR
@@ -173,7 +173,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Overview</summary>
 
-```text`
+```text
 ========================================================================================================================
                                      GRADLE BUILD ENGINE INTERVIEW GUIDE
 ========================================================================================================================
@@ -218,7 +218,7 @@ Every Gradle execution progresses through three isolated phases:
 - `tasks.create("heavyTask")`: **Eager**. Immediately instantiates the task and executes its configuration closure during the Configuration Phase, consuming heap memory and CPU cycles even if `heavyTask` is never executed!
 - `tasks.register("heavyTask")`: **Lazy (Task Configuration Avoidance)**. Creates a `TaskProvider<HeavyTask>`. The task configuration closure is **deferred** and executed *only* if the task is requested on the CLI or needed by another executing task.
 
-```kotlin`
+```kotlin
 // ❌ EAGER ANTI-PATTERN:
 tasks.create<Tar>("archive") {
     from("large-dir") // Configures Tar and scans files on EVERY build!
@@ -248,7 +248,7 @@ When a task is invoked (e.g. `./gradlew build`):
 **Interviewer Evaluation:** Explains how custom task logic is scheduled into the Execution Phase.
 
 #### Technical Deep Dive
-```kotlin`
+```kotlin
 tasks.register("processOrder") {
     // ⚠️ CONFIGURATION BLOCK: Runs during Configuration Phase!
     println("Configuring processOrder task...")
@@ -294,7 +294,7 @@ Running `./gradlew build --scan` publishes an exhaustive diagnostic profile to G
 
 #### Technical Deep Dive
 When you declare plugins inside the `plugins {}` block:
-```kotlin`
+```kotlin
 plugins {
     `java-library`
     id("org.springframework.boot") version "3.2.4"
@@ -327,7 +327,7 @@ When conflicting transitive dependency versions are discovered:
 - Maven selects the shallowest depth in the tree.
 - **Gradle selects the highest semantic version** across the entire graph.
 
-```kotlin`
+```kotlin
 // Forcing a build failure on version conflict:
 configurations.all {
     resolutionStrategy {
@@ -342,7 +342,7 @@ configurations.all {
 **Interviewer Evaluation:** Assesses fine-grained control over version selection in complex enterprise dependency graphs.
 
 #### Technical Deep Dive
-```kotlin`
+```kotlin
 dependencies {
     implementation("org.yaml:snakeyaml") {
         version {
@@ -370,7 +370,7 @@ dependencies {
 
 #### Technical Deep Dive
 `gradle/libs.versions.toml`:
-```toml`
+```toml
 [versions]
 spring = "3.2.4"
 
@@ -389,7 +389,7 @@ Usage in `build.gradle.kts`:
 **Interviewer Evaluation:** Dynamically replaces external artifacts with forks or local projects.
 
 #### Technical Deep Dive
-```kotlin`
+```kotlin
 configurations.all {
     resolutionStrategy.dependencySubstitution {
         // Redirect all requests for log4j to reload4j
@@ -406,7 +406,7 @@ configurations.all {
 **Interviewer Evaluation:** Controls caching and refresh intervals for SNAPSHOT artifacts.
 
 #### Technical Deep Dive
-```kotlin`
+```kotlin
 configurations.all {
     resolutionStrategy.cacheChangingModulesFor(0, "seconds") // Always checks for fresh SNAPSHOTs
 }
@@ -438,7 +438,7 @@ Before a task runs:
 **Interviewer Evaluation:** Writing incremental-safe custom tasks.
 
 #### Technical Deep Dive
-```kotlin`
+```kotlin
 abstract class MinifyTask : DefaultTask() {
 
     @get:InputFiles
@@ -490,7 +490,7 @@ Running `./gradlew clean build` on every change deletes the `build/` directory, 
 **Interviewer Evaluation:** High-concurrency task parallelization within a single task.
 
 #### Technical Deep Dive
-```kotlin`
+```kotlin
 abstract class GenerateWorker : WorkAction<GenerateParameters> {
     override fun execute() {
         // Runs in a dedicated worker thread or forked daemon process!
@@ -505,7 +505,7 @@ Allows a single task to parallelize execution of 50 sub-operations across availa
 **Interviewer Evaluation:** Guarantees deterministic compilation independent of the host environment JDK.
 
 #### Technical Deep Dive
-```kotlin`
+```kotlin
 java {
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(21))
@@ -547,7 +547,7 @@ The cache is invalidated and re-evaluated only when:
 
 #### Technical Deep Dive
 - **Violation 1: Accessing `Project` at execution time**:
-  ```kotlin`
+  ```kotlin
   // ❌ INVALID: Cannot serialize Project instance to disk!
   task.doLast { println(project.name) }
 
@@ -612,7 +612,7 @@ Between builds, the Daemon retains the **Virtual File System (VFS)** in memory. 
 
 #### Technical Deep Dive
 In `settings.gradle.kts`:
-```kotlin`
+```kotlin
 includeBuild("../common-security-sdk")
 ```
 Gradle inspects `common-security-sdk`. If it produces `com.company:security-sdk:1.0.0`, Gradle automatically substitutes the external binary dependency with the local source project. Editing code in `common-security-sdk` immediately reflects in the consuming service upon next build!
@@ -625,7 +625,7 @@ Gradle inspects `common-security-sdk`. If it produces `com.company:security-sdk:
 #### Technical Deep Dive
 Create an independent project inside `build-logic`:
 `build-logic/src/main/kotlin/company.spring-service.gradle.kts`:
-```kotlin`
+```kotlin
 plugins {
     id("org.springframework.boot")
     id("io.spring.dependency-management")
@@ -645,7 +645,7 @@ Child services apply: `plugins { id("company.spring-service") }`.
 
 #### Technical Deep Dive
 Publish the `libs.versions.toml` as an artifact to Nexus:
-```kotlin`
+```kotlin
 dependencyResolutionManagement {
     versionCatalogs {
         create("corporateLibs") {
@@ -661,7 +661,7 @@ dependencyResolutionManagement {
 **Interviewer Evaluation:** Replaces manual SourceSet configuration for Unit, Integration, and Functional tests.
 
 #### Technical Deep Dive
-```kotlin`
+```kotlin
 testing {
     suites {
         val test by getting(JvmTestSuite::class) {
@@ -699,7 +699,7 @@ Gradle generates `gradle/verification-metadata.xml` containing SHA-256 signature
 
 #### Technical Deep Dive
 In `gradle.properties`:
-```properties`
+```properties
 org.gradle.parallel=true
 org.gradle.workers.max=8
 ```
@@ -712,7 +712,7 @@ Gradle builds independent subprojects simultaneously across 8 worker threads.
 
 #### Technical Deep Dive
 In `settings.gradle.kts`:
-```kotlin`
+```kotlin
 pluginManagement {
     repositories {
         maven {
@@ -781,7 +781,7 @@ Custom build script plugins loaded reflection libraries without unloading ClassL
 
 #### Remediation
 Tuned `gradle.properties`:
-```properties`
+```properties
 org.gradle.jvmargs=-XX:MaxMetaspaceSize=1024m -XX:+ClassUnloadingWithConcurrentMark
 ```
 

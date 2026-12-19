@@ -164,7 +164,7 @@ Leonard Richardson established a four-tier maturity model to evaluate how faithf
 ### Level 3: Hypermedia Controls (HATEOAS)
 - Responses provide discoverable hypermedia links (`_links`) declaring what the client can do next based on the current state:
 
-```json`
+```json
 {
   "orderId": "ord_9872",
   "status": "AWAITING_PAYMENT",
@@ -246,7 +246,7 @@ When modifying a subset of fields on a large entity (e.g., updating only an emai
 ```
 
 ### RFC 7396 JSON Merge Patch Example:
-```http`
+```http
 PATCH /api/v1/customers/cust_451 HTTP/1.1
 Host: api.enterprise.com
 Content-Type: application/merge-patch+json
@@ -259,7 +259,7 @@ Content-Type: application/merge-patch+json
 * Effect*: Updates `phoneNumber` to `+1-555-0199` and deletes `faxNumber` (since it is set to `null`).
 
 ### RFC 6902 JSON Patch Example:
-```http`
+```http
 PATCH /api/v1/customers/cust_451 HTTP/1.1
 Host: api.enterprise.com
 Content-Type: application/json-patch+json
@@ -330,13 +330,13 @@ Never return `200 OK` for an error condition. Use this visual decision tree to s
 
 ### 1. Filtering Standard (Bracket Notation & LHS Brackets)
 Support rich criteria without polluting parameter keys:
-```http`
+```http
 GET /api/v1/orders?filter[status]=PAID&filter[totalAmount][gte]=100.00&filter[createdAt][between]=2026-01-01,2026-03-31
 ```
 
 ### 2. Sorting Standard
 Use comma-delimited fields with `-` prefix for descending order:
-```http`
+```http
 GET /api/v1/products?sort=-priority,price,name
 ```
 * Meaning*: Sort by `priority` descending; ties broken by `price` ascending, then `name` ascending.
@@ -352,7 +352,7 @@ SELECT * FROM orders WHERE id > 'ord_9941' ORDER BY id ASC LIMIT 20;  ◄── 
 ```
 
 ### Standard Cursor Pagination Response Envelope:
-```json`
+```json
 {
   "data": [
     { "id": "ord_101", "total": 45.00 },
@@ -398,7 +398,7 @@ Client                                     API Gateway / Server                 
 
 ### 2. Conditional Requests (`ETag` & `If-None-Match`)
 Servers compute a cryptographic hash of the resource representation:
-```http`
+```http
 HTTP/1.1 200 OK
 ETag: W/"d83e28aa18"
 Cache-Control: public, max-age=300
@@ -406,19 +406,19 @@ Cache-Control: public, max-age=300
 { "id": "prod_1", "stock": 42 }
 ```
 On the next request, client transmits:
-```http`
+```http
 GET /api/v1/products/prod_1 HTTP/1.1
 If-None-Match: W/"d83e28aa18"
 ```
 If unchanged, the server responds instantly with:
-```http`
+```http
 HTTP/1.1 304 Not Modified
 ETag: W/"d83e28aa18"
 ```
 Zero body bytes sent across the wire!
 
 ### 3. IETF Standard Rate Limiting Headers
-```http`
+```http
 RateLimit-Limit: 1000
 RateLimit-Remaining: 742
 RateLimit-Reset: 1714003200
@@ -431,7 +431,7 @@ Retry-After: 60
 
 Ad-hoc error responses (`{ "msg": "failed" }`) break client automated error-handling routines. RFC 7807 defines a standardized JSON structure:
 
-```http`
+```http
 HTTP/1.1 422 Unprocessable Entity
 Content-Type: application/problem+json
 
@@ -470,7 +470,7 @@ OpenAPI is the vendor-neutral, machine-readable contract standard for REST APIs.
 
 ## 3.1 Document Anatomy: Root, Info, Servers, Paths & Components
 
-```yaml`
+```yaml
 openapi: 3.1.0
 info:
   title: Enterprise Order & Fulfillment Platform API
@@ -498,7 +498,7 @@ servers:
 
 Every input must define strict data types, examples, and validation bounds:
 
-```yaml`
+```yaml
 paths:
   /orders/{orderId}:
     get:
@@ -535,7 +535,7 @@ paths:
 
 ## 3.3 Request Bodies, Multipart Uploads & Reusable Component References
 
-```yaml`
+```yaml
 paths:
   /orders:
     post:
@@ -584,7 +584,7 @@ paths:
 
 Polymorphism handles objects that share a base structure but vary based on a specific sub-type (e.g., different payment methods):
 
-```yaml`
+```yaml
 components:
   schemas:
     PaymentMethod:
@@ -641,7 +641,7 @@ components:
 
 ## 3.5 Security Schemes: Bearer JWT, OAuth 2.0 (PKCE) & API Keys
 
-```yaml`
+```yaml
 components:
   securitySchemes:
     BearerAuth:
@@ -682,14 +682,14 @@ security:
 
 OpenAPI 3.1 introduces two monumental upgrades over 3.0:
 1. **100% JSON Schema 2020-12 Compatibility**: Allows true union types and nullable arrays natively:
-   ```yaml`
+   ```yaml
    # In OpenAPI 3.1:
    properties:
      middleName:
        type: ["string", "null"]
    ```
 1. **Top-Level `webhooks` Object**: Document asynchronous server-to-client callbacks in the exact same file without awkward path workarounds:
-   ```yaml`
+   ```yaml
    webhooks:
      orderCompletedWebhook:
        post:
@@ -713,7 +713,7 @@ OpenAPI 3.1 introduces two monumental upgrades over 3.0:
 
 Swagger UI converts OpenAPI YAML/JSON into an interactive web dashboard where developers can test endpoints directly in the browser:
 
-```html`
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -760,7 +760,7 @@ Swagger UI converts OpenAPI YAML/JSON into an interactive web dashboard where de
 
 Redoc creates a clean three-panel technical reference with sticky navigation on the left, descriptive markdown in the center, and code snippets/responses on the right:
 
-```html`
+```html
 <!DOCTYPE html>
 <html>
   <head>
@@ -787,7 +787,7 @@ Redoc creates a clean three-panel technical reference with sticky navigation on 
 
 Before backend developers write a single line of implementation code, frontend and mobile teams can develop against a live, compliant mock HTTP server generated directly from the OpenAPI specification using Prism:
 
-```bash`
+```bash
 # Install Prism CLI
 npm install -g @stoplight/prism-cli
 
@@ -795,7 +795,7 @@ npm install -g @stoplight/prism-cli
 prism mock specs/openapi.yaml -p 4010 --dynamic
 ```
 
-```bash`
+```bash
 # Test mock server in terminal
 curl -X GET http://localhost:4010/orders/9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
 ```
@@ -807,13 +807,13 @@ Prism validates input headers and returns realistic fake data satisfying all sch
 
 To prevent architectural entropy, run automated linting rules across all OpenAPI specifications during pull requests:
 
-```bash`
+```bash
 # Install Spectral CLI
 npm install -g @stoplight/spectral-cli
 ```
 
 Create a `.spectral.yaml` ruleset:
-```yaml`
+```yaml
 extends: [[spectral:oas, all]]
 rules:
   # Enforce kebab-case paths
@@ -837,7 +837,7 @@ rules:
 ```
 
 Run the linter in CI:
-```bash`
+```bash
 spectral lint specs/openapi.yaml --ruleset .spectral.yaml
 ```
 
@@ -867,7 +867,7 @@ In the **Spec-First** methodology, the OpenAPI specification is the single sourc
 ```
 
 ### 1. Generating TypeScript Client SDK:
-```bash`
+```bash
 npx @openapitools/openapi-generator-cli generate \
   -i specs/openapi.yaml \
   -g typescript-axios \
@@ -876,7 +876,7 @@ npx @openapitools/openapi-generator-cli generate \
 ```
 
 Frontend developers consume the SDK with compile-time auto-completion:
-```typescript`
+```typescript
 import { OrdersApi, Configuration } from '@enterprise/api-sdk';
 
 const api = new OrdersApi(new Configuration({
@@ -891,7 +891,7 @@ console.log(response.data.totalAmount);
 
 ### 2. Generating Java Spring Boot Interfaces:
 Add the plugin to `pom.xml`:
-```xml`
+```xml
 <plugin>
   <groupId>org.openapitools</groupId>
   <artifactId>openapi-generator-maven-plugin</artifactId>
@@ -917,7 +917,7 @@ Add the plugin to `pom.xml`:
 </plugin>
 ```
 The developer simply implements the generated interface:
-```java`
+```java
 @RestController
 public class OrdersController implements OrdersApi {
     @Override
@@ -936,7 +936,7 @@ In the **Code-First** approach, code annotations or type definitions generate th
 
 ### 1. Spring Boot 3 + Springdoc WebMVC:
 Add Maven dependency:
-```xml`
+```xml
 <dependency>
   <groupId>org.springdoc</groupId>
   <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
@@ -945,7 +945,7 @@ Add Maven dependency:
 ```
 
 Annotate the Controller:
-```java`
+```java
 @Tag(name = "Orders", description = "Order processing & fulfillment endpoints")
 @RestController
 @RequestMapping("/api/v1/orders")
@@ -975,7 +975,7 @@ Access the automatically generated documentation at `http://localhost:8080/swagg
 
 To prevent accidental breaking changes from reaching production, configure a GitHub Actions workflow using `oasdiff`:
 
-```yaml`
+```yaml
 name: OpenAPI Contract Safety Gate
 
 on:
@@ -1019,7 +1019,7 @@ Bob   ──► PUT /customers/42 (If-Match: W/"v1-hash") ──► Server detec
 ```
 
 ### Server Implementation with RFC 7232 `If-Match`:
-```typescript`
+```typescript
 app.put('/api/v1/customers/:id', async (req, res) => {
   const customer = await db.customers.findById(req.params.id);
   if (!customer) return res.status(404).json({ title: 'Not Found' });
@@ -1072,7 +1072,7 @@ Request 2 (00:00.002) ──► Fails to acquire lock! Key status is "PROCESSING
 2. **`COMPLETED`**: Response status and payload are cached in Redis. The duplicate request immediately returns the cached payload with `X-Cache-Lookup: HIT (Idempotent Replay)`.
 3. **`FAILED` (Recoverable)**: If the backend crashes midway, release the lock so the client can safely retry without being permanently blocked.
 
-```typescript`
+```typescript
 async function handleIdempotentRequest(key: string, req: Request, res: Response, execute: () => `Promise<any>`) {
   const redisKey = `idemp:${key}`;
 
@@ -1124,7 +1124,7 @@ Where $\beta > 0$ is aggressiveness, $\delta$ is compute duration, and $\text{ra
 
 In systems with high write throughput (e.g. trading feeds, live social comments), keyset pagination using timestamps alone (`WHERE created_at < cursor`) suffers from **duplicate or skipped items** if multiple rows share the identical microsecond timestamp:
 
-```sql`
+```sql
 -- ANTI-PATTERN: Ambiguous tie-breaker causes lost rows!
 SELECT * FROM messages WHERE created_at < '2026-04-12 14:00:00.123456' ORDER BY created_at DESC LIMIT 20;
 
@@ -1142,7 +1142,7 @@ The opaque cursor string encodes both `created_at` and `id` in base64: `base64("
 
 When mutating arrays using RFC 6902 JSON Patch, **order of operations is critical**:
 
-```json`
+```json
 [
   { "op": "remove", "path": "/items/0" },
   { "op": "remove", "path": "/items/1" }

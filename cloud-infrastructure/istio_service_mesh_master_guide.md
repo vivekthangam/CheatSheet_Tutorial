@@ -128,7 +128,7 @@ Istio organizes traffic routing using four core Kubernetes Custom Resource Defin
 
 ## 2.1 `Gateway`: Ingress & Egress Port Declarations
 
-```yaml`
+```yaml
 apiVersion: networking.istio.io/v1alpha3
 kind: Gateway
 metadata:
@@ -154,7 +154,7 @@ spec:
 ## 2.2 `VirtualService` & `DestinationRule` Pairing
 
 ### 1. `VirtualService` (Path Routing & Canary):
-```yaml`
+```yaml
 apiVersion: networking.istio.io/v1alpha3
 kind: VirtualService
 metadata:
@@ -181,7 +181,7 @@ spec:
 ```
 
 ### 2. `DestinationRule` (Subsets & Policies):
-```yaml`
+```yaml
 apiVersion: networking.istio.io/v1alpha3
 kind: DestinationRule
 metadata:
@@ -207,7 +207,7 @@ spec:
 
 # 3. Advanced Traffic Steering: Canaries, Fault Injection & Retries
 
-```yaml`
+```yaml
 apiVersion: networking.istio.io/v1alpha3
 kind: VirtualService
 metadata:
@@ -255,7 +255,7 @@ $$\text{spiffe://cluster.local/ns/}\langle\text{namespace}\rangle\text{/sa/}\lan
 
 ## 4.2 `PeerAuthentication`: STRICT vs. PERMISSIVE mTLS
 
-```yaml`
+```yaml
 apiVersion: security.istio.io/v1beta1
 kind: PeerAuthentication
 metadata:
@@ -272,7 +272,7 @@ spec:
 
 ## 4.3 `AuthorizationPolicy`: Fine-Grained RBAC
 
-```yaml`
+```yaml
 apiVersion: security.istio.io/v1beta1
 kind: AuthorizationPolicy
 metadata:
@@ -303,7 +303,7 @@ While Envoy automatically generates trace spans and injects headers, application
 - **W3C Standard**: `traceparent`, `tracestate`
 - **B3 Propagation**: `x-request-id`, `x-b3-traceid`, `x-b3-spanid`, `x-b3-sampled`, `x-b3-flags`
 
-```java`
+```java
 // Spring Boot / Micrometer Tracing auto-propagates W3C headers
 // For manual HTTP client calls:
 HttpHeaders headers = new HttpHeaders();
@@ -330,7 +330,7 @@ Envoy sidecars emit standardized four golden signals to Prometheus:
 
 # 6. Complete Production Blueprint: Enterprise Canary with Strict mTLS & RBAC
 
-```yaml`
+```yaml
 # ==============================================================================
 # Complete Production Istio Zero-Trust Canary Deployment
 # ==============================================================================
@@ -470,7 +470,7 @@ spec:
 #### Q9: How do you configure blue/green and canary traffic shadowing (dark launches) in Istio?
 > **Answer**: Use `mirror` and `mirror_percentage` inside a `VirtualService` HTTP route:
 >
-```yaml`
+```yaml
 > http:
 > - route:
 >   - destination: { host: order-service, subset: v1 }

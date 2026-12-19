@@ -53,7 +53,7 @@ Distributed State Locking Architecture:
 Engineer A completes ---> Writes state to S3 Bucket ---> Releases DynamoDB Lock
 ```
 
-```hcl`
+```hcl
 # Enterprise S3 Remote Backend Configuration:
 terraform {
   required_version = ">= 1.7.0"
@@ -122,7 +122,7 @@ In cloud infrastructure, modifying immutable properties (e.g., changing an EC2 i
   2. Wait for $B$ to become healthy and attach to Load Balancer.
   3. Terminate old instance $A$. **Zero downtime achieved!**
 
-```hcl`
+```hcl
 resource "aws_instance" "app_server" {
   ami           = var.latest_ami_id
   instance_type = "c5.xlarge"
@@ -169,7 +169,7 @@ When someone manually modifies a security group in the AWS Console:
 Standard Terraform forces duplicating `backend.tf` and provider configs across every environment folder. **Terragrunt** eliminates repetition (DRY):
 1. **Root `terragrunt.hcl`**:
    Declares remote state backend and AWS provider configurations once at the root:
-   ```hcl`
+   ```hcl
    remote_state {
      backend = "s3"
      config = {
@@ -182,7 +182,7 @@ Standard Terraform forces duplicating `backend.tf` and provider configs across e
    ```
 1. **Leaf Environments (`env/prod/vpc/terragrunt.hcl`)**:
    Inherits the root configuration and passes input parameters only:
-   ```hcl`
+   ```hcl
    include {
      path = find_in_parent_folders()
    }
@@ -213,7 +213,7 @@ A junior engineer updated a database module. The database name parameter had an 
 
 #### Remediation & Prevention
 - **Preventative Guards**:
-  ```hcl`
+  ```hcl
   resource "aws_db_instance" "production" {
     identifier = "corp-prod-db"
     deletion_protection = true # AWS API-level protection

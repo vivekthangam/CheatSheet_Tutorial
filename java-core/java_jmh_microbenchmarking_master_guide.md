@@ -68,7 +68,7 @@
 
 Most developers start testing code like this:
 
-```java`
+```java
 // ❌ NAIVE & TOTALLY BROKEN BENCHMARK
 long start = System.currentTimeMillis();
 for (int i = 0; i < 1_000_000; i++) {
@@ -149,7 +149,7 @@ HotSpot uses **Tiered Compilation** (`-XX:+TieredCompilation`), which orchestrat
 
 JMH provides 4 distinct measurement modes configured via `@BenchmarkMode`:
 
-```java`
+```java
 // 1. Throughput: Operations per unit of time (e.g. ops/sec, ops/ms)
 // Ideal for high-frequency APIs, serialization, hashing
 @Benchmark
@@ -190,7 +190,7 @@ State objects hold the data under test. They are marked with `@State(Scope)`:
 | `Scope.Thread`    | **Isolated instance per worker thread**.                                | Thread-confined (no synchronization needed). | State machines, thread-local buffers, RNG seeds, mutable builders. |
 | `Scope.Group`     | Shared across all threads belonging to the **same execution `@Group`**. | Group-confined concurrency.                  | Producer-consumer paired thread groups sharing a single buffer.    |
 
-```java`
+```java
 @State(Scope.Benchmark)
 public class GlobalSharedState {
     public final ConcurrentHashMap<String, String> cache = new ConcurrentHashMap<>();
@@ -207,7 +207,7 @@ public class ThreadLocalState {
 
 ## 2.3 Forking & Warmup: Preventing Profile Pollution
 
-```java`
+```java
 @Fork(value = 3, warmups = 1, jvmArgs = {"-Xms4g", "-Xmx4g", "-XX:+UseG1GC"})
 @Warmup(iterations = 5, time = 1, timeUnit = TimeUnit.SECONDS)
 @Measurement(iterations = 10, time = 1, timeUnit = TimeUnit.SECONDS)
@@ -225,7 +225,7 @@ public class HardenedBenchmark {
 
 ## 2.4 Lifecycle Hooks: @Setup and @TearDown Levels
 
-```java`
+```java
 @State(Scope.Benchmark)
 public class DatabaseBenchmarkState {
     private EmbeddedDatabase db;
@@ -264,7 +264,7 @@ public class DatabaseBenchmarkState {
 ## 3.1 The JMH Blackhole: How It Neutralizes Dead Code Elimination
 
 If you write:
-```java`
+```java
 @Benchmark
 public void testDeadCode() {
     Math.sin(42.0); // DCE: Result is ignored! JIT strips this instruction!
@@ -275,7 +275,7 @@ public void testDeadCode() {
 
 #### Countermeasure 1: Return the Value
 When a benchmark method returns a value, JMH automatically captures the result in its generated harness loop:
-```java`
+```java
 @Benchmark
 public double testReturn() {
     return Math.sin(42.0); // JMH infrastructure consumes the double return value
@@ -284,7 +284,7 @@ public double testReturn() {
 
 #### Countermeasure 2: Consume via `Blackhole`
 When computing multiple values or operating on complex objects:
-```java`
+```java
 @Benchmark
 public void testBlackhole(Blackhole bh) {
     double s = Math.sin(42.0);
@@ -295,7 +295,7 @@ public void testBlackhole(Blackhole bh) {
 ```
 
 ### How JMH Blackhole Works Under the Hood (OpenJDK Source):
-```java`
+```java
 public class Blackhole {
     public volatile int tlv;
     public int b1 = 0x04030201;
@@ -318,7 +318,7 @@ public class Blackhole {
 
 ## 3.2 Constant Folding & Constant Propagation Traps
 
-```java`
+```java
 // ❌ BROKEN: Constant Folding
 @Benchmark
 public double badConstantFolding() {
@@ -352,7 +352,7 @@ HotSpot inspects receiver types at every `invokevirtual` and `invokeinterface` c
 
 JMH comes with pluggable profilers enabled via the command line or code runner:
 
-```bash`
+```bash
 java -jar benchmarks.jar -prof gc -prof perfasm -prof stack
 ```
 
@@ -407,7 +407,7 @@ MyBenchmark.cacheMiss:·perf.branch-misses               12,400 (0.01% miss rate
 ## 5.1 Complete Maven & Gradle Build Configuration
 
 ### Maven `pom.xml`:
-```xml`
+```xml
 <dependencies>
     <dependency>
         <groupId>org.openjdk.jmh</groupId>
@@ -451,7 +451,7 @@ MyBenchmark.cacheMiss:·perf.branch-misses               12,400 (0.01% miss rate
 
 ## 5.2 Complete Runnable Microbenchmark Suite (Zero Placeholders)
 
-```java`
+```java
 package com.enterprise.benchmarks;
 
 import org.openjdk.jmh.annotations.*;
@@ -565,7 +565,7 @@ In production, legacy components simultaneously instantiated `LegacyJsonCodec` a
 
 ### Prevention & Remediation:
 Always test interfaces with bimorphic or megamorphic states using JMH state hierarchies to reflect production polymorphism:
-```java`
+```java
 @State(Scope.Benchmark)
 public class MegamorphicState {
     public List<JsonCodec> codecs = List.of(new FastJsonCodec(), new LegacyJsonCodec(), new FallbackJsonCodec());
@@ -654,7 +654,7 @@ Enforce static analysis linting rules that flag any `@Benchmark` method with a `
 
 ### Q20: How do you pass custom JVM flags to JMH at runtime without modifying the code?
 * **Answer**: Using the `-jvmArgs` or `-jvmArgsAppend` command-line flags when executing the benchmark JAR:
-```bash`
+```bash
 java -jar benchmarks.jar -jvmArgsAppend "-XX:+UseZGC -XX:+UnlockExperimentalVMOptions"
 ```
 

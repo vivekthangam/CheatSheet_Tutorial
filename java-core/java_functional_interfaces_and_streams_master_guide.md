@@ -50,7 +50,7 @@ A **Functional Interface**in Java is an interface that defines**exactly one abst
 This single abstract method is known as the **SAM (Single Abstract Method)** contract.
 
 Prior to Java 8, if you wanted to pass behavior (code logic) into a method, you had to instantiate an anonymous class:
-```java`
+```java
 // Java 7 style: 6 lines of boilerplate just to pass a single action!
 Collections.sort(names, new Comparator<String>() {
     @Override
@@ -61,7 +61,7 @@ Collections.sort(names, new Comparator<String>() {
 ```
 
 Because `Comparator` has **only one abstract method**(`compare`), Java 8 introduced**Lambdas**: the compiler knows that any lambda passed to `sort()` must be the implementation of that single method!
-```java`
+```java
 // Java 8+ style: concise, readable, pure intent!
 Collections.sort(names, (s1, s2) -> s1.compareTo(s2));
 // Or via Method Reference:
@@ -79,7 +79,7 @@ A functional interface is NOT limited to just one method total! It can contain:
 4. **Any public methods overriding methods from `java.lang.Object`**(e.g. `equals()`, `hashCode()`, `toString()`). These**do not count** against the SAM rule because any implementing class inherently inherits implementations from `Object`.
 
 ### Anatomy of a Valid Functional Interface:
-```java`
+```java
 @FunctionalInterface
 public interface DataFilter<T> {
 
@@ -124,7 +124,7 @@ The `@FunctionalInterface` annotation is **optional but strongly recommended**.
 
 Every lambda expression in Java is an instance of a functional interface. You can write them in three equivalent ways:
 
-```java`
+```java
 // Evolution 1: Anonymous Inner Class (Java 1.1 - 7)
 Predicate<String> p1 = new Predicate<String>() {
     @Override
@@ -177,7 +177,7 @@ Every functional interface in Java is a variation of 4 basic mental models:
 - **Mental Model**: A security bouncer checking IDs at a club door.
 - **Default Methods**: `.and(other)`, `.or(other)`, `.negate()`, `Predicate.not(...)`
 
-```java`
+```java
 import java.util.function.Predicate;
 
 public class PredicateDemo {
@@ -208,7 +208,7 @@ public class PredicateDemo {
 - **Mental Model**: A factory machine where you insert raw plastic ($T$) and get a toy car ($R$).
 - **Default Methods**: `.andThen(after)`, `.compose(before)`, `Function.identity()`
 
-```java`
+```java
 import java.util.function.Function;
 
 public class FunctionDemo {
@@ -234,7 +234,7 @@ public class FunctionDemo {
 - **Mental Model**: A paper shredder or shipping label printer. Data goes in, an action is executed, nothing is returned.
 - **Default Methods**: `.andThen(after)`
 
-```java`
+```java
 import java.util.function.Consumer;
 
 public class ConsumerDemo {
@@ -259,7 +259,7 @@ public class ConsumerDemo {
 - **Mental Model**: A vending machine or coffee dispenser. Takes zero inputs, produces an object.
 - **Methods**: `T get()`
 
-```java`
+```java
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -286,7 +286,7 @@ When you need to pass **two arguments** instead of one:
 | **`BiFunction<T, U, R>`** | `R apply(T t, U u)`      | $(T, U) \to R$              | Combine 2 items into a new result (e.g. calculate mortgage from principal and rate). |
 | **`BiConsumer<T, U>`**    | `void accept(T t, U u)`  | $(T, U) \to \text{void}$    | Consume 2 items (e.g. `Map.forEach((key, value) -> ...)`).                           |
 
-```java`
+```java
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
@@ -319,7 +319,7 @@ When the **input and output are the same type**, Java provides clean shortcuts:
 | **`UnaryOperator<T>`**  | `Function<T, T>`      | `T apply(T t)`        | Transforms $T \to T$ (e.g., `String::toUpperCase`, `x -> x * 2`).                         |
 | **`BinaryOperator<T>`** | `BiFunction<T, T, T>` | `T apply(T t1, T t2)` | Combines two $T$ items into one $T$ (e.g., `(a, b) -> a + b`). Used in `Stream.reduce()`. |
 
-```java`
+```java
 import java.util.function.BinaryOperator;
 import java.util.function.UnaryOperator;
 
@@ -420,7 +420,7 @@ The Java Stream API is fundamentally a **functional pipeline framework**. Every 
 - **Formal Signature**: `Stream<T> filter(Predicate<? super T> predicate)`
 - **How it works**: For every element $t$, it calls `predicate.test(t)`. If `true`, the element advances down the conveyor belt. If `false`, it is immediately discarded.
 
-```java`
+```java
 List<String> names = List.of("Alice", "Bob", "Alex", "Charlie", "Anna");
 
 // Predicate: name starts with 'A'
@@ -440,7 +440,7 @@ System.out.println(result); // [Alice, Alex, Anna]
 - **Formal Signature**: `<R> Stream<R> map(Function<? super T, ? extends R> mapper)`
 - **How it works**: For every element $t$, it calls `mapper.apply(t)` and emits the resulting object $r$. The stream type transforms from `Stream<T>` to `Stream<R>`.
 
-```java`
+```java
 List<String> words = List.of("microservice", "kubernetes", "java");
 
 // Function: String -> Integer (calculates word length)
@@ -460,7 +460,7 @@ System.out.println(lengths); // [12, 10, 4]
 - **Formal Signature**: `<R> Stream<R> flatMap(Function<? super T, ? extends Stream<? extends R>> mapper)`
 - **How it works**: When each element contains an inner collection or stream (e.g. `List<List<String>>` or an Order containing `List<LineItem>`), `flatMap` uses a `Function` that transforms each element into a stream, then flattens all inner streams into a single flat stream.
 
-```java`
+```java
 List<List<String>> nestedTeams = List.of(
     List.of("Backend-Dev1", "Backend-Dev2"),
     List.of("Frontend-Dev1", "Frontend-Dev2"),
@@ -485,7 +485,7 @@ System.out.println(allEngineers);
 - **`forEach()` Signature**: `void forEach(Consumer<? super T> action)` (Terminal operation: executes pipeline, consumes stream).
 - **`peek()` Signature**: `Stream<T> peek(Consumer<? super T> action)` (Intermediate operation: inspects items for debugging without terminating the stream).
 
-```java`
+```java
 List<String> devices = List.of("Router", "Switch", "Firewall");
 
 // Consumer: Print with prefix
@@ -503,7 +503,7 @@ devices.stream()
 - **Formal Signature**: `static <T> Stream<T> generate(Supplier<T> s)`
 - **How it works**: Generates an infinite sequential unordered stream where each element is produced by calling `s.get()`. Must be bounded using `.limit(n)`!
 
-```java`
+```java
 import java.util.Random;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -531,7 +531,7 @@ public class StreamGenerateDemo {
 - **Formal Signature**: `T reduce(T identity, BinaryOperator<T> accumulator)`
 - **How it works**: Folds all elements into a single summary result by repeatedly calling `accumulator.apply(subtotal, nextElement)`.
 
-```java`
+```java
 List<Integer> prices = List.of(100, 250, 40, 60);
 
 // BinaryOperator: (subtotal, current) -> subtotal + current
@@ -552,7 +552,7 @@ All matching methods are **Short-Circuiting Terminal Operations** using `Predica
 - `anyMatch(Predicate)`: Returns `true` if at least one element passes `test(t)`. Stops immediately on the first `true`!
 - `noneMatch(Predicate)`: Returns `true` if zero elements pass `test(t)`.
 
-```java`
+```java
 List<Integer> scores = List.of(85, 92, 78, 64, 99);
 
 Predicate<Integer> isPassing = score -> score >= 60;
@@ -568,7 +568,7 @@ System.out.println("Any perfect scores? " + scores.stream().anyMatch(isPerfect))
 
 Under the hood, Java's `Collector<T, A, R>` is an aggregation engine built by combining **four functional interfaces together**:
 
-```java`
+```java
 public interface Collector<T, A, R> {
     // 1. Supplier: Creates the empty container (e.g. new ArrayList())
     Supplier<A> supplier();
@@ -585,7 +585,7 @@ public interface Collector<T, A, R> {
 ```
 
 When you write:
-```java`
+```java
 List<String> list = stream.collect(Collectors.toList());
 ```
 The JVM uses:
@@ -599,7 +599,7 @@ The JVM uses:
 ## 3.10 Primitive Streams (`mapToInt`, etc.) ➔ `ToIntFunction`
 
 To avoid auto-boxing numbers, use primitive mapping:
-```java`
+```java
 List<String> words = List.of("Microservices", "REST", "gRPC");
 
 // ToIntFunction<String>: String -> primitive int (Zero boxing!)
@@ -618,7 +618,7 @@ System.out.println("Total characters: " + totalCharacters); // 21
 
 Here is a complete, runnable enterprise payment audit program connecting **`Predicate`**, **`Function`**, and **`Consumer`** together:
 
-```java`
+```java
 package com.demo.enterprise;
 
 import java.util.List;
@@ -688,7 +688,7 @@ public class EnterpriseStreamArchitecture {
 ```
 ## Exact Terminal Output
 ### Exact Terminal Output
-```text`
+```text
 === 1. UNDER-THE-HOOD: EXPLICIT FUNCTIONAL INTERFACES ===
 🧾 [AUDIT LEDGER] Receipt: RCP-001 | Customer: CUST-A | Gateway Fee: $9.0
 🧾 [AUDIT LEDGER] Receipt: RCP-003 | Customer: CUST-C | Gateway Fee: $24.0

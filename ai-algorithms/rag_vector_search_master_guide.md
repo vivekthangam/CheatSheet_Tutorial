@@ -111,7 +111,7 @@ Imagine an open-book final exam in medical school:
 ## 4. Beginner Code Walkthrough
 
 ### 1. Complete Hybrid RAG Pipeline in TypeScript (LangChain / Qdrant)
-```typescript`
+```typescript
 import { QdrantClient } from '@qdrant/js-client-rest';
 import { OpenAIEmbeddings } from '@langchain/openai';
 import { ChatOpenAI } from '@langchain/openai';
@@ -227,7 +227,7 @@ Answer:`;
 
 ## Blueprint 1: High-Precision Hybrid Search with pgvector & BM25
 
-```sql`
+```sql
 -- 1. Create table with vector and full-text search columns:
 CREATE EXTENSION IF NOT EXISTS vector;
 
@@ -279,7 +279,7 @@ LIMIT 5;
 - **Symptom**: Vector database nodes crash with Linux Out-Of-Memory (OOM) killer during heavy document ingestion.
 - **RCA**: HNSW keeps the entire graph index in RAM for fast traversal. As documents grew from 1M to 10M, raw 1536-dimension float32 vectors required 60GB+ of uncompressed RAM, exceeding server memory limits.
 - **Remediation**:
-```bash`
+```bash
 # Enable Scalar / Product Quantization (PQ) in vector database index:
 # Compresses float32 vectors to 8-bit ints (int8) or binary vectors, reducing RAM by 75-90% with &lt;1% recall loss!
 ```

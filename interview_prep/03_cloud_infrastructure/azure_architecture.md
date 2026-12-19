@@ -743,7 +743,7 @@
   - Uses the **`OPENROWSET`** function.
   - Dynamically provisions query compute nodes on demand.
   - Executes distributed SQL queries directly over data lake files:
-    ```sql`
+    ```sql
     SELECT TOP 100 *
     FROM OPENROWSET(BULK 'https://datalake.dfs.core.windows.net/orders/*.parquet', FORMAT = 'PARQUET') AS [result];
     ```
@@ -997,7 +997,7 @@ Max Consistency / Highest RU Cost                                   Lowest Laten
 ## Scenario 97: Log Analytics Workspace & Kusto Query Language (KQL)
 **Question:** Write an enterprise KQL query to find the top 10 IP addresses causing HTTP 500 errors in Azure Application Gateway over the past 24 hours.
 - **Standout Technical Answer:**
-  ```kusto`
+  ```kusto
   AzureDiagnostics
   | where TimeGenerated > ago(24h)
   | where ResourceType == "APPLICATIONGATEWAYS"

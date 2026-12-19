@@ -130,7 +130,7 @@ Below is a complete, production-grade `Vagrantfile` defining a two-tier architec
 
 Create `Vagrantfile`:
 
-```ruby`
+```ruby
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 # ==============================================================================
@@ -223,15 +223,15 @@ end
 
 ### The Triage Toolkit:
 1. **The GUI Headless Debugger**: By default, Vagrant launches virtual machines in headless mode (no display window). If a machine hangs during boot, enable the VirtualBox GUI to watch the kernel boot console:
-   ```ruby`
+   ```ruby
    vb.gui = true
    ```
 1. **Debug Log Tracing**: Run commands with maximal log verbosity to trace raw hypervisor VBoxManage calls and SSH handshakes:
-   ```bash`
+   ```bash
    VAGRANT_LOG=debug vagrant up
    ```
 1. **Re-running Provisioners**: If a shell script or Ansible playbook fails due to an apt mirror timeout, fix the script and run:
-   ```bash`
+   ```bash
    vagrant provision
    ```
    This executes the provisioning phase *without* rebooting or destroying the underlying VM.
@@ -398,7 +398,7 @@ The filesystem bridge between host and guest is the primary bottleneck in virtua
 | **`SMB`**              | Windows Server Message Block file sharing protocol over CIFS                | Medium-high throughput on Windows host environments                                | Windows native protocol; requires host Windows local/domain credentials configured in environment or Vagrantfile.       |
 
 ### High-Performance NFS Synced Folder Configuration:
-```ruby`
+```ruby
 config.vm.synced_folder ".", "/vagrant", 
   type: "nfs",
   nfs_version: 4,
@@ -446,7 +446,7 @@ A software team develops a large polyglot monorepo (Frontend Vite, Backend Go, D
 | **3. Event Notification Bridge** | `vagrant-fsnotify` Daemon                  | Host FSEvents / ReadDirectoryChangesW -> TCP socket    | Relays file change events across hypervisor boundary to trigger Vite / Webpack Hot Module Replacement (HMR). |
 
 ### Production Implementation (`Vagrantfile`):
-```ruby`
+```ruby
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 # ==============================================================================
@@ -502,7 +502,7 @@ Platform engineers need to test Kubernetes Operators, Helm charts, and custom ad
 | **Worker Node 2**      | `k3s-worker-2` (192.168.56.103) | 2 vCPUs, 2048 MB RAM | Executes stateful sets and pods; cross-node packet routing encapsulated over `eth1` private interface. |
 
 ### Production Implementation (`Vagrantfile`):
-```ruby`
+```ruby
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 # ==============================================================================
@@ -581,7 +581,7 @@ An infrastructure team manages 5,000 bare-metal and cloud servers using Ansible.
 
 
 ### Production Implementation (`Vagrantfile`):
-```ruby`
+```ruby
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 # ==============================================================================
@@ -634,7 +634,7 @@ Running `apt-get update`, compiling software, and installing dependencies during
 
 
 ### Production Packer HCL Template (`ubuntu2204.pkr.hcl`):
-```hcl`
+```hcl
 # ==============================================================================
 # Blueprint 4: Automated Golden Box Construction with Packer
 # ==============================================================================
@@ -692,7 +692,7 @@ build {
 An open-source project has contributors developing across Windows (VirtualBox), macOS ARM64 (VMware Desktop), and Linux bare-metal workstations (KVM/Libvirt). The `Vagrantfile` must dynamically detect the host operating system and hypervisor, automatically adjusting CPU, memory, network interfaces, and architecture without requiring contributors to edit the configuration file.
 
 ### Production Implementation (`Vagrantfile`):
-```ruby`
+```ruby
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 # ==============================================================================
@@ -744,7 +744,7 @@ end
 ## Incident 1: The Infinite SSH Connection Timeout Lockup
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P2-HIGH] [Developer Workstation Freeze]
 Command: vagrant up
 Hanging Output:
@@ -759,7 +759,7 @@ the configured ("config.vm.boot_timeout" value) time limit.
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash`
+```bash
 # Inspecting raw debug logs via VAGRANT_LOG=debug:
 DEBUG ssh: Checking key permissions: /Users/dev/.vagrant.d/insecure_private_key
 DEBUG ssh: Re-trying SSH connection in 5 seconds...
@@ -780,14 +780,14 @@ The developer upgraded their macOS host operating system. The VirtualBox hypervi
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   1. Kill the hung process and force power down:
-     ```bash`
+     ```bash
      vagrant halt --force
      ```
   1. Open macOS System Preferences $\rightarrow$ Security & Privacy and click **Allow** on Oracle Corporation kernel extensions.
   2. Reboot the host machine.
 - **Permanent Architectural Fix**:
   1. Add a headless timeout fail-fast and GUI flag to `Vagrantfile` for fast troubleshooting:
-     ```ruby`
+     ```ruby
      config.vm.boot_timeout = 120
      config.vm.provider "virtualbox" do |vb|
        vb.gui = false # Toggle to true during kernel triage
@@ -800,7 +800,7 @@ The developer upgraded their macOS host operating system. The VirtualBox hypervi
 ## Incident 2: VirtualBox Guest Additions Kernel Mismatch (Mount Failure)
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P2-HIGH] [Developer Onboarding Blocker]
 Command: vagrant up
 Failure Output:
@@ -811,7 +811,7 @@ can be found in the system library: /sbin/mount.vboxsf
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash`
+```bash
 # Executing manual mount inside guest via vagrant ssh:
 sudo mount -t vboxsf -o uid=1000,gid=1000 vagrant /vagrant
 mount: /vagrant: wrong fs type, bad option, bad superblock on vagrant, missing codepage or helper program, or other error.
@@ -829,7 +829,7 @@ Because DKMS (Dynamic Kernel Module Support) failed to recompile the `vboxsf.ko`
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   Install the `vagrant-vbguest` plugin on the host:
-  ```bash`
+  ```bash
   vagrant plugin install vagrant-vbguest
   vagrant vbguest --do install
   vagrant reload
@@ -837,7 +837,7 @@ Because DKMS (Dynamic Kernel Module Support) failed to recompile the `vboxsf.ko`
   The plugin automatically detects version mismatches, downloads the matching Guest Additions ISO from Oracle servers, and compiles the kernel modules inside the guest.
 - **Permanent Architectural Fix**:
   1. Pin guest kernel packages to prevent automated kernel updates from breaking DKMS:
-     ```bash`
+     ```bash
      sudo apt-mark hold linux-image-generic linux-headers-generic
      ```
   1. Migrate high-throughput projects from the brittle `vboxsf` driver to **NFS**or**rsync** synced folders, eliminating the dependency on VirtualBox kernel modules entirely.
@@ -847,7 +847,7 @@ Because DKMS (Dynamic Kernel Module Support) failed to recompile the `vboxsf.ko`
 ## Incident 3: Stale NFS File Handles & Host Sleep Deadlocks
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P2-HIGH] [Developer Workflow Stoppage]
 Symptom: Developer closes laptop lid, commutes home, and reopens laptop.
 Result: Terminal freezes completely when typing `ls /vagrant` inside the VM.
@@ -856,7 +856,7 @@ Kernel Error: nfs: server 192.168.56.1 not responding, still trying
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash`
+```bash
 # Inside Guest VM:
 ps aux | grep D
 vagrant  8912  0.0  0.1  12412  2104 ?  D  14:02  0:00 ls /workspace
@@ -875,13 +875,13 @@ The guest kernel attempted to query the old NFS file handle using the cached epo
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   Forcefully unmount the stale NFS mount inside the guest:
-  ```bash`
+  ```bash
   sudo umount -f -l /vagrant
   vagrant reload
   ```
 - **Permanent Architectural Fix**:
   Configure the NFS mount with **soft timeouts**, explicit protocol versioning, and fast reconnection parameters in the `Vagrantfile`:
-  ```ruby`
+  ```ruby
   config.vm.synced_folder ".", "/vagrant",
     type: "nfs",
     nfs_version: 4,
@@ -894,7 +894,7 @@ The guest kernel attempted to query the old NFS file handle using the cached epo
 ## Incident 4: Port Forwarding Socket Collision & Auto-Correction Surprises
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P2-HIGH] [Integration Test Failure]
 Pipeline: Automated Local Test Runner
 Failure: Automated selenium tests connecting to http://localhost:8080 receive HTTP 502 Bad Gateway
@@ -902,7 +902,7 @@ or connect to a completely different developer's local Jenkins instance!
 ```
 
 ### 2. Log Traces & Failure Forensics
-```text`
+```text
 # Vagrant Boot Log:
 ==> web: Forwarding ports...
     web: 80 (guest) => 8080 (host) (adapter 1)
@@ -918,7 +918,7 @@ java    12891 developer   45u  IPv6 0x89123      0t0  TCP *:8080 (LISTEN)
 
 ### 3. Deep Root Cause Analysis (RCA)
 The `Vagrantfile` was configured with `auto_correct: true`:
-```ruby`
+```ruby
 config.vm.network "forwarded_port", guest: 80, host: 8080, auto_correct: true
 ```
 When `vagrant up` executed, Vagrant detected that host port 8080 was already occupied by an unrelated Java process. Rather than aborting, Vagrant silently re-mapped the guest’s port 80 to host port **2200**.
@@ -927,16 +927,16 @@ The developer’s automated test suite continued sending HTTP requests to `http:
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   1. Identify and kill the rogue host process:
-     ```bash`
+     ```bash
      kill -9 12891
      ```
   1. Reload the Vagrant machine:
-     ```bash`
+     ```bash
      vagrant reload
      ```
 - **Permanent Architectural Fix**:
   1. **Disable Auto-Correct in Automated Pipelines**: Set `auto_correct: false` so that builds fail fast with a clear, actionable port conflict error instead of silently re-routing traffic:
-     ```ruby`
+     ```ruby
      config.vm.network "forwarded_port", guest: 80, host: 8080, auto_correct: false
      ```
   1. **Switch to Private Host-Only Networking**: Eliminate host port forwarding entirely. Assign a dedicated static private IP (e.g., `192.168.56.10`). Developers access `http://192.168.56.10:80` directly, which has zero possibility of colliding with host localhost ports.
@@ -946,7 +946,7 @@ The developer’s automated test suite continued sending HTTP requests to `http:
 ## Incident 5: Zombie Hypervisor State Desynchronization
 
 ### 1. Incident Alert & Telemetry Anomalies
-```text`
+```text
 [P2-HIGH] [Vagrant CLI Crash]
 Command: vagrant up
 Error Output:
@@ -956,7 +956,7 @@ and try again.
 ```
 
 ### 2. Log Traces & Failure Forensics
-```bash`
+```bash
 # Checking Vagrant's local state catalog:
 vagrant status
 Current machine state: not_created
@@ -977,14 +977,14 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 ### 4. Immediate Mitigation & Permanent Architectural Fix
 - **Immediate Mitigation**:
   1. Unregister and destroy the orphaned VM directly via hypervisor CLI:
-     ```bash`
+     ```bash
      VBoxManage controlvm "enterprise-web-node" poweroff
      VBoxManage unregistervm "enterprise-web-node" --delete
      ```
   1. Re-run `vagrant up`.
 - **Permanent Architectural Fix**:
   1. **Re-link the State File**: If you do not want to delete the VM disk, extract the UUID from `VBoxManage list vms` and re-populate the state file:
-     ```bash`
+     ```bash
      mkdir -p .vagrant/machines/web/virtualbox
      echo -n "a1b2c3d4-e5f6-7890-1234-56789abcdef0" > .vagrant/machines/web/virtualbox/id
      ```
@@ -1018,7 +1018,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   1. If run multiple times (`vagrant provision`), it repeatedly checks network repositories, slowing down execution.
   2. If the network drops midway, it leaves locked dpkg databases (`/var/lib/dpkg/lock-frontend`).
   **Production-Grade Implementation**:
-  ```bash`
+  ```bash
   set -euo pipefail
   export DEBIAN_FRONTEND=noninteractive
   if ! command -v nginx >/dev/null 2>&1; then
@@ -1039,7 +1039,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Virtual filesystem mount options, POSIX user mapping, and permissions translation.
 - **Standout Technical Answer**:
   The underlying hypervisor filesystem drivers (`vboxsf`, `smb`) do not map raw numerical Linux UIDs to host UIDs directly across OS boundaries. Instead, Vagrant passes mount flags during the guest mount system call:
-  ```ruby`
+  ```ruby
   config.vm.synced_folder ".", "/var/www", 
     owner: "www-data", 
     group: "www-data", 
@@ -1085,7 +1085,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Shell execution environments, variable scoping, and the `env` parameter.
 - **Standout Technical Answer**:
   Use the `env` option on the shell provisioner block:
-  ```ruby`
+  ```ruby
   config.vm.provision "shell",
     env: { "DATABASE_URL" => ENV["HOST_DB_URL"] || "postgres://localhost/dev" },
     inline: "echo $DATABASE_URL > /etc/app_env"
@@ -1112,7 +1112,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Security hardening, performance optimization, and directory isolation.
 - **Standout Technical Answer**:
   Disable the default synced folder using:
-  ```ruby`
+  ```ruby
   config.vm.synced_folder ".", "/vagrant", disabled: true
   ```
   **Reasons**:
@@ -1154,7 +1154,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Box packaging mechanics and image distribution.
 - **Standout Technical Answer**:
   Execute the package command:
-  ```bash`
+  ```bash
   vagrant package --output my-custom-box.box
   ```
   Vagrant gracefully shuts down the VM, exports the virtual hard disk (`.vmdk`/`.vdi`), compresses it with tar/gzip, extracts the MAC address rules, injects default metadata, and generates a portable `my-custom-box.box` archive ready for distribution or addition via `vagrant box add`.
@@ -1180,7 +1180,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   Use the popular open-source plugin **`vagrant-hostmanager`**:
   1. Install plugin: `vagrant plugin install vagrant-hostmanager`.
   2. In `Vagrantfile`:
-     ```ruby`
+     ```ruby
      config.hostmanager.enabled = true
      config.hostmanager.manage_host = true
      config.hostmanager.manage_guest = true
@@ -1195,7 +1195,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Non-interactive SSH execution, exit code bubbling, and scripting automation.
 - **Standout Technical Answer**:
   Use the `-c` flag:
-  ```bash`
+  ```bash
   OUTPUT=$(vagrant ssh web -c "systemctl is-active nginx")
   EXIT_CODE=$?
   ```
@@ -1240,7 +1240,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   - **Enterprise Hardening**:
     1. **Private Internal Box Registry**: Host `.box` images in an enterprise artifact repository (Artifactory, Nexus, or private S3 buckets) with strict TLS authentication.
     2. **Cryptographic Checksum Verification**: Mandate SHA-256 hash checks in the `Vagrantfile`:
-       ```ruby`
+       ```ruby
        config.vm.box_download_checksum = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
        config.vm.box_download_checksum_type = "sha256"
        ```
@@ -1255,14 +1255,14 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   - **The Architectural Limitation**: `type: "rsync"` is strictly **one-way (Host $\rightarrow$ Guest)**. It triggers once during `vagrant up` or `vagrant provision`. Any files created or modified *inside* the guest are never written back to the host and will be overwritten on the next sync.
   - **Continuous File Watching**: Run the background watcher daemon:
-    ```bash`
+    ```bash
     vagrant rsync-auto
     ```
     It binds to the host OS filesystem event stream (FSEvents on macOS, Inotify on Linux, ReadDirectoryChangesW on Windows). When a file changes on the host, it executes an incremental delta transfer over SSH in sub-seconds.
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "How do you exclude `node_modules` or `.git` from being wiped out by `rsync-auto`?"
   - *Winning Answer*: Declare `rsync__exclude`:__
-    ```ruby`
+    ```ruby
     config.vm.synced_folder ".", "/vagrant", type: "rsync",
       rsync__exclude: [".git/", "node_modules/", "dist/"]
     ```
@@ -1274,7 +1274,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   In VirtualBox, you can create a **Multi-Attach / Shareable Virtual Hard Disk**:
   1. In a pre-boot provisioner, run `VBoxManage createmedium disk --filename shared.vdi --size 10240 --type shareable`.
   2. In the `Vagrantfile`, loop through all three VM definitions and attach the same medium to each VM's SCSI controller:
-     ```ruby`
+     ```ruby
      (1..3).each do |i|
        config.vm.define "node-#{i}" do |node|
          node.vm.provider "virtualbox" do |vb|
@@ -1295,7 +1295,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   Instead of installing Docker Desktop on corporate developer laptops (which incurs expensive licensing fees and corporate security restrictions), Vagrant is deployed with a minimal Linux VM acting as a **headless Docker host**.
   1. The `Vagrantfile` provisions a Linux VM with Docker and Docker Compose installed.
   2. Developers run their applications using the `docker_compose` provisioner:
-     ```ruby`
+     ```ruby
      config.vm.provision :docker_compose, yml: "/vagrant/docker-compose.yml"
      ```
   1. This provides a free, corporate-compliant Docker engine running inside an isolated Linux VM with zero software installed on the host OS.
@@ -1309,7 +1309,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   - **The Cause**: Modern frontend bundlers set up Linux `inotify` watchers on every directory and file in `node_modules` to support live reloading. The default Linux kernel limit (`fs.inotify.max_user_watches`) is typically 8,192. A standard enterprise React/Angular project contains over 50,000 files, immediately exhausting the inotify table.
   - **The Fix**: Increase kernel inotify watcher limits in the provisioner script:
-    ```bash`
+    ```bash
     echo "fs.inotify.max_user_watches=524288" | sudo tee -a /etc/sysctl.d/99-inotify.conf
     sudo sysctl --system
     ```
@@ -1344,7 +1344,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   Use **Test Kitchen**with the `kitchen-vagrant` driver and**InSpec**:
   1. Configure `.kitchen.yml`:
-     ```yaml`
+     ```yaml
      driver:
        name: vagrant
      platforms:
@@ -1355,7 +1355,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
            name: inspec
      ```
   1. Define InSpec compliance tests (`test/integration/default/server_spec.rb`):
-     ```ruby`
+     ```ruby
      describe service('nginx') do
        it { should be_running }
        it { should be_enabled }
@@ -1374,7 +1374,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Ruby loops in DSL, data-driven configuration, and multi-node syntax.
 - **Standout Technical Answer**:
   Iterate over an array of configuration hashes in Ruby:
-  ```ruby`
+  ```ruby
   PLATFORMS = [
     { name: "ubuntu", box: "ubuntu/jammy64", ip: "192.168.56.11" },
     { name: "debian", box: "debian/bullseye64", ip: "192.168.56.12" },
@@ -1403,14 +1403,14 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   Vagrant uses the **Windows Remote Management (WinRM)** protocol:
   1. Configure communicator: `config.vm.communicator = "winrm"`.
   2. Set default Windows credentials:
-     ```ruby`
+     ```ruby
      config.winrm.username = "vagrant"
      config.winrm.password = "vagrant"
      config.winrm.timeout = 1800 # 30 minutes for slow Windows updates
      ```
   1. Base Windows boxes must have WinRM pre-configured to listen on HTTP port 5985 or HTTPS port 5986 with basic authentication enabled.
   2. Provisioners run via **PowerShell**:
-     ```ruby`
+     ```ruby
      config.vm.provision "shell", path: "setup.ps1"
      ```
 - **Follow-Up Trap & Winning Answer**:
@@ -1422,7 +1422,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: 12-factor configuration, security boundaries, and Ruby gem integration.
 - **Standout Technical Answer**:
   Integrate the `dotenv` Ruby gem or native file parsing at the top of the `Vagrantfile`:
-  ```ruby`
+  ```ruby
   # Load local .env file if present
   if File.exist?(".env")
     File.readlines(".env").each do |line|
@@ -1448,7 +1448,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   `vagrant share` was a legacy HashiCorp service that established an automated reverse SSH tunnel from the guest VM to HashiCorp servers, providing a public URL for external testing. It has been deprecated.
   **Modern Architectural Alternatives**:
   1. **Ngrok / Cloudflare Tunnels**: Run the `cloudflared` or `ngrok` daemon inside the guest or on the host mapped to the forwarded port:
-     ```bash`
+     ```bash
      ngrok http 8080
      ```
   1. **Tailscale / WireGuard**: Install a Tailscale mesh VPN node inside the guest VM. The VM becomes accessible via a secure, private 100.x IP address to any authorized team member across the world without opening public inbound firewall ports.
@@ -1461,7 +1461,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Multi-homed networking, dual NIC routing, and network segmentation.
 - **Standout Technical Answer**:
   Assign unique network identifiers using the `virtualbox__intnet` or distinct subnet IPs:__
-  ```ruby`
+  ```ruby
   Vagrant.configure("2") do |config|
     # Web Node: Dual-homed (DMZ + Internal)
     config.vm.define "web" do |web|
@@ -1488,7 +1488,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   - **Overhead**: CPU-bound tasks suffer a 15%–30% performance penalty due to VMCS (Virtual Machine Control Structure) shadowing and L1/L2 hypervisor context switches.
   - **Memory Impact**: Double virtualization tables (Nested Page Tables / EPT) increase TLB cache misses by up to 20%.
   - **Configuration**:
-    ```ruby`
+    ```ruby
     vb.customize ["modifyvm", :id, "--nested-hw-virt", "on"]
     ```
 - **Follow-Up Trap & Winning Answer**:
@@ -1502,12 +1502,12 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   Vagrant integrates directly with hypervisor snapshot APIs:
   1. Boot the clean database VM: `vagrant up db`.
   2. Take an immutable named snapshot:
-     ```bash`
+     ```bash
      vagrant snapshot save db clean-baseline
      ```
   1. Execute a destructive migration or schema wipe.
   2. Instant rollback to the exact disk and memory state in 3 seconds:
-     ```bash`
+     ```bash
      vagrant snapshot restore db clean-baseline
      ```
   1. Delete snapshot when finished: `vagrant snapshot delete db clean-baseline`.
@@ -1521,12 +1521,12 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   1. Define a dedicated lightweight DNS machine running **CoreDNS**or**dnsmasq** at static IP `192.168.56.2`.
   2. In the CoreDNS configuration, map hostnames:
-     ```text`
+     ```text
      api.corp.internal IN A 192.168.56.10
      db.corp.internal  IN A 192.168.56.20
      ```
   1. In all other VM definitions, override the guest’s `/etc/resolv.conf` to prepend the DNS IP:
-     ```bash`
+     ```bash
      sed -i '1s/^/nameserver 192.168.56.2\n/' /etc/resolv.conf
      ```
 - **Follow-Up Trap & Winning Answer**:
@@ -1538,7 +1538,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Automated self-destruction, cron integration, and compliance enforcement.
 - **Standout Technical Answer**:
   Inject a self-terminating watchdog daemon in the provisioning script:
-  ```bash`
+  ```bash
   # Schedule an automated ACPI shutdown after 8 hours of uptime
   echo "sudo /sbin/shutdown -P +480 'Daily compliance shutdown'" | at now
   ```
@@ -1553,16 +1553,16 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   Use the **global-status** command:
   1. Inspect all active VMs across all projects on the host:
-     ```bash`
+     ```bash
      vagrant global-status
      ```
      Outputs the machine ID, name, provider, state, and directory path.
   1. Destroy an abandoned machine from *any* directory by passing its unique 7-character ID:
-     ```bash`
+     ```bash
      vagrant destroy -f a1b2c3d
      ```
   1. Purge orphaned metadata index entries:
-     ```bash`
+     ```bash
      vagrant global-status --prune
      ```
 - **Follow-Up Trap & Winning Answer**:
@@ -1579,7 +1579,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   - **The Impact**: Spectre/Meltdown mitigations force frequent CPU TLB (Translation Lookaside Buffer) flushes on every kernel/user space context switch (Kernel Page Table Isolation - KPTI). In virtualized guest environments, this multiplies VM-exit instructions, degrading compilation, database I/O, and IPC benchmarks by 20%–40%.
   - **Tuning for Closed Developer Sandboxes**: If the VM is an isolated local sandbox with no untrusted multi-tenant code, engineers can pass boot parameters via GRUB to disable speculative mitigations inside the guest kernel:
-    ```bash`
+    ```bash
     sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="/GRUB_CMDLINE_LINUX_DEFAULT="mitigations=off /g' /etc/default/grub
     update-grub
     ```
@@ -1597,7 +1597,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Follow-Up Trap & Winning Answer**:
   - *Trap*: "How do you configure a VirtIO network adapter in VirtualBox via Vagrant?"
   - *Winning Answer*:
-    ```ruby`
+    ```ruby
     vb.customize ["modifyvm", :id, "--nictype1", "virtio"]
     ```
 
@@ -1609,7 +1609,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   - **The Architectural Mitigation**:
     1. Stagger VM boots by adding random sleep intervals in provisioners or setting `vb.customize ["modifyvm", :id, "--cableconnected1", "on"]`.
     2. Increase the guest kernel block I/O timeout:
-       ```bash`
+       ```bash
        echo 180 > /sys/block/sda/device/timeout
        ```
     1. Pre-allocate full disk images instead of dynamic sparse COW disks for high-write stress tests.
@@ -1623,7 +1623,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Vagrant Ruby plugin architecture, action middleware chains, and lifecycle hooks.
 - **Standout Technical Answer**:
   Create a custom Ruby gem subclassing `Vagrant.plugin("2")`:
-  ```ruby`
+  ```ruby
   class CheckVPN < Vagrant.plugin("2")
     name "vpn_check"
 
@@ -1653,7 +1653,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Object storage architecture, metadata JSON versioning, and CloudFront/Fastly edge routing.
 - **Standout Technical Answer**:
   1. **Metadata JSON Endpoint**: Host a static JSON file on an Amazon S3 bucket with CloudFront distribution (`https://boxes.corp.com/ubuntu-golden.json`):
-     ```json`
+     ```json
      {
        "name": "corp/ubuntu-golden",
        "description": "Enterprise Hardened Ubuntu 22.04",
@@ -1670,7 +1670,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
      ```
   1. **Multi-Region Anycast Edge**: CloudFront caches the multi-gigabyte `.box` files in edge PoPs worldwide, providing sub-minute downloads for global developers.
   2. **Vagrantfile Integration**:
-     ```ruby`
+     ```ruby
      config.vm.box = "corp/ubuntu-golden"
      config.vm.box_url = "https://boxes.corp.com/ubuntu-golden.json"
      ```
@@ -1685,7 +1685,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   - **The Cause**: When the host laptop sleeps, hypervisor execution freezes. Upon wake-up, the guest VM’s virtual hardware clock (Time Stamp Counter - TSC) is 72 hours behind real time. Until the guest NTP/Chrony daemon resynchronizes, the guest OS generates timestamps matching 3 days ago, instantly invalidating token validation.
   - **The Low-Level Fix**:
     1. Force VirtualBox to synchronize time every 10 seconds:
-       ```ruby`
+       ```ruby
        vb.customize ["guestproperty", "set", :id, "/VirtualBox/GuestAdd/VBoxService/--timesync-set-threshold", "1000"]
        vb.customize ["guestproperty", "set", :id, "/VirtualBox/GuestAdd/VBoxService/--timesync-interval", "10000"]
        ```
@@ -1717,7 +1717,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
   Rootless Docker runs without root privileges by utilizing **Linux User Namespaces**.
   - **The Cause**: The non-privileged `vagrant` user lacks entries in `/etc/subuid` and `/etc/subgid`. When a container build attempts to map virtual `root` (UID 0) to subordinate host user IDs, the kernel denies the allocation.
   - **The Fix**: In the shell provisioner:
-    ```bash`
+    ```bash
     echo "vagrant:100000:65536" | sudo tee -a /etc/subuid
     echo "vagrant:100000:65536" | sudo tee -a /etc/subgid
     sudo sysctl --set user.max_user_namespaces=28633
@@ -1733,7 +1733,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   Emulated SATA controllers (AHCI) support a single command queue with a maximum queue depth of 32 commands. NVMe supports up to 64,000 parallel queues with 64,000 commands per queue, drastically reducing lock contention in multi-threaded database benchmarks.
   **Vagrant Configuration**:
-  ```ruby`
+  ```ruby
   vb.customize ["storagectl", :id, "--name", "NVMe Controller", "--add", "pcie", "--controller", "NVMe"]
   vb.customize ["storageattach", :id, "--storagectl", "NVMe Controller", "--port", "0", "--device", "0", "--type", "hdd", "--medium", "disk.vdi"]
   ```
@@ -1747,7 +1747,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   - **The Cause**: Linux Transparent Huge Pages (THP) allocates memory in 2MB chunks instead of standard 4KB pages. While beneficial for linear HPC workloads, databases like Redis and MongoDB perform high-frequency fine-grained writes. Under copy-on-write fork operations (e.g., Redis background saving - BGSAVE), THP forces the kernel to copy entire 2MB memory blocks for a single byte update, causing massive write amplification, latency spikes, and out-of-memory crashes inside virtual machines.
   - **The Fix**: Disable THP inside the guest provisioner:
-    ```bash`
+    ```bash
     echo "never" | sudo tee /sys/kernel/mm/transparent_hugepage/enabled
     echo "never" | sudo tee /sys/kernel/mm/transparent_hugepage/defrag
     ```
@@ -1760,7 +1760,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Linux Traffic Control (`tc`), NetEm kernel scheduler, and network chaos engineering.
 - **Standout Technical Answer**:
   Use the Linux kernel’s **Network Emulator (NetEm)** via the `tc` (traffic control) subsystem inside the guest provisioner:
-  ```bash`
+  ```bash
   # Apply 100ms artificial latency with 10ms jitter and 1% packet loss to private network adapter (eth1)
   sudo tc qdisc add dev eth1 root netem delay 100ms 10ms loss 1%
   ```
@@ -1774,7 +1774,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Ruby system architecture detection, conditional provider cascades, and multi-arch support.
 - **Standout Technical Answer**:
   Detect host architecture using Ruby’s `RbConfig::CONFIG`:
-  ```ruby`
+  ```ruby
   HOST_ARCH = RbConfig::CONFIG['host_cpu'] # 'x86_64' or 'arm64'
 
   Vagrant.configure("2") do |config|
@@ -1802,7 +1802,7 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Interviewer Evaluates**: Health check design, network validation, and fail-fast pipeline integration.
 - **Standout Technical Answer**:
   Add an inline validation provisioner as the very last step in the `Vagrantfile`:
-  ```ruby`
+  ```ruby
   config.vm.provision "shell", name: "Network Health Check", inline: <<-SHELL
     set -euo pipefail
     echo ">>> Running Network Pre-Flight Checks..."
@@ -1829,11 +1829,11 @@ Because the `.vagrant/machines/web/virtualbox/id` state tracking file was delete
 - **Standout Technical Answer**:
   1. VirtualBox uses an IPC service called `VBoxSVC` to serialize access to VM states. If a previous CLI session crashed, `VBoxSVC` retains a stale file lock on `VirtualBox.xml`.
   2. Kill all orphaned VirtualBox background processes on the host:
-     ```bash`
+     ```bash
      killall -9 VBoxHeadless VBoxManage VBoxSVC
      ```
   1. Delete any stale lock files:
-     ```bash`
+     ```bash
      rm -f ~/.VirtualBox/*.lock ~/.VirtualBox/VirtualBox.xml-prev
      ```
   1. Launch `VBoxManage list vms` to verify `VBoxSVC` spawns cleanly. Run `vagrant up`.

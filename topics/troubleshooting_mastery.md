@@ -61,7 +61,7 @@ When an incident occurs, systematically isolate which layer is failing rather th
 | **`143`**|**SIGTERM**             | Container received graceful termination signal from Docker / K8s.         | Normal during container shutdown or rolling restart.                                | -                                                                                  |
 
 ### 2.2 Docker Diagnostic Command Toolbox
-```bash`
+```bash
 # 1. Inspect why a container stopped
 docker inspect <container_name> --format='ExitCode: {{.State.ExitCode}}, OOMKilled: {{.State.OOMKilled}}, Error: {{.State.Error}}'
 
@@ -112,7 +112,7 @@ docker system prune -a --volumes --force
 | **`NodeNotReady`**                      | `kubelet` stopped on worker node, or network partition between master and worker.         | `ssh <node>` $\rightarrow$ `systemctl status kubelet<br>journalctl -u kubelet -e`                                                                              |
 
 ### 3.1 Resolving DNS Failures in Kubernetes (`CoreDNS`)
-```bash`
+```bash
 # 1. Test DNS resolution from inside a debug pod
 kubectl run dnsutils --image=tianon/true --restart=Never
 kubectl exec -i -t dnsutils -- nslookup kubernetes.default
@@ -166,7 +166,7 @@ org.springframework.core.task.TaskRejectedException: Executor [java.util.concurr
 ```
 - **Root Cause:** Thread pool queue is full and `maxPoolSize` threads are all busy.
 - **Fix:**Configure custom `ThreadPoolTaskExecutor` with a bounded queue and**CallerRunsPolicy**:
-```java`
+```java
 @Bean(name = "customExecutor")
 public Executor customExecutor() {
     ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -190,7 +190,7 @@ java.sql.SQLTransientConnectionException: HikariPool-1 - Connection is not avail
 ```
 - **Diagnostic Step 1:** Enable connection leak detection: `spring.datasource.hikari.leak-detection-threshold: 2000` (prints stack trace of code holding connection $>2\text{s}$).
 - **Diagnostic Step 2:** Check for long-running uncommitted transactions:
-```sql`
+```sql
 -- PostgreSQL: Find active queries running longer than 10 seconds
 SELECT pid, now() - query_start AS duration, query, state
 FROM pg_stat_activity
@@ -213,7 +213,7 @@ Detail: Process 18420 waits for ShareLock on transaction 98412; blocked by proce
 ## 🌐 6. Network, DNS & Linux Kernel Forensics
 
 ### 6.1 Network & Socket Diagnostic Cheat Sheet
-```bash`
+```bash
 # 1. Check if port 8080 is listening and which process owns it
 ss -tulpn | grep :8080
 
@@ -251,18 +251,18 @@ curl -w "\nDNS: %{time_namelookup}s\nConnect: %{time_connect}s\nTLS: %{time_appc
 > **Senior Architect Answer:**
 > 1. **Identify Process Causing Heavy Disk Writes:**
 >
-```bash`
+```bash
 >    iotop -o -b -n 3
 >    ```
 >    Look for the process with the highest `DISK WRITE` bandwidth.
 > 2. **Inspect Open File Descriptors of That Process:**
 >
-```bash`
+```bash
 >    lsof -p <PID> | grep REG
 >    ```
 > 3. **Check Filesystem Space & Inode Exhaustion:**
 >
-```bash`
+```bash
 >    df -h   # Checks disk space
 >    df -i   # Checks inode count (if inodes hit 100%, writes fail even if disk has free GB)
 >    ```

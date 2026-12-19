@@ -342,7 +342,7 @@ Below are fully-typed, production-grade Python 3.12+ reference implementations i
 
 In distributed systems, components like Database Connection Pools, Secret Vault Clients, and Service Registries must have exactly one synchronized instance per process.
 
-```python`
+```python
 """
 Thread-Safe Double-Checked Locking Singleton in Python 3.12+.
 Provides synchronized, lazy-initialized access to a Database Connection Pool.
@@ -398,7 +398,7 @@ class DatabaseConnectionPool:
 
 Decouples cloud infrastructure storage provisioning across AWS S3, Google Cloud Storage, and Azure Blob Storage.
 
-```python`
+```python
 """
 Generic Factory Method Pattern in Python 3.12+.
 Dynamically provisions cloud storage providers using structural subtyping.
@@ -458,7 +458,7 @@ class StorageFactory:
 
 Applies encryption, compression, and cryptographic HMAC signing to raw memory streams without modifying the underlying storage layer.
 
-```python`
+```python
 """
 Dynamic Composable Stream Decorator in Python 3.12+.
 Enforces layered security and encoding on byte streams.
@@ -563,7 +563,7 @@ The resilience blueprint illustrates the dual-engine protection layer deployed i
 | **Supplementary: Dead Letter Queue (DLQ)**         | Poison Pill & Failure Offloading         | Messages that fail processing after $N$ exponential backoff retries are stripped from the main topic and written to a Dead Letter Queue topic.                                                             | Prevents poison pill messages from indefinitely blocking partition consumers; alerts SREs for manual inspection and offline replay.                                                                                                    |
 | **Supplementary: Exponential Backoff with Jitter** | Decorrelated Retry Distribution          | When downstream services fail, clients retry after exponentially increasing intervals with randomized full jitter: $t = \text{random}(0, \min(M, B \times 2^{\text{attempt}}))$.                           | Breaks lockstep retry storms (where 10,000 clients simultaneously retry at exact 1-second intervals), smoothing network retry traffic.                                                                                                 |
 
-```python`
+```python
 """
 Resilient Circuit Breaker Proxy Pattern in Python 3.12+.
 Closed -> Open -> Half-Open state machine for downstream RPC protection.
@@ -633,7 +633,7 @@ class CircuitBreaker:
 
 Implements an asynchronous in-memory event bus supporting decoupled topics and concurrent worker subscribers.
 
-```python`
+```python
 """
 Asynchronous Observer (Pub/Sub) Engine in Python 3.12+.
 Utilizes asyncio queues to fan out messages without blocking publishers.
@@ -681,7 +681,7 @@ class AsyncEventBus:
 
 Provides atomic transactions across microservices using a sequence of reversible commands with automatic rollback.
 
-```python`
+```python
 """
 Distributed Saga Orchestration with Compensating Commands in Python 3.12+.
 Guarantees eventual consistency across independent microservices.
@@ -844,7 +844,7 @@ A URL shortener maps long URLs (e.g., 200 characters) into concise keys (e.g., `
 - **Core Requirements**: $100\text{M}$ URLs generated/month, $10\text{B}$ redirections/month (100:1 read-to-write ratio), latency $< 15\text{ms}$.
 - **Design Pattern**: **Factory Method**for ID generation,**Proxy Pattern** for Redis caching.
 
-```python`
+```python
 """
 Production Base62 Bi-Directional Encoding Engine in Python 3.12+.
 Maps 64-bit distributed integers into 7-character URL short keys.
@@ -885,7 +885,7 @@ class Base62Engine:
 - **Core Requirements**: Millions of concurrent WebSocket connections, sub-100ms message delivery, offline push delivery, and accurate user presence status.
 - **Design Pattern**: **Mediator Pattern**(Central Connection Gateway),**Observer Pattern**(Kafka/Redis PubSub),**State Pattern** (Presence lifecycle).
 
-```python`
+```python
 """
 Real-Time Chat Connection Gateway Mediator in Python 3.12+.
 Decouples WebSocket sockets from user messaging routing.
@@ -926,7 +926,7 @@ class ChatGatewayMediator:
 - **Core Requirements**: Ingest 4K raw master files, split into chunks, transcode into 20+ output profiles (AVC, HEVC, AV1 at 1080p, 720p, 480p), and generate HLS playlists.
 - **Design Pattern**: **Template Method**for the transcode workflow,**Builder Pattern** for manifest assembly.
 
-```python`
+```python
 """
 Video Transcoding Pipeline Engine using Template Method in Python 3.12+.
 """
@@ -976,7 +976,7 @@ class Av1Transcoder(VideoTranscodePipeline):
 - **Core Requirements**: Millions of driver location updates/second, sub-second nearest-driver matching, surge pricing by geographic hex cell.
 - **Design Pattern**: **Strategy Pattern**for matching algorithms,**Flyweight Pattern** for coordinate representation.
 
-```python`
+```python
 """
 Geospatial Dispatch Matching Engine in Python 3.12+.
 """
@@ -1026,7 +1026,7 @@ class NearestDriverStrategy:
 - **Core Requirements**: Billions of ACL checks/second, sub-10ms p99 latency, graph traversal over relation tuples, zero stale-read authorization anomalies.
 - **Design Pattern**: **Composite Pattern**(Tuple Tree),**Proxy Pattern** (Zookie cache check).
 
-```python`
+```python
 """
 Zanzibar Relation Tuple Authorization Engine in Python 3.12+.
 Evaluates tuples of format: object#relation@user
@@ -1079,7 +1079,7 @@ class ZanzibarAclStore:
 - **Core Requirements**: Sync multi-gigabyte files efficiently across desktop/mobile clients, minimize bandwidth via 4MB chunking and SHA-256 deduplication.
 - **Design Pattern**: **Flyweight Pattern**for chunk sharing,**Command Pattern** for delta sync operations.
 
-```python`
+```python
 """
 Content-Addressable File Chunking & Deduplication Engine in Python 3.12+.
 """
@@ -1172,7 +1172,7 @@ To secure a Senior/Principal (L5/L6+) rating, structure your 45-minute technical
 
 ### 7.1 Production Token Bucket Rate Limiter with Redis Lua
 
-```python`
+```python
 """
 Distributed Atomic Token Bucket Rate Limiter with Redis Lua in Python 3.12+.
 Prevents race conditions by running atomic updates in Redis single-threaded runtime.

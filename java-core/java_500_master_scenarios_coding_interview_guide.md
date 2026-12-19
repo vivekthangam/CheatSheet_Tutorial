@@ -65,7 +65,7 @@
   - In binary, $0.1 + 0.2$ produces `0.30000000000000004440892098500626...`.
 - **Production Solution (`BigDecimal` String Constructor):**
   Never use `double` or `float` for currency calculations. Always use `BigDecimal` with **String-based constructors**:
-  ```java`
+  ```java
   // INCORRECT: BigDecimal(double) preserves IEEE 754 inaccuracy!
   BigDecimal bad = new BigDecimal(0.1); // Value: 0.100000000000000005551115123125...
 
@@ -87,7 +87,7 @@
   - The multiplication expression evaluates from left to right as 32-bit integers. When the product exceeds `Integer.MAX_VALUE` ($2,147,483,647$), it silently overflows and wraps around using two's complement arithmetic before being widened to `long`.
 - **Production Remediation:**
   Append `L` to at least one literal to force 64-bit arithmetic throughout the expression, or use `Math.multiplyExact`:
-  ```java`
+  ```java
   // Fix 1: Explicit 64-bit promotion
   long micros = days * 24L * 60 * 60 * 1000 * 1000;
 
@@ -99,7 +99,7 @@
 
 ### Q4: Integer Cache Range (-128 to 127) and Reference Equality (`==`)
 - **Scenario:** A code review catches this snippet:
-  ```java`
+  ```java
   Integer a = 127; Integer b = 127;
   System.out.println(a == b); // Prints true
 
@@ -119,12 +119,12 @@
 
 ### Q5: Autoboxing `NullPointerException` in Ternary and Conditional Operations
 - **Scenario:** A developer writes a feature-flag check:
-  ```java`
+  ```java
   Boolean featureEnabled = null;
   if (featureEnabled) { ... } // Throws NullPointerException!
   ```
   Another developer writes:
-  ```java`
+  ```java
   Integer val = null;
   Double result = (condition) ? val : 0.0; // Throws NullPointerException!
   ```
@@ -142,7 +142,7 @@
   - When passing a primitive, a copy of the primitive bits is placed onto the invoked method's stack frame.
   - When passing an object, you are **NOT**passing the object itself. You are passing a**copy of the reference pointer** (memory address) by value.
 - **Proof Code:**
-  ```java`
+  ```java
   public class TestPassByValue {
       public static void modify(Person p) {
           p.setName("Alice"); // Modifies object through copied reference!
@@ -163,7 +163,7 @@
 | ### Q7: Short-Circuit Evaluation (`&&`, `` |     | `) vs Non-Short-Circuit Operators (`&`, ` | `)` |
 | ------------------------------------------ | --- | ----------------------------------------- | --- |
 - **Scenario:** An authorization check in production throws `NullPointerException`:
-  ```java`
+  ```java
   if (user != null & user.isActive()) { ... }
   ```
   Why does the application crash when `user` is null?
@@ -189,7 +189,7 @@
 
 ### Q9: String Literal vs `new String("abc")` and `String.intern()`
 - **Scenario:** What is the memory difference between:
-  ```java`
+  ```java
   String s1 = "hello";
   String s2 = "hello";
   String s3 = new String("hello");
@@ -231,7 +231,7 @@
 
 ### Q12: Why Must `hashCode()` Return a Uniform Distribution?
 - **Scenario:** A junior developer implements `hashCode()` as:
-  ```java`
+  ```java
   @Override
   public int hashCode() {
       return 42; // Valid per the contract, but disastrous in production!
@@ -256,7 +256,7 @@
     - For reference types: compares **memory addresses** (object identity). `a == b` is `true` if and only if both variables point to the exact same heap memory location.
   - `.equals()` is a method declared on `java.lang.Object`:
     - Default implementation in `Object.java`:
-      ```java`
+      ```java
       public boolean equals(Object obj) {
           return (this == obj); // Compares memory addresses by default!
       }
@@ -289,7 +289,7 @@
 
 ### Q16: The Anti-Pattern of `return` Inside a `finally` Block
 - **Scenario:** What does the following method return, and why is writing `return` inside `finally` strictly prohibited by enterprise static analysis tools (SonarQube)?
-  ```java`
+  ```java
   public static int test() {
       try {
           throw new RuntimeException("Fatal Error");
@@ -317,7 +317,7 @@
   - **Modern Production Replacement:**
     - Use `AutoCloseable` with try-with-resources.
     - For non-lexical native cleanup, use `java.lang.ref.Cleaner` (Java 9+):
-      ```java`
+      ```java
       public class NativeResource implements AutoCloseable {
           private static final Cleaner cleaner = Cleaner.create();
           private final Cleaner.Cleanable cleanable;
@@ -334,7 +334,7 @@
 
 ### Q18: Try-With-Resources and Suppressed Exceptions
 - **Scenario:** In a traditional `try-finally` block:
-  ```java`
+  ```java
   FileInputStream fis = null;
   try {
       fis = new FileInputStream("data.txt");
@@ -347,13 +347,13 @@
 - **Root Cause & Technical Mechanics:**
   - In traditional `try-finally`, if both `try` and `finally` throw exceptions, the exception from `finally` replaces the original exception from `try`. The true root cause (`BusinessException`) is masked.
   - **Try-With-Resources Solution:**
-    ```java`
+    ```java
     try (FileInputStream fis = new FileInputStream("data.txt")) {
         throw new BusinessException("Primary Error");
     }
     ```
     If `fis.close()` throws an `IOException`, Java automatically preserves the primary `BusinessException` as the main thrown error, and attaches the `IOException` as a **Suppressed Exception** accessible via:
-    ```java`
+    ```java
     for (Throwable t : exception.getSuppressed()) {
         log.warn("Suppressed close exception: ", t);
     }
@@ -424,7 +424,7 @@
 
 ### Q24: Dynamic Method Dispatch (Runtime Polymorphism) vs Method Overloading
 - **Scenario:** What does the following code print, and why?
-  ```java`
+  ```java
   class Parent {
       void print(Object o) { System.out.println("Parent: Object"); }
       void print(String s) { System.out.println("Parent: String"); }
@@ -447,7 +447,7 @@
 
 ### Q25: Method Hiding with Static Methods
 - **Scenario:** What does the following code print?
-  ```java`
+  ```java
   class Base {
       public static void display() { System.out.println("Base Static"); }
   }
@@ -490,7 +490,7 @@
     2. **Statement-only:** Could not return a value directly; required mutating variables outside the switch.
     3. **Scoping leaks:** Variable declarations leaked across case labels.
   - **Modern Switch Expressions (Java 14+):**
-    ```java`
+    ```java
     String status = switch (statusCode) {
         case 200, 201 -> "SUCCESS";
         case 400, 404 -> "CLIENT_ERROR";
@@ -510,7 +510,7 @@
 ### Q28: Labeled `break` and `continue` in Deeply Nested Loops
 - **Scenario:** A matrix search algorithm searches for a target value across a 3D grid. Upon finding the target, it must immediately break out of all three nested loops. How is this achieved without boolean flags?
 - **Production Implementation:**
-  ```java`
+  ```java
   public boolean search(int[][][] grid, int target) {
       boolean found = false;
       searchLoop: // Loop label
@@ -543,7 +543,7 @@
 
 ### Q30: Operator Precedence and Unary Operator Traps
 - **Scenario:** What is the output of the following Java snippet?
-  ```java`
+  ```java
   int i = 5;
   i = i++;
   System.out.println(i);
@@ -577,7 +577,7 @@
 - **Scenario:** What is variable shadowing in Java, and how does it introduce subtle bugs in constructors?
 - **Root Cause & Technical Mechanics:**
   - **Shadowing:** Occurs when a variable declared in an inner scope (such as a method parameter or local variable) has the identical name as a variable in an outer scope (such as an instance field).
-  ```java`
+  ```java
   public class Account {
       private double balance;
 
@@ -596,7 +596,7 @@
 - **Root Cause & Technical Mechanics:**
   - The varargs syntax `void process(String... items)` is pure syntactic sugar. The compiler automatically creates a temporary array at the call site: `process(new String[] { "a", "b" })`.
   - **Heap Pollution Hazard:**
-    ```java`
+    ```java
     @SafeVarargs // Required to suppress compiler warnings
     public static `<T>` `List<T>` asList(T... elements) { ... }
     ```
@@ -606,7 +606,7 @@
 
 ### Q34: Ternary Operator Type Promotion and Unexpected NPEs
 - **Scenario:** A service returns pricing options:
-  ```java`
+  ```java
   Integer discount = null;
   boolean hasCoupon = false;
   Number result = hasCoupon ? discount : 0.0;
@@ -625,7 +625,7 @@
 - **Root Cause & Technical Mechanics:**
   1. **Strict JVM Instance Guarantee:** An `enum` is compiled as `public final class MyEnum extends java.lang.Enum<MyEnum>`. The JVM guarantees that enum constants are instantiated only once during class initialization.
   2. **Immunity to Reflection Attacks:** `Constructor.newInstance()` contains a hardcoded JVM check:
-     ```java`
+     ```java
      if ((clazz.getModifiers() & Modifier.ENUM) != 0)
          throw new IllegalArgumentException("Cannot reflectively create enum objects");
      ```
@@ -648,7 +648,7 @@
 
 ### Q37: Immutable Collections (`List.of`) vs Unmodifiable Views (`Collections.unmodifiableList`)
 - **Scenario:** What is the critical architectural difference between:
-  ```java`
+  ```java
   List<String> listA = Collections.unmodifiableList(originalList);
   `List<String>` listB = List.of("a", "b", "c");
   ```
@@ -668,7 +668,7 @@
   - `Object.clone()` performs a **Shallow Copy**. It copies the primitive field values and copies the **memory addresses** of reference fields. Both the original `Order` and the cloned `Order` point to the exact same `Customer` and `Address` instances on the heap.
   - **Deep Copy:** Recursively clones the entire object graph so that no mutable internal objects are shared.
   - **Production Best Practice:**Never implement `Cloneable`. Use**Copy Constructors** or copy factory methods:
-    ```java`
+    ```java
     public Order(Order other) {
         this.id = other.id;
         this.customer = new Customer(other.customer); // Deep copy
@@ -689,14 +689,14 @@
 
 ### Q40: Java Generics Basics & Type Erasure
 - **Scenario:** Why does the following code fail to compile?
-  ```java`
+  ```java
   List<String> strings = new ArrayList<>();
   `List<Object>` objects = strings; // Compile-time error!
   ```
 - **Root Cause & Technical Mechanics:**
   - Java Generics are **invariant**: `List<String>` is NOT a subtype of `List<Object>`, even though `String` is a subtype of `Object`.
   - **Why? (Type Safety):** If `List<Object> objects = strings;` were permitted:
-    ```java`
+    ```java
     objects.add(Integer.valueOf(123)); // Valid for List<Object>!
     String s = strings.get(0); // Crashes with ClassCastException at runtime!
     ```
@@ -710,7 +710,7 @@
 - **Root Cause & Technical Mechanics:**
   - **PECS Formula:** **P**roducer **E**xtends, **C**onsumer **S**uper.
   - **Producer Extends (`<? extends T>`):**Use when your method reads values**out of** the collection (the collection produces `T`):
-    ```java`
+    ```java
     // Reads numbers to compute sum; accepts List<Integer>, List<Double>
     public double sumOfList(List<? extends Number> list) {
         double sum = 0.0;
@@ -720,7 +720,7 @@
     ```
     * (You cannot add elements into `list` except `null`).*
   - **Consumer Super (`<? super T>`):**Use when your method writes values**into** the collection (the collection consumes `T`):
-    ```java`
+    ```java
     // Writes integers into the destination list; accepts List<Number>, List<Object>
     public void addNumbers(List<? super Integer> list) {
         list.add(1);
@@ -771,7 +771,7 @@
 - **Scenario:** How did Java 7 improve exception handling with multi-catch blocks, and what is the type constraint on caught exceptions?
 - **Root Cause & Technical Mechanics:**
   - Eliminates duplicate catch blocks:
-    ```java`
+    ```java
     try {
         processOrder();
     } catch (SQLException | IOException ex) {
@@ -788,7 +788,7 @@
 ### Q46: Best Practices for Custom Enterprise Business Exceptions
 - **Scenario:** Design a standard, production-ready custom business exception for an e-commerce checkout domain.
 - **Production Implementation:**
-  ```java`
+  ```java
   public class PaymentProcessingException extends RuntimeException {
       private final String errorCode;
       private final String transactionId;
@@ -816,14 +816,14 @@
 - **Scenario:** How does Java 16 Pattern Matching for `instanceof` eliminate repetitive casting and boilerplate `ClassCastException` hazards?
 - **Root Cause & Technical Mechanics:**
   - **Legacy Java:**
-    ```java`
+    ```java
     if (obj instanceof String) {
         String s = (String) obj; // Redundant, dangerous cast!
         System.out.println(s.toUpperCase());
     }
     ```
   - **Modern Java 16+ (JEP 394):**
-    ```java`
+    ```java
     if (obj instanceof String s && !s.isEmpty()) {
         System.out.println(s.toUpperCase()); // Pattern variable s automatically scoped!
     }
@@ -882,7 +882,7 @@
 
 ### Q52: Encapsulation Breaking via Reference Leaks & Defensive Copying
 - **Scenario:** A security audit discovers that sensitive customer authorization roles can be modified outside the `SecurityContext` class, even though the internal list is declared `private final`:
-  ```java`
+  ```java
   public final class SecurityContext {
       private final List<String> roles;
       public SecurityContext(List<String> roles) { this.roles = roles; }
@@ -895,7 +895,7 @@
     1. *Constructor Leak:* The caller passes `rolesList` to the constructor. The caller retains a reference to `rolesList` and can invoke `rolesList.add("ROLE_ADMIN")` later, mutating the private list inside `SecurityContext`.
     2. *Getter Leak:* `getRoles()` returns the direct reference to `this.roles`. External code can call `context.getRoles().add("ROLE_ADMIN")`.
 - **Production Solution (Defensive Copying):**
-  ```java`
+  ```java
   public final class SecurityContext {
       private final List<String> roles;
 
@@ -917,7 +917,7 @@
 - **Root Cause & Technical Mechanics:**
   - Inheritance violates encapsulation because a subclass depends on the implementation details of its superclass.
   - **The Classic Broken Subclass:**
-    ```java`
+    ```java
     public class InstrumentedHashSet<E> extends HashSet<E> {
         private int addCount = 0;
 
@@ -944,19 +944,19 @@
 - **Root Cause & Technical Mechanics:**
   - **LSP Definition:** Subtypes must be substitutable for their base types without altering the correctness of the program.
   - In `Rectangle`:
-    ```java`
+    ```java
     public void setWidth(double w) { this.width = w; }
     public void setHeight(double h) { this.height = h; }
     ```
   - In `Square`: To maintain equal sides, `Square` overrides both setters:
-    ```java`
+    ```java
     @Override
     public void setWidth(double w) { this.width = w; this.height = w; }
     @Override
     public void setHeight(double h) { this.width = h; this.height = h; }
     ```
   - **The LSP Violation:** Any client method written for `Rectangle`:
-    ```java`
+    ```java
     void resize(Rectangle r) {
         r.setWidth(5);
         r.setHeight(10);
@@ -984,7 +984,7 @@
 ### Q56: Multiple Inheritance Diamond Problem with Interface Default Methods
 - **Scenario:** What happens when a class implements two interfaces that both declare an identical default method `default void log()`? How does Java resolve the collision?
 - **Root Cause & Technical Mechanics:**
-  ```java`
+  ```java
   interface LoggerA { default void log() { System.out.println("A"); } }
   interface LoggerB { default void log() { System.out.println("B"); } }
 
@@ -994,7 +994,7 @@
   ```
   - The Java compiler refuses to guess which default implementation to execute, preventing the classic Diamond Problem.
   - **Resolution:**The implementing class**MUST explicitly override** the colliding method and disambiguate:
-    ```java`
+    ```java
     class AppService implements LoggerA, LoggerB {
         @Override
         public void log() {
@@ -1020,7 +1020,7 @@
   - A functional interface must declare **exactly one abstract method**.
   - It can declare any number of `default` methods, `static` methods, and `private` methods.
   - **The `Object` Exception:**If an interface declares an abstract method that matches a public method of `java.lang.Object` (e.g. `boolean equals(Object obj);`), that method does**NOT count** toward the single abstract method count:
-    ```java`
+    ```java
     @FunctionalInterface
     public interface CustomComparator<T> {
         int compare(T o1, T o2); // SAM
@@ -1036,7 +1036,7 @@
 - **Root Cause & Technical Mechanics:**
   - Prior to Java 5, an overriding method had to declare the exact same return type as the superclass method.
   - **Covariant Return Type Rule:**An overriding method in a subclass can declare a return type that is a**subtype** of the return type declared in the superclass method:
-    ```java`
+    ```java
     class Producer {
         public Number produce() { return 1; }
     }
@@ -1054,7 +1054,7 @@
 - **Root Cause & Technical Mechanics:**
   - **The JLS Rule:**An overriding method cannot throw**checked exceptions that are broader or new** compared to those declared by the overridden method. It can throw narrower checked exceptions, fewer checked exceptions, or no checked exceptions at all.
   - **Architectural Rationale (Polymorphism Safety):**
-    ```java`
+    ```java
     BaseService service = new SubService();
     try {
         service.readData();
@@ -1068,7 +1068,7 @@
 
 ### Q61: Calling Overridable Methods Inside Constructors (The Initialization Trap)
 - **Scenario:** What does the following code print?
-  ```java`
+  ```java
   class Super {
       Super() { printThree(); }
       void printThree() { System.out.println("three"); }
@@ -1103,7 +1103,7 @@
 ### Q63: Escaping `this` During Object Construction
 - **Scenario:** Why is passing `this` to another thread or event listener inside a constructor considered a dangerous multi-threaded concurrency hazard?
 - **Root Cause & Technical Mechanics:**
-  ```java`
+  ```java
   public class EventListenerRegistration {
       private final int threshold;
 
@@ -1130,7 +1130,7 @@
 
 ### Q65: Local Inner Classes, Anonymous Classes & Effectively Final Variables
 - **Scenario:** A developer writes:
-  ```java`
+  ```java
   public void process() {
       int count = 0;
       button.addActionListener(e -> {
@@ -1153,7 +1153,7 @@
 - **Scenario:** If captured local variables must be effectively final, how do developers legitimately accumulate state inside a lambda or closure without violating thread safety?
 - **Production Implementation:**
   Wrap the mutable value inside a heap-allocated container object whose reference remains `final`:
-  ```java`
+  ```java
   // Approach 1: AtomicInteger (Thread-Safe)
   AtomicInteger counter = new AtomicInteger(0);
   items.forEach(item -> counter.incrementAndGet());
@@ -1198,7 +1198,7 @@
 ### Q70: The Open/Closed Principle (OCP) and Polymorphic Strategy Refactoring
 - **Scenario:** A notification service has a method with a 15-branch `if-else` checking notification types (`EMAIL`, `SMS`, `SLACK`, `WHATSAPP`). Every time a new channel is added, the class must be modified and re-tested, violating OCP. Refactor this using Polymorphic Strategies.
 - **Production Implementation:**
-  ```java`
+  ```java
   // 1. Define strategy interface
   public interface NotificationStrategy {
       NotificationChannel channel();
@@ -1244,7 +1244,7 @@
   - **ISP Rule:** Clients should not be forced to depend on interfaces they do not use.
   - Forcing `RobotWorker` to implement `eat()` and `sleep()` creates bloated, dummy methods that violate the contract.
   - **Refactored Role Interfaces:**
-    ```java`
+    ```java
     public interface Workable { void work(); }
     public interface Feedable { void eat(); }
     public interface Restable { void sleep(); }
@@ -1293,7 +1293,7 @@
     2. All components are implicitly `private final`.
     3. The compiler automatically synthesizes: canonical constructor, getters without `get` prefix (`orderId()`, `amount()`), `equals()`, `hashCode()`, and `toString()`.
     4. **Compact Constructors:** Allows argument validation without repeating field assignments:
-       ```java`
+       ```java
        public record Range(int start, int end) {
            public Range { // No parameter list!
                if (start > end) throw new IllegalArgumentException("start > end");
@@ -1310,7 +1310,7 @@
 - **Root Cause & Technical Mechanics:**
   - In traditional Java, a public class could be extended by any class in any JAR file on the classpath unless marked `final`.
   - **Sealed Classes (Java 17 JEP 409):** Restrict which classes or interfaces may extend or implement them using the `permits` clause:
-    ```java`
+    ```java
     public sealed interface PaymentStatus 
         permits PaymentPending, PaymentAuthorized, PaymentFailed, PaymentRefunded {}
 
@@ -1330,7 +1330,7 @@
 - **Scenario:** Why does pattern matching with Sealed Classes eliminate the need for defensive `default` branches in `switch` expressions?
 - **Root Cause & Technical Mechanics:**
   - When switching over a sealed hierarchy, the compiler performs an **exhaustiveness check**:
-    ```java`
+    ```java
     String message = switch (status) {
         case PaymentPending p -> "Payment is awaiting confirmation";
         case PaymentAuthorized a -> "Authorized txn: " + a.txnId();
@@ -1356,7 +1356,7 @@
 
 ### Q80: Polymorphic Collections vs `instanceof` Switching
 - **Scenario:** A batch billing engine iterates over a list of accounts and executes:
-  ```java`
+  ```java
   for (Account a : accounts) {
       if (a instanceof CheckingAccount) { ((CheckingAccount) a).chargeMonthlyFee(); }
       else if (a instanceof SavingsAccount) { ((SavingsAccount) a).accrueInterest(); }
@@ -1367,7 +1367,7 @@
 - **Root Cause & Technical Mechanics:**
   - Inspecting concrete types via `instanceof` cascades is an anti-pattern showing procedural programming disguised as Java. It violates the Open/Closed Principle.
   - **OOP Refactoring:** Push behavior into the domain model via polymorphism:
-    ```java`
+    ```java
     public interface Account {
         void processEndOfMonthCycle();
     }
@@ -1384,7 +1384,7 @@
 ### Q81: Factory Method Pattern: Decoupling Object Creation
 - **Scenario:** In a cloud storage engine, client code directly calls `new AwsS3Client()` or `new AzureBlobClient()`. Refactor this using the Factory Method pattern.
 - **Production Implementation:**
-  ```java`
+  ```java
   public interface CloudStorageClient {
       void upload(String path, byte[] data);
   }
@@ -1411,7 +1411,7 @@
 - **Scenario:** A cross-platform desktop application must render buttons, text fields, and scrollbars that match the host OS look-and-feel (MacOS vs Windows vs Linux). How does Abstract Factory solve this?
 - **Root Cause & Technical Mechanics:**
   - Creates families of related objects without specifying their concrete classes:
-    ```java`
+    ```java
     public interface GUIFactory {
         Button createButton();
         ScrollBar createScrollBar();
@@ -1434,7 +1434,7 @@
 ### Q83: Builder Pattern with Fluent APIs and Immutability
 - **Scenario:** A domain model `UserSession` has 10 optional configuration parameters (timeouts, TLS flags, cookies, headers). Why are telescoping constructors an anti-pattern, and how does the static Builder pattern solve it?
 - **Production Implementation:**
-  ```java`
+  ```java
   public final class UserSession {
       private final String sessionId;     // required
       private final int timeoutSeconds;   // optional
@@ -1471,7 +1471,7 @@
 - **Root Cause & Technical Mechanics:**
   - A copy constructor requires compile-time knowledge of the exact concrete class (`new Dog(otherDog)`).
   - The Prototype Pattern allows cloning an object when the caller only has a reference to an **interface or abstract superclass**:
-    ```java`
+    ```java
     public interface GraphicShape {
         GraphicShape copy(); // Prototype interface
         void draw();
@@ -1493,7 +1493,7 @@
 ### Q85: Adapter Pattern: Bridging Incompatible Enterprise APIs
 - **Scenario:** An application expects an interface `OrderXmlParser`. A modern third-party vendor provides a high-speed library `FastJsonParser`. Implement the Adapter pattern to integrate the JSON library without modifying core application code.
 - **Production Implementation:**
-  ```java`
+  ```java
   public interface OrderParser {
       Order parse(String payload);
   }
@@ -1521,7 +1521,7 @@
 - **Root Cause & Technical Mechanics:**
   - Traditional inheritance would require an explosion of subclasses (`BufferedGzipEncryptedFileInputStream`).
   - The Decorator pattern wraps an instance of the same abstract interface:
-    ```java`
+    ```java
     InputStream input = new GZIPInputStream(
         new BufferedInputStream(
             new FileInputStream("data.gz")
@@ -1550,7 +1550,7 @@
 ### Q88: Facade Pattern: Simplifying Microservice Subsystem Boundaries
 - **Scenario:** A travel booking checkout requires orchestrating 4 distinct subsystems: Flight Booking, Hotel Reservation, Car Rental, and Payment Processing. Design a Facade to protect callers from internal complexity.
 - **Production Implementation:**
-  ```java`
+  ```java
   public class TravelBookingFacade {
       private final FlightService flightService;
       private final HotelService hotelService;
@@ -1570,7 +1570,7 @@
 ### Q89: Composite Pattern: Uniform Tree Traversal (File Systems & ASTs)
 - **Scenario:** Implement an enterprise file system hierarchy where both individual `File` objects and `Directory` objects (which hold files and subdirectories) calculate their size uniformly using `calculateSize()`.
 - **Production Implementation:**
-  ```java`
+  ```java
   public interface FileSystemNode {
       long calculateSize();
   }
@@ -1597,7 +1597,7 @@
 ### Q90: Strategy Pattern with Java Lambdas & Functional Interfaces
 - **Scenario:** How do Java 8 Lambdas replace cumbersome concrete strategy classes in the Strategy Pattern?
 - **Production Implementation:**
-  ```java`
+  ```java
   @FunctionalInterface
   public interface DiscountStrategy {
       BigDecimal applyDiscount(BigDecimal total);
@@ -1621,7 +1621,7 @@
 - **Scenario:** How does the Template Method pattern enforce a strict algorithm lifecycle while allowing subclasses to customize specific steps?
 - **Root Cause & Technical Mechanics:**
   - The template method is declared `public final` in an abstract base class to prevent subclasses from altering the execution order (The Hollywood Principle: "Don't call us, we'll call you"):
-    ```java`
+    ```java
     public abstract class AbstractReportGenerator {
         // Template method
         public final void generateReport() {
@@ -1660,7 +1660,7 @@
 ### Q93: Command Pattern: Request Encapsulation, Auditing & Undo
 - **Scenario:** Implement an undoable banking transaction queue using the Command pattern.
 - **Production Implementation:**
-  ```java`
+  ```java
   public interface Command {
       void execute();
       void undo();
@@ -1685,7 +1685,7 @@
 - **Scenario:** An order processing service has methods checking `if (state == NEW) ... else if (state == SHIPPED) ... else if (state == DELIVERED)`. Refactor this using the State pattern.
 - **Root Cause & Technical Mechanics:**
   - Encapsulate each state as an independent class implementing an `OrderState` interface:
-    ```java`
+    ```java
     public interface OrderState {
         void cancel(OrderContext context);
         void ship(OrderContext context);
@@ -1709,7 +1709,7 @@
 ### Q95: Chain of Responsibility Pattern: Servlet Filters & Interceptor Chains
 - **Scenario:** How does Spring Security or standard Java EE Servlet Filters implement the Chain of Responsibility pattern?
 - **Root Cause & Technical Mechanics:**
-  ```java`
+  ```java
   public interface FilterChain {
       void doFilter(Request req, Response res);
   }
@@ -1752,7 +1752,7 @@
 ### Q98: Null Object Pattern: Eliminating Null Checks in Domain Logic
 - **Scenario:** A logging subsystem returns `Logger` instances. How does the Null Object pattern eliminate `if (logger != null)` checks across the application?
 - **Production Implementation:**
-  ```java`
+  ```java
   public interface Logger { void log(String message); }
 
   public class ConsoleLogger implements Logger {
@@ -1784,7 +1784,7 @@
 - **Root Cause & Technical Mechanics:**
   - **Anemic Domain Model:** Entities are mere data buckets (`getAmount()`, `setAmount()`), while procedural `Service` classes manipulate their internals. This breaks Object-Oriented encapsulation and recreates procedural C programming with Java syntax. Invariants cannot be enforced because any service can invoke `order.setStatus("SHIPPED")` without validating inventory.
   - **Rich Domain Model:** Combines state and behavior. The entity protects its own invariants:
-    ```java`
+    ```java
     public class Order {
         private OrderStatus status;
         public void ship() {
@@ -1844,7 +1844,7 @@
 - **Scenario:** How do Java 15 Text Blocks (`"""`) format multi-line SQL queries and JSON payloads cleanly, and how does the compiler determine "incidental" vs "essential" whitespace?
 - **Root Cause & Technical Mechanics:**
   - Replaces tedious `\n` concatenations:
-    ```java`
+    ```java
     String query = """
         SELECT o.id, o.total
         FROM orders o
@@ -1875,14 +1875,14 @@
 - **Scenario:** Why is calling `input.matches("[0-9]+")` or `input.replaceAll(",", "")` inside a high-throughput loop a major performance bottleneck?
 - **Root Cause & Technical Mechanics:**
   - Under the hood, `String.matches(regex)` executes:
-    ```java`
+    ```java
     public boolean matches(String regex) {
         return Pattern.compile(regex).matcher(this).matches();
     }
     ```
   - On **every single invocation**, the regex string is parsed, tokenized, and compiled into an abstract syntax tree of state nodes (`Pattern` object).
 - **Production Solution:** Pre-compile patterns once into `static final` constants:
-  ```java`
+  ```java
   private static final Pattern NUMERIC_PATTERN = Pattern.compile("^[0-9]+$");
 
   public boolean isValid(String input) {
@@ -1917,7 +1917,7 @@
 - **Root Cause & Technical Mechanics:**
   - **`String` Immutability & GC Uncertainty:** Once a `String` is instantiated, its internal `byte[]` array cannot be modified. The plaintext password remains in heap RAM until the garbage collector runs, copies it, or tenures it to Old Gen. During this window (which can be hours), an attacker with a memory dump, core dump, or heap inspection tool can read the plaintext password.
   - **`char[]` Deterministic Overwrite:**With a primitive array `char[]`, the application can**zero-out the memory immediately** after authentication completes:
-    ```java`
+    ```java
     char[] password = readPassword();
     try {
         authenticate(password);
@@ -1935,7 +1935,7 @@
   - `Throwable.fillInStackTrace()` is a native JVM call that pauses the thread and walks the entire thread execution stack frame by frame, resolving method pointers, class metadata, and line numbers.
 - **Production Solution (Stackless Lightweight Exceptions):**
   For control-flow, validation, or rate-limiting exceptions where stack traces are unused, override `fillInStackTrace()`:
-  ```java`
+  ```java
   public class RateLimitExceededException extends RuntimeException {
       public static final RateLimitExceededException INSTANCE = new RateLimitExceededException();
 
@@ -1950,7 +1950,7 @@
 
 ### Q111: Exception Chaining & Root Cause Preservation
 - **Scenario:** A junior developer catches a low-level `SQLException` and re-throws a domain exception:
-  ```java`
+  ```java
   try {
       userDao.save(user);
   } catch (SQLException e) {
@@ -1962,7 +1962,7 @@
   - **Broken Cause Chain:**By creating `new UserRegistrationException(...)` and passing only the error message string without the original `SQLException` instance, the**entire underlying SQL stack trace, SQLState, and error codes are erased forever**.
   - In production, SREs see only `"Database error occurred: Connection reset"`, unable to identify which table, query, or constraint failed.
 - **Fix:** Always pass the original exception as the `cause`:
-  ```java`
+  ```java
   throw new UserRegistrationException("Registration failed", e); // super(message, cause);
   ```
 
@@ -1971,7 +1971,7 @@
 ### Q112: Global Exception Handling & RFC 7807 `ProblemDetail` in Spring Boot 3
 - **Scenario:** How does modern Spring Boot 3 / Java 17+ implement standard, machine-readable HTTP error payloads using RFC 7807?
 - **Production Implementation:**
-  ```java`
+  ```java
   @RestControllerAdvice
   public class GlobalExceptionHandler {
 
@@ -1994,7 +1994,7 @@
 - **Scenario:** A worker thread in a custom background processing thread dies silently. The thread disappears from thread dumps, and tasks stop processing without any log output. How do you catch and alert on this?
 - **Production Solution:**
   Configure an `UncaughtExceptionHandler`:
-  ```java`
+  ```java
   Thread worker = new Thread(task);
   worker.setUncaughtExceptionHandler((thread, throwable) -> {
       log.error("CRITICAL: Uncaught exception on worker thread: " + thread.getName(), throwable);
@@ -2012,7 +2012,7 @@
   - When an OOM occurs, the JVM cannot guarantee state integrity. Locks may be left in half-acquired states, data structures corrupted, and critical background threads terminated.
   - **Exception to the rule:** A deliberate, isolated catch during an oversized cache pre-load or image decoding in a separate worker process.
   - **Enterprise Best Practice:** Configure HotSpot to terminate immediately on OOM to allow container orchestrators (Kubernetes) to restart a clean pod:
-    ```bash`
+    ```bash
     - XX:+CrashOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError
     ```
 
@@ -2038,7 +2038,7 @@
 
 ### Q117: Asynchronous Exception Propagation in `CompletableFuture`
 - **Scenario:** In an asynchronous reactive pipeline:
-  ```java`
+  ```java
   CompletableFuture.supplyAsync(() -> fetchUserData())
       .thenApply(user -> processBilling(user))
       .thenAccept(invoice -> sendEmail(invoice));
@@ -2048,7 +2048,7 @@
   - If any intermediate stage completes exceptionally, all downstream `thenApply` and `thenAccept` stages are **skipped entirely**.
   - The future completes exceptionally with a `CompletionException` wrapping the original error.
   - **Remediation (`exceptionally` vs `handle`):**
-    ```java`
+    ```java
     .exceptionally(ex -> {
         log.error("Pipeline failed: ", ex.getCause());
         return FallbackInvoice.EMPTY; // Fallback value to continue pipeline
@@ -2061,7 +2061,7 @@
 - **Scenario:** You have a method `void parse(File f) throws IOException`. Writing `.map(f -> parse(f))` inside a Java Stream fails compilation because `map()` accepts `Function<T, R>` which cannot throw checked exceptions. What are the two production patterns to solve this?
 - **Root Cause & Technical Mechanics:**
   - **Pattern 1: Unchecked Wrapper Function:**
-    ```java`
+    ```java
     @FunctionalInterface
     public interface ThrowingFunction<T, R, E extends Exception> {
         R apply(T t) throws E;
@@ -2081,7 +2081,7 @@
 
 ### Q119: Spring `@Transactional` Rollback Trap on Checked Exceptions
 - **Scenario:** A developer writes:
-  ```java`
+  ```java
   @Transactional
   public void processTransfer(Account from, Account to, BigDecimal amt) throws InsufficientFundsException {
       accountDao.debit(from, amt);
@@ -2096,7 +2096,7 @@
   - By default, Spring's `@Transactional` interceptor marks transactions for rollback **ONLY on unchecked exceptions (`RuntimeException`) and `Error`**.
   - When a **checked exception**(`InsufficientFundsException extends Exception`) is thrown, Spring assumes it is an expected business return condition and**commits the database transaction**!
 - **Fix:** Explicitly configure rollback:
-  ```java`
+  ```java
   @Transactional(rollbackFor = Exception.class)
   ```
 
@@ -2139,7 +2139,7 @@
 - **Root Cause & Technical Mechanics:**
   - In complex pipelines or decorator wrappers, `close()` may be invoked multiple times by nested try-with-resources blocks.
   - **Implementation Pattern:**
-    ```java`
+    ```java
     public class ManagedResource implements AutoCloseable {
         private final AtomicBoolean closed = new AtomicBoolean(false);
 
@@ -2157,7 +2157,7 @@
 
 ### Q124: The Black Hole Anti-Pattern vs Double Logging
 - **Scenario:** Explain why both of the following exception handling snippets are considered severe production anti-patterns:
-  ```java`
+  ```java
   // Anti-Pattern A: The Black Hole
   try { process(); } catch (Exception e) {}
 
@@ -2180,7 +2180,7 @@
   - Before `log.debug()` is called, the JVM **MUST evaluate the arguments first**.
   - It executes `user.getId()`, `user.getPayload()`, allocates `StringBuilder`, and concatenates the strings on every single request, even if the logger's level is set to `INFO` and the log message is immediately discarded!
   - **Production Solution:** Use SLF4J parameterized logging:
-    ```java`
+    ```java
     log.debug("Processing request for user: {} with payload: {}", user.getId(), user.getPayload());
     ```
     If `DEBUG` is disabled, the method returns immediately without string concatenation or formatting overhead.
@@ -2189,7 +2189,7 @@
 
 ### Q126: Swallowing `InterruptedException` & Destroying Thread Cancellation
 - **Scenario:** A background worker catches `InterruptedException`:
-  ```java`
+  ```java
   try {
       Thread.sleep(1000);
   } catch (InterruptedException e) {
@@ -2203,7 +2203,7 @@
   - Any outer loop checking `while (!Thread.currentThread().isInterrupted())` fails to detect the shutdown signal and continues running forever, causing thread pool shutdown timeouts and hung pods.
 - **Production Remediation:**
   Always restore the interrupt status flag:
-  ```java`
+  ```java
   try {
       Thread.sleep(1000);
   } catch (InterruptedException e) {
@@ -2228,7 +2228,7 @@
 ### Q128: Resilient Batch Parsing with Error Collector Queues
 - **Scenario:** A batch processing job reads 1,000,000 rows from a CSV. If row 452,102 has a corrupt date format, throwing an unhandled exception aborts the entire 1,000,000-row batch. How do you design a resilient parser?
 - **Production Implementation:**
-  ```java`
+  ```java
   public record BatchParseResult<T>(List<T> successfulRecords, List<ParseError> errors) {}
 
   public BatchParseResult<Order> parseBatch(List<String> rawRows) {
@@ -2254,7 +2254,7 @@
 - **Root Cause & Technical Mechanics:**
   - By default, Java's XML parsers resolve external general entities and DTDs.
   - **Remediation (Disable External DTDs & Entities):**
-    ```java`
+    ```java
     DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
     dbf.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
     dbf.setFeature("http://xml.org/sax/features/external-general-entities", false);
@@ -2271,7 +2271,7 @@
   - `SimpleDateFormat` is **NOT thread-safe**. It maintains internal mutable calendar state (`Calendar` instance) across calls to `format()` and `parse()`.
   - When Thread A calls `format()`, it sets the calendar time. If Thread B intervenes before Thread A finishes reading, Thread B overwrites the shared calendar state. Both threads produce corrupted, cross-pollinated date strings.
 - **Production Solution:** Migrate to Java 8+ `java.time.format.DateTimeFormatter`:
-  ```java`
+  ```java
   private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE; // 100% Immutable and Thread-Safe!
   ```
 
@@ -2300,7 +2300,7 @@
   - Java 18 made **UTF-8 the universal default charset across all operating systems and runtimes**.
   - Now, `new FileReader(file)` behaves identically on Windows, Linux, and macOS.
   - To handle legacy non-UTF-8 files, always explicitly specify the charset:
-    ```java`
+    ```java
     Files.readString(path, StandardCharsets.ISO_8859_1);
     ```
 
@@ -2309,7 +2309,7 @@
 ### Q133: Mapped Diagnostic Context (MDC) for Distributed Tracing in Logs
 - **Scenario:** In a microservice processing 10,000 concurrent requests, production log lines from hundreds of interleaved threads are jumbled together. How does SLF4J MDC allow you to correlate all log statements belonging to a single user request?
 - **Production Implementation:**
-  ```java`
+  ```java
   public class TracingFilter implements Filter {
       @Override
       public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain) 
@@ -2355,7 +2355,7 @@
 - **Scenario:** A developer argues: "We use Spring Data JPA, so we don't need input validation against SQL injection." Disprove this claim.
 - **Root Cause & Technical Mechanics:**
   - While Spring Data JPA parameterized queries (`@Query("SELECT u FROM User u WHERE u.name = :name")`) prevent standard SQL injection, applications frequently construct dynamic queries using JPA Criteria API, Native SQL queries with string concatenation, or dynamic `ORDER BY` clauses:
-    ```java`
+    ```java
     // VULNERABLE: JPA cannot parameterize ORDER BY clauses!
     String query = "SELECT u FROM User u ORDER BY " + userSuppliedSortColumn;
     ```
@@ -2377,7 +2377,7 @@
 - **Root Cause & Technical Mechanics:**
   - In traditional Java, reading a string from a native C library or memory-mapped file required copying the native bytes into a newly allocated Java `byte[]` array on the heap.
   - With `MemorySegment` and `Arena`:
-    ```java`
+    ```java
     try (Arena arena = Arena.ofConfined()) {
         MemorySegment segment = arena.allocateFrom("HighPerformanceEngine");
         // Read directly from native memory segment without heap copying!
@@ -2402,7 +2402,7 @@
 - **Scenario:** In a banking application, how do you design an exception handling pipeline that scrubs sensitive PII (PANs, CVVs, SSNs) from error logs while retaining full diagnostic context?
 - **Production Solution:**
   Implement a custom Logback / Log4j2 masking layout pattern:
-  ```java`
+  ```java
   public class MaskingMessageConverter extends CompositeConverter<ILoggingEvent> {
       private static final Pattern PAN_PATTERN = Pattern.compile("\\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14})\\b");
 
@@ -2426,7 +2426,7 @@
   - `ArrayList` is backed by a transient array: `transient Object[] elementData;`.
   - Default initial capacity is `10` (allocated on first insertion).
   - **Growth Formula (Java 8+):**
-    ```java`
+    ```java
     int newCapacity = oldCapacity + (oldCapacity >> 1); // Grows by 50% (1.5x)
     ```
     (e.g., $10 \to 15 \to 22 \to 33 \to 49 \to 73 \dots$).
@@ -2515,7 +2515,7 @@
 ### Q149: `LinkedHashMap` and Building an $O(1)$ LRU Cache
 - **Scenario:** Implement an in-memory Least Recently Used (LRU) Cache with a capacity of 1,000 entries using `LinkedHashMap` in under 15 lines of code.
 - **Production Implementation:**
-  ```java`
+  ```java
   public class LruCache<K, V> extends LinkedHashMap<K, V> {
       private final int maxCapacity;
 
@@ -2579,7 +2579,7 @@
   - `ArrayList` maintains an internal change counter: `protected transient int modCount = 0;`.
   - When an `Iterator` is created, it records `expectedModCount = modCount`.
   - On every call to `iterator.next()`, it checks:
-    ```java`
+    ```java
     if (modCount != expectedModCount) throw new ConcurrentModificationException();
     ```
   - Calling `list.remove()` increments `modCount`, but does NOT update the iterator's `expectedModCount`. The next `iterator.next()` detects the mismatch and fails fast.
@@ -2601,7 +2601,7 @@
 
 ### Q155: `ConcurrentHashMap` Atomic Compound Methods vs Race Conditions
 - **Scenario:** In an analytics service, multiple threads count user clicks:
-  ```java`
+  ```java
   if (!clickMap.containsKey(userId)) {
       clickMap.put(userId, 1L);
   } else {
@@ -2614,7 +2614,7 @@
   - Thread A and Thread B can both evaluate `containsKey` to `true`, both read `count = 10`, and both write `count = 11`. One increment is silently lost.
 - **Production Solution (Atomic Methods):**
   Use `compute()` or `merge()`:
-  ```java`
+  ```java
   clickMap.merge(userId, 1L, Long::sum); // Guaranteed 100% atomic!
   ```
 
@@ -2673,7 +2673,7 @@
                   LinkedHashSet
     ```
   - Introduces unified, first-class $O(1)$ operations:
-    ```java`
+    ```java
     SequencedCollection<String> seq = new LinkedHashSet<>();
     seq.addFirst("front");
     seq.addLast("end");
@@ -2690,7 +2690,7 @@
   - `HashSet<Integer>`: Each `Integer` box takes 24 bytes (12-byte header + 4-byte int + 4-byte padding/alignment) + `Node` entry takes 32 bytes = 56 bytes per entry. For 100M entries: $\approx 5.6\text{ GB}$ of RAM plus GC overhead.
   - `boolean[]`: JVM specs allocate 1 byte (8 bits) per boolean in an array (`new byte[]` under the hood). 100M booleans = $\approx 100\text{ MB}$.
   - `BitSet`: Backed by a primitive `long[]` where each bit represents a true/false state. 100M bits = $100,000,000 / 8 \text{ bytes} \approx 11.92\text{ MB}$.
-  ```java`
+  ```java
   // Extremely fast bitwise operations for intersection/union
   BitSet activeToday = new BitSet(100_000_000);
   BitSet activeYesterday = new BitSet(100_000_000);
@@ -2726,7 +2726,7 @@
 - **Scenario:** A team configures `PriorityBlockingQueue(1000)` expecting it to backpressure upstream producers when 1,000 tasks are queued. Instead, production servers crash with `OutOfMemoryError: Java heap space`. Why?
 - **Root Cause & Technical Mechanics:**
   - `PriorityBlockingQueue` is **conceptually unbounded**. The capacity parameter passed into the constructor is merely an **initial capacity**, NOT an upper limit:
-    ```java`
+    ```java
     public PriorityBlockingQueue(int initialCapacity) { ... }
     ```
   - When the queue size exceeds capacity, `PriorityBlockingQueue` calls `grow()` which expands the internal array up to `Integer.MAX_VALUE - 8`.
@@ -2754,7 +2754,7 @@
 - **Scenario:** You are building an in-memory TTL session manager or a distributed message retry scheduler. How does `DelayQueue` ensure that elements are only consumed when their expiration delay has elapsed, and how does it prevent CPU spin?
 - **Root Cause & Technical Mechanics:**
   - Elements in `DelayQueue` must implement `java.util.concurrent.Delayed`:
-    ```java`
+    ```java
     public interface Delayed extends Comparable<Delayed> {
         long getDelay(TimeUnit unit);
     }
@@ -2818,7 +2818,7 @@
 - **Scenario:** A developer returns `Collections.unmodifiableList(internalList)` from a service to prevent callers from modifying state. However, another thread modifies `internalList`, and the caller observes the mutations. How does `List.of()` prevent this?
 - **Root Cause & Technical Mechanics:**
   - `Collections.unmodifiableList(list)` returns an **unmodifiable view** wrapping the original collection. The wrapper intercepts mutating methods (`add()`, `remove()`) and throws `UnsupportedOperationException`, BUT it holds a reference to the backing collection:
-    ```java`
+    ```java
     List<String> mutable = new ArrayList<>(List.of("A", "B"));
     List<String> view = Collections.unmodifiableList(mutable);
     mutable.add("C"); // Modifying backing list directly!
@@ -2831,7 +2831,7 @@
 ### Q172: Thread-Safe Lock-Free Ring Buffer Implementation
 - **Scenario:** You are tasked with implementing a bounded, thread-safe, lock-free ring buffer for passing single-producer single-consumer (SPSC) metric points without lock contention.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class SpscRingBuffer<E> {
       private final E[] buffer;
       private final int mask;
@@ -2879,7 +2879,7 @@
 - **Scenario:** You need a map where the keys are enum constants. Why should you never use `HashMap<MyEnum, V>` or `HashSet<MyEnum>`, and what are the performance advantages of `EnumMap` and `EnumSet`?
 - **Root Cause & Technical Mechanics:**
   - `EnumMap`: Internally represented as a single plain `Object[]` indexed directly by the enum's `ordinal()`:
-    ```java`
+    ```java
     // O(1) direct array index lookup: array[key.ordinal()]
     Object value = vals[key.ordinal()];
     ```
@@ -2896,7 +2896,7 @@
   - `TreeSet` and `TreeMap` determine equality and uniqueness **strictly using `compareTo()` or `Comparator.compare()`**, completely ignoring `equals()`!
   - If `orderA.compareTo(orderB) == 0`, `TreeSet` treats them as the exact same element and refuses to insert the second one.
   - Fix: Ensure `compareTo` is consistent with `equals`:
-    ```java`
+    ```java
     public int compareTo(Order other) {
         int cmp = Double.compare(this.price, other.price);
         if (cmp != 0) return cmp;
@@ -2927,7 +2927,7 @@
     - The `value`'s class was loaded by the webapp's `WebappClassLoader`.
     - Even if the `ThreadLocal` object is garbage collected, the strong reference path: `Thread -> ThreadLocalMap -> Entry -> Value -> Class -> WebappClassLoader` prevents the entire ClassLoader from being unloaded.
   - Fix: Always clean up inside a `finally` block or servlet filter:
-    ```java`
+    ```java
     try {
         UserContext.set(user);
         chain.doFilter(req, res);
@@ -2944,7 +2944,7 @@
   1. **Java Serialization / JSON round-trip:** Easy to implement (`objectMapper.readValue(objectMapper.writeValueAsString(obj))`), but has massive CPU serialization overhead, reflection penalties, and does not handle non-serializable transient fields cleanly.
   2. **`Object.clone()`:** Broken and discouraged by Java creators (Josh Bloch). Performs shallow copies by default; requires fragile manual overriding of protected methods.
   3. **Defensive Copy Constructors / Static Factory (`newInstance`):** Best practice. Explicitly instantiates new instances and deep-copies mutable collections:
-     ```java`
+     ```java
      public Order(Order other) {
          this.id = other.id;
          this.items = other.items.stream().map(OrderItem::new).toList();
@@ -2959,7 +2959,7 @@
 - **Root Cause & Technical Mechanics:**
   - A `HashSet` is simply a wrapper around a `HashMap` where elements are keys and values are a dummy constant `PRESENT`.
   - Instead of maintaining a separate duplicate class, Java 8 provides factory methods on `ConcurrentHashMap`:
-    ```java`
+    ```java
     `Set<String>` concurrentSet = ConcurrentHashMap.newKeySet();
     ```
   - Internally, this returns a `ConcurrentHashMap.KeySetView<K, Boolean>`, which delegates directly to `ConcurrentHashMap` with all its lock-free read, CAS bucket-locking, and scalability guarantees.
@@ -2972,7 +2972,7 @@
 - **Root Cause & Technical Mechanics:**
   - Historical libraries (Apache Commons Collections) used `MultiKeyMap`, which lacked generic type safety and caused autoboxing.
   - Modern Java: Define an immutable, compact `record`:
-    ```java`
+    ```java
     public record OrderKey(String customerId, int orderYear) {}
     Map<OrderKey, OrderSummary> map = new ConcurrentHashMap<>();
     map.put(new OrderKey("CUST_100", 2026), summary);
@@ -3014,7 +3014,7 @@
     ```
   - **Writing Phase:** Writing data advances `position`. `limit` remains at `capacity`.
   - **Transition via `flip()`:** To prepare for reading, `flip()` sets:
-    ```java`
+    ```java
     limit = position;
     position = 0;
     mark = -1;
@@ -3089,7 +3089,7 @@
   - As a result, `selector.select()` immediately returns with 0 ready keys in an infinite spin-loop, burning 100% CPU.
   - **Netty Workaround:**
     - Netty counts consecutive zero-ready selector wakeups within a small time window:
-    ```java`
+    ```java
     if (selectedKeys == 0) {
         if (++consecutiveEmptySelects >= EPOLL_BUG_WORKAROUND_THRESHOLD) {
             // Rebuild the selector: create brand new Selector,
@@ -3108,7 +3108,7 @@
     - The application is notified when an I/O operation is **ready to be initiated** (e.g., `OP_READ` means data is waiting in kernel buffer; the application thread must now perform the read).
   - **Proactor (NIO.2 `AsynchronousChannel`):**
     - The application initiates the I/O operation immediately and supplies a `CompletionHandler`:
-    ```java`
+    ```java
     asyncChannel.read(buffer, attachment, new CompletionHandler<Integer, Attachment>() {
         public void completed(Integer bytesRead, Attachment att) {
             // OS has ALREADY transferred data into 'buffer' before callback fires!
@@ -3127,7 +3127,7 @@
   - Standard Java `Stream` instances are lazy and implement `AutoCloseable`, but terminal stream operations (like `findFirst()` or `collect()`) **do NOT automatically close the underlying stream resource**!
   - If an exception occurs or the stream terminates early, the file descriptor remains open until finalization.
   - Fix: Always wrap `Files.lines()` in a `try-with-resources` block:
-    ```java`
+    ```java
     try (Stream<String> lines = Files.lines(path)) {
         lines.filter(s -> s.contains("ERROR")).forEach(System.out::println);
     } // Closes the underlying file handle immediately
@@ -3143,7 +3143,7 @@
     1. Write new content to a temporary file in the same filesystem directory: `config.json.tmp`.
     2. Flush and sync to disk: `fileChannel.force(true)`.
     3. Perform an atomic move using NIO.2:
-    ```java`
+    ```java
     Files.move(tempPath, targetPath, 
                StandardCopyOption.ATOMIC_MOVE, 
                StandardCopyOption.REPLACE_EXISTING);
@@ -3170,7 +3170,7 @@
   - `readObject()` deserializes arbitrary byte streams into live JVM objects **without invoking class constructors**.
   - **Gadget Chains (ysoserial):** Attackers craft serialized payloads that leverage classes already present on the application's classpath (e.g., Apache Commons Collections `InvokerTransformer`). When deserialized, these classes trigger arbitrary reflection method calls leading to Remote Code Execution (RCE) before the application even casts the object!
   - **Mitigation (JEP 290 / JEP 415):** Java introduced `ObjectInputFilter` to validate classes, array sizes, and graph depths *before* instantiation:
-    ```java`
+    ```java
     ObjectInputFilter filter = ObjectInputFilter.Config.createFilter(
         "com.mycompany.model.*;!*" // Allow mycompany package, reject everything else
     );
@@ -3194,7 +3194,7 @@
   - **Data Binding (`readValue(file, MyClass.class)`):** Reflectively parses the entire JSON into a full graph of Java objects in heap memory. 20GB JSON requires $\approx 60\text{ GB}$ of RAM.
   - **Tree Model (`readTree(file)`):** Constructs an in-memory tree of `JsonNode` instances. Still stores the entire document in memory.
   - **Streaming API (`JsonParser`):** Pull-based token stream (StAX model). Reads JSON token by token (`START_OBJECT`, `FIELD_NAME`, `VALUE_STRING`) with constant $O(1)$ memory footprint:
-    ```java`
+    ```java
     JsonFactory factory = new JsonFactory();
     try (JsonParser parser = factory.createParser(largeFile)) {
         while (parser.nextToken() != null) {
@@ -3216,7 +3216,7 @@
   - **Solutions:**
     1. `@JsonManagedReference` (on parent) and `@JsonBackReference` (on child): Child reference is omitted from serialization but re-established during deserialization.
     2. `@JsonIdentityInfo`: Serializes the object fully the first time, and subsequently serializes only its `@id` (e.g., primary key):
-       ```java`
+       ```java
        @JsonIdentityInfo(generator = ObjectIdGenerators.PropertyGenerator.class, property = "id")
        public class Order { ... }
        ```
@@ -3229,7 +3229,7 @@
 - **Root Cause & Technical Mechanics:**
   - `FileLock` operates at the OS kernel level (e.g., `fcntl(2)` on Linux, `LockFileEx` on Windows).
   - It synchronizes access **across separate JVM OS processes**, unlike `synchronized` or `ReentrantLock` which only work within a single JVM.
-  ```java`
+  ```java
   try (FileChannel channel = FileChannel.open(path, StandardOpenOption.WRITE)) {
       // Exclusive blocking lock across all OS processes
       try (FileLock lock = channel.lock()) {
@@ -3271,7 +3271,7 @@
   - When converting UTF-8 multi-byte characters on Windows, bytes were decoded using Windows-1252 codepages, corrupting data.
   - **Java 18 JEP 400:**Standardized the default charset to**UTF-8 everywhere**.
   - Best practice across all versions: Never rely on defaults; always pass `StandardCharsets.UTF_8` explicitly:
-    ```java`
+    ```java
     new String(bytes, StandardCharsets.UTF_8);
     Files.readString(path, StandardCharsets.UTF_8);
     ```
@@ -3283,7 +3283,7 @@
 - **Root Cause & Technical Mechanics:**
   - Prior to Java 9, developers wrote manual loops with 4KB/8KB byte buffers, often introducing buffer allocation leaks or forgetting to flush.
   - Java 9 introduced `InputStream.transferTo(OutputStream out)`:
-    ```java`
+    ```java
     try (InputStream in = url.openStream();
          OutputStream out = Files.newOutputStream(targetPath)) {
         long bytesCopied = in.transferTo(out);
@@ -3367,7 +3367,7 @@
   - **Spurious Wakeup:** A thread waiting on `wait()` can wake up without any thread calling `notify()` or `notifyAll()`. This is an inherent property of underlying OS threading primitives (e.g., POSIX `pthread_cond_wait`) caused by kernel signal handling.
   - **Interrupted Condition Race:** Even when woken by a valid `notify()`, another thread may have slipped in and consumed the state before the awakened thread re-acquired the monitor lock.
   - Placing `wait()` inside a `while` loop guarantees that upon waking, the thread re-verifies the predicate condition before proceeding:
-    ```java`
+    ```java
     synchronized (lock) {
         while (!queue.hasItems()) {
             lock.wait(); // Re-checks queue.hasItems() upon awakening!
@@ -3394,7 +3394,7 @@
   - `Thread.interrupt()` is **cooperative**. It does not forcefully kill a thread. It simply sets an internal boolean interruption status flag.
   - **Blocking Methods:** If the thread is blocked in `sleep()`, `wait()`, or `join()`, the JVM clears the flag and immediately throws `InterruptedException`.
   - **Computation Loops:** If the thread is executing CPU-bound code, it must explicitly poll its status:
-    ```java`
+    ```java
     while (!Thread.currentThread().isInterrupted()) {
         computeNextBatch();
     }
@@ -3413,7 +3413,7 @@
   - **Correct Handling:**
     1. Propagate `InterruptedException` up the call stack if possible.
     2. If you cannot rethrow (e.g., inside `Runnable.run()`), restore the interrupted status:
-       ```java`
+       ```java
        catch (InterruptedException e) {
            Thread.currentThread().interrupt(); // Restore flag!
            logger.warn("Task interrupted, cleaning up resources");
@@ -3428,7 +3428,7 @@
   - Violates Dijkstra's resource hierarchy condition: circular wait condition.
   - **Universal Solution: Global Lock Ordering:**
     - Impose a strict global order on all lock acquisitions (e.g., based on unique primary key or `System.identityHashCode()`):
-    ```java`
+    ```java
     public void transfer(Account from, Account to, double amount) {
         Account firstLock = from.getId() < to.getId() ? from : to;
         Account secondLock = from.getId() < to.getId() ? to : from;
@@ -3450,7 +3450,7 @@
   - Command line: `jstack <pid>` or `jcmd <pid> Thread.print`. HotSpot runs an internal cycle detection algorithm across the lock dependency graph and prints:
     `Found 1 deadlock. Thread-1 waiting on lock A held by Thread-2...`
   - Programmatic self-healing watchdog thread:
-    ```java`
+    ```java
     ThreadMXBean bean = ManagementFactory.getThreadMXBean();
     long[] deadlockedThreadIds = bean.findDeadlockedThreads();
     if (deadlockedThreadIds != null) {
@@ -3522,7 +3522,7 @@
   - `shutdown()`: Rejects new tasks, but allows previously submitted tasks in the queue to complete. Does NOT interrupt running threads.
   - `shutdownNow()`: Attempts to stop all actively executing tasks via `Thread.interrupt()`, halts queue processing, and returns a `List<Runnable>` of unexecuted tasks.
   - **Canonical Production Shutdown Pattern:**
-    ```java`
+    ```java
     executor.shutdown(); // Phase 1: Disable new tasks
     try {
         if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
@@ -3546,7 +3546,7 @@
   - `executor.submit(Runnable/Callable)`: Encapsulates the task in a `FutureTask`.
     - Any runtime exception is **swallowed and stored inside the `FutureTask`**!
     - The exception is only rethrown when someone explicitly calls `future.get()` wrapped in an `ExecutionException`:
-    ```java`
+    ```java
     Future<?> future = executor.submit(task);
     // If you don't call future.get(), you will NEVER know it crashed!
     try {
@@ -3577,7 +3577,7 @@
     2. If null, the thread's `ThreadGroup`.
     3. If null, the default handler: `Thread.getDefaultUncaughtExceptionHandler()`.
   - Global Handler Setup:
-    ```java`
+    ```java
     Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
         logger.error("CRITICAL: Thread {} died unexpectedly!", 
                      thread.getName(), throwable);
@@ -3642,7 +3642,7 @@
     - The thread reads the fields into local variables.
     - Then it calls `lock.validate(stamp)`. If no write lock was acquired in the interim, the validation succeeds and the read is complete.
     - If a writer modified state during the read, `validate()` returns `false`, and the reader gracefully falls back to acquiring a traditional pessimistic read lock:
-  ```java`
+  ```java
   long stamp = stampedLock.tryOptimisticRead();
   double currentX = x, currentY = y;
   if (!stampedLock.validate(stamp)) { // Check if writer intervened
@@ -3666,7 +3666,7 @@
   - The CPU compares value at $V$ with $A$: if equal, it updates $V$ to $B$ in a single indivisible clock cycle and returns `true`. If not equal, it leaves $V$ unchanged and returns `false`.
   - In Java, `Unsafe.compareAndSetInt()` or `VarHandle.compareAndSet()` exposes this primitive directly.
   - Lock-free spin-loops retry until success:
-    ```java`
+    ```java
     public final int incrementAndGet() {
         return U.getAndAddInt(this, VALUE, 1) + 1;
     }
@@ -3683,7 +3683,7 @@
   - When Thread 1 executes CAS, head is still $A$! CAS succeeds, setting head to $B$, which has already been freed/corrupted.
   - **Solution: `AtomicStampedReference<V>`:**
     - Pairs the object reference with an integer version stamp / tag:
-    ```java`
+    ```java
     AtomicStampedReference<Node> head = new AtomicStampedReference<>(initialNode, 0);
     // CAS requires BOTH the expected reference AND the expected stamp!
     head.compareAndSet(oldNode, newNode, oldStamp, oldStamp + 1);
@@ -3725,7 +3725,7 @@
 - **Root Cause & Technical Mechanics:**
   - A `Semaphore` maintains a set of permits.
   - Threads call `acquire()` to claim a permit (blocking if none are available) and `release()` to return it:
-  ```java`
+  ```java
   public class RateLimiter {
       private final Semaphore semaphore = new Semaphore(20, true); // Fair FIFO queue
 
@@ -3751,7 +3751,7 @@
   - Its size defaults to `Runtime.getRuntime().availableProcessors() - 1`.
   - Running blocking I/O tasks (database queries, REST calls) on the common pool starves worker threads, paralyzing all other parallel computations across the JVM.
   - Fix: Always pass a dedicated, bounded, custom I/O thread pool:
-    ```java`
+    ```java
     CompletableFuture.supplyAsync(() -> fetchUserData(), ioExecutor)
                      .thenApplyAsync(user -> enrich(user), computeExecutor);
     ```
@@ -3765,7 +3765,7 @@
   - If multiple futures complete exceptionally, `allOf()` only records the exception of the **first future that completed exceptionally** in its `CompletionException`.
   - The exceptions from the other failed futures are swallowed by `allOf()`!
   - **Correct Aggregation Pattern:**
-    ```java`
+    ```java
     List<CompletableFuture<Response>> futures = ...;
     CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
         .whenComplete((v, ex) -> {
@@ -3798,7 +3798,7 @@
 ### Q233: Bill Pugh Singleton (Initialization-on-Demand Holder Idiom)
 - **Scenario:** How does the Bill Pugh Singleton idiom achieve lazy, thread-safe, zero-synchronization initialization without requiring double-checked locking or `volatile`?
 - **Root Cause & Technical Mechanics:**
-  ```java`
+  ```java
   public class HeavyService {
       private HeavyService() {}
 
@@ -3824,7 +3824,7 @@
 - **Root Cause & Technical Mechanics:**
   - `java.util.Random` uses an internal `AtomicLong seed`.
   - Every call to `nextInt()` generates a new seed using an atomic CAS:
-    ```java`
+    ```java
     long nextSeed = (oldSeed * multiplier + addend) & mask;
     // Heavy CAS contention across all threads on single seed!
     ```
@@ -3852,7 +3852,7 @@
 ### Q236: Lock-Free Stack (Treiber Stack) Implementation
 - **Scenario:** You need a high-concurrency LIFO stack without synchronized blocks or coarse locks. Implement a lock-free Treiber Stack and prove its thread-safety.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class TreiberStack<E> {
       private final AtomicReference<Node<E>> top = new AtomicReference<>(null);
 
@@ -3908,7 +3908,7 @@
   - A single `Object` has exactly one internal wait-set.
   - A `ReentrantLock` can instantiate distinct, independent `Condition` objects (`notFull`, `notEmpty`).
   - Thread signaling is strictly targeted:
-    ```java`
+    ```java
     // Producer signals ONLY threads waiting to consume
     notEmpty.signal();
     // Consumer signals ONLY threads waiting to produce
@@ -3922,7 +3922,7 @@
 - **Scenario:** Two transactions require locks on Account A and Account B, but arrive in opposite orders. You cannot enforce global lock ordering due to dynamic third-party inputs. How do you prevent deadlocks using `tryLock()`?
 - **Root Cause & Technical Mechanics:**
   - Instead of blocking unconditionally on `lock()`, use speculative acquisition with `tryLock()`:
-  ```java`
+  ```java
   public boolean transfer(Lock lockA, Lock lockB, double amount) throws InterruptedException {
       while (true) {
           if (lockA.tryLock(50, TimeUnit.MILLISECONDS)) {
@@ -3957,7 +3957,7 @@
   - **`AtomicReferenceFieldUpdater`:**
     - Declared as a single `static final` updater for the entire class.
     - Operates directly on a `volatile` field inside the existing target object via reflection/VarHandle:
-    ```java`
+    ```java
     public class Node {
         private volatile String state;
         private static final AtomicReferenceFieldUpdater<Node, String> STATE_UPDATER =
@@ -3976,7 +3976,7 @@
 - **Scenario:** You have a two-thread pipeline: Thread A fills a buffer with sensor data, and Thread B empties a buffer by writing to disk. How does `Exchanger<ByteBuffer>` allow them to swap buffers without shared queues?
 - **Root Cause & Technical Mechanics:**
   - `Exchanger<V>` provides a synchronous synchronization point where two threads exchange objects:
-  ```java`
+  ```java
   Exchanger<ByteBuffer> exchanger = new Exchanger<>();
   // Producer Thread:
   buffer = exchanger.exchange(fullBuffer); // Hands full buffer, receives empty buffer
@@ -4042,7 +4042,7 @@
 ### Q247: `CompletableFuture` Asynchronous Timeouts (Java 9+)
 - **Scenario:** Prior to Java 9, applying a timeout to an asynchronous `CompletableFuture` required manual background timer threads or blocking `future.get(timeout)`. How do `orTimeout()` and `completeOnTimeout()` solve this natively?
 - **Root Cause & Technical Mechanics:**
-  ```java`
+  ```java
   CompletableFuture<String> future = CompletableFuture.supplyAsync(() -> callRemoteService())
       .orTimeout(2, TimeUnit.SECONDS) // Completes with TimeoutException if taking >2s
       .exceptionally(ex -> "Fallback Value");
@@ -4143,7 +4143,7 @@
   - **Detection:** Run JVM with diagnostic flag:
     `-Djdk.tracePinnedThreads=full` or inspect JFR event `jdk.VirtualThreadPinned`.
   - **Migration Pattern:** Replace `synchronized` blocks that guard blocking I/O with `ReentrantLock`:
-    ```java`
+    ```java
     // PINNED (AVOID WITH VIRTUAL THREADS):
     public synchronized String fetch(URL url) {
         return readFromNetwork(url); // Blocks carrier thread!
@@ -4172,7 +4172,7 @@
     - Initial memory: only a few hundred bytes on the heap.
   - Pooling virtual threads adds unnecessary lock contention, memory leaks, and defeats their purpose.
   - **Rule of Thumb:** **Never pool Virtual Threads!** Create a new virtual thread for every individual task:
-    ```java`
+    ```java
     try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
         executor.submit(() -> handleRequest());
     } // Executor creates and disposes threads on demand
@@ -4186,7 +4186,7 @@
   - With platform threads, the thread pool size served a dual purpose: task scheduling AND downstream resource throttling.
   - With Virtual Threads, separate task execution from resource throttling.
   - **Solution: Use `Semaphore`:**
-    ```java`
+    ```java
     public class DatabaseGateway {
         // Strict limit: at most 50 concurrent DB queries
         private final Semaphore dbThrottle = new Semaphore(50);
@@ -4220,7 +4220,7 @@
 - **Scenario:** How do Scoped Values solve the mutability, unbounded lifetime, and memory overhead problems of `ThreadLocal` in high-concurrency systems?
 - **Root Cause & Technical Mechanics:**
   - `ScopedValue` is **immutable**and has a**bounded lexical lifetime**:
-  ```java`
+  ```java
   public class SecurityContext {
       public static final ScopedValue<User> CURRENT_USER = ScopedValue.newInstance();
 
@@ -4243,7 +4243,7 @@
 - **Root Cause & Technical Mechanics:**
   - In unstructured concurrency (`CompletableFuture`), if task A fails, task B continues running as an orphaned background task leaking CPU/sockets.
   - `StructuredTaskScope.ShutdownOnFailure` treats subtasks as a single cohesive unit of work:
-  ```java`
+  ```java
   try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
       Subtask<Profile> profileTask = scope.fork(() -> fetchUserProfile());
       Subtask<List<Order>> ordersTask = scope.fork(() -> fetchUserOrders());
@@ -4260,7 +4260,7 @@
 ### Q261: `StructuredTaskScope.ShutdownOnSuccess` (Speculative Execution)
 - **Scenario:** You need to query 3 redundant geographic DNS mirrors or pricing engines. You want the result of the fastest mirror and want to cancel the slower queries immediately. How do you implement this?
 - **Root Cause & Technical Mechanics:**
-  ```java`
+  ```java
   try (var scope = new StructuredTaskScope.ShutdownOnSuccess<Price>()) {
       scope.fork(() -> queryMirrorEast());
       scope.fork(() -> queryMirrorWest());
@@ -4318,7 +4318,7 @@
 - **Scenario:** How do you enable Virtual Threads in a Spring Boot 3.2+ application, and what changes under the hood?
 - **Root Cause & Technical Mechanics:**
   - In `application.properties`:
-    ```properties`
+    ```properties
     spring.threads.virtual.enabled=true
     ```
   - **Under the Hood:**
@@ -4374,7 +4374,7 @@
 ### Q271: `Thread.ofVirtual()` Builder Pattern
 - **Scenario:** Show the modern Java 21 fluent builder API for configuring and launching unstarted and started virtual threads.
 - **Root Cause & Technical Mechanics:**
-  ```java`
+  ```java
   // Start immediately
   Thread vThread = Thread.ofVirtual()
       .name("payment-worker-", 1)
@@ -4403,7 +4403,7 @@
 - **Root Cause & Technical Mechanics:**
   - When `scope.shutdown()` or cancellation occurs, the scope iterates through all forked subtasks and calls `Thread.interrupt()` on each virtual thread.
   - Subtasks must cooperate by checking interruption status or invoking blocking JDK methods that respond to interruption:
-    ```java`
+    ```java
     while (!Thread.currentThread().isInterrupted()) {
         processChunk();
     }
@@ -4490,7 +4490,7 @@
   - **Context ClassLoader Pattern:**
     - Every Java thread carries a `ContextClassLoader` (typically set to the Application ClassLoader).
     - `DriverManager` uses `ServiceLoader.load(Driver.class)` which queries:
-      ```java`
+      ```java
       ClassLoader cl = Thread.currentThread().getContextClassLoader();
       ServiceLoader.load(Driver.class, cl);
       ```
@@ -4501,7 +4501,7 @@
 ### Q280: Custom ClassLoader Implementation
 - **Scenario:** You are building an encrypted microservice plugin framework. Plugin `.class` files are AES-encrypted on disk. Implement a custom ClassLoader that decrypts and loads bytecode at runtime.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class EncryptedPluginClassLoader extends ClassLoader {
       private final Path pluginDir;
       private final SecretKey aesKey;
@@ -4776,7 +4776,7 @@
 ### Q299: Essential JVM Production Flags
 - **Scenario:** What JVM flags are considered mandatory for every production microservice deployment in enterprise Kubernetes clusters?
 - **Root Cause & Technical Mechanics:**
-  ```bash`
+  ```bash
   # 1. Enforce identical Initial and Max Heap to avoid runtime heap resizing STW pauses:
   -Xms4g -Xmx4g
   # 2. Container awareness (derives memory bounds from cgroups):
@@ -4799,7 +4799,7 @@
 - **Root Cause & Technical Mechanics:**
   - `Proxy.newProxyInstance(loader, interfaces, invocationHandler)` dynamically synthesizes bytecode for a brand new class named `$Proxy0`.
   - The generated class extends `java.lang.reflect.Proxy` and implements the target interface:
-    ```java`
+    ```java
     public final class $Proxy0 extends Proxy implements UserService {
         public void createUser(User u) {
             super.h.invoke(this, m1, new Object[]{u});
@@ -4857,7 +4857,7 @@
     - The Old Gen is divided into 512-byte blocks called **Cards**.
     - The JVM maintains a byte array called the **Card Table** where each byte represents one Card.
     - Whenever a reference field is modified (`oldObj.youngField = newObj`), the JIT compiler emits an implicit **Write Barrier**:
-      ```c`
+      ```c
       CARD_TABLE[address >> 9] = DIRTY; // Marks the 512-byte card dirty
       ```
     - Minor GC only scans the dirty cards in the Card Table, reducing root scanning time by $> 99\%$.
@@ -4943,7 +4943,7 @@
 - **Root Cause & Technical Mechanics:**
   - If memory was allocated via native third-party C libraries (e.g., RocksDB, TensorFlow, OpenCV, or direct `malloc()` calls bypassing JVM allocators), HotSpot NMT **cannot see it**!
   - **Solution: Replace glibc allocator with `jemalloc` and enable memory profiling:**
-    ```bash`
+    ```bash
     export LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libjemalloc.so
     export MALLOC_CONF="prof:true,prof_prefix:jeprof.out,lg_prof_interval:30"
     java -jar app.jar
@@ -5086,7 +5086,7 @@
 - **Root Cause & Technical Mechanics:**
   - Operations like `findFirst()`, `findAny()`, `anyMatch()`, and `limit(n)` are **Short-Circuiting Operations**.
   - The downstream `Sink` overrides `cancellationRequested()`:
-    ```java`
+    ```java
     public boolean cancellationRequested() {
         return hasValue; // Stops upstream push immediately once 1st value is found!
     }
@@ -5109,7 +5109,7 @@
 ### Q324: Custom Stream Collector Implementation with `Collector.of()`
 - **Scenario:** You need a high-performance stream collector that computes the running average and variance of a stream of sensor readings in a single pass without storing elements in memory.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class StatsAccumulator {
       private long count = 0;
       private double sum = 0.0;
@@ -5147,7 +5147,7 @@
 ### Q325: Two-Level `Collectors.groupingBy()` with Downstream Reductions
 - **Scenario:** Given a list of transactions, write a clean Stream pipeline to find the total revenue per product category, sorted by highest revenue.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   Map<String, BigDecimal> revenueByCategory = transactions.stream()
       .collect(Collectors.groupingBy(
           Transaction::category,
@@ -5165,7 +5165,7 @@
 - **Scenario:** How do you calculate both the minimum and maximum price of a product stream in a single pass without iterating twice or using mutable arrays?
 - **Root Cause & Technical Mechanics:**
   - Java 12 introduced `Collectors.teeing()`:
-  ```java`
+  ```java
   record PriceRange(double min, double max) {}
 
   PriceRange range = products.stream().collect(
@@ -5189,7 +5189,7 @@
   - Java is strictly **Pass-By-Value**. Method arguments are evaluated **before** the method is entered.
   - `orElse(T other)` evaluates `computeHeavyDefault()` unconditionally on every call, wasting CPU and DB resources!
   - `orElseGet(Supplier<? extends T> supplier)` is lazy: it only invokes the lambda supplier if the `Optional` is empty:
-    ```java`
+    ```java
     return userOpt.orElseGet(() -> computeHeavyDefault()); // Lazy evaluation!
     ```
   - Additional Anti-Patterns: Never use `Optional` as method parameters, class fields (not Serializable), or collection wrappers (`Optional<List<T>>`).
@@ -5236,7 +5236,7 @@
 - **Root Cause & Technical Mechanics:**
   - Uses arrow syntax `case X ->`: no fall-through, `break` is not needed.
   - Can yield a value:
-  ```java`
+  ```java
   int numLetters = switch (day) {
       case MONDAY, FRIDAY, SUNDAY -> 6;
       case TUESDAY                -> 7;
@@ -5264,7 +5264,7 @@
 - **Scenario:** How does flow scoping in pattern matching eliminate explicit casting, and why is `if (!(obj instanceof String s)) return; System.out.println(s.length());` legal?
 - **Root Cause & Technical Mechanics:**
   - Pattern matching binds the variable `s` directly:
-  ```java`
+  ```java
   if (obj instanceof String s) {
       System.out.println(s.length()); // s is in scope!
   }
@@ -5283,7 +5283,7 @@
     2. All fields are `private final`.
     3. Synthesizes canonical constructor, accessors, `equals()`, `hashCode()`, and `toString()`.
   - **Compact Constructors for Validation:**
-    ```java`
+    ```java
     public record BankAccount(String iban, BigDecimal balance) {
         public BankAccount {
             Objects.requireNonNull(iban);
@@ -5298,7 +5298,7 @@
 ### Q335: Sealed Classes and Interfaces (Java 17, JEP 409)
 - **Scenario:** How do sealed classes restrict domain inheritance and enable exhaustive pattern matching?
 - **Root Cause & Technical Mechanics:**
-  ```java`
+  ```java
   public sealed interface PaymentMethod permits CreditCard, PayPal, CryptoPayment {}
   public final class CreditCard implements PaymentMethod { ... }
   public final class PayPal implements PaymentMethod { ... }
@@ -5313,7 +5313,7 @@
 ### Q336: Pattern Matching for `switch` (Java 21, JEP 441)
 - **Scenario:** Write a modern Java 21 switch statement that pattern-matches across different types, handles `null` safely, and uses `when` guards.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public static String formatValue(Object obj) {
       return switch (obj) {
           case null -> "Null Value";
@@ -5332,7 +5332,7 @@
 ### Q337: Record Patterns (Java 21, JEP 440) Nested Deconstruction
 - **Scenario:** You have nested records: `record Point(int x, int y)` and `record Box(Point topLeft, Point bottomRight)`. Deconstruct and extract coordinates in a single switch pattern.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public static void printBox(Object obj) {
       if (obj instanceof Box(Point(int x1, int y1), Point(int x2, int y2))) {
           System.out.printf("Box from (%d,%d) to (%d,%d)%n", x1, y1, x2, y2);
@@ -5351,7 +5351,7 @@
     - `Arena`: Manages off-heap memory allocation lifecycle (`Arena.ofConfined()`, `Arena.ofShared()`, `Arena.ofAuto()`).
     - `MemorySegment`: Safe, bounds-checked off-heap memory buffer.
     - `Linker`: Invokes C functions directly from Java bytecode without writing a single line of C:
-  ```java`
+  ```java
   Linker linker = Linker.nativeLinker();
   SymbolLookup stdlib = linker.defaultLookup();
   MethodHandle strlen = linker.downcallHandle(
@@ -5370,7 +5370,7 @@
 - **Scenario:** Prior to Stream Gatherers, standard streams could not perform sliding window calculations or fixed chunking without third-party libraries. How do Gatherers solve this?
 - **Root Cause & Technical Mechanics:**
   - Java 22 introduced `Gatherer` as an extension point for intermediate stream operations:
-  ```java`
+  ```java
   // Fixed window chunking: [[1, 2], [3, 4], [5]]
   List<List<Integer>> chunks = Stream.of(1, 2, 3, 4, 5)
       .gather(Gatherers.windowFixed(2))
@@ -5390,7 +5390,7 @@
 - **Root Cause & Technical Mechanics:**
   - Historical limitation: Subclasses could not validate arguments or prepare data before calling the superclass constructor.
   - Java 22+: Statements are permitted **before** `super(...)` as long as they do not reference the uninitialized `this` instance:
-  ```java`
+  ```java
   public class SubClass extends SuperClass {
       public SubClass(int value) {
           if (value <= 0) throw new IllegalArgumentException(); // Argument validation!
@@ -5432,7 +5432,7 @@
   - Analyze application module dependencies using `jdeps`:
     `jdeps --print-module-deps app.jar` $\implies$ `java.base,java.sql,java.net.http`.
   - Build a custom stripped JRE using `jlink`:
-    ```bash`
+    ```bash
     jlink --add-modules java.base,java.sql,java.net.http \
           --strip-debug \
           --no-man-pages \
@@ -5462,7 +5462,7 @@
 - **Scenario:** Prior to Java 23, pattern matching was restricted to reference types. How does modern Java support primitive types in switch and pattern matching?
 - **Root Cause & Technical Mechanics:**
   - Java 23 permits primitive type patterns:
-  ```java`
+  ```java
   switch (statusCode) {
       case int i when i >= 200 && i < 300 -> "Success";
       case int i when i >= 400 && i < 500 -> "Client Error";
@@ -5536,7 +5536,7 @@
   - **Transactional Outbox Solution:**
     1. Alongside the business tables, create an `OUTBOX` table in the relational database.
     2. Inside the exact same local DB transaction:
-       ```sql`
+       ```sql
        INSERT INTO orders (id, customer_id, total) VALUES (...);
        INSERT INTO outbox (id, aggregate_type, payload) VALUES (...);
        ```
@@ -5549,7 +5549,7 @@
 - **Root Cause & Technical Mechanics:**
   - `MDC` is backed by `ThreadLocal`. Submitting tasks to `ExecutorService` loses MDC context!
   - **Solution: Context-Propagating Executor Decorator:**
-  ```java`
+  ```java
   public class MdcPropagatingExecutor implements Executor {
       private final Executor delegate;
 
@@ -5664,13 +5664,13 @@
   - When Kubernetes terminates a pod, it sends `SIGTERM` to the container AND concurrently removes the pod IP from the Service Endpoints.
   - Due to network propagation delay, kube-proxy/ingress may route requests to the pod for a few seconds *after* `SIGTERM` is sent!
   - **Fix: Add `preStop` sleep and enable Spring Boot graceful shutdown:**
-    ```yaml`
+    ```yaml
     lifecycle:
       preStop:
         exec:
           command: ["sh", "-c", "sleep 15"] # Keeps socket listener open during ingress update
     ```
-    ```properties`
+    ```properties
     server.shutdown=graceful
     spring.lifecycle.timeout-per-shutdown-phase=30s
     ```
@@ -5760,14 +5760,14 @@
 - **Scenario:** An interview question asks: Why is `token.equals(expectedToken)` a critical security vulnerability when comparing cryptographic secrets or HMAC signatures?
 - **Root Cause & Technical Mechanics:**
   - Standard `String.equals()` returns `false` on the **first mismatched character**:
-    ```java`
+    ```java
     // Fast-exit character comparison:
     if (a[i] != b[i]) return false;
     ```
   - An attacker measures response latency with nanosecond precision: a guess matching the first 5 characters takes measurably longer to reject than a guess matching 1 character.
   - The attacker brute-forces secrets character by character (Timing Attack).
   - **Fix: Constant-Time Comparison (`MessageDigest.isEqual`):**
-    ```java`
+    ```java
     boolean valid = MessageDigest.isEqual(
         token.getBytes(StandardCharsets.UTF_8), 
         expectedToken.getBytes(StandardCharsets.UTF_8)
@@ -5793,7 +5793,7 @@
 ### Q371: Coding Challenge: Thread-Safe Bounded Blocking Queue from Scratch
 - **Scenario:** Implement a thread-safe bounded blocking queue from scratch without using any concurrent collections from `java.util.concurrent`. Support `put()` and `take()` with proper wait/notify condition queues.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class BoundedBlockingQueue<T> {
       private final Object[] items;
       private int head = 0, tail = 0, count = 0;
@@ -5848,7 +5848,7 @@
 ### Q372: Coding Challenge: LRU Cache in $O(1)$ Time
 - **Scenario:** Implement a Least Recently Used (LRU) Cache supporting `get(key)` and `put(key, value)` operations in strictly $O(1)$ time complexity without using `LinkedHashMap`.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class LRUCache<K, V> {
       private static class Node<K, V> {
           K key;
@@ -5922,7 +5922,7 @@
 ### Q373: Coding Challenge: LFU Cache in $O(1)$ Time
 - **Scenario:** Design and implement a Least Frequently Used (LFU) Cache with $O(1)$ time complexity for both `get` and `put`. When there is a tie in lowest frequency, evict the least recently used key among them.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class LFUCache {
       private final int capacity;
       private int minFreq = 0;
@@ -5975,7 +5975,7 @@
 ### Q374: Coding Challenge: Token Bucket Rate Limiter
 - **Scenario:** Implement a thread-safe Token Bucket Rate Limiter that supports burst traffic and continuously refills tokens based on elapsed wall-clock time without dedicated background timer threads.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class TokenBucketRateLimiter {
       private final long maxCapacity;
       private final double refillTokensPerNano;
@@ -6022,7 +6022,7 @@
 ### Q375: Coding Challenge: Custom Read-Write Lock with Writer Priority
 - **Scenario:** Implement a custom Read-Write Lock from scratch that prevents Writer Starvation by giving waiting writers priority over incoming readers.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class CustomReadWriteLock {
       private int readers = 0;
       private int writers = 0;
@@ -6065,7 +6065,7 @@
 ### Q376: Coding Challenge: Merge K Sorted Linked Lists
 - **Scenario:** You are given an array of $k$ linked-lists, each sorted in ascending order. Merge all the linked-lists into one sorted linked-list and analyze the time complexity.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class MergeKSortedLists {
       public static class ListNode {
           int val;
@@ -6107,7 +6107,7 @@
 ### Q377: Coding Challenge: Reverse a Singly Linked List
 - **Scenario:** Reverse a singly linked list iteratively in $O(N)$ time and $O(1)$ memory.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public ListNode reverseList(ListNode head) {
       ListNode prev = null;
       ListNode curr = head;
@@ -6126,7 +6126,7 @@
 ### Q378: Coding Challenge: Linked List Cycle Detection (Floyd's Tortoise and Hare)
 - **Scenario:** Given the head of a linked list, determine if it has a cycle and return the node where the cycle begins.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public ListNode detectCycle(ListNode head) {
       if (head == null || head.next == null) return null;
 
@@ -6158,7 +6158,7 @@
 ### Q379: Coding Challenge: Longest Substring Without Repeating Characters
 - **Scenario:** Given a string `s`, find the length of the longest substring without duplicate characters using a sliding window.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public int lengthOfLongestSubstring(String s) {
       int maxLen = 0;
       Map<Character, Integer> charIndexMap = new HashMap<>();
@@ -6180,7 +6180,7 @@
 ### Q380: Coding Challenge: Trapping Rain Water
 - **Scenario:** Given `n` non-negative integers representing an elevation map where width of each bar is 1, compute how much water it can trap after raining in $O(N)$ time and $O(1)$ space.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public int trap(int[] height) {
       if (height == null || height.length == 0) return 0;
       int left = 0, right = height.length - 1;
@@ -6214,7 +6214,7 @@
 ### Q381: Coding Challenge: Lowest Common Ancestor (LCA) in Binary Tree
 - **Scenario:** Find the lowest common ancestor of two given nodes $p$ and $q$ in a binary tree.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q) {
       if (root == null || root == p || root == q) return root;
 
@@ -6232,7 +6232,7 @@
 ### Q382: Coding Challenge: Binary Tree Level Order Traversal (BFS)
 - **Scenario:** Return the level order traversal of a binary tree's nodes' values as a `List<List<Integer>>`.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public List<List<Integer>> levelOrder(TreeNode root) {
       List<List<Integer>> result = new ArrayList<>();
       if (root == null) return result;
@@ -6262,7 +6262,7 @@
 ### Q383: Coding Challenge: Word Break Problem (Dynamic Programming)
 - **Scenario:** Given a string `s` and a dictionary of strings `wordDict`, return `true` if `s` can be segmented into a space-separated sequence of dictionary words.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public boolean wordBreak(String s, List<String> wordDict) {
       Set<String> wordSet = new HashSet<>(wordDict);
       boolean[] dp = new boolean[s.length() + 1];
@@ -6286,7 +6286,7 @@
 ### Q384: Coding Challenge: Coin Change (Minimum Coins)
 - **Scenario:** Given an integer array `coins` and an integer `amount`, return the fewest number of coins needed to make up that amount, or `-1` if impossible.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public int coinChange(int[] coins, int amount) {
       int[] dp = new int[amount + 1];
       Arrays.fill(dp, amount + 1);
@@ -6309,7 +6309,7 @@
 ### Q385: Coding Challenge: Course Schedule (Topological Sort / Cycle Detection)
 - **Scenario:** There are `numCourses` labeled from 0 to `numCourses - 1`. Given prerequisites pairs `[a, b]` meaning you must take course `b` before `a`, determine if you can finish all courses.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public boolean canFinish(int numCourses, int[][] prerequisites) {
       int[] inDegree = new int[numCourses];
       List<List<Integer>> adj = new ArrayList<>(numCourses);
@@ -6345,7 +6345,7 @@
 ### Q386: Coding Challenge: Number of Islands (DFS / BFS)
 - **Scenario:** Given an $m \times n$ 2D binary grid `grid` representing a map of `'1'`s (land) and `'0'`s (water), count the number of islands.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public int numIslands(char[][] grid) {
       if (grid == null || grid.length == 0) return 0;
       int count = 0;
@@ -6378,7 +6378,7 @@
 ### Q387: Coding Challenge: Serialize and Deserialize a Binary Tree
 - **Scenario:** Design an algorithm to serialize a binary tree into a string and deserialize it back into the original tree structure.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class Codec {
       private static final String NULL_NODE = "X";
       private static final String DELIMITER = ",";
@@ -6421,7 +6421,7 @@
 ### Q388: Coding Challenge: Find Median from Data Stream (Two Heaps)
 - **Scenario:** Design a data structure that supports adding numbers from a stream and finding the median in $O(1)$ time.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class MedianFinder {
       // Max-heap stores smaller half
       private final PriorityQueue<Integer> lowerHalf = new PriorityQueue<>(Collections.reverseOrder());
@@ -6452,7 +6452,7 @@
 ### Q389: Coding Challenge: Merge Overlapping Intervals
 - **Scenario:** Given an array of intervals `intervals[i] = [start_i, end_i]`, merge all overlapping intervals into non-overlapping intervals.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public int[][] merge(int[][] intervals) {
       if (intervals.length <= 1) return intervals;
 
@@ -6481,7 +6481,7 @@
 ### Q390: Coding Challenge: Implement Prefix Tree (Trie)
 - **Scenario:** Implement a Trie with `insert`, `search`, and `startsWith` methods.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class Trie {
       private static class TrieNode {
           TrieNode[] children = new TrieNode[26];
@@ -6529,7 +6529,7 @@
 ### Q391: Coding Challenge: Search in Rotated Sorted Array
 - **Scenario:** Given an integer array sorted in ascending order (with distinct values) that is rotated at an unknown pivot, find the target in $O(\log N)$ runtime.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public int search(int[] nums, int target) {
       int left = 0, right = nums.length - 1;
       while (left <= right) {
@@ -6561,7 +6561,7 @@
 ### Q392: Coding Challenge: Subarray Sum Equals K (Prefix Sums)
 - **Scenario:** Given an array of integers `nums` and an integer `k`, return total number of subarrays whose sum equals `k` in $O(N)$ time.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public int subarraySum(int[] nums, int k) {
       int count = 0, currentSum = 0;
       Map<Integer, Integer> prefixSumOccurrences = new HashMap<>();
@@ -6585,7 +6585,7 @@
 ### Q393: Coding Challenge: Maximum Subarray Sum (Kadane's Algorithm)
 - **Scenario:** Find the contiguous subarray within an array `nums` which has the largest sum.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public int maxSubArray(int[] nums) {
       int maxSoFar = nums[0];
       int currentMax = nums[0];
@@ -6603,7 +6603,7 @@
 ### Q394: Coding Challenge: Thread-Safe Database Connection Pool from Scratch
 - **Scenario:** Build a thread-safe connection pool with lease timeouts, dynamic expansion up to max connections, and idle eviction.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class SimpleConnectionPool {
       private final BlockingQueue<Connection> pool;
       private final int maxCapacity;
@@ -6635,7 +6635,7 @@
 ### Q395: Coding Challenge: Two Sum and Three Sum
 - **Scenario:** Implement Two Sum in $O(N)$ and Three Sum (unique triplets that sum to 0) in $O(N^2)$ without duplicates.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class TwoAndThreeSum {
       public int[] twoSum(int[] nums, int target) {
           Map<Integer, Integer> map = new HashMap<>();
@@ -6679,7 +6679,7 @@
 ### Q396: Coding Challenge: Custom `CompletableFuture` Aggregator with Hard Timeout
 - **Scenario:** You invoke 5 parallel microservices. Return all responses that completed successfully within 500ms; ignore any that timed out or failed without failing the entire batch.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class ResilienceAggregator {
       public static <T> CompletableFuture<List<T>> collectSuccessesWithin(
               List<CompletableFuture<T>> futures, long timeout, TimeUnit unit) {
@@ -6702,7 +6702,7 @@
 ### Q397: Coding Challenge: QuickSort with 3-Way Dutch National Flag Partitioning
 - **Scenario:** Implement QuickSort optimized for arrays with high numbers of duplicate keys using Dijkstra's 3-way partitioning.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class QuickSort3Way {
       public static void sort(int[] a) {
           sort(a, 0, a.length - 1);
@@ -6736,7 +6736,7 @@
 ### Q398: Coding Challenge: Producer-Consumer with Custom Condition Queues
 - **Scenario:** Write a complete multi-producer multi-consumer pipeline with graceful shutdown handling.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class Pipeline<E> {
       private final Queue<E> queue = new LinkedList<>();
       private final int capacity;
@@ -6775,7 +6775,7 @@
 ### Q399: Coding Challenge: Topological Build Order Resolver with Cycle Detection
 - **Scenario:** Given a list of build projects and dependencies, determine a valid build order. If a circular dependency exists, throw `CircularDependencyException`.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class BuildOrderResolver {
       public static List<String> findBuildOrder(List<String> projects, List<String[]> dependencies) {
           Map<String, List<String>> graph = new HashMap<>();
@@ -6821,7 +6821,7 @@
 ### Q400: Coding Challenge: Thread-Safe Singleton Pattern with Bill Pugh and Double-Checked Locking
 - **Scenario:** Provide both the canonical Double-Checked Locking implementation and the Bill Pugh Holder implementation, highlighting why each works under modern JVM specifications.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   // Implementation 1: Double-Checked Locking
   public class DclSingleton {
       // volatile is MANDATORY to prevent instruction reordering!
@@ -6863,7 +6863,7 @@
 - **Scenario:** A microservice accepting 2GB video uploads crashes with `java.lang.OutOfMemoryError: Java heap space` when 10 concurrent users upload files simultaneously, despite the JVM having 8GB max heap.
 - **Root Cause:** The application uses Spring's `MultipartFile.getBytes()` or default Tomcat multipart parsing which buffers entire payloads in heap memory or intermediate byte arrays. $10 \times 2\text{ GB} = 20\text{ GB}$ heap allocation, overwhelming the 8GB heap.
 - **Production Solution:** Stream file bytes directly from the HTTP request input stream to target storage (e.g., S3 or disk) with a bounded 8KB buffer without loading into memory.
-  ```java`
+  ```java
   @PostMapping("/upload/stream")
   public ResponseEntity<Void> streamUpload(HttpServletRequest request) throws IOException {
       // Stream directly using ServletInputStream without multipart buffering
@@ -6886,7 +6886,7 @@
 - **Scenario:** An API gateway built with Netty / Spring WebFlux runs for 48 hours and crashes with `java.lang.OutOfMemoryError: Direct buffer memory`. JVM heap usage is stable under 20%, but Resident Set Size (RSS) exceeds container memory limits (16GB), causing Kubernetes OOMKilled (Exit Code 137).
 - **Root Cause:** Netty allocates pooled off-heap native memory via `ByteBufAllocator.directBuffer()`. In custom channel handlers or filters, developers transformed or inspected the payload but forgot to call `ReferenceCountUtil.release(msg)` on error paths or filtered branches.
 - **Production Solution:** Ensure strict reference count decrementing across all filter execution branches and enable Netty leak detection in staging (`-Dio.netty.leakDetection.level=PARANOID`).
-  ```java`
+  ```java
   public class SafeLoggingHandler extends ChannelInboundHandlerAdapter {
       @Override
       public void channelRead(ChannelHandlerContext ctx, Object msg) {
@@ -6913,7 +6913,7 @@
 - **Production Solution:**
   1. Decouple message fetching from processing using an internal bounded `ThreadPoolExecutor`.
   2. Increase `max.poll.interval.ms` and decrease `max.poll.records`.
-  ```properties`
+  ```properties
   # Kafka Consumer Configuration Tuning
   max.poll.interval.ms=600000
   max.poll.records=100
@@ -6929,7 +6929,7 @@
 - **Production Solution:**
   1. Never execute remote network I/O inside `@Transactional`.
   2. Configure HikariCP `leakDetectionThreshold` to identify code paths holding connections too long.
-  ```properties`
+  ```properties
   spring.datasource.hikari.maximum-pool-size=20
   spring.datasource.hikari.connection-timeout=5000
   spring.datasource.hikari.leak-detection-threshold=2000
@@ -6946,7 +6946,7 @@
 | --- | --- | --- |
 - **Root Cause:** Creating new HTTP client instances (`new RestTemplate()` or `HttpURLConnection`) for each request. When the client closes connections, the TCP state machine keeps sockets in `TIME_WAIT` for $2 \times \text{MSL}$ (up to 120s), exhausting the Linux ephemeral port range (typically 32768–60999).
 - **Production Solution:** Use a singleton connection-pooling HTTP client (e.g., Apache HttpClient / OkHttp) with keep-alive and socket reuse.
-  ```java`
+  ```java
   @Bean
   public RestTemplate pooledRestTemplate() {
       PoolingHttpClientConnectionManager cm = new PoolingHttpClientConnectionManager();
@@ -6966,7 +6966,7 @@
 - **Scenario:** A batch billing process acquires a 10-second Redis distributed lock. While processing, the JVM encounters a 15-second Stop-The-World (STW) GC pause. Redis expires the lock and grants it to Node B. When Node A resumes from GC, both Node A and Node B execute the billing task concurrently, double-charging customers.
 - **Root Cause:** Redis locks without fencing tokens cannot guarantee mutual exclusion across asynchronous thread preemptions or GC pauses.
 - **Production Solution:** Martin Kleppmann's Fencing Token pattern: The lock server returns a strictly monotonically increasing token ($1, 2, 3\dots$). The downstream storage rejects writes with tokens lower than the highest recorded token.
-  ```sql`
+  ```sql
   -- Downstream DB enforces fencing token ordering:
   UPDATE billing_account 
   SET balance = balance - 100, last_fencing_token = :newToken 
@@ -6979,7 +6979,7 @@
 - **Scenario:** An async worker thread (`@Async`) receives a JPA entity passed from a controller and attempts to read a `@OneToMany` collection (`order.getItems()`), crashing with `LazyInitializationException: could not initialize proxy - no Session`.
 - **Root Cause:** The Hibernate `Session` was tied to the originating HTTP request thread. When the async thread accessed the uninitialized proxy, the original session was already closed.
 - **Production Solution:** Avoid `OpenSessionInView`. Fetch required associations eagerly in the repository using `JOIN FETCH`, or map entities to immutable DTOs *before* crossing thread boundaries.
-  ```java`
+  ```java
   @Query("SELECT o FROM Order o JOIN FETCH o.items WHERE o.id = :orderId")
   `Optional<Order>` findByIdWithItems(@Param("orderId") Long orderId);
   ```
@@ -6990,7 +6990,7 @@
 - **Scenario:** When an internal worker pool fills up under load, developers set `RejectedExecutionHandler` to `new ThreadPoolExecutor.CallerRunsPolicy()`. Immediately, the application's Netty/Tomcat HTTP event-loop threads become unresponsive, causing universal API health-check failures and Kubernetes pod restarts.
 - **Root Cause:** `CallerRunsPolicy` executes rejected tasks on the caller thread (the HTTP acceptor/event loop). When the event-loop threads are blocked running heavy background tasks, they cannot accept new TCP connections or respond to `/actuator/health`.
 - **Production Solution:** Use backpressure with bounded queues, custom rejection handlers that log metrics, return HTTP 429 (Too Many Requests), or shed non-critical load.
-  ```java`
+  ```java
   ThreadPoolExecutor executor = new ThreadPoolExecutor(
       16, 32, 60L, TimeUnit.SECONDS,
       new LinkedBlockingQueue<>(1000),
@@ -7007,7 +7007,7 @@
 - **Scenario:** Concurrent worker threads executing bulk updates (`UPDATE inventory SET stock = stock - 1 WHERE sku = ?`) crash with `MySQLTransactionRollbackException: Deadlock found when trying to get lock; try restarting transaction`.
 - **Root Cause:** Thread 1 updates SKU A then SKU B. Thread 2 updates SKU B then SKU A. This creates a circular lock wait dependency.
 - **Production Solution:** Deterministic ordering. Always sort keys in collections in ascending order before acquiring row locks in any transaction.
-  ```java`
+  ```java
   public void updateBatchInventory(List<InventoryUpdate> updates) {
       // Sort updates by SKU id to guarantee deterministic lock acquisition order
       updates.sort(Comparator.comparing(InventoryUpdate::skuId));
@@ -7032,7 +7032,7 @@
 - **Scenario:** A long-running Java service experiences a 10x throughput degradation after 3 weeks of continuous uptime. CPU usage drops to 100% on 1 core, and performance profile shows 100% of execution time in bytecode interpretation.
 - **Root Cause:** The JVM Code Cache (`ReservedCodeCacheSize`) was saturated due to thousands of runtime-generated proxy classes (e.g., CGLIB, ByteBuddy, reflection stubs). Once full, the JVM emits `CodeCache is full. Compiler has been disabled` and falls back to interpreting bytecode forever.
 - **Production Solution:** Increase Code Cache size and enable code cache flushing:
-  ```bash`
+  ```bash
   - XX:ReservedCodeCacheSize=512m -XX:+UseCodeCacheFlushing
   ```
 
@@ -7052,7 +7052,7 @@
 - **Scenario:** A Java application running on Linux containers with `-Xmx4g` shows Resident Set Size (RSS) growing steadily to 12GB until the container is OOMKilled, despite JFR and heap dumps confirming heap is flat at 3GB.
 - **Root Cause:** glibc's default `malloc` creates up to $8 \times \text{number of CPU cores}$ memory arenas. In multi-threaded Java applications, threads allocate off-heap memory from different arenas, causing extreme virtual and physical memory fragmentation that glibc never returns to the OS.
 - **Production Solution:** Restrict glibc memory arenas in the container environment or switch to Jemalloc:
-  ```dockerfile`
+  ```dockerfile
   ENV MALLOC_ARENA_MAX=2
   # Or use jemalloc:
   # ENV LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libjemalloc.so.2
@@ -7064,7 +7064,7 @@
 - **Scenario:** A public API accepts polymorphic JSON payloads using `@JsonTypeInfo(use = Id.CLASS)` or `enableDefaultTyping()`. Security scanners flag Remote Code Execution (RCE) vulnerability via malicious gadget classes (e.g., `ClassPathXmlApplicationContext`).
 - **Root Cause:** Default polymorphic typing allows arbitrary classes present on the classpath to be instantiated and have their setters/constructors executed during JSON deserialization.
 - **Production Solution:** Never use `enableDefaultTyping()`. Always use an explicit, strict whitelist of allowable subtypes via `@JsonSubTypes`:
-  ```java`
+  ```java
   @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "type")
   @JsonSubTypes({
       @JsonSubTypes.Type(value = CreditCardPayment.class, name = "CREDIT_CARD"),
@@ -7079,7 +7079,7 @@
 - **Scenario:** A load test reveals throughput plateaus at 5,000 req/sec. CPU utilization is only 40%. Profiling shows 85% of thread execution state is `BLOCKED` on `java.io.FileOutputStream.writeBytes` inside `ConsoleAppender` or file logger.
 - **Root Cause:** Synchronous logging forces worker threads to acquire a monitor lock on the underlying stream and perform blocking disk or standard output I/O before returning the HTTP response.
 - **Production Solution:** Use LMAX Disruptor-backed asynchronous logging in Log4j2:
-  ```xml`
+  ```xml
   <!-- Set JVM argument: -Dlog4j2.contextSelector=org.apache.logging.log4j.core.async.AsyncLoggerContextSelector -->
   <AsyncLogger name="com.enterprise" level="info" includeLocation="false">
       <AppenderRef ref="RollingRandomAccessFile"/>
@@ -7091,7 +7091,7 @@
 ### Q416: ConcurrentHashMap.computeIfAbsent() Deadlock with Recursive Key Mutation
 - **Scenario:** An application hangs indefinitely during startup or high-concurrency caching. A thread dump reveals multiple threads stuck at `ConcurrentHashMap.computeIfAbsent` inside `ConcurrentHashMap.java:1772`.
 - **Root Cause:** Attempting to update or query the same `ConcurrentHashMap` instance *inside* the mapping function passed to `computeIfAbsent()`:
-  ```java`
+  ```java
   // DEADLOCK HAZARD in Java 8 - 21!
   map.computeIfAbsent("keyA", k -> map.computeIfAbsent("keyB", k2 -> "val"));
   ```
@@ -7106,7 +7106,7 @@
   1. **Cache Avalanche:** Thousands of keys expire at the same instant. *Remedy:* Add random jitter to TTLs: `TTL = baseTTL + random(0, 300)`.
   2. **Cache Penetration:** Queries for non-existent IDs bypass cache and hit DB. *Remedy:* Bloom Filter at the gateway, or cache null values with short TTL (60s).
   3. **Cache Breakdown (Dogpile):** A single super-hot key expires, and 10,000 concurrent requests all query the DB to rebuild it. *Remedy:* Distributed mutex lock or logical expiration:
-  ```java`
+  ```java
   public String getWithMutex(String key) {
       String val = redis.get(key);
       if (val == null) {
@@ -7143,7 +7143,7 @@
 - **Root Cause:** Synchronous un-jittered retries amplify downstream load into a thundering herd.
 - **Production Solution:** Decorate calls with Exponential Backoff + Full Jitter:
   $$\text{Sleep} = \text{random}(0, \min(\text{maxSleep}, \text{baseSleep} \times 2^{\text{attempt}}))$$
-  ```java`
+  ```java
   public static long calculateJitterSleep(int attempt, long baseMs, long capMs) {
       long exponential = Math.min(capMs, baseMs * (1L << attempt));
       return ThreadLocalRandom.current().nextLong(0, exponential + 1);
@@ -7184,7 +7184,7 @@
 
 ### Q423: Asynchronous Transaction Boundary Pitfall (@Transactional with @Async)
 - **Scenario:** A service method is annotated with both `@Transactional` and `@Async`:
-  ```java`
+  ```java
   @Transactional
   @Async
   public `CompletableFuture<Void>` processOrder(Long id) { ... }
@@ -7192,7 +7192,7 @@
   Data committed in this method fails to sync, or database deadlocks occur.
 - **Root Cause:**Spring transaction management is thread-bound via `ThreadLocal<Map<Object, Object>>` (`TransactionSynchronizationManager`). When `@Async` spawns a new thread, the new thread has**no access** to the caller's transaction context. The transaction interceptor and async interceptor execute on separate threads with undefined proxy ordering.
 - **Production Solution:** Separate async dispatch from the transaction boundary:
-  ```java`
+  ```java
   @Service
   public class OrderCoordinator {
       @Autowired private OrderTxService txService;
@@ -7211,7 +7211,7 @@
 - **Scenario:** In a Spring Boot microservice using Micrometer Tracing / OpenTelemetry, downstream log lines suddenly show `traceId: N/A` when tasks execute inside `@Async` methods or `CompletableFuture.supplyAsync()`.
 - **Root Cause:** SLF4J MDC (Mapped Diagnostic Context) stores trace and span IDs in a `ThreadLocal`. When a task hops to a worker thread in a pool, the MDC is empty.
 - **Production Solution:** Wrap the executor in a context-propagating task executor:
-  ```java`
+  ```java
   @Bean
   public Executor taskExecutor() {
       ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -7239,7 +7239,7 @@
 - **Production Solution:** Leverage zero-copy mechanisms:
   1. **OS `sendfile` / `FileRegion`:** Transfers bytes directly from file descriptor to network socket inside the kernel space via DMA.
   2. **Netty `CompositeByteBuf`:** Creates a virtual combined buffer view of multiple headers and payloads without allocating new memory or copying arrays.
-  ```java`
+  ```java
   // Netty zero-copy file transfer
   RandomAccessFile raf = new RandomAccessFile(file, "r");
   ctx.write(new DefaultFileRegion(raf.getChannel(), 0, raf.length()));
@@ -7261,7 +7261,7 @@
 - **Scenario:** Two concurrent customer requests read account balance ($1,000). Request A withdraws $800. Request B withdraws $500. Both succeed, leaving the account at $500 (or $200), resulting in negative balance or lost updates.
 - **Root Cause:** Read-modify-write without optimistic or pessimistic locking allows Thread B to overwrite Thread A's committed changes.
 - **Production Solution:** Use JPA Optimistic Locking via `@Version`:
-  ```java`
+  ```java
   @Entity
   public class Account {
       @Id private Long id;
@@ -7278,7 +7278,7 @@
 ### Q428: Safe Object Deserialization in Java 17+ with JEP 290 / JEP 415
 - **Scenario:** Legacy Java RMI or socket endpoints deserializing arbitrary `ObjectInputStream` payloads are vulnerable to remote code execution (e.g., ysoserial gadget chains).
 - **Production Solution:** Implement JVM-wide and stream-specific deserialization filters (JEP 290 / JEP 415):
-  ```java`
+  ```java
   ObjectInputFilter filter = ObjectInputFilter.Config.createFilter(
       "java.lang.*;java.util.*;!*" // Allow standard collections, reject everything else
   );
@@ -7294,7 +7294,7 @@
 - **Scenario:** Exporting a 200,000-row Excel report crashes the application with OOM because Apache POI's `XSSFWorkbook` holds every cell in memory as an XML DOM node.
 - **Root Cause:** `XSSFWorkbook` consumes $\approx 50\times$ the file size in heap memory. A 10MB Excel file can consume 500MB of heap.
 - **Production Solution:** Use `SXSSFWorkbook` (Streaming Workbook) which flushes rows to temporary disk files after reaching an in-memory window size:
-  ```java`
+  ```java
   try (SXSSFWorkbook workbook = new SXSSFWorkbook(100)) { // Keep only 100 rows in memory
       workbook.setCompressTempFiles(true);
       SXSSFSheet sheet = workbook.createSheet("Report");
@@ -7316,7 +7316,7 @@
   2. **Schema-per-Tenant:** Shared DB instance, separate schemas (`tenant_a.orders`, `tenant_b.orders`). Stronger isolation, easy per-tenant backups, higher connection pool overhead.
   3. **Database-per-Tenant:** Absolute isolation, highest cost, complex schema migration automation.
 - **Production Implementation:** Use Postgres Row-Level Security (RLS) with session-scoped tenant context:
-  ```sql`
+  ```sql
   CREATE POLICY tenant_isolation_policy ON orders 
   USING (tenant_id = current_setting('app.current_tenant_id'));
   ```
@@ -7327,7 +7327,7 @@
 - **Scenario:** In an authenticated REST service, a controller invokes an `@Async` method to generate a user audit log. The async method throws `NullPointerException` or `AccessDeniedException` because `SecurityContextHolder.getContext().getAuthentication()` returns `null`.
 - **Root Cause:** By default, `SecurityContextHolder` uses `MODE_THREADLOCAL`. Asynchronous worker threads spawned from a thread pool do not inherit the parent thread's security context.
 - **Production Solution:** Configure the task executor with `DelegatingSecurityContextAsyncTaskExecutor` or initialize `SecurityContextHolder` with `MODE_INHERITABLETHREADLOCAL` (caution: `MODE_INHERITABLETHREADLOCAL` can leak credentials across pooled threads if tasks don't clean up).
-  ```java`
+  ```java
   @Bean
   public AsyncTaskExecutor threadPoolTaskExecutor() {
       ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -7346,7 +7346,7 @@
 - **Production Solution:**
   1. Break the circular cycle by extracting the shared logic into a third domain service (e.g., `ServiceC`).
   2. Use Spring Event publisher / listener pattern to decouple synchronous cross-calling.
-  ```java`
+  ```java
   // Decoupled architecture using ApplicationEventPublisher
   @Service
   public class OrderService {
@@ -7377,7 +7377,7 @@
   1. Set bounded non-blocking rejection or backpressure to prevent thread hangs.
   2. Enable producer compression (e.g., `snappy` or `zstd`) to reduce buffer footprint by $60\%$.
   3. Increase `delivery.timeout.ms` to accommodate transient network failover.
-  ```properties`
+  ```properties
   compression.type=zstd
   max.block.ms=5000
   buffer.memory=67108864
@@ -7390,7 +7390,7 @@
 - **Scenario:** A viral promotion item cached in Redis expires. Instantly, 50,000 concurrent user requests fail cache lookups and concurrently hit the SQL database to fetch the same row, crashing the DB.
 - **Production Solution (Logical Expiration with Background Rebuild):**
   Instead of hard TTL, store a logical expiration timestamp inside the value. When a thread sees logical expiration, it acquires a local or distributed lock; the lock winner asynchronously fetches and updates the cache in a background thread, while all other callers immediately receive the stale cached data without blocking!
-  ```java`
+  ```java
   public record CacheItem<T>(T data, long expireAt) {}
 
   public String getWithLogicalExpire(String key, Duration ttl) {
@@ -7420,7 +7420,7 @@
 - **Scenario:** A legacy Java 8 microservice formats log dates using a `static final SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");`. Under load, users report dates from random years (e.g., year 1970 or 2045) or intermittent `NumberFormatException`.
 - **Root Cause:**`SimpleDateFormat` is**not thread-safe**. Internally, its `Calendar` instance is maintained as mutable shared state (`calendar.setTime(date)`). Concurrent threads overwrite each other's calendar fields mid-formatting.
 - **Production Solution:** Replace with `java.time.format.DateTimeFormatter` (Java 8+), which is immutable, thread-safe, and cacheable as a `static final` constant.
-  ```java`
+  ```java
   // IMMUTABLE & THREAD-SAFE
   private static final DateTimeFormatter FORMATTER = 
           DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC);
@@ -7437,7 +7437,7 @@
 - **Root Cause:** Dual-write anti-pattern without 2-phase commit (2PC).
 - **Production Solution (Transactional Outbox with Debezium CDC):**
   Write both business data and the event payload into the same database within a single local ACID transaction. Debezium reads the PostgreSQL WAL (Write-Ahead Log) or MySQL binlog and reliably streams events to Kafka with at-least-once delivery guarantees.
-  ```sql`
+  ```sql
   -- Written in the SAME local transaction as the order update:
   INSERT INTO outbox_events (id, aggregate_type, aggregate_id, type, payload, created_at)
   VALUES (gen_random_uuid(), 'Order', '1001', 'ORDER_COMPLETED', '{"orderId": 1001}', NOW());
@@ -7452,7 +7452,7 @@
   2. Redis `SET key value NX EX 120` ensures only one request acquires the execution slot.
   3. Database maintains a `UNIQUE (idempotency_key)` constraint.
   4. If the key exists, return the cached result of the original transaction.
-  ```java`
+  ```java
   public PaymentResponse processPayment(String idempotencyKey, PaymentRequest request) {
       Boolean acquired = redisTemplate.opsForValue()
               .setIfAbsent("idem:" + idempotencyKey, "PROCESSING", Duration.ofMinutes(5));
@@ -7514,7 +7514,7 @@
 - **Scenario:** An `@Async` void method throws `IllegalArgumentException`. The exception never appears in logs, no metrics fire, and downstream developers believe the operation succeeded.
 - **Root Cause:** For asynchronous methods returning `void`, exceptions cannot be thrown back to the caller's call stack. Without a configured handler, Spring silently logs nothing or delegates to default unhandled exception logging.
 - **Production Solution:** Implement `AsyncConfigurer` with a custom `AsyncUncaughtExceptionHandler`:
-  ```java`
+  ```java
   @Configuration
   @EnableAsync
   public class AsyncConfig implements AsyncConfigurer {
@@ -7546,7 +7546,7 @@
 - **Scenario:** A Resilience4j circuit breaker trips to `OPEN`, waits for `waitDurationInOpenState=10s`, enters `HALF_OPEN`, permits 5 trial requests, immediately fails and oscillates between OPEN and HALF_OPEN continuously.
 - **Root Cause:** The downstream service was slow, and trial requests in HALF_OPEN timed out because `permittedNumberOfCallsInHalfOpenState` was too small or the timeout threshold was identical to normal conditions.
 - **Production Solution:** Configure graduated warm-up and sufficient probe requests:
-  ```yaml`
+  ```yaml
   resilience4j.circuitbreaker:
     instances:
       paymentService:
@@ -7565,13 +7565,13 @@
 - **Scenario:** During deployment rollouts, clients observe intermittent HTTP 502 (Bad Gateway) errors for 2 seconds when Kubernetes terminates old pods.
 - **Root Cause:** When a pod is deleted, Kubernetes sends `SIGTERM` to the container *simultaneously* as it removes the pod IP from the Service Endpoints / Ingress. The pod stops accepting new traffic before Ingress routers have updated their routing tables.
 - **Production Solution:** Add a container lifecycle `preStop` hook sleep and configure Spring Boot graceful shutdown:
-  ```yaml`
+  ```yaml
   lifecycle:
     preStop:
       exec:
         command: ["/bin/sh", "-c", "sleep 15"]
   ```
-  ```properties`
+  ```properties
   server.shutdown=graceful
   spring.lifecycle.timeout-per-shutdown-phase=30s
   ```
@@ -7582,7 +7582,7 @@
 - **Scenario:** Multiple threads updating independent counters located adjacent to each other in memory suffer a 5x slowdown on multi-socket NUMA hardware.
 - **Root Cause:**Modern CPUs fetch memory in 64-byte**Cache Lines**. If Thread 1 updates `counterA` and Thread 2 updates `counterB`, and both reside on the same 64-byte cache line, the MESI cache coherency protocol invalidates the entire cache line across all CPU cores on every write!
 - **Production Solution:** Pad independent variables to occupy separate 64-byte cache lines using Java's `@jdk.internal.vm.annotation.Contended` (requires JVM flag `-XX:-RestrictContended`):
-  ```java`
+  ```java
   public class PaddedAtomicCounter {
       @jdk.internal.vm.annotation.Contended
       private volatile long value1;
@@ -7597,7 +7597,7 @@
 ### Q448: Distributed Cron Job Coordination with ShedLock
 - **Scenario:** A Spring Boot scheduled task `@Scheduled(cron = "0 0 2 * * *")` generates customer invoices. When scaled to 5 replicas in Kubernetes, invoices are generated 5 times concurrently!
 - **Production Solution:**Use**ShedLock** with Redis or JDBC to ensure only one pod executes the scheduled task across the entire cluster:
-  ```java`
+  ```java
   @Scheduled(cron = "0 0 2 * * *")
   @SchedulerLock(name = "InvoiceGenerator_lock", lockAtLeastFor = "PT5M", lockAtMostFor = "PT30M")
   public void generateDailyInvoices() {
@@ -7633,7 +7633,7 @@
 ### Q451: Coding Challenge: In-Memory Key-Value Store with Multi-Level Transaction Support
 - **Scenario:** Implement an in-memory Key-Value store supporting `SET(key, value)`, `GET(key)`, `DELETE(key)`, and nested ACID-like transactions: `BEGIN()`, `COMMIT()`, `ROLLBACK()`.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class TransactionalKeyValueStore {
       private final Map<String, String> globalStore = new HashMap<>();
       // Stack of transaction snapshots (key -> previousValue before transaction touched it)
@@ -7691,7 +7691,7 @@
 ### Q452: Coding Challenge: Consistent Hashing Ring with Virtual Nodes
 - **Scenario:** Design a distributed cache consistent hashing ring that maps keys to servers with virtual nodes to ensure even distribution and minimal key migration on node addition/removal.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class ConsistentHashRouter<T> {
       private final int numberOfReplicas;
       private final SortedMap<Integer, T> circle = new ConcurrentSkipListMap<>();
@@ -7747,7 +7747,7 @@
 ### Q453: Coding Challenge: Distributed ID Generator (Twitter Snowflake Algorithm)
 - **Scenario:** Implement Twitter's Snowflake 64-bit ID generator in Java: 1 bit unused, 41 bits timestamp (millis), 5 bits datacenter ID, 5 bits worker ID, 12 bits sequence number ($4096$ IDs/ms).
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class SnowflakeIdGenerator {
       private static final long EPOCH = 1704067200000L; // Custom Epoch (2024-01-01)
       private static final long WORKER_ID_BITS = 5L;
@@ -7811,7 +7811,7 @@
 ### Q454: Coding Challenge: Sliding Window Maximum in O(N) Time
 - **Scenario:** Given an array of integers `nums` and a sliding window of size `k`, return the maximum elements in each sliding window in $O(N)$ time using a Monotonic Deque.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class SlidingWindowMaximum {
       public int[] maxSlidingWindow(int[] nums, int k) {
           if (nums == null || nums.length == 0 || k <= 0) return new int[0];
@@ -7847,7 +7847,7 @@
 ### Q455: Coding Challenge: Largest Rectangle in Histogram in O(N) Time
 - **Scenario:** Given an array of integers `heights` representing histogram bar heights where width of each bar is 1, find the area of the largest rectangle in $O(N)$ time.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class LargestRectangleInHistogram {
       public int largestRectangleArea(int[] heights) {
           int n = heights.length;
@@ -7874,7 +7874,7 @@
 ### Q456: Coding Challenge: Maximal Rectangle in Binary Matrix
 - **Scenario:** Given a 2D binary matrix filled with `'0'` and `'1'`, find the largest rectangle containing only `'1'`s and return its area in $O(M \times N)$ time.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class MaximalRectangle {
       public int maximalRectangle(char[][] matrix) {
           if (matrix == null || matrix.length == 0 || matrix[0].length == 0) return 0;
@@ -7900,7 +7900,7 @@
 ### Q457: Coding Challenge: Median of Two Sorted Arrays in O(log(min(M, N)))
 - **Scenario:** Given two sorted arrays `nums1` and `nums2` of size $M$ and $N$, find the median of the two sorted arrays in $O(\log(\min(M, N)))$ runtime complexity.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class MedianOfTwoSortedArrays {
       public double findMedianSortedArrays(int[] nums1, int[] nums2) {
           if (nums1.length > nums2.length) return findMedianSortedArrays(nums2, nums1); // Ensure nums1 is smaller
@@ -7941,7 +7941,7 @@
 ### Q458: Coding Challenge: Longest Common Subsequence (LCS) (Dynamic Programming)
 - **Scenario:** Given two strings `text1` and `text2`, return the length of their longest common subsequence using space-optimized Dynamic Programming.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class LongestCommonSubsequence {
       public int longestCommonSubsequence(String text1, String text2) {
           int m = text1.length(), n = text2.length();
@@ -7971,7 +7971,7 @@
 ### Q459: Coding Challenge: Edit Distance (Levenshtein Distance)
 - **Scenario:** Given two strings `word1` and `word2`, find the minimum operations (insert, delete, replace) required to convert `word1` to `word2`.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class EditDistance {
       public int minDistance(String word1, String word2) {
           int m = word1.length(), n = word2.length();
@@ -8002,7 +8002,7 @@
 ### Q460: Coding Challenge: 0/1 Knapsack & Unbounded Knapsack
 - **Scenario:** Given weights `w[]`, values `val[]`, and knapsack capacity `W`, compute maximum total value for both 0/1 Knapsack (each item at most once) and Unbounded Knapsack (unlimited copies).
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class KnapsackProblems {
       // 0/1 Knapsack (Traverse backwards in 1D DP to prevent reuse)
       public static int zeroOneKnapsack(int[] w, int[] val, int W) {
@@ -8033,7 +8033,7 @@
 ### Q461: Coding Challenge: Regular Expression Matching ('.' and '*')
 - **Scenario:** Implement regular expression matching with support for `.` (matches any single character) and `*` (matches zero or more of preceding element).
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class RegexMatcher {
       public boolean isMatch(String s, String p) {
           int m = s.length(), n = p.length();
@@ -8073,7 +8073,7 @@
 ### Q462: Coding Challenge: N-Queens Problem with Bitmask Optimization
 - **Scenario:** Place $N$ non-attacking queens on an $N \times N$ chessboard. Return all distinct board configurations, optimized via bitwise operations.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class NQueensSolver {
       public List<List<String>> solveNQueens(int n) {
           List<List<String>> solutions = new ArrayList<>();
@@ -8113,7 +8113,7 @@
 ### Q463: Coding Challenge: Sudoku Solver with Backtracking & Bit Constraints
 - **Scenario:** Solve a 9x9 Sudoku puzzle by filling empty cells (`'.'`) ensuring rows, columns, and 3x3 boxes contain digits 1–9 without duplicates.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class SudokuSolver {
       private int[] rowMask = new int[9];
       private int[] colMask = new int[9];
@@ -8168,7 +8168,7 @@
 ### Q464: Coding Challenge: Maximum Frequency Stack (FreqStack in O(1))
 - **Scenario:** Implement `FreqStack` which pushes elements and pops the most frequent element. If there is a tie, pop the element closest to the top of the stack, in $O(1)$ time.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class FreqStack {
       private final Map<Integer, Integer> freqMap = new HashMap<>();
       private final Map<Integer, Deque<Integer>> groupMap = new HashMap<>();
@@ -8198,7 +8198,7 @@
 ### Q465: Coding Challenge: Alien Dictionary (Topological Sort on Directed Graph)
 - **Scenario:** Given a sorted dictionary of an alien language's words, derive the unique alphabetical ordering of letters. If order is invalid or has cycles, return `""`.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class AlienDictionary {
       public String alienOrder(String[] words) {
           Map<Character, Set<Character>> graph = new HashMap<>();
@@ -8254,7 +8254,7 @@
 ### Q466: Coding Challenge: Network Delay Time (Dijkstra's Algorithm)
 - **Scenario:** Given network travel times `times[i] = (u, v, w)` across $N$ nodes from source $K$, find the time it takes for all nodes to receive the signal using Dijkstra's Algorithm.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class NetworkDelayTime {
       public int networkDelayTime(int[][] times, int n, int k) {
           Map<Integer, List<int[]>> graph = new HashMap<>();
@@ -8301,7 +8301,7 @@
 ### Q467: Coding Challenge: Minimum Spanning Tree (Kruskal's with Union-Find)
 - **Scenario:** Given a connected undirected weighted graph, find the minimum total edge weight connecting all nodes using Kruskal's Algorithm with Path Compression and Union-by-Rank.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class KruskalMST {
       public static class DisjointSet {
           private final int[] parent;
@@ -8358,7 +8358,7 @@
 ### Q468: Coding Challenge: Basic Calculator with Nested Parentheses
 - **Scenario:** Implement a basic calculator to evaluate a valid mathematical string expression containing `+`, `-`, `*`, `/`, non-negative integers, and nested parentheses `(` and `)`.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class BasicCalculator {
       public int calculate(String s) {
           Deque<Object> stack = new ArrayDeque<>();
@@ -8413,7 +8413,7 @@
 ### Q469: Coding Challenge: Thread-Safe Publish-Subscribe Event Bus
 - **Scenario:** Build a lightweight, high-performance in-memory pub-sub event bus from scratch supporting topic wildcards and thread-safe async delivery.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class AsyncEventBus {
       private final Map<String, List<Consumer<Object>>> subscribers = new ConcurrentHashMap<>();
       private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -8448,7 +8448,7 @@
 ### Q470: Coding Challenge: Custom Java Stream Gatherer (JEP 461 Windowing)
 - **Scenario:** In Java 22 / 24, implement a custom `Gatherer` that groups an incoming stream into fixed-size chunks/windows (e.g. `Stream.of(1,2,3,4,5).gather(chunk(2))` $\to$ `[1,2], [3,4], [5]`).
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   import java.util.stream.Gatherer;
 
   public class StreamGatherers {
@@ -8478,7 +8478,7 @@
 ### Q471: Coding Challenge: Lock-Free Atomic Treiber Stack
 - **Scenario:** Implement a lock-free LIFO Stack using atomic compare-and-swap (CAS) via `AtomicReference`.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class TreiberStack<E> {
       private static class Node<E> {
           final E item;
@@ -8515,7 +8515,7 @@
 ### Q472: Coding Challenge: Lock-Free Michael-Scott Atomic Queue
 - **Scenario:** Implement the famous Michael-Scott lock-free FIFO queue using `AtomicReference` with a dummy sentinel node and tail-swinging CAS operations.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class MichaelScottQueue<E> {
       private static class Node<E> {
           final E val;
@@ -8573,7 +8573,7 @@
 ### Q473: Coding Challenge: Trie with Autocomplete and Wildcard Search
 - **Scenario:** Implement a Trie supporting `insert(word)`, `search(word)`, `startsWith(prefix)`, `autocomplete(prefix, limit)`, and wildcard character search where `.` matches any letter.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class AutoCompleteTrie {
       private static class TrieNode {
           final TrieNode[] children = new TrieNode[26];
@@ -8624,7 +8624,7 @@
 ### Q474: Coding Challenge: Inverted Index & Term Frequency Search
 - **Scenario:** Build an in-memory Inverted Index engine that ingests text documents and answers multi-word Boolean `AND` queries ranked by term frequency.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class InvertedIndex {
       // term -> (docId -> frequency)
       private final Map<String, Map<Integer, Integer>> index = new HashMap<>();
@@ -8670,7 +8670,7 @@
 ### Q475: Coding Challenge: Streaming Zero-Copy JSON Lexer / Tokenizer
 - **Scenario:** Implement a fast, allocation-free streaming JSON tokenizer that parses JSON tokens (Object Start/End, Array Start/End, String, Number, Boolean) from a character stream without regex or object allocations.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class StreamingJsonLexer {
       public enum TokenType { START_OBJECT, END_OBJECT, START_ARRAY, END_ARRAY, COLON, COMMA, STRING, NUMBER, BOOLEAN, NULL, EOF }
 
@@ -8742,7 +8742,7 @@
 ### Q476: Coding Challenge: Red-Black Tree Left and Right Rotations
 - **Scenario:** Implement the canonical left and right tree rotation primitives required for Red-Black Tree and AVL tree balancing.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class BinaryTreeRotations {
       public static class TreeNode {
           int val;
@@ -8787,7 +8787,7 @@
 ### Q477: Coding Challenge: Meeting Rooms II / Interval Partitioning
 - **Scenario:** Given an array of meeting time intervals `intervals[i] = [start_i, end_i]`, find the minimum number of conference rooms required using a Min-Heap.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class MeetingRoomsII {
       public int minMeetingRooms(int[][] intervals) {
           if (intervals == null || intervals.length == 0) return 0;
@@ -8816,7 +8816,7 @@
 ### Q478: Coding Challenge: Trapping Rain Water II (3D Elevation Map)
 - **Scenario:** Given an $M \times N$ matrix of positive integers representing the height of each unit cell in a 2D elevation map, compute the total volume of water it can trap after raining.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class TrappingRainWaterII {
       private record Cell(int row, int col, int height) implements Comparable<Cell> {
           @Override
@@ -8866,7 +8866,7 @@
 ### Q479: Coding Challenge: Word Ladder II (All Shortest Transformation Paths)
 - **Scenario:** Given two words `beginWord` and `endWord`, and a dictionary `wordList`, find all shortest transformation sequences from `beginWord` to `endWord` using Bidirectional BFS + DFS Backtracking.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class WordLadderII {
       public List<List<String>> findLadders(String beginWord, String endWord, List<String> wordList) {
           Set<String> dict = new HashSet<>(wordList);
@@ -8934,7 +8934,7 @@
 ### Q480: Coding Challenge: Serialize and Deserialize N-ary Tree
 - **Scenario:** Design an algorithm to serialize and deserialize an N-ary tree to and from a compact string format.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class CodecNaryTree {
       public static class Node {
           public int val;
@@ -8981,7 +8981,7 @@
 ### Q481: Coding Challenge: Subarray Sum Equals K in O(N) Time
 - **Scenario:** Given an array of integers `nums` and an integer `k`, find the total number of continuous subarrays whose sum equals `k` in $O(N)$ time.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class SubarraySumEqualsK {
       public int subarraySum(int[] nums, int k) {
           int count = 0, currentSum = 0;
@@ -9007,7 +9007,7 @@
 ### Q482: Coding Challenge: Count of Smaller Numbers After Self (Binary Indexed Tree)
 - **Scenario:** Given an integer array `nums`, return an array `counts` where `counts[i]` is the number of smaller elements to the right of `nums[i]` in $O(N \log N)$ time.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class CountSmallerAfterSelf {
       public List<Integer> countSmaller(int[] nums) {
           int n = nums.length;
@@ -9041,7 +9041,7 @@
 ### Q483: Coding Challenge: Range Sum Query 2D - Mutable (2D Binary Indexed Tree)
 - **Scenario:** Implement a 2D Mutable Range Sum query data structure supporting $O(\log M \log N)$ point updates and 2D rectangular range sum queries.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class NumMatrix2DMutable {
       private final int[][] tree;
       private final int[][] nums;
@@ -9096,7 +9096,7 @@
 ### Q484: Coding Challenge: Design Concurrent Hit Counter (Sliding Window)
 - **Scenario:** Design a high-concurrency hit counter recording hits in the past 5 minutes (300 seconds) without locking, using atomic circular arrays.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class ConcurrentHitCounter {
       private final int WINDOW_SIZE = 300;
       private final AtomicLongArray times = new AtomicLongArray(WINDOW_SIZE);
@@ -9133,7 +9133,7 @@
 ### Q485: Coding Challenge: Distributed Rate Limiter with Redis Lua Script
 - **Scenario:** Implement an atomic sliding window rate limiter in Redis Lua script to guarantee zero race conditions under distributed traffic.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class RedisSlidingWindowRateLimiter {
       // Redis Lua Script: Atomic Sliding Window Log
       public static final String LUA_SCRIPT = """
@@ -9162,7 +9162,7 @@
 ### Q486: Coding Challenge: Longest Increasing Path in a Matrix
 - **Scenario:** Given an $M \times N$ matrix of integers, return the length of the longest strictly increasing path using DFS with Memoization.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class LongestIncreasingPathInMatrix {
       private static final int[][] DIRS = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}};
 
@@ -9202,7 +9202,7 @@
 ### Q487: Coding Challenge: Reconstruct Itinerary (Hierholzer's Eulerian Path)
 - **Scenario:** Given airline tickets `[from, to]`, reconstruct the itinerary departing from `"JFK"` using all tickets exactly once. In case of multiple valid itineraries, return the lexicographically smallest using Hierholzer's Algorithm.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class ReconstructItinerary {
       public List<String> findItinerary(List<List<String>> tickets) {
           Map<String, PriorityQueue<String>> graph = new HashMap<>();
@@ -9230,7 +9230,7 @@
 ### Q488: Coding Challenge: Bus Routes (BFS on Graph of Routes)
 - **Scenario:** You are given bus routes where `routes[i]` is a cyclic bus route. Return the minimum number of buses you must take to travel from source stop `source` to target stop `target`.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class BusRoutes {
       public int numBusesToDestination(int[][] routes, int source, int target) {
           if (source == target) return 0;
@@ -9277,7 +9277,7 @@
 ### Q489: Coding Challenge: Burst Balloons (Matrix Chain Multiplication DP)
 - **Scenario:** Given $N$ balloons with numbers `nums`, bursting balloon $i$ yields `nums[i-1] * nums[i] * nums[i+1]` coins. Return the maximum coins you can collect by bursting all balloons wisely.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class BurstBalloons {
       public int maxCoins(int[] nums) {
           int n = nums.length;
@@ -9310,7 +9310,7 @@
 ### Q490: Coding Challenge: Palindrome Partitioning II (Minimum Cuts)
 - **Scenario:** Given string `s`, partition `s` such that every substring is a palindrome. Return the minimum cuts needed for a palindrome partitioning.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class PalindromePartitioningII {
       public int minCut(String s) {
           int n = s.length();
@@ -9337,7 +9337,7 @@
 ### Q491: Coding Challenge: Critical Connections in a Network (Tarjan's Bridges)
 - **Scenario:** Find all critical connections (bridges) in a network such that removing any one disconnects the network, using Tarjan's Bridge-Finding Algorithm in $O(V + E)$ time.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class CriticalConnections {
       private int timer = 0;
 
@@ -9381,7 +9381,7 @@
 ### Q492: Coding Challenge: Strongly Connected Components (Kosaraju's Algorithm)
 - **Scenario:** Given a directed graph, compute all Strongly Connected Components (SCCs) using Kosaraju's Two-Pass Algorithm.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class KosarajuSCC {
       public List<List<Integer>> getSCCs(int n, List<List<Integer>> adj) {
           Deque<Integer> stack = new ArrayDeque<>();
@@ -9432,7 +9432,7 @@
 ### Q493: Coding Challenge: All Nodes Distance K in Binary Tree
 - **Scenario:** Given a binary tree root, a target node, and an integer $K$, return the values of all nodes at distance $K$ from the target node in $O(N)$ time.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class NodesDistanceK {
       public static class TreeNode {
           int val;
@@ -9481,7 +9481,7 @@
 ### Q494: Coding Challenge: In-Memory File System with Path Navigation
 - **Scenario:** Design an in-memory file system that supports `ls(path)`, `mkdir(path)`, `addContentToFile(filePath, content)`, and `readContentFromFile(filePath)`.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class InMemoryFileSystem {
       private static class FileNode {
           boolean isFile = false;
@@ -9541,7 +9541,7 @@
 ### Q495: Coding Challenge: Task Scheduler with Cooldown Period
 - **Scenario:** Given a char array representing tasks and an integer $n$ cooling time between identical tasks, return the minimum intervals required to complete all tasks.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class TaskScheduler {
       public int leastInterval(char[] tasks, int n) {
           int[] freq = new int[26];
@@ -9570,7 +9570,7 @@
 ### Q496: Coding Challenge: Concatenated Words (Trie + DFS with Memoization)
 - **Scenario:** Given an array of words (without duplicates), return all concatenated words in the given list of words that can be formed by concatenating at least two shorter words in the list.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class ConcatenatedWordsFinder {
       public List<String> findAllConcatenatedWordsInADict(String[] words) {
           Set<String> wordSet = new HashSet<>(Arrays.asList(words));
@@ -9611,7 +9611,7 @@
 ### Q497: Coding Challenge: Remove Invalid Parentheses (BFS for Minimum Removals)
 - **Scenario:** Remove the minimum number of invalid parentheses in order to make the input string valid. Return all unique possible valid results using Breadth-First Search.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class RemoveInvalidParentheses {
       public List<String> removeInvalidParentheses(String s) {
           List<String> res = new ArrayList<>();
@@ -9663,7 +9663,7 @@
 ### Q498: Coding Challenge: Search Autocomplete System with Trie and Top-K Min-Heap
 - **Scenario:** Design a real-time search autocomplete system that stores sentences and their search frequencies, returning the top 3 historical sentences matching the user's keystroke prefix.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class AutocompleteSystem {
       private static class TrieNode {
           final Map<Character, TrieNode> children = new HashMap<>();
@@ -9727,7 +9727,7 @@
 ### Q499: Coding Challenge: Custom Bounded Thread Pool with Work-Stealing Queues
 - **Scenario:** Build a multi-threaded execution pool from scratch where each worker thread maintains a local work deque, stealing tasks from other threads' tails when idle to minimize contention.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class WorkStealingThreadPool {
       private final int workerCount;
       private final WorkerThread[] threads;
@@ -9801,7 +9801,7 @@
   - $O(1)$ order cancellation and $O(1)$ order execution against best bid/ask.
   - Continuous crossing engine that executes matched trades and updates book depths in real time.
 - **Coding Interview Implementation:**
-  ```java`
+  ```java
   public class LimitOrderBookEngine {
       public enum Side { BUY, SELL }
 

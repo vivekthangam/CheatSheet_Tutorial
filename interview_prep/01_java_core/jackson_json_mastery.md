@@ -99,7 +99,7 @@ Jackson is engineered in three distinct, modular layers:
 
 ### 2.1 Jackson 3-Tier Layered Processing Architecture
 
-```mermaid`
+```mermaid
 flowchart TD
     RawInput["Raw JSON Input<br/>(InputStream / byte[] / String)"] --> CoreFactory["JsonFactory<br/>(BufferRecycler, Charset UTF-8)"]
 
@@ -134,7 +134,7 @@ flowchart TD
 
 ### 2.2 Low-Level Streaming Token State Machine
 
-```mermaid`
+```mermaid
 stateDiagram-v2
     [*] --> START_OBJECT: Read '{'
     START_OBJECT --> FIELD_NAME: Read '"fieldName":'
@@ -165,7 +165,7 @@ stateDiagram-v2
 
 ### 2.3 Polymorphic Type Resolution & Vulnerability Attack Vector
 
-```mermaid`
+```mermaid
 flowchart TD
     Payload["Inbound JSON Payload<br/>{'@class': 'org.apache.xalan.TemplatesImpl', 'transletBytecodes': '...'}"] --> Mapper["ObjectMapper.readValue()"]
 
@@ -193,7 +193,7 @@ flowchart TD
 
 ### 2.4 High-Performance Blackbird Bytecode Optimization Pipeline
 
-```mermaid`
+```mermaid
 flowchart LR
     subgraph ClassicReflection ["Standard Jackson Reflection"]
         ClassRef["Domain Class"] --> MethodReflect["java.lang.reflect.Method.invoke()<br/>JVM Security Checks + Boxing/Unboxing Overhead"]
@@ -217,7 +217,7 @@ flowchart LR
 
 ### 2.5 Java 17+ Record Compact Constructor Deserialization Flow
 
-```mermaid`
+```mermaid
 flowchart TD
     JSON["Inbound JSON: {'userId': 'U100', 'balance': -50.00}"] --> Parser["JsonParser"]
     Parser --> RecordCollector["Record Property Value Extraction"]
@@ -261,7 +261,7 @@ Jackson mitigates this via `BufferRecycler`:
 ### 3.2 UTF-8 Direct Byte Stream Parsing vs String Reader Overhead
 A common anti-pattern is converting incoming network byte buffers into `java.lang.String` before passing them to Jackson:
 
-```java`
+```java
 // ❌ ANTI-PATTERN: Double allocation and character decoding overhead!
 String json = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
 Order order = mapper.readValue(json, Order.class);
@@ -271,7 +271,7 @@ Order order = mapper.readValue(json, Order.class);
 1. `new String(...)` allocates a continuous UTF-16 `byte[]` array on the heap and decodes every UTF-8 byte into a Java `char`.
 2. When Jackson parses a `String`, it must read UTF-16 chars and copy them into its internal `TextBuffer`.
 3. **The Clean Fast-Path:**
-   ```java`
+   ```java
    // ✅ CLEAN: Jackson parses UTF-8 bytes directly with zero intermediate String allocation!
    Order order = mapper.readValue(inputStream, Order.class);
    ```
@@ -315,7 +315,7 @@ Jackson provides two bytecode acceleration modules:
 ### Engine 1: High-Performance Zero-Allocation Streaming Parser & Generator
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.jackson.streaming;
 
 import com.fasterxml.jackson.core.*;
@@ -404,7 +404,7 @@ public class ZeroAllocStreamingEngine {
 ### Engine 2: Dynamic Tree Model Transformer & RFC 6902 JSON Patch Pipeline
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.jackson.tree;
 
 import com.fasterxml.jackson.core.JsonPointer;
@@ -522,7 +522,7 @@ public class JsonTreePatchEngine {
 ### Engine 3: Hardened Polymorphic Type Handling & RCE Defense Gateway
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.jackson.security;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
@@ -592,7 +592,7 @@ public class HardenedPolymorphicEngine {
 ### Engine 4: Contextual Custom Serializer & Deserializer Suite
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.jackson.custom;
 
 import com.fasterxml.jackson.core.JsonGenerator;
@@ -686,7 +686,7 @@ public class ContextualSerializationEngine {
 ### Engine 5: Modern Java 17/21/25 Record, Sealed Interface & Optional Serialization
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.jackson.records;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
@@ -757,7 +757,7 @@ public class ModernJavaRecordEngine {
 ### Engine 6: High-Throughput Bytecode Accelerated ObjectMapper Factory with MixIns
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.jackson.factory;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -827,7 +827,7 @@ public final class OptimizedMapperFactory {
 ### Engine 7: Deep JSON Diff & Audit Logging Engine
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.jackson.diff;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -912,7 +912,7 @@ public class JsonDiffAuditEngine {
 ### Engine 8: NDJSON (Newline Delimited JSON) Streaming Pipeline with Reactive Backpressure
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.jackson.ndjson;
 
 import com.fasterxml.jackson.databind.MappingIterator;
@@ -1048,13 +1048,13 @@ public class NdjsonStreamingEngine<T> {
 - **Symptom:** Production payment gateway servers compromised; unauthorized root shell executed on Kubernetes containers.
 - **Root Cause Analysis:** A developer enabled `mapper.enableDefaultTyping()` to support polymorphic deserialization. An external attacker submitted a malicious JSON payload with `@class: "org.springframework.context.support.FileSystemXmlApplicationContext"`, triggering remote XML bean download and arbitrary code execution.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Catastrophic RCE vulnerability! Allows any class on classpath to be instantiated
   ObjectMapper mapper = new ObjectMapper();
   mapper.enableDefaultTyping(ObjectMapper.DefaultTyping.NON_FINAL);
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Strict whitelist validation via BasicPolymorphicTypeValidator
   PolymorphicTypeValidator ptv = BasicPolymorphicTypeValidator.builder()
           .allowIfBaseType("com.enterprise.billing.PaymentMethod")
@@ -1072,14 +1072,14 @@ public class NdjsonStreamingEngine<T> {
 - **Symptom:** Month-end financial ledger showed unexplained discrepancies of \$42,000 across 10 million transactions.
 - **Root Cause Analysis:** Transaction amounts were modeled as `double` and deserialized without specifying `USE_BIG_DECIMAL_FOR_FLOATS`. Floating-point binary representation introduced cumulative truncation errors ($0.1 + 0.2 = 0.30000000000000004$).
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Deserializing financial amounts into double leads to IEEE 754 precision loss
   public class Invoice {
       public double amount;
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Standardize strictly on BigDecimal with explicit scale
   public record Invoice(
       @JsonSerialize(using = ContextualSerializationEngine.CurrencyBigDecimalSerializer.class)
@@ -1098,7 +1098,7 @@ public class NdjsonStreamingEngine<T> {
   - Running Jackson 2.14 with default `JsonFactory` on Virtual Threads.
 - **The Enterprise Refactoring:**
   - Upgraded to Jackson 2.16+ and configured the global shared bounded recycler pool:
-    ```java`
+    ```java
     // ✅ REFACTORED: Shared bounded recycler pool prevents virtual thread memory leaks
     JsonFactory factory = JsonFactory.builder()
             .recyclerPool(JsonRecyclerPools.sharedBoundedPool())
@@ -1113,13 +1113,13 @@ public class NdjsonStreamingEngine<T> {
 - **Symptom:** Deploying a new version of the User microservice caused the Order, Billing, and Shipping microservices to simultaneously crash.
 - **Root Cause Analysis:** The User service added an additive field (`rewardsTier: "GOLD"`). Downstream services had default Jackson configuration where `FAIL_ON_UNKNOWN_PROPERTIES` was enabled, causing immediate `UnrecognizedPropertyException` failures on every API call.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Default mapper fails when unexpected properties appear in evolving APIs
   ObjectMapper mapper = new ObjectMapper();
   User user = mapper.readValue(responseBody, User.class); // CRASH!
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Tolerate additive schema evolutions cleanly
   ObjectMapper mapper = new ObjectMapper();
   mapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
@@ -1132,7 +1132,7 @@ public class NdjsonStreamingEngine<T> {
 - **Symptom:** Worker threads hung at 100% CPU before crashing with `java.lang.StackOverflowError`.
 - **Root Cause Analysis:** Bidirectional JPA relationship between `Department` and `Employee`. Jackson recursively serialized Department $\to$ Employees $\to$ Department $\to$ Employees until thread stack exhausted.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Infinite circular recursion during serialization
   public class Department {
       public List<Employee> employees;
@@ -1142,7 +1142,7 @@ public class NdjsonStreamingEngine<T> {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Manage bidirectional references or serialize identity IDs
   public class Department {
       @JsonManagedReference
@@ -1161,7 +1161,7 @@ public class NdjsonStreamingEngine<T> {
 - **Symptom:** Database stored appointments scheduled for 9:00 AM as 3:30 AM in IST (5.5 hour shift).
 - **Root Cause Analysis:** Default Jackson serialization encoded dates as epoch timestamps without registering `JavaTimeModule`, causing serializers to format timestamps using the server's local machine timezone instead of UTC ISO-8601 strings.
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Enforce ISO-8601 UTC string serialization
   ObjectMapper mapper = new ObjectMapper();
   mapper.registerModule(new JavaTimeModule());
@@ -1175,7 +1175,7 @@ public class NdjsonStreamingEngine<T> {
 - **Symptom:** Under concurrent load, 1 out of 500 requests threw `ConcurrentModificationException` inside `SerializerCache`.
 - **Root Cause Analysis:** An endpoint dynamically configured the shared singleton `ObjectMapper` during request execution: `if (isAdmin) mapper.enable(SerializationFeature.INDENT_OUTPUT);`.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Mutating shared ObjectMapper configuration at runtime!
   @GetMapping("/report")
   public String getReport(@RequestParam boolean pretty) {
@@ -1184,7 +1184,7 @@ public class NdjsonStreamingEngine<T> {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Use immutable ObjectWriter for per-request customization
   @GetMapping("/report")
   public String getReport(@RequestParam boolean pretty) {
@@ -1391,7 +1391,7 @@ public class NdjsonStreamingEngine<T> {
 - **Candidate Answer:**
   1. Register the `JavaTimeModule` on the `ObjectMapper`.
   2. Disable `SerializationFeature.WRITE_DATES_AS_TIMESTAMPS`.
-  ```java`
+  ```java
   ObjectMapper mapper = new ObjectMapper();
   mapper.registerModule(new JavaTimeModule());
   mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
@@ -1406,7 +1406,7 @@ public class NdjsonStreamingEngine<T> {
 
 The following production test harness verifies the thread safety, streaming accuracy, polymorphic security, and record validation of our Jackson engines under extreme multi-threaded saturation:
 
-```java`
+```java
 package com.enterprise.jackson.test;
 
 import com.enterprise.jackson.custom.ContextualSerializationEngine;
@@ -1859,7 +1859,7 @@ Understanding every flag in Jackson's configuration catalog is essential for bui
 
 To protect against algorithmic Denial-of-Service (DoS) and memory exhaustion attacks via crafted JSON payloads, Jackson 2.15 introduced `StreamReadConstraints`:
 
-```java`
+```java
 package com.enterprise.jackson.config;
 
 import com.fasterxml.jackson.core.JsonFactory;
@@ -1894,7 +1894,7 @@ public final class HardenedStreamConstraintsConfig {
 
 In enterprise Spring Boot applications, `ObjectMapper` should be customized globally using `Jackson2ObjectMapperBuilderCustomizer` rather than replacing the bean directly. This preserves Spring's auto-configured modules (like JSR-310 and ParameterNames):
 
-```java`
+```java
 package com.enterprise.jackson.spring;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -1954,7 +1954,7 @@ public class EnterpriseJacksonAutoConfiguration {
 
 In event-driven architectures, serializing domain events to Kafka topics requires a dedicated, zero-overhead Serializer/Deserializer (SerDe) that embeds schema type headers and verifies class whitelisting:
 
-```java`
+```java
 package com.enterprise.jackson.kafka;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -2060,7 +2060,7 @@ public final class KafkaJacksonSerDe {
 When compiling Java microservices to GraalVM Native Images (SubstrateVM), reflection is resolved at build time. Because Jackson heavily relies on runtime reflection, any DTO or Record missing from GraalVM's reflection configuration will trigger runtime `ClassNotFoundException` or silent serialization failures.
 
 #### 1. Modern Spring Boot 3 AOT Runtime Hints:
-```java`
+```java
 package com.enterprise.jackson.aot;
 
 import com.enterprise.jackson.records.ModernJavaRecordEngine;
@@ -2094,7 +2094,7 @@ public class JacksonReflectionHintsRegistrar implements RuntimeHintsRegistrar {
 ```
 
 #### 2. Manual `reflect-config.json` Specification:
-```json`
+```json
 [
   {
     "name": "com.enterprise.jackson.records.ModernJavaRecordEngine$CustomerOrder",
@@ -2123,7 +2123,7 @@ public class JacksonReflectionHintsRegistrar implements RuntimeHintsRegistrar {
 
 When polymorphic discriminator values must be looked up dynamically from a database, distributed cache, or version registry rather than hardcoded in `@JsonSubTypes` annotations:
 
-```java`
+```java
 package com.enterprise.jackson.polymorphic;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
@@ -2190,7 +2190,7 @@ public class DynamicRegistryTypeIdResolver extends TypeIdResolverBase {
 
 In many external vendor APIs, the discriminator property is situated in an outer wrapping envelope rather than inside the object itself:
 
-```java`
+```java
 package com.enterprise.jackson.polymorphic;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;

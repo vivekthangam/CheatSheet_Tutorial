@@ -1,0 +1,9 @@
+.git
+.venv
+docs_viewer/.venv
+node_modules
+.vitepress/dist
+.vitepress/cache
+__pycache__
+*.pyc
+.pytest_cache

@@ -27,7 +27,7 @@
 
 ## 🏛️ Architectural Blueprint: Modern Java 21–25 Core Innovations
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph JavaModern["Modern Java Architectural Revolution (JDK 21 - 25)"]
         subgraph Loom["Project Loom: High-Throughput Concurrency"]
@@ -132,7 +132,7 @@ flowchart TD
     2. **Blocks Concurrency**: Limiting virtual threads to a pool of 500 defeats their purpose—you artificially restrict throughput when the JVM could handle 100,000 concurrent tasks.
     3. **ThreadLocal Contamination**: Reusing pooled virtual threads causes `ThreadLocal` memory leaks and cross-request state contamination.
   - **The Idiomatic Modern Pattern**:
-    ```java`
+    ```java
     try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
         executor.submit(() -> fetchOrder(orderId));
     } // Closes and drains tasks automatically!
@@ -257,7 +257,7 @@ flowchart TD
 - **Standout Technical Answer:**
   - Traditional `jstack <PID>` or `Thread.getAllStackTraces()` dumps **only platform threads**; printing 1,000,000 stack traces would produce a 2GB file and freeze the JVM!
   - **Modern Thread Dump Format**:
-    ```bash`
+    ```bash
     jcmd <PID> Thread.dump_to_file -format=json /tmp/threads.json
     ```
   - Outputs an open, structured JSON format grouping virtual threads by their Structured Concurrency scopes and Continuation state, allowing tools to aggregate identical wait states.
@@ -316,7 +316,7 @@ flowchart TD
 ### Q20: How do you create and name Virtual Threads using the Modern Fluent API?
 - **What the Interviewer Evaluates:** Fluent API mastery in Java 21+.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   // 1. Create an unstarted virtual thread with name:
   Thread vThread = Thread.ofVirtual()
       .name("order-worker-", 1) // Auto-increments: order-worker-1, order-worker-2
@@ -354,7 +354,7 @@ flowchart TD
 ### Q22: How does `StructuredTaskScope.ShutdownOnFailure` implement the "Fail-Fast Fan-Out" pattern?
 - **What the Interviewer Evaluates:** Modern multi-task execution patterns with error propagation.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public OrderResponse handleOrder(String orderId) throws ExecutionException, InterruptedException {
       try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
           // Fork subtasks onto virtual threads:
@@ -376,7 +376,7 @@ flowchart TD
 ### Q23: How does `StructuredTaskScope.ShutdownOnSuccess` implement the "First-to-Respond Racing" pattern?
 - **What the Interviewer Evaluates:** Speculative execution and redundancy racing.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public WeatherData getFastestWeather() throws ExecutionException, InterruptedException {
       try (var scope = new StructuredTaskScope.ShutdownOnSuccess<WeatherData>()) {
           // Query two redundant providers:
@@ -419,7 +419,7 @@ flowchart TD
 ### Q26: How do you declare, bind, and read a `ScopedValue` in Java 21+?
 - **What the Interviewer Evaluates:** Syntax and runtime API for Scoped Values.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public class SecurityContext {
       // 1. Declare ScopedValue as public static final:
       public static final ScopedValue<User> CURRENT_USER = ScopedValue.newInstance();
@@ -446,7 +446,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Lexical scoping and context shadowing.
 - **Standout Technical Answer:**
   - A Scoped Value can be re-bound in an inner nested scope to temporarily shadow the outer value:
-  ```java`
+  ```java
   ScopedValue.where(TENANT_ID, "Tenant-A").run(() -> {
       System.out.println(TENANT_ID.get()); // Prints "Tenant-A"
 
@@ -513,7 +513,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Extensibility of StructuredTaskScope for domain-specific coordination.
 - **Standout Technical Answer:**
   - Extend `StructuredTaskScope<T>` and override the protected **`handleComplete(Subtask<? extends T> subtask)`** method:
-  ```java`
+  ```java
   public class QuorumScope<T> extends StructuredTaskScope<T> {
       private final List<T> results = new CopyOnWriteArrayList<>();
       private final int quorum;
@@ -612,7 +612,7 @@ flowchart TD
 - **Standout Technical Answer:**
   - Historically, `switch` was restricted to primitives, strings, and enums. Type-based dispatch required ugly, error-prone `if-else` chains with manual casting.
   - Java 21 allows switching directly on **object types**, deconstructing patterns, and checking conditions in a single unified construct:
-  ```java`
+  ```java
   public String formatMessage(Object obj) {
       return switch (obj) {
           case Integer i -> String.format("int: %d", i);
@@ -632,7 +632,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** JEP 441 syntax evolution and disambiguating boolean logic.
 - **Standout Technical Answer:**
   - A **Guarded Pattern**combines a type pattern with an arbitrary boolean expression using the**`when`** keyword:
-  ```java`
+  ```java
   static String testString(Object obj) {
       return switch (obj) {
           case String s when s.length() == 0 -> "Empty string";
@@ -652,7 +652,7 @@ flowchart TD
 - **Standout Technical Answer:**
   - In legacy Java, switching on a `null` variable threw an immediate **`NullPointerException`** before evaluating any case!
   - In modern Java (Java 21+), `null` is a first-class citizen inside `switch`:
-    ```java`
+    ```java
     switch (obj) {
         case null -> System.out.println("Received null!");
         case String s -> System.out.println("String: " + s);
@@ -668,7 +668,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Structural data extraction without accessor boilerplate.
 - **Standout Technical Answer:**
   - Record Patterns unpack a record's components directly inside `instanceof` or `switch`:
-  ```java`
+  ```java
   public record Point(int x, int y) {}
   public record Circle(Point center, int radius) {}
 
@@ -687,7 +687,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Clean code idioms in modern pattern matching and exception handling.
 - **Standout Technical Answer:**
   - In Java 22+, the single underscore `_` denotes an **unnamed variable or pattern component** that is intentionally ignored:
-  ```java`
+  ```java
   // 1. Ignoring unused record components:
   if (obj instanceof Order(UUID id, _, _)) {
       System.out.println("Processing Order ID: " + id);
@@ -712,7 +712,7 @@ flowchart TD
 - **Standout Technical Answer:**
   - A case label **dominates** a subsequent case label if every value matching the second case would have already matched the first case.
   - **The Rule**: The Java compiler flags dominated cases as a **fatal compilation error**:
-  ```java`
+  ```java
   switch (obj) {
       case CharSequence cs -> System.out.println("CharSequence"); // Supertype!
       case String s -> System.out.println("String"); // 💥 COMPILE ERROR: Case is dominated by preceding case!
@@ -728,7 +728,7 @@ flowchart TD
 - **Standout Technical Answer:**
   - When switching over a `sealed` interface or class, the compiler knows the entire closed set of permitted subclasses.
   - If every permitted subclass is covered, the `switch` expression is **exhaustive**, and **NO `default` branch is required**:
-  ```java`
+  ```java
   public sealed interface PaymentMethod permits CreditCard, PayPal, Crypto {}
 
   String process(PaymentMethod pm) {
@@ -758,7 +758,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Understanding generic type erasure during pattern matching.
 - **Standout Technical Answer:**
   - You can switch on generic container types, but because of Java's runtime type erasure, you **cannot match on specific generic type arguments**:
-  ```java`
+  ```java
   switch (obj) {
       case List<?> list -> System.out.println("Any list"); // ✅ Legal: Unbounded wildcard
       case List<String> list -> ... // 💥 COMPILE ERROR: Cannot pattern match on erased type arguments!
@@ -781,7 +781,7 @@ flowchart TD
 ### Q51: How do Record Patterns interact with `null` values inside components?
 - **What the Interviewer Evaluates:** Deep deconstruction semantics with nullable fields.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public record Box(String item) {}
 
   Box box = new Box(null);
@@ -812,7 +812,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Return semantics from multi-line switch branches.
 - **Standout Technical Answer:**
   - When an arrow case `->` requires a multi-line block `{ ... }`, you use `yield` to return the branch's value:
-  ```java`
+  ```java
   String status = switch (statusCode) {
       case 200 -> "OK";
       case 500 -> {
@@ -829,7 +829,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Combining enum constants with type patterns in Java 21.
 - **Standout Technical Answer:**
   - **Yes!** Java 21 allows switching on an interface that enums implement, or mixing enum constants with general patterns:
-  ```java`
+  ```java
   switch (obj) {
       case Status.ACTIVE -> "System Active";
       case Status.INACTIVE -> "System Inactive";
@@ -844,7 +844,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Compiler scoping rules for pattern variables.
 - **Standout Technical Answer:**
   - Pattern variables are scoped strictly to where the condition has evaluated to `true`:
-  ```java`
+  ```java
   // 1. Legal: AND operator guarantees 's' is present:
   if (obj instanceof String s && s.length() > 5) {
       System.out.println(s.toUpperCase());
@@ -875,7 +875,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Reducing ceremony for beginner programs and CLI scripts.
 - **Standout Technical Answer:**
   - Eliminates the mandatory `public class Main` and `public static void main(String[] args)` ceremony:
-  ```java`
+  ```java
   // Legal modern Java program in a single file (no class declaration!):
   void main() {
       println("Hello, Modern Java!");
@@ -947,7 +947,7 @@ flowchart TD
   - This prevented validating or transforming arguments before invoking the superclass constructor without using ugly static helper methods.
   - **Flexible Constructor Bodies (Java 22+)**:
     - Allows executing validation, calculations, and parameter preparation statements **before** calling `super(...)`:
-    ```java`
+    ```java
     public class PositiveBigInteger extends BigInteger {
         public PositiveBigInteger(String val) {
             // Validation BEFORE calling super()!
@@ -976,7 +976,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Idiomatic record construction patterns.
 - **Standout Technical Answer:**
   - A compact constructor omits the parameter list and explicit field assignments:
-  ```java`
+  ```java
   public record Order(String id, List<Item> items) {
       public Order {
           // Validation:
@@ -1003,7 +1003,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Immutability state transitions in records.
 - **Standout Technical Answer:**
   - Because record fields are `final`, mutating an instance requires creating a new instance with updated fields:
-  ```java`
+  ```java
   public record User(String id, String email, boolean active) {
       public User withEmail(String newEmail) {
           return new User(this.id, newEmail, this.active);
@@ -1020,7 +1020,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Clean code practices avoiding temporary POJOs.
 - **Standout Technical Answer:**
   - Java allows declaring records **locally inside method bodies**:
-  ```java`
+  ```java
   public List<CustomerTotal> topCustomers(List<Order> orders) {
       // Local record: invisible outside this method!
       record CustomerSpend(Customer customer, BigDecimal total) {}
@@ -1040,7 +1040,7 @@ flowchart TD
 ### Q70: How do you inspect Sealed Classes via Reflection at runtime?
 - **What the Interviewer Evaluates:** Reflection APIs added in Java 17+.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   Class<?> clazz = PaymentMethod.class;
 
   // 1. Check if class is sealed:
@@ -1074,7 +1074,7 @@ flowchart TD
 ### Q73: How do Sealed Classes model Finite State Machines (FSM) safely?
 - **What the Interviewer Evaluates:** Enterprise domain modeling without invalid state transitions.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public sealed interface OrderState permits Draft, Submitted, Shipped, Cancelled {}
 
   public record Draft(String cartId) implements OrderState {}
@@ -1173,7 +1173,7 @@ flowchart TD
   - **`Collections.reverse(list)`**: Mutates the underlying list **in-place** ($O(N)$ write operation).
   - **`sequencedCollection.reversed()`**: Returns a **live, reverse-ordered VIEW** of the collection ($O(1)$ zero-allocation operation)!
   - If you modify the original collection, the change is instantly visible in the reversed view, and vice versa:
-  ```java`
+  ```java
   List<String> list = new ArrayList<>(List.of("A", "B", "C"));
   SequencedCollection<String> reversed = list.reversed();
   reversed.addFirst("D"); // Adds to the END of original list!
@@ -1230,7 +1230,7 @@ flowchart TD
 ### Q87: How does `Gatherers.windowSliding()` simplify time-series and rolling metrics calculations?
 - **What the Interviewer Evaluates:** Practical application of modern stream gatherers.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   List<Double> stockPrices = List.of(100.0, 102.0, 101.5, 105.0, 107.0);
 
   // Calculate 3-day simple moving average (SMA):
@@ -1246,7 +1246,7 @@ flowchart TD
 ### Q88: How does `Gatherers.mapConcurrent()` combine Streams with Project Loom Virtual Threads?
 - **What the Interviewer Evaluates:** High-throughput concurrent stream mapping.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   List<String> orderDetails = orderIds.stream()
       .gather(Gatherers.mapConcurrent(100, id -> fetchRemoteOrder(id)))
       .toList();
@@ -1346,7 +1346,7 @@ flowchart TD
 ### Q98: How do you partition a Stream into chunks of size $N$ using Stream Gatherers?
 - **What the Interviewer Evaluates:** Chunked batch processing pipelines.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   List<List<Order>> batches = orders.stream()
       .gather(Gatherers.windowFixed(500)) // Chunks of 500
       .toList();
@@ -1366,7 +1366,7 @@ flowchart TD
 ### Q100: How do you reverse a `SequencedMap` efficiently?
 - **What the Interviewer Evaluates:** Reverse map views in Java 21.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   SequencedMap<String, User> map = new LinkedHashMap<>();
   // Fill map...
 
@@ -1402,7 +1402,7 @@ flowchart TD
   - **Spatial Safety Guarantee**:
     - Every segment has a strict **size bound** in bytes (`segment.byteSize()`).
     - Attempting to read or write beyond the segment boundary throws an immediate **`IndexOutOfBoundsException`**in Java code,**preventing buffer overflow attacks and JVM segfaults**!
-  ```java`
+  ```java
   try (Arena arena = Arena.ofConfined()) {
       MemorySegment segment = arena.allocate(100); // 100 bytes
       segment.set(ValueLayout.JAVA_INT, 0, 42);   // ✅ Valid
@@ -1452,7 +1452,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Struct layout definitions in Project Panama.
 - **Standout Technical Answer:**
   - Given a C struct: `struct Point { int x; int y; double z; };`:
-  ```java`
+  ```java
   StructLayout pointLayout = MemoryLayout.structLayout(
       ValueLayout.JAVA_INT.withName("x"),
       ValueLayout.JAVA_INT.withName("y"),
@@ -1475,7 +1475,7 @@ flowchart TD
 ### Q107: How do you invoke a C Standard Library function (e.g. `strlen`, `puts`, `getpid`) using the Foreign Linker?
 - **What the Interviewer Evaluates:** Calling native functions without writing a single line of C.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   Linker linker = Linker.nativeLinker();
   SymbolLookup stdlib = linker.defaultLookup();
 
@@ -1510,7 +1510,7 @@ flowchart TD
 ### Q109: How do you implement a C `qsort` comparator callback in pure Java using Upcall Stubs?
 - **What the Interviewer Evaluates:** Advanced native callback plumbing.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public class NativeSort {
       // Java callback matching int compare(const void *a, const void *b)
       public static int compareInts(MemorySegment a, MemorySegment b) {
@@ -1554,7 +1554,7 @@ flowchart TD
 ### Q111: How do you convert a Java `DirectByteBuffer` to a Panama `MemorySegment`?
 - **What the Interviewer Evaluates:** Interoperability between NIO and Panama.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   ByteBuffer directBuf = ByteBuffer.allocateDirect(1024);
   MemorySegment segment = MemorySegment.ofBuffer(directBuf);
   // Operates directly on the underlying native memory with zero copying!
@@ -1583,7 +1583,7 @@ flowchart TD
 ### Q114: How do you read a null-terminated C string from a `MemorySegment`?
 - **What the Interviewer Evaluates:** String interop in Panama.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   // Read string starting at byte offset 0 until null terminator (\0):
   String javaString = segment.getString(0, StandardCharsets.UTF_8);
   ```
@@ -1595,7 +1595,7 @@ flowchart TD
 - **Standout Technical Answer:**
   - When C code returns a raw pointer (`char*`), Java does not know how large the allocation is. Panama wraps it in a **Zero-Length MemorySegment** (`byteSize() == 0`) to prevent unsafe reads.
   - To access data, the developer must explicitly "reinterpret" the segment, declaring the expected size and arena lifetime:
-    ```java`
+    ```java
     MemorySegment sizedSegment = rawPointer.reinterpret(1024, arena, (cleanupSegment) -> {
         // Optional native free callback
     });
@@ -1606,7 +1606,7 @@ flowchart TD
 ### Q116: How do you load a custom 3rd-party C library (e.g. `libcrypto.so` or `sqlite3.dll`)?
 - **What the Interviewer Evaluates:** Dynamic library loading in Panama.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   try (Arena arena = Arena.ofConfined()) {
       SymbolLookup sqlite = SymbolLookup.libraryLookup(Path.of("/usr/lib/libsqlite3.so"), arena);
       MemorySegment openFunc = sqlite.find("sqlite3_open").orElseThrow();
@@ -1619,7 +1619,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Modern memory-mapped file I/O in Panama.
 - **Standout Technical Answer:**
   - **Yes!** Panama provides `FileChannel.map()` returning a `MemorySegment`:
-  ```java`
+  ```java
   try (FileChannel channel = FileChannel.open(path, StandardOpenOption.READ);
        Arena arena = Arena.ofConfined()) {
       MemorySegment mapped = channel.map(FileChannel.MapMode.READ_ONLY, 0, channel.size(), arena);
@@ -1703,7 +1703,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Functional fluent API idioms.
 - **Standout Technical Answer:**
   - `s.transform(Function<? super String, ? extends R> f)` applies a function to the string and returns the result, enabling clean fluent pipelines:
-  ```java`
+  ```java
   String cleanToken = rawToken
       .strip()
       .transform(s -> s.replace("-", ""))
@@ -1755,7 +1755,7 @@ flowchart TD
 - **Standout Technical Answer:**
   - `template.formatted(arg1, arg2)` is an instance method equivalent to static `String.format(template, arg1, arg2)`.
   - Enables fluent chaining, especially with Text Blocks:
-  ```java`
+  ```java
   String query = """
       SELECT * FROM users WHERE status = '%s' AND age > %d
       """.formatted(status, minAge);
@@ -1792,7 +1792,7 @@ flowchart TD
 - **Standout Technical Answer:**
   - Modern CPUs feature **SIMD (Single Instruction, Multiple Data)** vector registers (AVX-512 on Intel/AMD, Neon/SVE on ARM).
   - The Vector API (`jdk.incubator.vector`) allows writing explicit vector arithmetic in pure Java:
-  ```java`
+  ```java
   var SPECIES = FloatVector.SPECIES_PREFERRED;
   for (int i = 0; i < a.length; i += SPECIES.length()) {
       var va = FloatVector.fromArray(SPECIES, a, i);
@@ -1872,7 +1872,7 @@ flowchart TD
 ### Q161: How do you design an idiomatic modern Java microservice domain model combining Records, Sealed Interfaces, and Pattern Matching?
 - **What the Interviewer Evaluates:** Holistic synthesis of modern Java language features.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   // 1. Sealed Interface models the closed domain event hierarchy (Sum Type)
   public sealed interface OrderEvent permits OrderCreated, PaymentProcessed, OrderCancelled {}
 
@@ -1912,7 +1912,7 @@ flowchart TD
 ### Q163: How do you implement a Zero-Ceremony REST Client with `java.net.http.HttpClient` and Records?
 - **What the Interviewer Evaluates:** Modern standard library HTTP client integration.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public class GitHubClient {
       private final HttpClient client = HttpClient.newHttpClient();
       private final ObjectMapper mapper = new ObjectMapper();
@@ -1937,7 +1937,7 @@ flowchart TD
 ### Q164: How do you unit test Virtual Threads and Structured Concurrency with JUnit 5?
 - **What the Interviewer Evaluates:** Testing modern concurrent code reliably.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   @Test
   void shouldFanOutTasksConcurrently() throws Exception {
       try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
@@ -1958,7 +1958,7 @@ flowchart TD
 - **What the Interviewer Evaluates:** Cleanest modern singleton idiom.
 - **Standout Technical Answer:**
   - **Enum Singleton**: Still the cleanest, most bulletproof approach:
-    ```java`
+    ```java
     public enum ConfigurationService {
         INSTANCE;
         public void load() { /* ... */ }
@@ -2156,7 +2156,7 @@ flowchart TD
 
 ### Modern Java Production VM Arguments Checklist
 
-```bash`
+```bash
 # 1. Enable Generational ZGC for sub-millisecond pauses:
 -XX:+UseZGC -XX:+ZGenerational
 

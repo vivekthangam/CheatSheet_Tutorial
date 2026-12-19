@@ -100,7 +100,7 @@ To avoid this, hardware engineers and compiler authors introduced:
 ## 1.2 The Two Primary Demons: Visibility and Instruction Reordering
 
 ### Demon 1: The Visibility Problem
-```java`
+```java
 public class VisibilityDemo {
     private static boolean running = true; // Non-volatile!
 
@@ -121,7 +121,7 @@ public class VisibilityDemo {
 **What happens in production?**
 The worker thread **NEVER STOPS**!
 The C2 JIT compiler looks at the loop, sees `running` is never modified inside the loop, and rewrites the machine code to:
-```assembly`
+```assembly
 if (running) {
     while (true) { } // Hoisted out of the loop!
 }
@@ -131,7 +131,7 @@ Furthermore, the CPU core running the thread caches `running = true` in its L1 c
 ---
 
 ### Demon 2: The Reordering Problem
-```java`
+```java
 int a = 0, b = 0;
 int x = 0, y = 0;
 
@@ -240,7 +240,7 @@ JSR-133 defines formal guarantees where Action $A \stackrel{hb}{\longrightarrow}
 
 ## 3.2 Mathematical Proof of Happens-Before (Volatile Piggybacking)
 
-```java`
+```java
 public class PiggybackingExample {
     private int regularData = 0;
     private volatile boolean ready = false;
@@ -296,7 +296,7 @@ Therefore, `regularData = 42` is guaranteed visible to Thread 2 without making `
 On x86-64, because the hardware already enforces Total Store Order (TSO), `LoadLoad`, `LoadStore`, and `StoreStore` barriers require **zero machine instructions (No-op)**!
 
 Only `StoreLoad` requires an instruction. HotSpot emits:
-```assembly`
+```assembly
 # Volatile write on x86:
 mov    %eax, 0x10(%rsi)      # Normal store instruction
 lock addl $0x0,(%rsp)        # StoreLoad barrier! (Faster than 'mfence')
@@ -318,7 +318,7 @@ At the end of a constructor containing `final` fields, the compiler inserts a `S
 
 ## 5.2 Why Double-Checked Locking (DCL) Broke in Java 1.4
 
-```java`
+```java
 // ❌ BROKEN DCL in Java 1.4:
 public class BrokenSingleton {
     private static BrokenSingleton instance; // Missing volatile!
@@ -349,7 +349,7 @@ Because Step 2 and Step 3 are independent, the compiler and CPU are legally allo
 - Thread 2 crashes with `NullPointerException` or reads corrupt uninitialized defaults (`0`, `null`)!
 
 ### The Fix: Mark `instance` as `volatile`
-```java`
+```java
 private static volatile BrokenSingleton instance; // Enforces StoreStore and StoreLoad barriers!
 ```
 
@@ -359,7 +359,7 @@ private static volatile BrokenSingleton instance; // Enforces StoreStore and Sto
 
 Introduced in Java 9, `VarHandle` replaces `sun.misc.Unsafe` with type-safe, granular memory access modes:
 
-```java`
+```java
 public class VarHandleDemo {
     private volatile int state = 0;
     private static final VarHandle STATE_HANDLE;
@@ -398,7 +398,7 @@ public class VarHandleDemo {
 
 A CPU cache line is **64 bytes** in size.
 Consider two counters held adjacent in memory:
-```java`
+```java
 public class FalseSharingCounter {
     public volatile long counter1 = 0; // 8 bytes (Core 0 writes)
     public volatile long counter2 = 0; // 8 bytes (Core 1 writes)
@@ -415,7 +415,7 @@ Both `counter1` and `counter2` fit inside the same 64-byte cache line!
 
 To guarantee that variables reside on separate cache lines across all CPU architectures (including IBM POWER with 128-byte cache lines), insert padding fields:
 
-```java`
+```java
 class PaddedSequence {
     // 56 bytes pre-padding
     protected long p1, p2, p3, p4, p5, p6, p7;
@@ -560,7 +560,7 @@ Replaced the shared array with padded thread-local accumulator objects or `LongA
 
 ### Q24: What is the Initialization-on-Demand Holder Idiom?
 * **Answer**: A thread-safe, zero-synchronization lazy-initialization singleton pattern that relies on JVM classloading guarantees:
-```java`
+```java
 public class Singleton {
     private static class Holder {
         static final Singleton INSTANCE = new Singleton();

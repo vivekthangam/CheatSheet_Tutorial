@@ -62,7 +62,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Replay cached response for retries; process and cache for first-time requests.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // middleware/idempotency.ts
 import { Request, Response, NextFunction } from 'express';
 import Redis from 'ioredis';
@@ -125,7 +125,7 @@ export async function idempotencyMiddleware(req: Request, res: Response, next: N
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Client sends POST /payments with Idempotency-Key: pay-99812 ($500.00):
 First Attempt:
 Redis claim acquired (status: IN_FLIGHT).
@@ -145,7 +145,7 @@ Stripe payment gateway charges made across entire cluster: EXACTLY 1.
 ## Q2: How does the GraphQL N+1 Problem exhaust backend databases, and how does DataLoader solve it via Event Loop microtask batching?
 ### Q2: How does the GraphQL N+1 Problem exhaust backend databases, and how does DataLoader solve it via Event Loop microtask batching?
 - **Scenario Context:** A client queries a GraphQL endpoint for the top 50 authors and their books:
-  ```graphql`
+  ```graphql
   query { authors(limit: 50) { id name books { id title } } }
   ```
   The server executes 1 query to fetch the 50 authors, then executes **50 individual queries** to fetch the books for each author (`SELECT * FROM books WHERE author_id = ?`). Under 500 concurrent requests, the database connection pool is destroyed by 25,500 parallel queries.
@@ -162,7 +162,7 @@ Stripe payment gateway charges made across entire cluster: EXACTLY 1.
       2. It registers a callback on the **Microtask Queue** via `process.nextTick()` / `Promise.resolve()`.
       3. When the current synchronous execution pass completes, the microtask fires:
          DataLoader executes **ONE single batch query**:
-         ```sql`
+         ```sql
          SELECT * FROM books WHERE author_id IN (1, 2, 3, ..., 50);
          ```
       1. It maps the returned rows back to their respective requesting promises and resolves them.
@@ -178,7 +178,7 @@ Stripe payment gateway charges made across entire cluster: EXACTLY 1.
   3. Verify coalescing of 50 individual resolver calls into 1 SQL statement.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // graphql/context.ts
 import DataLoader from 'dataloader';
 
@@ -216,7 +216,7 @@ export const resolvers = {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 GraphQL Engine executes query for 50 authors:
 Resolvers run concurrently:
 bookLoader.load(101)
@@ -261,7 +261,7 @@ Without DataLoader: 51 queries. Latency reduced by 96%.
   3. Validate binary wire transmission and continuous stream flow.
 
 - **Sample Code:**
-```protobuf`
+```protobuf
 // trade.proto
 syntax = "proto3";
 package trading;
@@ -284,7 +284,7 @@ service OrderMatchingService {
 }
 ```
 
-```typescript`
+```typescript
 // grpc-server.ts (Node.js gRPC Server)
 import * as grpc from '@grpc/grpc-js';
 
@@ -307,7 +307,7 @@ function streamOrders(call: grpc.ServerDuplexStream<any, any>) {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Sending 10,000 orders over single TCP connection:
 REST/JSON over HTTP/1.1:
 Wire Payload Size: 1.42 MB. P99 Latency: 16.4 ms. (6 TCP connections saturated).
@@ -352,7 +352,7 @@ P99 Latency: 1.1 ms. Zero application Head-of-Line blocking.
   3. Validate delivery to clients connected to completely different physical server nodes.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // server/websocket-cluster.ts
 import { WebSocketServer, WebSocket } from 'ws';
 import Redis from 'ioredis';
@@ -396,7 +396,7 @@ redisSub.on('message', (channel, message) => {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 User 1 connects to Pod A (Port 8080).
 User 2 connects to Pod B (Port 8081).
 User 1 sends WebSocket message: { "trade": "BUY 1.5 BTC @ $68,500" }
@@ -421,7 +421,7 @@ Both users see updated order book instantly across different physical pods!
     - SSE runs over **standard, vanilla HTTP/1.1 or HTTP/2**!
     - Content-Type: `text/event-stream`.
     - Connection remains open; server emits chunks formatted as:
-      ```text`
+      ```text
       event: token
       data: {"text": " distributed"}
 
@@ -443,7 +443,7 @@ Both users see updated order book instantly across different physical pods!
   3. Emit final `[DONE]` event and close stream cleanly.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // server/sse-llm-stream.ts
 import { Request, Response } from 'express';
 
@@ -482,7 +482,7 @@ export function streamLlmTokens(req: Request, res: Response) {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Client initiates GET /api/stream?prompt=explain-raft:
 HTTP/2 200 OK
 Content-Type: text/event-stream
@@ -542,7 +542,7 @@ Client UI updates in real-time. Zero WebSocket handshake overhead, 100% firewall
   3. Execute constant-time HMAC-SHA256 verification and enqueue to Kafka.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // server/webhook-ingest.ts
 import { Request, Response } from 'express';
 import crypto from 'crypto';
@@ -595,7 +595,7 @@ export function handleSecureWebhook(req: Request, res: Response) {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Attacker replays captured webhook from yesterday:
 Timestamp: 1725900000 (24 hours old).
 Server calculation: Math.abs(now - timestamp) = 86,400s > 300s.

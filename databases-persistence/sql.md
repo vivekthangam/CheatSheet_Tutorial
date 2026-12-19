@@ -87,7 +87,7 @@ This document is a comprehensive guide to all features, syntax, and concepts in 
 
 A complete, production-ready relational schema for an e-commerce platform (`schema.sql`) demonstrating constraints, foreign keys, and indexes:
 
-```sql`
+```sql
 -- 🌟 Trainer Rule 1: Always enforce NOT NULL and CHECK constraints to stop garbage data at the database gate!
 CREATE TABLE customers (
     customer_id   BIGSERIAL PRIMARY KEY,
@@ -144,7 +144,7 @@ COMMIT;
 1. **The Missing `WHERE` Clause Catastrophe:**
    - **What happens:** A junior engineer runs `UPDATE users SET status = 'ACTIVE';` or `DELETE FROM orders;` intending to update 1 row, but forgets the `WHERE` clause, overwriting or wiping all 20 million production records!
    - **Trainer Rule:** Always write your statement as a `SELECT` first to verify the matching rows, then change `SELECT` to `UPDATE`/`DELETE`:
-     ```sql`
+     ```sql
      -- Step 1: Verify first!
      SELECT COUNT(*) FROM users WHERE email = 'test@example.com';
      -- Step 2: Now update safely!
@@ -155,7 +155,7 @@ COMMIT;
    - **Resolution:**The database deadlock detector kills one transaction with an error.**Fix:**Always acquire table and row locks in the**exact same alphabetical/numerical order across all application code**.
 2. **Accidental Index Invalidation (Full Table Scan Disaster):**
    - **What happens:** A query has an index on `created_at`, but the query is written as:
-     ```sql`
+     ```sql
      -- ❌ BAD: Wrapping column in a function prevents index usage! Full scan on 50M rows!
      SELECT * FROM orders WHERE YEAR(created_at) = 2026;
 
@@ -223,7 +223,7 @@ COMMIT;
 - **ELI5 Answer:** *"Find the highest salary, ignore it, and ask who has the biggest salary among everyone else left!"*
 - **Technical Answer:**
   - Standard ANSI SQL with Window Functions:
-    ```sql`
+    ```sql
     WITH RankedSalaries AS (
         SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS rank
         FROM employees
@@ -231,7 +231,7 @@ COMMIT;
     SELECT salary FROM RankedSalaries WHERE rank = 2;
     ```
   - Or Subquery:
-    ```sql`
+    ```sql
     SELECT MAX(salary) FROM employees 
     WHERE salary < (SELECT MAX(salary) FROM employees);
     ```
@@ -279,7 +279,7 @@ COMMIT;
     * *Syntax:* `DELETE FROM table WHERE condition;`
 * **MERGE (Upsert)**: Performs an update if a record exists, otherwise performs an insert.
     * *Syntax:*
-    ```sql`
+    ```sql
         MERGE INTO target t USING source s ON (t.id = s.id)
         WHEN MATCHED THEN UPDATE SET t.val = s.val
         WHEN NOT MATCHED THEN INSERT (id, val) VALUES (s.id, s.val);
@@ -356,7 +356,7 @@ Start with basic `SELECT` statements, then progress to `JOINS` and `GROUP BY` to
 
 ### **Step 4: Optimize**
 Create **INDEXES** on columns that you use frequently in `WHERE` clauses to speed up performance.
-```sql`
+```sql
 CREATE INDEX idx_emp_email ON employees(email);
 
 # 📘 SQL & PL/SQL Master Feature Reference
@@ -478,7 +478,7 @@ Execute the **DML** script. Always load parent tables (e.g., Departments) before
 Run a `SELECT *` on each table to ensure data integrity.
 ### **Step 4: Logic Deployment**
 Compile your **PL/SQL** triggers and procedures to automate business rules.
-```sql`
+```sql
 CREATE OR REPLACE TRIGGER update_stock ...
 ```
 # 📘 SQL & PL/SQL Master Feature Reference
@@ -521,7 +521,7 @@ This document is a comprehensive guide to all features, syntax, and concepts in 
 * **DELETE**: Removes rows based on condition.
 * **MERGE (Upsert)**: Performs an update if a record exists, otherwise performs an insert.
     * *Syntax:*
-```sql`
+```sql
     MERGE INTO target t USING source s ON (t.id = s.id)
     WHEN MATCHED THEN UPDATE SET t.val = s.val
     WHEN NOT MATCHED THEN INSERT (id, val) VALUES (s.id, s.val);
@@ -637,7 +637,7 @@ This document is a comprehensive guide to all features, syntax, and concepts in 
 * **UPDATE**: Changes existing values based on a `WHERE` condition.
 * **DELETE**: Removes specific rows.
 * **MERGE**: Checks if a record exists; updates if yes, inserts if no.
-    ```sql`
+    ```sql
     MERGE INTO target t USING source s ON (t.id = s.id)
     WHEN MATCHED THEN UPDATE SET t.val = s.val
     WHEN NOT MATCHED THEN INSERT (id, val) VALUES (s.id, s.val);
@@ -698,7 +698,7 @@ This document is a comprehensive guide to all features, syntax, and concepts in 
 * Integrating all concepts into a functional system.*
 
 ### **Step 1: Schema (DDL)**
-```sql`
+```sql
 CREATE TABLE accounts (
     acc_id NUMBER PRIMARY KEY,
     holder_name VARCHAR2(100),
@@ -716,7 +716,7 @@ CREATE TABLE audit_log (
 ### **Step 2: Logic (PL/SQL Trigger)**
 *This trigger automates the auditing process. Every time a balance is modified in the `accounts` table, a record is silently inserted into the `audit_log` table without requiring extra code from the application layer.*
 
-```sql`
+```sql
 CREATE OR REPLACE TRIGGER trg_audit_balance
 AFTER UPDATE OF balance ON accounts
 FOR EACH ROW
@@ -755,25 +755,25 @@ END;
 
 Initialize Account:
 
-```SQL`
+```SQL
 INSERT INTO accounts (acc_id, holder_name, balance)
 VALUES (101, 'John Smith', 5000.00);
 Perform a Transaction:
 ```
-```SQL`
+```SQL
 -- John withdraws $1,200
 UPDATE accounts
 SET balance = balance - 1200
 WHERE acc_id = 101;
 Verify Audit Trail:
 ```
-```SQL`
+```SQL
 -- The trigger should have automatically populated this table
 SELECT * FROM audit_log;
 Step 4: Performance Optimization (Indexing)
 For a high-traffic banking system, searching the audit log by Account ID must be instantaneous.
 ```
-```SQL`
+```SQL
 -- Create a B-Tree index to optimize queries on the audit trail
 CREATE INDEX idx_audit_acc_id ON audit_log(acc_id);
 🛠️ Troubleshooting Checklist
@@ -813,7 +813,7 @@ SQL is the language used to define and manipulate data in Relational Database Ma
 ### **Scenarios (1-50): Schema Design & Constraints**
 * **Scenario 1:** Ensuring data integrity for a Banking app.
     * *Task:* Create a table where the account balance can never drop below $0.
-    ```sql`
+    ```sql
     CREATE TABLE Accounts (
         AccID INT PRIMARY KEY,
         Balance NUMBER(12,2) CONSTRAINT min_bal CHECK (Balance >= 0)
@@ -821,7 +821,7 @@ SQL is the language used to define and manipulate data in Relational Database Ma
     ```
 * **Scenario 5:** Handling unique email registration.
     * *Task:* Prevent duplicate emails but allow users to register without a phone number.
-    ```sql`
+    ```sql
     CREATE TABLE Users (
         UserID INT PRIMARY KEY,
         Email VARCHAR(255) UNIQUE NOT NULL,
@@ -842,13 +842,13 @@ A View is a virtual table based on the result-set of an SQL statement.
 ### **Scenarios (101-150): Data Masking & Abstraction**
 * **Scenario 101:** Payroll Security.
     * *Task:* Let HR view employee names and hire dates, but hide the `Base_Salary` and `Social_Security_No`.
-    ```sql`
+    ```sql
     CREATE VIEW hr_employee_basic AS
     SELECT EmpID, FirstName, LastName, HireDate FROM Employees;
     ```
 * **Scenario 110:** Complex Reporting.
     * *Task:* Create a view that joins `Orders`, `Customers`, and `Shippers` to show "Active Shipments".
-    ```sql`
+    ```sql
     CREATE VIEW active_shipments AS
     SELECT o.OrderID, c.CustomerName, s.ShipperName
     FROM Orders o
@@ -870,7 +870,7 @@ PL/SQL allows you to write programs (loops, variables, conditions) that live ins
 ### **Scenarios (151-300): Logic & Exception Handling**
 * **Scenario 155:** Automatic Tax Calculation.
     * *Task:* Calculate a 15% tax for all invoices in a specific region.
-    ```sql`
+    ```sql
     DECLARE
        v_tax_rate CONSTANT NUMBER := 0.15;
     BEGIN
@@ -895,7 +895,7 @@ Triggers are stored programs that are automatically executed or "fired" when cer
 ### **Scenarios (301-400): Auditing & Validation**
 * **Scenario 301:** Inventory Audit.
     * *Task:* Track who changed a product price and when.
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_price_audit
     AFTER UPDATE OF Price ON Products
     FOR EACH ROW
@@ -906,7 +906,7 @@ Triggers are stored programs that are automatically executed or "fired" when cer
     ```
 * **Scenario 315:** Hard-Stop Validation.
     * *Task:* Prevent any employee from being deleted if they are assigned to an active project.
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_prevent_del_emp
     BEFORE DELETE ON Employees
     FOR EACH ROW
@@ -981,7 +981,7 @@ This section focuses on data integrity, ACID properties (Atomicity, Consistency,
 * **Scenario 51: The Secure Funds Transfer**
     * **Requirement:** Transfer $500 from Account A to Account B. If Account A has insufficient funds, the whole process must fail.
     * **Code:**
-    ```sql`
+    ```sql
     DECLARE
         v_sender_bal NUMBER;
         v_transfer_amt NUMBER := 500;
@@ -1009,7 +1009,7 @@ This section focuses on data integrity, ACID properties (Atomicity, Consistency,
 * **Scenario 65: Tracking High-Value Transactions**
     * **Requirement:** Any transaction over $10,000 must be logged into a `high_value_alerts` table for AML (Anti-Money Laundering) review.
     * **Code:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_aml_alert
     AFTER INSERT ON transactions
     FOR EACH ROW
@@ -1023,7 +1023,7 @@ This section focuses on data integrity, ACID properties (Atomicity, Consistency,
 * **Scenario 72: Preventing Back-Dated Transactions**
     * **Requirement:** Users should not be able to insert a transaction with a date in the past.
     * **Code:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_date_check
     BEFORE INSERT ON transactions
     FOR EACH ROW
@@ -1040,7 +1040,7 @@ This section focuses on data integrity, ACID properties (Atomicity, Consistency,
 * **Scenario 85: Daily Branch Liquidity View**
     * **Requirement:** Show each branch's total cash on hand by summing all linked accounts.
     * **Code:**
-    ```sql`
+    ```sql
     CREATE VIEW branch_liquidity AS
     SELECT b.branch_name, SUM(a.balance) as total_cash
     FROM branches b
@@ -1079,7 +1079,7 @@ This section focuses on inventory flow, dynamic pricing logic, and customer life
 * **Scenario 151: Automatic Stock Depletion**
     * **Requirement:** When a customer completes a purchase, subtract the ordered quantity from the `Products` table automatically.
     * **Code:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_update_inventory
     AFTER INSERT ON order_items
     FOR EACH ROW
@@ -1093,7 +1093,7 @@ This section focuses on inventory flow, dynamic pricing logic, and customer life
 * **Scenario 165: Low Stock Alert System**
     * **Requirement:** If stock falls below a threshold (e.g., 10 units), insert a record into a `reorder_alerts` table.
     * **Code:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_low_stock_warning
     AFTER UPDATE OF stock_quantity ON products
     FOR EACH ROW
@@ -1111,7 +1111,7 @@ This section focuses on inventory flow, dynamic pricing logic, and customer life
 * **Scenario 180: Tiered Loyalty Discount**
     * **Requirement:** Calculate a discount based on customer spend: 5% for >$500, 10% for >$1000, and 15% for >$2000.
     * **Code:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE FUNCTION fn_get_discount(p_customer_id IN INT)
     RETURN NUMBER IS
         v_total_spend NUMBER;
@@ -1134,7 +1134,7 @@ This section focuses on inventory flow, dynamic pricing logic, and customer life
 * **Scenario 210: Abandoned Cart View**
     * **Requirement:** List all customers who added items to their cart more than 24 hours ago but haven't checked out.
     * **Code:**
-    ```sql`
+    ```sql
     CREATE VIEW abandoned_carts AS
     SELECT c.customer_name, c.email, i.product_name, i.added_at
     FROM customers c
@@ -1174,7 +1174,7 @@ This section focuses on data privacy (HIPAA compliance), scheduling constraints,
 * **Scenario 251: PII (Personally Identifiable Information) Masking**
     * **Requirement:** Billing clerks need to see patient names for invoicing but must not see the full Social Security Number or specific Medical Diagnoses.
     * **Code:**
-    ```sql`
+    ```sql
     CREATE VIEW billing_patient_view AS
     SELECT
         patient_id,
@@ -1193,7 +1193,7 @@ This section focuses on data privacy (HIPAA compliance), scheduling constraints,
 * **Scenario 275: Preventing Appointment Overlaps**
     * **Requirement:** Block any new appointment if the doctor already has a booking that overlaps with the requested time slot.
     * **Code:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_no_double_booking
     BEFORE INSERT ON appointments
     FOR EACH ROW
@@ -1219,7 +1219,7 @@ This section focuses on data privacy (HIPAA compliance), scheduling constraints,
 * **Scenario 300: Patient Vitals Trend Analysis**
     * **Requirement:** Create a procedure that identifies if a patient's blood pressure has increased by more than 20% across the last three visits.
     * **Code:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PROCEDURE check_bp_spike(p_patient_id IN INT) IS
         v_avg_old_bp NUMBER;
         v_latest_bp NUMBER;
@@ -1267,7 +1267,7 @@ This final section covers high-performance PL/SQL, security administration, and 
 * **Scenario 351: Processing Million-Row Payroll**
     * **Description:** The company needs to process monthly salaries for 100,000 employees. A standard loop takes minutes; Bulk processing takes seconds.
     * **Code:**
-    ```sql`
+    ```sql
     DECLARE
         TYPE EmpTab IS TABLE OF employees%ROWTYPE;
         v_emps EmpTab;
@@ -1291,7 +1291,7 @@ This final section covers high-performance PL/SQL, security administration, and 
 * **Scenario 410: Regional Manager Isolation**
     * **Description:** A manager in 'New York' should only see sales data for 'New York', even if they query the global `Sales` table.
     * **Code:**
-    ```sql`
+    ```sql
     -- Create a policy function
     CREATE OR REPLACE FUNCTION secure_by_region(p_schema VARCHAR2, p_obj VARCHAR2)
     RETURN VARCHAR2 IS
@@ -1308,7 +1308,7 @@ This final section covers high-performance PL/SQL, security administration, and 
 * **Scenario 450: Automatic Index Rebuild Monitor**
     * **Description:** Over time, indexes become fragmented. We need a way to log which indexes need maintenance.
     * **Code:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PROCEDURE monitor_index_fragmentation IS
     BEGIN
         FOR idx IN (SELECT index_name FROM user_indexes) LOOP
@@ -1370,7 +1370,7 @@ This repository contains a step-by-step, scenario-based approach to learning Dat
 **Business Need:** In a bank, no two customers can share the same Account Number. If duplicates exist, deposits could go to the wrong person.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     CREATE TABLE bank_accounts (
         account_id NUMBER PRIMARY KEY,
         account_holder_name VARCHAR2(100) NOT NULL,
@@ -1388,7 +1388,7 @@ This repository contains a step-by-step, scenario-based approach to learning Dat
 **Business Need:** A standard savings account should never fall below zero. We must block any transaction that would result in a negative balance.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     ALTER TABLE bank_accounts
     ADD CONSTRAINT chk_positive_balance
     CHECK (balance >= 0);
@@ -1401,7 +1401,7 @@ This repository contains a step-by-step, scenario-based approach to learning Dat
 **Business Need:** For security, the bank must track who changed an account balance and when.
 
 * **PL/SQL Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_audit_balance
     AFTER UPDATE OF balance ON bank_accounts
     FOR EACH ROW
@@ -1419,7 +1419,7 @@ This repository contains a step-by-step, scenario-based approach to learning Dat
 **Business Need:** When moving money from Account A to B, money must not "vanish" if the system crashes mid-way.
 
 * **PL/SQL Block:**
-    ```sql`
+    ```sql
     BEGIN
         UPDATE bank_accounts SET balance = balance - 500 WHERE account_id = 101;
         UPDATE bank_accounts SET balance = balance + 500 WHERE account_id = 102;
@@ -1438,7 +1438,7 @@ This repository contains a step-by-step, scenario-based approach to learning Dat
 **Business Need:** The mobile app needs to show "Recent History." We simplify this for developers by creating a virtual table.
 
 * **SQL View:**
-    ```sql`
+    ```sql
     CREATE VIEW view_recent_transactions AS
     SELECT transaction_id, amount, tx_type, tx_date
     FROM transactions
@@ -1453,7 +1453,7 @@ This repository contains a step-by-step, scenario-based approach to learning Dat
 **Business Need:** Provide 2% interest to all savings accounts with a balance over $100.
 
 * **PL/SQL Procedure:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PROCEDURE proc_apply_interest IS
     BEGIN
         UPDATE bank_accounts
@@ -1470,7 +1470,7 @@ This repository contains a step-by-step, scenario-based approach to learning Dat
 **Business Need:** Prevent fraud by limiting total daily withdrawals to $2,000.
 
 * **PL/SQL Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_limit_withdrawal
     BEFORE INSERT ON transactions
     FOR EACH ROW
@@ -1493,7 +1493,7 @@ This repository contains a step-by-step, scenario-based approach to learning Dat
 **Business Need:** Find accounts with no activity for 1 year.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT account_id FROM bank_accounts a
     WHERE NOT EXISTS (
         SELECT 1 FROM transactions t
@@ -1508,7 +1508,7 @@ This repository contains a step-by-step, scenario-based approach to learning Dat
 **Business Need:** Show a USD balance in EUR for international customers.
 
 * **PL/SQL Function:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE FUNCTION fn_to_eur(p_usd NUMBER) RETURN NUMBER IS
     BEGIN
         RETURN p_usd * 0.92;
@@ -1522,7 +1522,7 @@ This repository contains a step-by-step, scenario-based approach to learning Dat
 **Business Need:** Target customers with >$5,000 balance who have been members for 2+ years.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT account_holder_name FROM bank_accounts
     WHERE balance > 5000 AND opening_date < ADD_MONTHS(SYSDATE, -24);
     ```
@@ -1548,7 +1548,7 @@ This module covers advanced operational logic, including how to handle database 
 
 * **PL/SQL Strategy:** Use a Compound Trigger to manage data across different timing points.
 * **Code:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_check_dept_budget
     FOR INSERT ON employees
     COMPOUND TRIGGER
@@ -1570,7 +1570,7 @@ This module covers advanced operational logic, including how to handle database 
 **Business Need:** If a bank transfer is attempted on a "Frozen" account, the system should provide a specific user-friendly error message rather than a generic system error.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     DECLARE
         e_account_frozen EXCEPTION;
         v_status VARCHAR2(20);
@@ -1594,7 +1594,7 @@ This module covers advanced operational logic, including how to handle database 
 **Business Need:** Security teams need to see a list of users who failed to log in more than 3 times in an hour.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     CREATE VIEW view_security_alerts AS
     SELECT username, COUNT(*) as failed_attempts
     FROM login_logs
@@ -1611,7 +1611,7 @@ This module covers advanced operational logic, including how to handle database 
 **Business Need:** To save space, the DBA wants to drop old "Temporary Log" tables whose names follow a pattern like `TEMP_LOG_2024`.
 
 * **PL/SQL (Dynamic SQL):**
-    ```sql`
+    ```sql
     BEGIN
         FOR r IN (SELECT table_name FROM user_tables WHERE table_name LIKE 'TEMP_LOG_%') LOOP
 | EXECUTE IMMEDIATE 'DROP TABLE ' |     | r.table_name; |
@@ -1627,7 +1627,7 @@ This module covers advanced operational logic, including how to handle database 
 **Business Need:** The Lead Developer wants to know whenever any table structure (columns, types) is changed in the schema.
 
 * **System Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_log_ddl
     AFTER DDL ON SCHEMA
     BEGIN
@@ -1643,7 +1643,7 @@ This module covers advanced operational logic, including how to handle database 
 **Business Need:** Calculate total compensation (`Salary + Commission`). If commission is NULL, the result shouldn't be NULL (which is the default SQL behavior).
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT emp_name, salary + NVL(commission, 0) as total_pay
     FROM employees;
     ```
@@ -1655,7 +1655,7 @@ This module covers advanced operational logic, including how to handle database 
 **Business Need:** A Sales Rep should only be able to see their own customers, not the customers of other reps.
 
 * **SQL Logic (Predicate Injection):**
-    ```sql`
+    ```sql
     CREATE VIEW view_my_customers AS
     SELECT * FROM customers
     WHERE sales_rep_id = (SELECT rep_id FROM staff WHERE username = USER);
@@ -1668,7 +1668,7 @@ This module covers advanced operational logic, including how to handle database 
 **Business Need:** Delete 1 million "expired" session records without locking the database or filling up the Undo logs.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     BEGIN
         LOOP
             DELETE FROM sessions WHERE expiry_date < SYSDATE - 30
@@ -1687,7 +1687,7 @@ This module covers advanced operational logic, including how to handle database 
 **Business Need:** To ensure data stability, critical pricing tables should not be updated on Saturdays or Sundays.
 
 * **Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_no_weekend_updates
     BEFORE UPDATE ON product_prices
     BEGIN
@@ -1704,7 +1704,7 @@ This module covers advanced operational logic, including how to handle database 
 **Business Need:** Find all "Order" records that don't have a corresponding "Customer" (perhaps due to a legacy data import error).
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT o.order_id
     FROM orders o
     LEFT JOIN customers c ON o.customer_id = c.customer_id
@@ -1732,7 +1732,7 @@ This module focuses on data iteration and memory-based data structures, which ar
 **Business Need:** The HR department needs a report that lists each employee's name and evaluates their salary against the company average, printed to the console.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     DECLARE
         CURSOR c_emp IS
             SELECT first_name, salary FROM employees;
@@ -1762,7 +1762,7 @@ This module focuses on data iteration and memory-based data structures, which ar
 
 | --- | --- | --- |
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     DECLARE
         CURSOR c_dept_emp (p_dept_id NUMBER) IS
             SELECT first_name FROM employees WHERE department_id = p_dept_id;
@@ -1782,7 +1782,7 @@ This module focuses on data iteration and memory-based data structures, which ar
 **Business Need:** During a sensitive salary review, we must lock the rows we are currently processing to prevent other users from changing them until we are finished.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     DECLARE
         CURSOR c_review IS
             SELECT salary FROM employees WHERE department_id = 10 FOR UPDATE;
@@ -1804,7 +1804,7 @@ This module focuses on data iteration and memory-based data structures, which ar
 
 | --- | --- | --- |
 * **PL/SQL (Collections):**
-    ```sql`
+    ```sql
     DECLARE
         TYPE t_id_list IS TABLE OF NUMBER;
         v_ids t_id_list;
@@ -1825,7 +1825,7 @@ This module focuses on data iteration and memory-based data structures, which ar
 
 | --- | --- | --- |
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     DECLARE
         TYPE t_dept_map IS TABLE OF VARCHAR2(100) INDEX BY PLS_INTEGER;
         v_depts t_dept_map;
@@ -1846,7 +1846,7 @@ This module focuses on data iteration and memory-based data structures, which ar
 **Business Need:** A central procedure needs to open a cursor and pass it to a different sub-program or a Java/Python application for processing.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PROCEDURE get_emp_ref_cursor (p_rc OUT SYS_REFCURSOR) IS
     BEGIN
         OPEN p_rc FOR SELECT first_name, salary FROM employees;
@@ -1860,7 +1860,7 @@ This module focuses on data iteration and memory-based data structures, which ar
 **Business Need:** A data entry error caused duplicate entries in the `customers` table. Find all `email` addresses that appear more than once.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT email, COUNT(*)
     FROM customers
     GROUP BY email
@@ -1874,7 +1874,7 @@ This module focuses on data iteration and memory-based data structures, which ar
 **Business Need:** Each student can have up to 5 phone numbers. We want to store these as a single unit within the student record.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TYPE phone_list AS VARRAY(5) OF VARCHAR2(15);
     /
     CREATE TABLE students (
@@ -1891,7 +1891,7 @@ This module focuses on data iteration and memory-based data structures, which ar
 
 | --- | --- | --- | --- | --- |
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     DECLARE
         TYPE t_prod_rectype IS RECORD (
             id NUMBER,
@@ -1917,7 +1917,7 @@ This module focuses on data iteration and memory-based data structures, which ar
 **Business Need:** You have a list of 5,000 IDs in a collection that need their status updated to 'PROCESSED'.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     DECLARE
         TYPE t_id_list IS TABLE OF NUMBER;
         v_ids t_id_list := t_id_list(101, 102, 103, 104);
@@ -1951,7 +1951,7 @@ This module focuses on advanced data retrieval techniques. These tools allow you
 **Business Need:** HR wants a list of employees ranked by salary within their department. If two people have the same salary, they should have the same rank.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT department_id, first_name, salary,
            RANK() OVER (PARTITION BY department_id ORDER BY salary DESC) as salary_rank,
            DENSE_RANK() OVER (PARTITION BY department_id ORDER BY salary DESC) as dense_salary_rank
@@ -1967,7 +1967,7 @@ This module focuses on advanced data retrieval techniques. These tools allow you
 **Business Need:** Finance needs to see a daily report of transactions with a "cumulative balance" column that adds up the amounts as the day progresses.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT transaction_id, tx_date, amount,
            SUM(amount) OVER (ORDER BY tx_date) as running_total
     FROM transactions;
@@ -1981,7 +1981,7 @@ This module focuses on advanced data retrieval techniques. These tools allow you
 **Business Need:** Find all employees who earn more than the average salary of **their specific department**.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT e.first_name, e.salary, e.department_id
     FROM employees e
     WHERE e.salary > (
@@ -1998,7 +1998,7 @@ This module focuses on advanced data retrieval techniques. These tools allow you
 **Business Need:** For a stock market app, show today's closing price and the price from the previous day in the same row to calculate the "Change."
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT stock_symbol, close_date, close_price,
            LAG(close_price, 1) OVER (PARTITION BY stock_symbol ORDER BY close_date) as prev_day_price
     FROM stock_history;
@@ -2013,7 +2013,7 @@ This module focuses on advanced data retrieval techniques. These tools allow you
 **Business Need:** You have a massive query that calculates "Regional Sales" and you need to use that result multiple times in the same report.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     WITH regional_summary AS (
         SELECT region_id, SUM(sale_amount) as total_sales
         FROM sales
@@ -2031,7 +2031,7 @@ This module focuses on advanced data retrieval techniques. These tools allow you
 **Business Need:** Find the 3rd highest salary in the entire company.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT salary FROM (
         SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) as rnk
         FROM employees
@@ -2045,7 +2045,7 @@ This module focuses on advanced data retrieval techniques. These tools allow you
 **Business Need:** A website wants to show "Page 1" of products, which is just the first 10 items sorted by price.
 
 * **SQL Logic (Oracle 12c+):**
-    ```sql`
+    ```sql
     SELECT product_name, price
     FROM products
     ORDER BY price ASC
@@ -2059,7 +2059,7 @@ This module focuses on advanced data retrieval techniques. These tools allow you
 **Business Need:** Find all customers who have placed at least one order.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT customer_name
     FROM customers c
     WHERE EXISTS (
@@ -2075,7 +2075,7 @@ This module focuses on advanced data retrieval techniques. These tools allow you
 **Business Need:** For a report, show each Department Name and a comma-separated list of all employees in that department.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT department_id,
            LISTAGG(first_name, ', ') WITHIN GROUP (ORDER BY first_name) as employee_list
     FROM employees
@@ -2089,7 +2089,7 @@ This module focuses on advanced data retrieval techniques. These tools allow you
 **Business Need:** You have sales rows for 'Jan', 'Feb', 'Mar'. You want a report where 'Jan', 'Feb', and 'Mar' are the column headers.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT * FROM (
         SELECT region, month, sales_amt FROM sales_data
     )
@@ -2120,14 +2120,14 @@ This module focuses on professional-grade code organization. In real-world envir
 **Business Need:** The Finance team needs a set of tools to calculate taxes and bonuses. Instead of separate functions, they want a single "Finance_Utils" toolkit.
 
 * **PL/SQL Logic (Specification):**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PACKAGE finance_pkg AS
         FUNCTION get_tax(p_amount NUMBER) RETURN NUMBER;
         PROCEDURE update_bonus(p_emp_id NUMBER);
     END finance_pkg;
     ```
 * **PL/SQL Logic (Body):**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PACKAGE BODY finance_pkg AS
         FUNCTION get_tax(p_amount NUMBER) RETURN NUMBER IS
         BEGIN
@@ -2148,7 +2148,7 @@ This module focuses on professional-grade code organization. In real-world envir
 **Business Need:** You need a `find_user` function. Sometimes you want to search by `User_ID` (number), and sometimes by `Email` (string).
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PACKAGE user_pkg AS
         PROCEDURE find_user(p_id NUMBER);
         PROCEDURE find_user(p_email VARCHAR2);
@@ -2162,7 +2162,7 @@ This module focuses on professional-grade code organization. In real-world envir
 **Business Need:** Every time someone uses the "Global_Settings" package, it should automatically load the current exchange rate from a web service or a slow table.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PACKAGE BODY settings_pkg AS
         v_rate NUMBER;
     BEGIN
@@ -2178,7 +2178,7 @@ This module focuses on professional-grade code organization. In real-world envir
 **Business Need:** You have a function that converts "Centimeters to Inches." Since the result for `10cm` will always be the same, you want the database to cache the result.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE FUNCTION cm_to_inch(p_cm NUMBER)
     RETURN NUMBER DETERMINISTIC IS
     BEGIN
@@ -2193,7 +2193,7 @@ This module focuses on professional-grade code organization. In real-world envir
 **Business Need:** You need to generate a series of dates for a calendar, but you want to stream them to the query row-by-row rather than waiting for a massive array to build in memory.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE FUNCTION get_dates(p_start DATE, p_end DATE)
     RETURN date_table_type PIPELINED IS
     BEGIN
@@ -2211,7 +2211,7 @@ This module focuses on professional-grade code organization. In real-world envir
 **Business Need:** You want to log every attempt to update a salary in an `audit_table`, even if the main salary update fails and gets rolled back.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PROCEDURE log_attempt(p_msg VARCHAR2) IS
         PRAGMA AUTONOMOUS_TRANSACTION;
     BEGIN
@@ -2228,7 +2228,7 @@ This module focuses on professional-grade code organization. In real-world envir
 **Business Need:** Your company has a `get_holiday_list` function. Since the holidays don't change often, you want the result cached for *all* users, not just the current session.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE FUNCTION get_holidays(p_year NUMBER)
     RETURN holiday_list_type RESULT_CACHE IS
     BEGIN
@@ -2243,7 +2243,7 @@ This module focuses on professional-grade code organization. In real-world envir
 **Business Need:** You created a procedure that clears logs. You want it to run using the permissions of the person *running* it, not the person who *wrote* it.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PROCEDURE clear_my_logs
     AUTHID CURRENT_USER IS
     BEGIN
@@ -2259,7 +2259,7 @@ This module focuses on professional-grade code organization. In real-world envir
 **Business Need:** You need a procedure that takes a Product ID and gives back both the `Price` and the `Stock_Count` at the same time.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PROCEDURE get_prod_info (
         p_id IN NUMBER,
         p_price OUT NUMBER,
@@ -2301,7 +2301,7 @@ This module explores the high-concurrency world of E-Commerce. We focus on how t
 **Business Need:** When a customer places an order, the stock must be reduced immediately. If the stock hits zero, the product must be marked as "Unavailable."
 
 * **PL/SQL Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_sync_inventory
     AFTER INSERT ON order_items
     FOR EACH ROW
@@ -2330,7 +2330,7 @@ This module explores the high-concurrency world of E-Commerce. We focus on how t
 **Business Need:** A customer enters a coupon code. You must check if the code exists, if it has expired, and if the customer has already used it.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE FUNCTION fn_validate_coupon(
         p_code VARCHAR2,
         p_cust_id NUMBER
@@ -2365,7 +2365,7 @@ This module explores the high-concurrency world of E-Commerce. We focus on how t
 **Business Need:** Before checkout, calculate the total price including a 10% tax and a flat $5 shipping fee if the order is under $50.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT cart_id,
            subtotal,
            (subtotal * 0.10) as tax,
@@ -2381,7 +2381,7 @@ This module explores the high-concurrency world of E-Commerce. We focus on how t
 **Business Need:** Two people are looking at the last item. We need to "lock" the item for 10 minutes once it’s in a cart so nobody else can buy it.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     UPDATE products
     SET reserved_qty = reserved_qty + 1
     WHERE product_id = 505
@@ -2395,7 +2395,7 @@ This module explores the high-concurrency world of E-Commerce. We focus on how t
 **Business Need:** On a product page, show items that other customers often bought in the same transaction as the current product.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT product_id, COUNT(*) as frequency
     FROM order_items
     WHERE order_id IN (SELECT order_id FROM order_items WHERE product_id = :current_prod)
@@ -2413,7 +2413,7 @@ This module explores the high-concurrency world of E-Commerce. We focus on how t
 **Business Need:** A customer wants to set one address as "Default." When they add a new default, the old one must automatically be set to "Secondary."
 
 * **PL/SQL Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_set_default_address
     BEFORE INSERT OR UPDATE ON addresses
     FOR EACH ROW
@@ -2433,7 +2433,7 @@ This module explores the high-concurrency world of E-Commerce. We focus on how t
 **Business Need:** If a cart has been sitting for 48 hours without a checkout, clear the items and return the "reserved" stock to the main pool.
 
 * **PL/SQL Procedure:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PROCEDURE proc_cleanup_carts IS
     BEGIN
         FOR r IN (SELECT cart_id FROM carts WHERE status = 'OPEN' AND last_updated < SYSDATE - 2) LOOP
@@ -2452,7 +2452,7 @@ This module explores the high-concurrency world of E-Commerce. We focus on how t
 **Business Need:** Apply a 5% discount for 2 items, 10% for 3-5 items, and 20% for more than 5 items of the same type.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT order_id,
            quantity,
            price,
@@ -2474,7 +2474,7 @@ This module explores the high-concurrency world of E-Commerce. We focus on how t
 
 | --- | --- | --- | --- | --- | --- |
 * **SQL/PLSQL Logic:**
-    ```sql`
+    ```sql
     CREATE SEQUENCE seq_order_no START WITH 1;
 
 | --- | --- | --- | --- | --- | --- |
@@ -2492,7 +2492,7 @@ This module explores the high-concurrency world of E-Commerce. We focus on how t
 **Business Need:** Operations needs to see which orders took longer than 24 hours to move from 'Paid' to 'Shipped'.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT order_id,
            (shipped_date - payment_date) * 24 as hours_to_ship
     FROM orders
@@ -2524,7 +2524,7 @@ This module focuses on relational algebra—how to blend and compare data from m
 **Business Need:** The Org Chart app needs to show a list of all employees and the name of their direct supervisor. Both names are in the same `Employees` table.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT e.first_name AS Employee,
            m.first_name AS Manager
     FROM employees e
@@ -2539,7 +2539,7 @@ This module focuses on relational algebra—how to blend and compare data from m
 **Business Need:** Marketing wants a report of all products that have never been sold, AND all sales records that somehow refer to a product ID that no longer exists in the catalog.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT p.product_name, o.order_id
     FROM products p
     FULL OUTER JOIN order_items o ON p.product_id = o.product_id
@@ -2553,7 +2553,7 @@ This module focuses on relational algebra—how to blend and compare data from m
 **Business Need:** Combine the sales records from the 'North' and 'South' databases into one master list for a corporate meeting.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT product_id, sale_amount FROM sales_north
     UNION ALL
     SELECT product_id, sale_amount FROM sales_south;
@@ -2568,7 +2568,7 @@ This module focuses on relational algebra—how to blend and compare data from m
 **Business Need:** Find the IDs of customers who placed an order in **both** 2024 and 2025.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT customer_id FROM orders WHERE TO_CHAR(order_date, 'YYYY') = '2024'
     INTERSECT
     SELECT customer_id FROM orders WHERE TO_CHAR(order_date, 'YYYY') = '2025';
@@ -2582,7 +2582,7 @@ This module focuses on relational algebra—how to blend and compare data from m
 **Business Need:** The Marketing team has a list of "Leads" (potential customers). They want to find leads who have **not** signed up as actual customers yet.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT email FROM leads
     MINUS
     SELECT email FROM customers;
@@ -2595,7 +2595,7 @@ This module focuses on relational algebra—how to blend and compare data from m
 **Business Need:** A clothing brand has 3 T-shirt colors and 3 sizes (S, M, L). Generate a list of all 9 possible product combinations.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT c.color_name, s.size_code
     FROM colors c
     CROSS JOIN sizes s;
@@ -2608,7 +2608,7 @@ This module focuses on relational algebra—how to blend and compare data from m
 **Business Need:** Match a customer with a "Promotion" but only if the promotion is active for their specific country AND their total spend is within the promotion's range.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT c.customer_name, p.promo_code
     FROM customers c
     JOIN promotions p ON c.country_id = p.country_id
@@ -2622,7 +2622,7 @@ This module focuses on relational algebra—how to blend and compare data from m
 **Business Need:** Join `Employees` and `Departments` without specifying the columns manually.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT * FROM employees NATURAL JOIN departments;
     ```
 * **Explanation:** A **Natural Join** automatically matches columns with the same name (e.g., `department_id`). 
@@ -2634,7 +2634,7 @@ This module focuses on relational algebra—how to blend and compare data from m
 **Business Need:** Find the names of customers who bought a 'Laptop'.
 
 * **SQL (Join approach):**
-    ```sql`
+    ```sql
     SELECT DISTINCT c.customer_name
     FROM customers c
     JOIN orders o ON c.id = o.cust_id
@@ -2648,7 +2648,7 @@ This module focuses on relational algebra—how to blend and compare data from m
 **Business Need:** Show each Category Name, the number of products in it, and the total value of stock for that category.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT cat.category_name,
            COUNT(p.product_id) as total_prods,
            SUM(p.price * p.stock_qty) as total_value
@@ -2683,7 +2683,7 @@ This module focuses on Performance Tuning. It is not enough to get the "right an
 **Business Need:** Your `customers` table has 5 million rows. Searching for a customer by `email` currently takes 4 seconds, which is making the website feel slow.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     CREATE INDEX idx_cust_email ON customers(email);
     ```
 
@@ -2695,7 +2695,7 @@ This module focuses on Performance Tuning. It is not enough to get the "right an
 **Business Need:** You frequently run queries like `SELECT * FROM employees WHERE UPPER(last_name) = 'SMITH'`. Even with a normal index on `last_name`, the query is slow.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     CREATE INDEX idx_emp_upper_name ON employees(UPPER(last_name));
     ```
 * **Explanation:** A standard index doesn't work when you apply a function (like `UPPER`) to a column in the `WHERE` clause. A **Function-Based Index** pre-calculates the result and stores it, allowing the index to be used.
@@ -2706,7 +2706,7 @@ This module focuses on Performance Tuning. It is not enough to get the "right an
 **Business Need:** You have a complex join that is lagging. You need to see if the database is using your indexes or ignoring them.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     EXPLAIN PLAN FOR
     SELECT e.name, d.dept_name
     FROM employees e JOIN departments d ON e.dept_id = d.dept_id;
@@ -2722,7 +2722,7 @@ This module focuses on Performance Tuning. It is not enough to get the "right an
 **Business Need:** You often search for products using both `category_id` AND `brand_id` together. 
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     CREATE INDEX idx_prod_cat_brand ON products(category_id, brand_id);
     ```
 * **Explanation:** A **Composite Index** is more efficient than two separate indexes when both columns are used in the `WHERE` clause. **Rule of Thumb:** Place the column with the highest "cardinality" (most unique values) first in the index.
@@ -2733,7 +2733,7 @@ This module focuses on Performance Tuning. It is not enough to get the "right an
 **Business Need:** A developer wrote `WHERE salary * 12 > 120000`. The index on `salary` is being ignored.
 
 * **SQL Optimization:**
-    ```sql`
+    ```sql
     -- Change this:
     WHERE salary * 12 > 120000
     -- To this:
@@ -2747,7 +2747,7 @@ This module focuses on Performance Tuning. It is not enough to get the "right an
 **Business Need:** You know that a specific table is small and should be kept in memory, but the database keeps trying to read it from the disk.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT /*+ FULL(e) CACHE(e) */ name FROM employees e;
     ```
 * **Explanation:** **Hints** are instructions provided to the Optimizer inside comments `/*+ ... */`. While usually the database knows best, hints are used in edge cases to force a specific behavior like using a certain index or join method.
@@ -2758,7 +2758,7 @@ This module focuses on Performance Tuning. It is not enough to get the "right an
 **Business Need:** Your `transactions` table grows by 10 million rows a month. Deleting old data or searching through years of history is becoming impossible.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     CREATE TABLE transactions (...)
     PARTITION BY RANGE (tx_date) (
         PARTITION p_2024_jan VALUES LESS THAN (TO_DATE('01-FEB-2024','DD-MON-YYYY')),
@@ -2774,7 +2774,7 @@ This module focuses on Performance Tuning. It is not enough to get the "right an
 **Business Need:** You have a mapping table (e.g., `Product_Tags`) that only has two columns. You want the table itself to be stored in the index structure to save space and speed up lookups.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     CREATE TABLE product_tags (
         product_id NUMBER,
         tag_id NUMBER,
@@ -2789,7 +2789,7 @@ This module focuses on Performance Tuning. It is not enough to get the "right an
 **Business Need:** You added 1 million rows to a table, but the queries are still slow. The database is still acting as if the table is small.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     EXEC DBMS_STATS.GATHER_TABLE_STATS('HR', 'EMPLOYEES');
     ```
 * **Explanation:** The Optimizer makes decisions based on **Statistics** (how many rows, how many nulls, etc.). If stats are "stale" (old), the database might choose a bad plan. Running this updates the database's "knowledge."
@@ -2800,7 +2800,7 @@ This module focuses on Performance Tuning. It is not enough to get the "right an
 **Business Need:** You want to reduce the load on the network and memory when fetching data for a dashboard.
 
 * **SQL Optimization:**
-    ```sql`
+    ```sql
     -- Bad:
     SELECT * FROM orders;
     -- Good:
@@ -2833,7 +2833,7 @@ This module dives into advanced data structures. We move beyond simple tables an
 **Business Need:** You have two lists of Product IDs in memory—one for "Current Stock" and one for "Promoted Items." You need to find which items are in both lists.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     DECLARE
         TYPE t_id_list IS TABLE OF NUMBER;
         v_stock    t_id_list := t_id_list(101, 102, 103, 104);
@@ -2852,7 +2852,7 @@ This module dives into advanced data structures. We move beyond simple tables an
 **Business Need:** After merging multiple data sources into a single Nested Table, you have duplicate IDs. You need a unique list.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     DECLARE
         TYPE t_name_list IS TABLE OF VARCHAR2(50);
         v_list t_name_list := t_name_list('Apple', 'Orange', 'Apple', 'Banana');
@@ -2869,7 +2869,7 @@ This module dives into advanced data structures. We move beyond simple tables an
 **Business Need:** You need to process 1 million rows. Fetching all of them into memory at once will cause an "Out of Memory" error.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     DECLARE
         CURSOR c_data IS SELECT * FROM large_table;
         TYPE t_tab IS TABLE OF c_data%ROWTYPE;
@@ -2893,7 +2893,7 @@ This module dives into advanced data structures. We move beyond simple tables an
 **Business Need:** You need to move a record from the `active_orders` table to the `archive_orders` table. Both tables have identical structures.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     DECLARE
         v_order_rec active_orders%ROWTYPE;
     BEGIN
@@ -2912,7 +2912,7 @@ This module dives into advanced data structures. We move beyond simple tables an
 **Business Need:** A "Project" can have many "Milestones." Instead of a separate table, you want to store the milestones directly inside the project row.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TYPE milestone_type AS OBJECT (name VARCHAR2(50), due_date DATE);
     /
     CREATE OR REPLACE TYPE milestone_tab AS TABLE OF milestone_type;
@@ -2930,7 +2930,7 @@ This module dives into advanced data structures. We move beyond simple tables an
 **Business Need:** You are using an Associative Array (Index-By table). If you try to access a key that hasn't been defined, the code crashes.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     IF v_my_array.EXISTS(101) THEN
         v_val := v_my_array(101);
     ELSE
@@ -2945,7 +2945,7 @@ This module dives into advanced data structures. We move beyond simple tables an
 **Business Need:** You have a collection of IDs. After validation, you need to remove the 3rd element because it's invalid.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     v_list.DELETE(3); -- Removes only the 3rd element
     -- Note: This leaves a "gap" in the collection (sparse collection)
     ```
@@ -2957,7 +2957,7 @@ This module dives into advanced data structures. We move beyond simple tables an
 **Business Need:** You have a list of strings in a PL/SQL variable, and you want to use them in a `JOIN` with a standard SQL table.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT p.product_name
     FROM products p
     JOIN TABLE(v_my_id_list) t ON p.product_id = t.column_value;
@@ -2970,7 +2970,7 @@ This module dives into advanced data structures. We move beyond simple tables an
 **Business Need:** Check if a specific "User ID" exists within a list of "Banned IDs" stored in a nested table.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     IF 505 MEMBER OF v_banned_list THEN
         RAISE_APPLICATION_ERROR(-20001, 'User is banned');
     END IF;
@@ -2983,7 +2983,7 @@ This module dives into advanced data structures. We move beyond simple tables an
 **Business Need:** You are comparing two records to see if they are empty before performing an insert.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     IF v_emp_rec.emp_id IS NULL THEN
         DBMS_OUTPUT.PUT_LINE('Record is empty');
     END IF;
@@ -3016,7 +3016,7 @@ This module focuses on the "Gatekeeper" role of the database. You will learn how
 **Business Need:** A new Data Analyst has joined the team. They need to run reports on the `Sales` and `Customers` tables, but they must be blocked from changing or deleting any data.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     -- 1. Create the user
     CREATE USER analyst_bob IDENTIFIED BY SecurePass123;
     -- 2. Grant connection rights
@@ -3033,7 +3033,7 @@ This module focuses on the "Gatekeeper" role of the database. You will learn how
 **Business Need:** You have 50 Developers. Instead of manually granting 20 table permissions to each one, you want a way to manage them as a single group.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     -- Create a Role
     CREATE ROLE developer_role;
     -- Assign permissions to the Role
@@ -3052,7 +3052,7 @@ This module focuses on the "Gatekeeper" role of the database. You will learn how
 **Business Need:** Finance staff can update all columns in the `Employees` table except for the `Salary` column. Only the Payroll Manager can update salaries.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     -- Grant general update on all columns except salary
     GRANT UPDATE (first_name, last_name, email, hire_date)
     ON hr.employees TO finance_clerk;
@@ -3065,7 +3065,7 @@ This module focuses on the "Gatekeeper" role of the database. You will learn how
 **Business Need:** You are a Lead Developer. You want to give a Junior Dev permission to see a table, and you also want them to be able to give that same permission to their teammates without asking you again.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     GRANT SELECT ON hr.projects TO junior_dev WITH GRANT OPTION;
     ```
 * **Explanation:** `WITH GRANT OPTION` allows the receiver to pass the privilege to others. **Warning:** Use this sparingly, as it can lead to "Privilege Creep" where too many people end up with access.
@@ -3076,7 +3076,7 @@ This module focuses on the "Gatekeeper" role of the database. You will learn how
 **Business Need:** To prevent "Brute Force" hacking attacks, a user account should be locked automatically if they enter the wrong password 3 times.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     CREATE PROFILE secure_user_profile LIMIT
         FAILED_LOGIN_ATTEMPTS 3
         PASSWORD_LOCK_TIME 1; -- Locked for 1 day
@@ -3091,7 +3091,7 @@ This module focuses on the "Gatekeeper" role of the database. You will learn how
 **Business Need:** An intern has left the company. You need to remove their access to the `Invoices` table.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     REVOKE SELECT ON hr.invoices FROM intern_user;
     ```
 * **Explanation:** `REVOKE` is the opposite of `GRANT`. Note that if you revoke a privilege from someone who used `WITH GRANT OPTION` to tell others, those other people may also lose access depending on the database type (Cascading Revoke).
@@ -3102,7 +3102,7 @@ This module focuses on the "Gatekeeper" role of the database. You will learn how
 **Business Need:** The compliance department requires a log of every time *any* user deletes a record from the `Payments` table.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     AUDIT DELETE ON hr.payments BY ACCESS;
     ```
 * **Explanation:** **Database Auditing** keeps a record of "Who did what and when." Unlike a manual trigger, this is a built-in feature that is harder for a malicious user to bypass.
@@ -3113,7 +3113,7 @@ This module focuses on the "Gatekeeper" role of the database. You will learn how
 **Business Need:** Users are tired of typing `SELECT * FROM hr.very_long_schema_name.price_list`. They want to just type `SELECT * FROM prices`.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     CREATE PUBLIC SYNONYM prices FOR hr.price_list;
     ```
 * **Explanation:** A **Synonym** is an alias. A `PUBLIC` synonym allows everyone in the database to use a simple name instead of the full "Schema.Table" path.
@@ -3124,7 +3124,7 @@ This module focuses on the "Gatekeeper" role of the database. You will learn how
 **Business Need:** In a global firm, a Manager in Japan should *never* see the rows belonging to the UK branch, even if they run a `SELECT *`.
 
 * **PL/SQL Strategy:**
-    ```sql`
+    ```sql
     -- Create a function that returns a filter condition
     CREATE OR REPLACE FUNCTION fn_branch_security(obj_schema VARCHAR2, obj_name VARCHAR2)
     RETURN VARCHAR2 IS
@@ -3141,7 +3141,7 @@ This module focuses on the "Gatekeeper" role of the database. You will learn how
 **Business Need:** You have a procedure that contains a secret encryption key. You must prevent DBAs from seeing that key in the `user_source` view.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     -- Use DBMS_DDL.WRAP to obfuscate the code
     EXEC DBMS_DDL.CREATE_WRAPPED('CREATE OR REPLACE PROCEDURE secret_proc...');
     ```
@@ -3177,7 +3177,7 @@ This module explores the sensitive world of Healthcare IT. The focus here is on 
 
 | --- | --- | --- |
 * **SQL Logic:**
-    ```sql`
+    ```sql
     CREATE VIEW view_research_data AS
     SELECT
         patient_id,
@@ -3194,7 +3194,7 @@ This module explores the sensitive world of Healthcare IT. The focus here is on 
 **Business Need:** A doctor cannot be in two places at once. The database must reject any appointment that overlaps with an existing one for the same doctor.
 
 * **PL/SQL Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_check_appt_overlap
     BEFORE INSERT ON appointments
     FOR EACH ROW
@@ -3220,7 +3220,7 @@ This module explores the sensitive world of Healthcare IT. The focus here is on 
 **Business Need:** To prevent drug misuse, any prescription older than 6 months should be automatically marked as 'EXPIRED'.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     UPDATE prescriptions
     SET status = 'EXPIRED'
     WHERE status = 'ACTIVE'
@@ -3234,7 +3234,7 @@ This module explores the sensitive world of Healthcare IT. The focus here is on 
 **Business Need:** Usually, an ER doctor cannot see a patient's full psychiatric history. However, in an emergency, they can "Break the Glass" to gain access. This action must be logged with a high-priority alert.
 
 * **PL/SQL Procedure:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PROCEDURE proc_emergency_access (
         p_doc_id NUMBER,
         p_pat_id NUMBER,
@@ -3256,7 +3256,7 @@ This module explores the sensitive world of Healthcare IT. The focus here is on 
 **Business Need:** Nurses enter height (cm) and weight (kg). The system must automatically calculate the BMI for the doctor's review.
 
 * **SQL Virtual Column:**
-    ```sql`
+    ```sql
     ALTER TABLE patient_vitals
     ADD (bmi AS (ROUND(weight_kg / ((height_cm/100) * (height_cm/100)), 2)));
     ```
@@ -3268,7 +3268,7 @@ This module explores the sensitive world of Healthcare IT. The focus here is on 
 **Business Need:** If a patient's heart rate goes above 150 or below 40 during an update, the record should be flagged as "CRITICAL_ALERT".
 
 * **PL/SQL Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_vitals_alert
     BEFORE INSERT OR UPDATE ON vitals_log
     FOR EACH ROW
@@ -3287,7 +3287,7 @@ This module explores the sensitive world of Healthcare IT. The focus here is on 
 **Business Need:** The hospital board needs a report showing the average number of days patients stay in the hospital, grouped by the admitting department.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT department_name,
            AVG(discharge_date - admission_date) as avg_stay_days
     FROM admissions
@@ -3302,7 +3302,7 @@ This module explores the sensitive world of Healthcare IT. The focus here is on 
 **Business Need:** A patient can see many specialists, but only one doctor can be marked as their "Primary Care Provider" (PCP).
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     CREATE UNIQUE INDEX udx_one_pcp ON patient_doctors(patient_id)
     WHERE relationship_type = 'PRIMARY';
     ```
@@ -3314,7 +3314,7 @@ This module explores the sensitive world of Healthcare IT. The focus here is on 
 **Business Need:** Store X-ray images (DICOM files) directly in the database so they are backed up along with the patient record.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     CREATE TABLE patient_images (
         image_id NUMBER PRIMARY KEY,
         patient_id NUMBER,
@@ -3331,7 +3331,7 @@ This module explores the sensitive world of Healthcare IT. The focus here is on 
 **Business Need:** Developers need a copy of the production database for testing, but they must not see any real patient names.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     UPDATE patient_test_copy
 | SET first_name = 'TEST_USER_' |     | patient_id, | -   | -                  |
 | ----------------------------- | --- | ----------- | --- | ------------------ |
@@ -3359,7 +3359,7 @@ This module focuses on the administrative backbone of any organization: Managing
 **Business Need:** If an employee joins in the middle of a month, the payroll system must calculate their pay based on the number of days they actually worked.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT employee_id,
            monthly_salary,
            hire_date,
@@ -3375,7 +3375,7 @@ This module focuses on the administrative backbone of any organization: Managing
 **Business Need:** HR wants to identify managers who have more than 10 direct reports, as this may lead to burnout or inefficiency.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT m.employee_id, m.first_name, COUNT(e.employee_id) AS direct_reports
     FROM employees m
     JOIN employees e ON m.employee_id = e.manager_id
@@ -3390,7 +3390,7 @@ This module focuses on the administrative backbone of any organization: Managing
 **Business Need:** When a new employee is hired, their "Salary Grade" (A, B, or C) should be automatically assigned based on their base salary.
 
 * **PL/SQL Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_assign_grade
     BEFORE INSERT ON employees
     FOR EACH ROW
@@ -3409,7 +3409,7 @@ This module focuses on the administrative backbone of any organization: Managing
 **Business Need:** For fraud prevention, find any employee records that share the same Bank Account Number but have different Social Security Numbers.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT bank_account_no, COUNT(DISTINCT ssn)
     FROM employee_payroll_details
     GROUP BY bank_account_no
@@ -3423,7 +3423,7 @@ This module focuses on the administrative backbone of any organization: Managing
 **Business Need:** Generate a list of employees who have not had a performance review in the last 12 months.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT e.first_name, e.last_name, MAX(r.review_date) as last_review
     FROM employees e
     LEFT JOIN performance_reviews r ON e.employee_id = r.employee_id
@@ -3439,7 +3439,7 @@ This module focuses on the administrative backbone of any organization: Managing
 **Business Need:** A union contract requires all employees in "Level 1" to receive a 2% raise every year on their anniversary, capped at a maximum of $40,000.
 
 * **PL/SQL Procedure:**
-    ```sql`
+    ```sql
     UPDATE employees
     SET salary = LEAST(salary * 1.02, 40000)
     WHERE job_level = 1
@@ -3453,7 +3453,7 @@ This module focuses on the administrative backbone of any organization: Managing
 **Business Need:** Show the highest-paid employee in every department.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT department_id, first_name, salary
     FROM (
         SELECT department_id, first_name, salary,
@@ -3471,7 +3471,7 @@ This module focuses on the administrative backbone of any organization: Managing
 **Business Need:** For an awards ceremony, calculate exactly how many years, months, and days an employee has been with the company.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT first_name,
            FLOOR(MONTHS_BETWEEN(SYSDATE, hire_date) / 12) AS years,
            MOD(FLOOR(MONTHS_BETWEEN(SYSDATE, hire_date)), 12) AS months
@@ -3485,7 +3485,7 @@ This module focuses on the administrative backbone of any organization: Managing
 **Business Need:** Company policy states that once a salary is set, it can be increased but never decreased via the standard HR application.
 
 * **PL/SQL Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_no_salary_cut
     BEFORE UPDATE OF salary ON employees
     FOR EACH ROW
@@ -3506,7 +3506,7 @@ This module focuses on the administrative backbone of any organization: Managing
 **Business Need:** Generate a full report showing the chain of command from the CEO down to the interns, including the "Level" of each employee.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
 | SELECT LEVEL, LPAD(' ', 2*(LEVEL-1)) |     | first_name as org_chart |
     FROM employees
     START WITH manager_id IS NULL
@@ -3535,7 +3535,7 @@ This module addresses the complexities of moving goods. You will learn how to ha
 **Business Need:** When a package is scanned at a warehouse, the system must update the shipment status and automatically calculate the "Estimated Delivery Date" based on the shipping method.
 
 * **PL/SQL Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_update_delivery_est
     BEFORE UPDATE OF current_location ON shipments
     FOR EACH ROW
@@ -3558,7 +3558,7 @@ This module addresses the complexities of moving goods. You will learn how to ha
 **Business Need:** To speed up picking, find "High-Velocity" items (items sold more than 100 times a week) that are currently stored in the "Back Zone" of the warehouse instead of the "Front Zone."
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT p.product_id, p.product_name, w.bin_location
     FROM products p
     JOIN warehouse_inventory w ON p.product_id = w.product_id
@@ -3579,7 +3579,7 @@ This module addresses the complexities of moving goods. You will learn how to ha
 **Business Need:** Identify stock batches that have been in the warehouse for more than 90 days so they can be discounted before they expire or become obsolete.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT batch_id, product_id, received_date,
            TRUNC(SYSDATE - received_date) AS days_in_stock
     FROM stock_batches
@@ -3596,7 +3596,7 @@ This module addresses the complexities of moving goods. You will learn how to ha
 **Business Need:** A truck has a weight limit of 5,000kg. Calculate the total weight of all items assigned to a specific "Load ID."
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT load_id, SUM(item_weight * quantity) AS total_load_weight
     FROM shipment_manifest
     GROUP BY load_id
@@ -3610,7 +3610,7 @@ This module addresses the complexities of moving goods. You will learn how to ha
 **Business Need:** For a single "Route ID," list the stops in the correct sequence and show the distance between the current stop and the previous one.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT route_id, stop_name, stop_sequence,
            distance_from_hub - LAG(distance_from_hub, 1, 0)
            OVER (PARTITION BY route_id ORDER BY stop_sequence) AS leg_distance
@@ -3624,7 +3624,7 @@ This module addresses the complexities of moving goods. You will learn how to ha
 **Business Need:** When inventory falls below a specific "Minimum Level," automatically insert a record into the `procurement_tasks` table.
 
 * **PL/SQL Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_reorder_check
     AFTER UPDATE OF stock_qty ON warehouse_inventory
     FOR EACH ROW
@@ -3642,7 +3642,7 @@ This module addresses the complexities of moving goods. You will learn how to ha
 **Business Need:** Find orders where items had to be shipped from two or more different warehouses.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT order_id, COUNT(DISTINCT warehouse_id) AS warehouse_count
     FROM shipment_details
     GROUP BY order_id
@@ -3656,7 +3656,7 @@ This module addresses the complexities of moving goods. You will learn how to ha
 **Business Need:** Measure how long it takes for items to go from "Arrived at Dock" to "Available on Shelf."
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT AVG(available_date - arrival_date) * 24 AS avg_hours_to_shelf
     FROM stock_receipts
     WHERE available_date IS NOT NULL;
@@ -3669,7 +3669,7 @@ This module addresses the complexities of moving goods. You will learn how to ha
 **Business Need:** Rank shipping carriers (FedEx, UPS, DHL) based on the percentage of deliveries they completed on or before the Estimated Delivery Date.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT carrier_name,
            RATIO_TO_REPORT(on_time_count) OVER() * 100 AS performance_score
     FROM (
@@ -3688,7 +3688,7 @@ This module addresses the complexities of moving goods. You will learn how to ha
 **Business Need:** Due to a new contract, all zip codes starting with '902' need to be moved from 'Zone 1' to 'Zone 2'.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     UPDATE shipping_rates
     SET zone_id = 2
     WHERE zip_code LIKE '902%';
@@ -3716,7 +3716,7 @@ This module deals with "High-Velocity" data. Telecom databases process millions 
 **Business Need:** When a user consumes data, the system must check if they have reached 80% or 100% of their monthly limit and flag the account for an SMS alert.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PROCEDURE proc_check_data_cap (p_user_id NUMBER, p_usage_mb NUMBER) IS
         v_limit NUMBER;
         v_total NUMBER;
@@ -3739,7 +3739,7 @@ This module deals with "High-Velocity" data. Telecom databases process millions 
 **Business Need:** Calls made between 8 AM and 8 PM are charged at $0.10/min. Calls outside that window are $0.02/min.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT call_id, duration_sec,
            CASE
              WHEN TO_NUMBER(TO_CHAR(start_time, 'HH24')) BETWEEN 8 AND 19
@@ -3757,7 +3757,7 @@ This module deals with "High-Velocity" data. Telecom databases process millions 
 **Business Need:** If a SIM card's unique ID (IMSI) changes for a specific phone number twice within 24 hours, flag it as a potential security breach.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT phone_number, COUNT(DISTINCT imsi_id)
     FROM sim_history
     WHERE change_date > SYSDATE - 1
@@ -3772,7 +3772,7 @@ This module deals with "High-Velocity" data. Telecom databases process millions 
 **Business Need:** Identify which cell towers are experiencing the highest rate of "Dropped Calls" to prioritize hardware maintenance.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT tower_id,
            (COUNT(CASE WHEN end_reason = 'DROPPED' THEN 1 END) / COUNT(*)) * 100 AS drop_rate
     FROM call_logs
@@ -3787,7 +3787,7 @@ This module deals with "High-Velocity" data. Telecom databases process millions 
 **Business Need:** Telecom logs are huge. Every month, we must drop the partition containing data older than 2 years to save disk space.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     -- Standard DDL to drop an old partition
     ALTER TABLE call_records DROP PARTITION p_jan_2024;
     ```
@@ -3799,7 +3799,7 @@ This module deals with "High-Velocity" data. Telecom databases process millions 
 **Business Need:** For users traveling abroad, aggregate their data usage by Country so it can be displayed on their monthly PDF invoice.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT user_id, roaming_country,
            SUM(data_kb) / 1024 AS data_mb,
            LISTAGG(network_provider, ', ') WITHIN GROUP (ORDER BY network_provider) AS providers_used
@@ -3814,7 +3814,7 @@ This module deals with "High-Velocity" data. Telecom databases process millions 
 **Business Need:** Find pairs of numbers that frequently have missed calls between them, which might indicate a "callback" marketing bot or a connection issue.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT caller_id, receiver_id, COUNT(*)
     FROM call_records
     WHERE status = 'MISSED'
@@ -3829,7 +3829,7 @@ This module deals with "High-Velocity" data. Telecom databases process millions 
 **Business Need:** On the admin dashboard, show the top 3 users consuming the most data for each plan type (Prepaid, Postpaid, Corporate).
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT plan_type, username, total_gb
     FROM (
         SELECT plan_type, username, total_gb,
@@ -3847,7 +3847,7 @@ This module deals with "High-Velocity" data. Telecom databases process millions 
 **Business Need:** Given a customer's GPS coordinates from a signal ping, determine which service region they are in.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT customer_id, region_name
     FROM service_regions r
     JOIN customer_pings p
@@ -3862,7 +3862,7 @@ This module deals with "High-Velocity" data. Telecom databases process millions 
 **Business Need:** Find customers who have had zero calls and zero data usage in the last 60 days. These customers are likely to cancel their service (Churn).
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT user_id FROM users
     MINUS
     (SELECT user_id FROM call_records WHERE call_date > SYSDATE - 60
@@ -3890,7 +3890,7 @@ This module deals with long-term data tracking and complex conditional logic. In
 **Business Need:** When a policy is renewed, the new premium should be 5% higher than the previous year if the customer had a claim, and 5% lower if they had zero claims (No Claims Bonus).
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     UPDATE policies p
     SET premium_amount =
         CASE
@@ -3910,7 +3910,7 @@ This module deals with long-term data tracking and complex conditional logic. In
 **Business Need:** Flag cases where two different claims are filed for the same Incident Date and the same License Plate number.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT license_plate, incident_date, COUNT(claim_id)
     FROM claims
     GROUP BY license_plate, incident_date
@@ -3924,7 +3924,7 @@ This module deals with long-term data tracking and complex conditional logic. In
 **Business Need:** Calculate a base premium where smokers pay a 20% surcharge and people over 60 pay an additional 15%.
 
 * **PL/SQL Function:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE FUNCTION fn_calc_premium(p_base NUMBER, p_is_smoker CHAR, p_age NUMBER)
     RETURN NUMBER IS
         v_final NUMBER := p_base;
@@ -3943,7 +3943,7 @@ This module deals with long-term data tracking and complex conditional logic. In
 **Business Need:** When a claim is created, if the amount is under $500, it should be marked as 'AUTO-APPROVED'. Otherwise, it stays 'PENDING_REVIEW'.
 
 * **PL/SQL Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_claim_workflow
     BEFORE INSERT ON claims
     FOR EACH ROW
@@ -3963,7 +3963,7 @@ This module deals with long-term data tracking and complex conditional logic. In
 **Business Need:** Find customers who have filed more than 3 claims in the last 24 months with a total payout exceeding $50,000.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT policy_id, COUNT(*) as claim_count, SUM(paid_amount) as total_paid
     FROM claims
     WHERE claim_date > ADD_MONTHS(SYSDATE, -24)
@@ -3978,7 +3978,7 @@ This module deals with long-term data tracking and complex conditional logic. In
 **Business Need:** When a customer changes their coverage mid-term (e.g., adding a new driver), we must keep the old version of the policy for legal audit and create a new active version.
 
 * **PL/SQL Procedure:**
-    ```sql`
+    ```sql
     PROCEDURE proc_endorse_policy(p_policy_id NUMBER) IS
     BEGIN
         -- 1. Archive current version
@@ -3996,7 +3996,7 @@ This module deals with long-term data tracking and complex conditional logic. In
 **Business Need:** Management needs to see how many claims are currently open in 30-day "buckets" (0-30 days, 31-60 days, 61+ days).
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT
         CASE
             WHEN (SYSDATE - open_date) <= 30 THEN '0-30 Days'
@@ -4022,7 +4022,7 @@ This module deals with long-term data tracking and complex conditional logic. In
 **Business Need:** A claim should be rejected if the `incident_date` does not fall between the policy `start_date` and `end_date`.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT c.claim_id, 'OUTSIDE_COVERAGE' as error
     FROM claims c
     JOIN policies p ON c.policy_id = p.policy_id
@@ -4036,7 +4036,7 @@ This module deals with long-term data tracking and complex conditional logic. In
 **Business Need:** For each insurance product (Auto, Home, Life), calculate the Loss Ratio: `(Total Claims Paid / Total Premiums Collected)`.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT product_type,
            (SUM(claims_paid) / SUM(premiums_collected)) * 100 as loss_ratio
     FROM finance_summary
@@ -4050,7 +4050,7 @@ This module deals with long-term data tracking and complex conditional logic. In
 **Business Need:** In many health policies, children are only covered until age 26. Find all policies that have a dependent nearing this limit.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT policy_id, dependent_name, dob
     FROM policy_dependents
     WHERE MONTHS_BETWEEN(SYSDATE, dob) / 12 BETWEEN 25.5 AND 26;
@@ -4076,7 +4076,7 @@ This module deals with "Time-Sensitive" inventory. In travel, once a plane takes
 **Business Need:** Airlines often sell 105% of available seats because of "No-shows." We need to block bookings once the 105% threshold is reached for a specific flight.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE PROCEDURE proc_book_flight(p_flight_id NUMBER) IS
         v_capacity NUMBER;
         v_booked   NUMBER;
@@ -4100,7 +4100,7 @@ This module deals with "Time-Sensitive" inventory. In travel, once a plane takes
 **Business Need:** If a hotel's occupancy is above 80%, increase the room rate by 20% for any new bookings.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     UPDATE rooms r
     SET current_rate = base_rate * 1.20
     WHERE hotel_id = :hid
@@ -4116,7 +4116,7 @@ This module deals with "Time-Sensitive" inventory. In travel, once a plane takes
 **Business Need:** For every $10 spent on a booking, credit the user with 1 "Loyalty Point."
 
 * **PL/SQL Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_add_loyalty_points
     AFTER UPDATE OF payment_status ON bookings
     FOR EACH ROW
@@ -4135,7 +4135,7 @@ This module deals with "Time-Sensitive" inventory. In travel, once a plane takes
 **Business Need:** Find "un-bookable" 1-night gaps between existing reservations (e.g., a room is booked Mon-Tue and Thu-Fri, leaving Wednesday empty).
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT room_id, check_out AS gap_start,
            LEAD(check_in) OVER (PARTITION BY room_id ORDER BY check_in) AS next_booking
     FROM reservations
@@ -4149,7 +4149,7 @@ This module deals with "Time-Sensitive" inventory. In travel, once a plane takes
 **Business Need:** If a user crosses 50,000 miles in a calendar year, automatically upgrade their status to 'GOLD'.
 
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     UPDATE users u
     SET member_tier = 'GOLD'
     WHERE member_tier = 'SILVER'
@@ -4164,7 +4164,7 @@ This module deals with "Time-Sensitive" inventory. In travel, once a plane takes
 **Business Need:** Ensure that for a connecting flight booking, the arrival time of Flight A is at least 60 minutes before the departure of Flight B.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT 'INVALID_CONNECTION'
     FROM flight_segments a, flight_segments b
     WHERE a.booking_id = b.booking_id
@@ -4180,7 +4180,7 @@ This module deals with "Time-Sensitive" inventory. In travel, once a plane takes
 **Business Need:** When a user puts a flight on "Hold," they have 4 hours to pay. If they don't, the seat must be released.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     UPDATE seats
     SET status = 'AVAILABLE', hold_user_id = NULL
     WHERE status = 'ON_HOLD'
@@ -4194,7 +4194,7 @@ This module deals with "Time-Sensitive" inventory. In travel, once a plane takes
 **Business Need:** 24 hours before a flight, the kitchen needs a count of "Vegan," "Halal," and "Standard" meals required.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT meal_code, COUNT(*) as total_requested
     FROM flight_manifest
     WHERE flight_id = :fid
@@ -4208,7 +4208,7 @@ This module deals with "Time-Sensitive" inventory. In travel, once a plane takes
 **Business Need:** Prevent any "Promo Code" from being applied if the travel date falls on a holiday (like Christmas or New Year).
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT 'PROMO_NOT_ALLOWED'
     FROM blackout_dates
     WHERE :travel_date BETWEEN start_date AND end_date;
@@ -4221,7 +4221,7 @@ This module deals with "Time-Sensitive" inventory. In travel, once a plane takes
 **Business Need:** Identify routes where passengers frequently fail to show up, so the airline can adjust overbooking percentages.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT departure_city, arrival_city,
            (COUNT(CASE WHEN boarded = 'N' THEN 1 END) / COUNT(*)) * 100 AS no_show_pct
     FROM flight_manifest
@@ -4248,7 +4248,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** To build one 'Laptop', you need 1 'Screen', 1 'Keyboard', and 4 'Screws'. You need to calculate total parts needed for an order of 500 Laptops.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT component_name, quantity_per_unit * 500 as total_required
     FROM bill_of_materials
     WHERE product_id = 'LAPTOP_01';
@@ -4261,7 +4261,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** Calculate the total "Downtime" for a specific assembly line robot today.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT machine_id, SUM(end_time - start_time) * 24 * 60 as downtime_minutes
     FROM machine_logs
     WHERE status = 'DOWN' AND TRUNC(start_time) = TRUNC(SYSDATE)
@@ -4275,7 +4275,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** If more than 5% of items in a batch fail the "Weight Test," immediately halt the production line.
 
 * **PL/SQL Trigger:**
-    ```sql`
+    ```sql
     CREATE OR REPLACE TRIGGER trg_qc_fail_threshold
     AFTER INSERT ON qc_results
     DECLARE
@@ -4298,7 +4298,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** Show how many units are currently at each station (Assembly, Painting, Testing).
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT station_name, COUNT(unit_id) as units_in_progress
     FROM manufacturing_units
     WHERE status = 'IN_PROGRESS'
@@ -4312,7 +4312,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** Find chemicals or perishable raw materials that will expire in the next 30 days.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT material_name, batch_no, expiry_date
     FROM raw_materials
     WHERE expiry_date BETWEEN SYSDATE AND SYSDATE + 30;
@@ -4324,7 +4324,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** A customer reports a faulty battery. Find which "Production Batch" that specific battery came from and what date it was manufactured.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT batch_id, manufacture_date, supplier_id
     FROM production_history
     WHERE serial_number = :sn;
@@ -4337,7 +4337,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** Compare the speed of the "Day Shift" vs. the "Night Shift."
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT shift_name, AVG(completion_time - start_time) * 24 * 60 as avg_cycle_min
     FROM production_tasks
     GROUP BY shift_name;
@@ -4349,7 +4349,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** When a station uses a part, check if the "Bin" is empty and signal the warehouse for a refill.
 
 * **PL/SQL Procedure:**
-    ```sql`
+    ```sql
     IF v_current_bin_qty = 0 THEN
         INSERT INTO warehouse_requests (part_id, station_id, priority)
         VALUES (v_part, v_station, 'HIGH');
@@ -4362,7 +4362,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** Which suppliers take the longest to deliver parts after an order is placed?
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT supplier_name, AVG(delivery_date - order_date) as avg_lead_days
     FROM purchase_orders
     GROUP BY supplier_name ORDER BY avg_lead_days DESC;
@@ -4374,7 +4374,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** A machine needs service every 10,000 cycles. Find machines that are at 9,500+ cycles.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT machine_id, current_cycles
     FROM machines WHERE current_cycles >= 9500;
     ```
@@ -4387,7 +4387,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** Save the exact second a user stops watching a movie so they can resume later.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     MERGE INTO user_playback p
     USING (SELECT :uid as u, :mid as m, :ts as t FROM dual) src
     ON (p.user_id = src.u AND p.movie_id = src.m)
@@ -4402,7 +4402,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** Prevent a user from playing "Premium" content if their subscription has expired.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT status FROM subscriptions
     WHERE user_id = :uid AND end_date > SYSDATE AND plan_type = 'PREMIUM';
     ```
@@ -4413,7 +4413,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** Find users who watched more than 5 episodes of the same show in a single day.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT user_id, series_id, COUNT(*)
     FROM watch_history
     WHERE TRUNC(watch_date) = TRUNC(SYSDATE)
@@ -4427,7 +4427,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** Find a user's favorite genre based on their watch history to populate the "Recommended for You" section.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT genre_name FROM (
         SELECT genre_name, COUNT(*)
         FROM watch_history h JOIN movies m ON h.movie_id = m.id
@@ -4444,7 +4444,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** A movie is only licensed for 'USA' and 'Canada'. Check if the user's current country allows playback.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT COUNT(*) FROM content_licenses
     WHERE movie_id = :mid AND country_code = :user_country;
     ```
@@ -4455,7 +4455,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** Find the top 10 movies that gained the most new viewers in the last 1 hour.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT movie_id, COUNT(*)
     FROM watch_history
     WHERE watch_date > SYSDATE - 1/24
@@ -4469,7 +4469,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** Alert users if a movie on their "Watchlist" is leaving the platform in the next 7 days.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT w.user_id, m.title
     FROM watchlist w JOIN movies m ON w.movie_id = m.id
     WHERE m.license_end_date BETWEEN SYSDATE AND SYSDATE + 7;
@@ -4481,7 +4481,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** Prevent a user from having more than 3 active streams at the same time.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT COUNT(*) FROM active_sessions
     WHERE user_id = :uid AND status = 'STREAMING';
     -- If result >= 3, block new stream.
@@ -4493,7 +4493,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** List all available audio languages for a specific film.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT language_code FROM media_assets
     WHERE movie_id = :mid AND asset_type = 'AUDIO';
     ```
@@ -4504,7 +4504,7 @@ This intensive module covers two diverse industries: the physical world of the f
 **Business Need:** Calculate how much to pay a Studio if they get $0.01 per view.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT studio_name, COUNT(h.id) * 0.01 as payout
     FROM watch_history h JOIN movies m ON h.movie_id = m.id
     GROUP BY studio_name;
@@ -4531,7 +4531,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** In a manufacturing assembly, a 'Car' contains an 'Engine', and an 'Engine' contains a 'Piston'. Find all sub-components at every level for a 'Car'.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT parent_part, child_part, LEVEL
     FROM components
     START WITH parent_part = 'CAR'
@@ -4546,7 +4546,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** An accounting audit reveals that some check numbers are missing from the `transactions` table. Identify the missing numbers.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT prev_val + 1 AS gap_start, next_val - 1 AS gap_end
     FROM (
       SELECT check_no AS prev_val,
@@ -4563,7 +4563,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** Find the longest "Winning Streak" (consecutive days with profit) for a stock.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT stock_id, COUNT(*) as streak_length
     FROM (
       SELECT stock_id, trade_date,
@@ -4580,7 +4580,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** Calculate `Total = Salary + Commission`. If Commission is NULL, the result should not be NULL.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT first_name, salary + COALESCE(commission, 0) as total_pay
     FROM employees;
     ```
@@ -4591,7 +4591,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** You have a table with columns `Q1_Sales`, `Q2_Sales`, `Q3_Sales`. You need to transform this into a vertical format for a bar chart.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT * FROM sales_data
     UNPIVOT (amount FOR quarter IN (Q1_SALES, Q2_SALES, Q3_SALES));
     ```
@@ -4605,7 +4605,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 
 | --- | --- | --- |
 * **PL/SQL Logic:**
-    ```sql`
+    ```sql
     BEGIN
       FOR r IN (SELECT table_name FROM user_tables WHERE table_name LIKE 'TEMP_%') LOOP
 | EXECUTE IMMEDIATE 'DROP TABLE ' |     | r.table_name; |
@@ -4619,7 +4619,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** A mobile app stores user preferences as a JSON blob. Extract the 'theme_color' from the JSON.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT JSON_VALUE(settings_json, '$.theme_color')
     FROM user_profiles;
     ```
@@ -4630,7 +4630,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** You need to clear a staging table with 10 million rows before a new data load.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     TRUNCATE TABLE staging_data;
     ```
 * **Explanation:** `TRUNCATE` is a DDL command. It doesn't generate "Undo" data for every row, making it nearly instantaneous compared to `DELETE`.
@@ -4641,7 +4641,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** Two users are stuck; their screens are frozen. Find out who is blocking whom.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT holding_session, waiting_session, mode_held
     FROM dba_waiters;
     ```
@@ -4653,7 +4653,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** A user accidentally deleted rows 5 minutes ago. You need to see the data as it existed *before* the deletion.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT * FROM employees AS OF TIMESTAMP (SYSTATE - 5/1440);
     ```
 
@@ -4665,7 +4665,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** After a massive data load, several indexes have become "Unusable" and are slowing down queries.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     ALTER INDEX idx_emp_id REBUILD;
     ```
 
@@ -4675,7 +4675,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** You suspect there are too many indexes on the `orders` table. Find indexes that have never been used.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT index_name FROM v$object_usage WHERE used = 'NO';
     ```
 
@@ -4685,7 +4685,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** Check if the database disk space is almost full.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT tablespace_name, used_percent FROM dba_tablespace_usage_metrics;
     ```
 
@@ -4695,7 +4695,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** You need to pick 100 random customers for a survey.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT * FROM (SELECT * FROM customers ORDER BY DBMS_RANDOM.VALUE)
     WHERE ROWNUM <= 100;
     ```
@@ -4706,7 +4706,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** Find the top 5 largest tables in your database.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT segment_name, bytes/1024/1024 as MB
     FROM user_segments WHERE segment_type = 'TABLE'
     ORDER BY MB DESC FETCH FIRST 5 ROWS ONLY;
@@ -4718,7 +4718,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** How long has the database instance been running?
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT instance_name, startup_time FROM v$instance;
     ```
 
@@ -4728,7 +4728,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** After a deployment, check if any views or procedures are broken due to table changes.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT object_name, object_type FROM user_objects WHERE status = 'INVALID';
     ```
 
@@ -4738,7 +4738,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** See how many users are currently connected to the database.
 
 * **SQL Logic:**
-    ```sql`
+    ```sql
     SELECT username, program, machine FROM v$session WHERE type = 'USER';
     ```
 
@@ -4748,7 +4748,7 @@ This final module focuses on advanced logic, recursive structures, and the "unde
 **Business Need:** Quickly dump a table into a CSV file for a manager.
 
 * **Command:**
-    ```sql`
+    ```sql
     SET SQLFORMAT csv
     SPOOL output.csv
     SELECT * FROM employees;
@@ -4780,7 +4780,7 @@ This lab provides a complete enterprise-grade database schema covering **HR, Fin
 ## 🛠️ Phase 1: Data Definition Language (DDL)
 *Run this script first to create the table structures.*
 
-```sql`
+```sql
 -- =============================================
 -- 1. CORE INFRASTRUCTURE
 -- =============================================
@@ -5013,7 +5013,7 @@ COMMIT;
 > - **Architectural Solution: Keyset Cursor-Based Pagination:**
 >   Instead of calculating offsets, remember the `(created_at, id)` of the last row on the previous page:
 >
-```sql`
+```sql
 >   -- Index required: CREATE INDEX idx_audit_seek ON audit_logs(created_at DESC, id DESC);
 >   SELECT *
 >   FROM audit_logs

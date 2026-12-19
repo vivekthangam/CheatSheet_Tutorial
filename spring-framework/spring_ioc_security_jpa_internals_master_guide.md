@@ -89,7 +89,7 @@ This flagship guide is fully indexed across the architecture catalog:
 ## 1.1 What is a `BeanDefinition`?
 Spring does **not** instantiate classes directly from `.class` files. It converts all metadata into a blueprint called `org.springframework.beans.factory.config.BeanDefinition`:
 
-```java`
+```java
 public interface BeanDefinition extends AttributeAccessor, BeanMetadataElement {
     String getBeanClassName();             // "com.enterprise.service.OrderServiceImpl"
     String getScope();                     // "singleton", "prototype", "request"
@@ -105,7 +105,7 @@ public interface BeanDefinition extends AttributeAccessor, BeanMetadataElement {
 * When Spring boots, `ClassPathBeanDefinitionScanner` scans `@Component`, `@Service`, `@Repository`, `@Controller`.
 * `AnnotatedBeanDefinitionReader` parses `@Configuration` classes and `@Bean` methods.
 * Every definition is registered into `DefaultListableBeanFactory`:
-  ```java`
+  ```java
   // Map of beanName -> BeanDefinition
   private final Map<String, BeanDefinition> beanDefinitionMap = new ConcurrentHashMap<>(256);
   // List of bean definition names in registration order
@@ -216,7 +216,7 @@ When a singleton bean is requested via `getBean(name)` during Stage 11:
 If `ServiceA` injects `ServiceB` via setter/field, and `ServiceB` injects `ServiceA`, how does Spring avoid infinite loops?
 Through the **Three-Level Cache** in `DefaultSingletonBeanRegistry`:
 
-```java`
+```java
 // Level 1: Fully initialized singletons (Ready for use)
 private final Map<String, Object> singletonObjects = new ConcurrentHashMap<>(256);
 
@@ -235,7 +235,7 @@ private final Set<String> singletonsCurrentlyInCreation =
 1. `ServiceA` creation starts: Added to `singletonsCurrentlyInCreation`.
 2. `ServiceA` is instantiated via constructor (raw object in memory).
 3. `ServiceA` exposes an `ObjectFactory` in **Level 3 Cache (`singletonFactories`)**:
-   ```java`
+   ```java
    addSingletonFactory("serviceA", () -> getEarlyBeanReference("serviceA", mbd, bean));
    ```
 1. `ServiceA` populates properties $\to$ discovers it needs `ServiceB`.
@@ -386,7 +386,7 @@ Enabled via `@EnableMethodSecurity`:
 
 ## 3.1 The Magic Behind Spring Data JPA Interfaces
 When you declare:
-```java`
+```java
 public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByCustomerIdAndStatus(Long customerId, String status);
 }
@@ -527,7 +527,7 @@ Hibernate does **not** send SQL to the database the millisecond you call `persis
 
 ## 5.1 Custom `BeanPostProcessor` with Dynamic Proxy Telemetry
 
-```java`
+```java
 package com.enterprise.internals.ioc;
 
 import org.springframework.beans.BeansException;
@@ -570,7 +570,7 @@ public class PerformanceAuditBeanPostProcessor implements BeanPostProcessor {
 
 ## 5.2 Production Spring Security 6 Stateless JWT Configuration
 
-```java`
+```java
 package com.enterprise.internals.security;
 
 import org.springframework.context.annotation.Bean;
@@ -614,7 +614,7 @@ public class Security6Config {
 
 ## 5.3 Spring Data JPA Custom Repository with EntityGraph & Atomic Specs
 
-```java`
+```java
 package com.enterprise.internals.jpa;
 
 import jakarta.persistence.Entity;
@@ -741,7 +741,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 ## Post-Mortem 1: The Black Friday Self-Invocation `@Transactional` Phantom Rollback Disaster
 * **Incident Summary**: During Peak Black Friday checkout traffic, 4,200 payment transactions succeeded at the payment gateway, but zero orders were created in the database.
 * **Root Cause Analysis**:
-  ```java`
+  ```java
   @Service
   public class CheckoutService {
       public void processCheckout(OrderReq req) {
@@ -763,7 +763,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 * **Incident Summary**: A SaaS customer support agent logged in, and subsequent regular users randomly received full super-admin capabilities on unrelated HTTP requests.
 * **Root Cause Analysis**:
   A legacy `AuthFilter` manually set:
-  ```java`
+  ```java
   SecurityContextHolder.getContext().setAuthentication(adminAuth);
   ```
   Tomcat worker threads (`catalina-exec-*`) were pooled and recycled. When an unauthenticated request arrived on the recycled thread, the `SecurityContext` was never cleared! The unauthenticated user inherited `adminAuth` from the thread's `ThreadLocal`.

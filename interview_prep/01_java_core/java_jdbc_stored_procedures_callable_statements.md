@@ -169,7 +169,7 @@ SQL Server uses dedicated TDS RPC packets:
 ### Blueprint 1: Rock-Solid Pure JDBC `CallableStatement` with Oracle `REF CURSOR`
 This blueprint illustrates low-level JDBC engineering adhering strictly to the JDBC 4.2 specification without vendor-specific classpath imports, guaranteeing zero cursor leaks and rock-solid socket management.
 
-```java`
+```java
 package com.enterprise.jdbc.lowlevel;
 
 import org.slf4j.Logger;
@@ -277,7 +277,7 @@ public class PureJdbcProcedureRepository {
 ### Blueprint 2: Low-Level Transaction Management with Explicit Savepoints
 This blueprint demonstrates manual transaction demarcations, partial rollbacks using `Savepoint`, and transaction isolation enforcement on raw JDBC connections.
 
-```java`
+```java
 package com.enterprise.jdbc.lowlevel;
 
 import org.slf4j.Logger;
@@ -356,7 +356,7 @@ public class TransactionalProcedureExecutor {
 ### Blueprint 3: Unwrapping Connection Proxies for Vendor-Specific Driver Extensions
 When enterprise systems must utilize vendor-proprietary APIs (e.g., `oracle.jdbc.OracleConnection` to set end-to-end client telemetry or register advanced custom types), they must safely unwrap connection pool proxies.
 
-```java`
+```java
 package com.enterprise.jdbc.lowlevel;
 
 import org.slf4j.Logger;
@@ -412,7 +412,7 @@ public class VendorDriverUnwrapper {
 ### Blueprint 4: Low-Level PostgreSQL Refcursor Streaming & Portal Boundary Management
 This blueprint implements PostgreSQL function invocation returning named portals (`refcursor`), adhering strictly to non-autocommit transaction boundaries and streaming chunked rows without PGA portal expiration.
 
-```java`
+```java
 package com.enterprise.jdbc.lowlevel;
 
 import org.slf4j.Logger;
@@ -518,7 +518,7 @@ public class PostgresPortalJdbcRepository {
 ### Blueprint 5: Multi-ResultSet & Update Count Processor for SQL Server TDS Token Streams
 This blueprint implements a production-grade iterator handling multi-stream tabular results, intermediate DML update counts, and return status codes returned by Microsoft SQL Server or Sybase stored procedures.
 
-```java`
+```java
 package com.enterprise.jdbc.lowlevel;
 
 import org.slf4j.Logger;
@@ -639,7 +639,7 @@ public class SqlServerMultiResultProcessor {
 ### Blueprint 6: Enterprise Connection Pool Wrapper with Automated Cursor & Statement Leak Interceptors
 This blueprint demonstrates an enterprise-grade connection decorator that intercepts `prepareCall()` and tracks open `CallableStatement` and `ResultSet` instances, triggering emergency cleanup and stack trace logging upon leak detection.
 
-```java`
+```java
 package com.enterprise.jdbc.lowlevel;
 
 import org.slf4j.Logger;
@@ -932,7 +932,7 @@ In JDBC, the overloaded method `registerOutParameter(int index, int sqlType, int
 ##### 1. Exact Scenario & Question
 A stored procedure returns an `OUT` parameter mapped to an integer column that happens to be `NULL` in the database.
 You execute:
-```java`
+```java
 int result = cs.getInt(2);
 ```
 What value does `result` hold, and how do you determine if the database actually returned an SQL `NULL`?
@@ -945,7 +945,7 @@ What value does `result` hold, and how do you determine if the database actually
 `result` will evaluate to **`0`** because Java primitive `int` cannot represent `null`.
 To distinguish between an actual database value of `0` and an SQL `NULL`, the developer **must immediately call `cs.wasNull()`**:
 
-```java`
+```java
 int result = cs.getInt(2);
 if (cs.wasNull()) {
     log.info("Database returned SQL NULL!");
@@ -1036,7 +1036,7 @@ How do you bind a `NULL` value to a stored procedure parameter expecting a User-
 
 ##### 3. Standout Technical Answer
 When setting a UDT to NULL, the database requires the fully qualified type name in addition to the SQL type:
-```java`
+```java
 cs.setNull(1, java.sql.Types.STRUCT, "SCHEMA.ADDRESS_TYPE");
 ```
 Omitting the `typeName` results in the database server throwing a type-mismatch error because it cannot resolve which structured type is being represented by the NULL pointer.
@@ -1053,7 +1053,7 @@ How do you pass a 500 MB video file into a stored procedure parameter expecting 
 
 ##### 3. Standout Technical Answer
 Use `cs.setBinaryStream(int parameterIndex, InputStream x, long length)`:
-```java`
+```java
 File videoFile = new File("/data/video.mp4");
 try (InputStream in = new FileInputStream(videoFile);
      CallableStatement cs = conn.prepareCall("{call sp_store_media(?, ?)}")) {
@@ -1076,7 +1076,7 @@ What is the fully qualified JDBC escape syntax to invoke a stored procedure loca
 - Standard SQL naming conventions across JDBC drivers.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 String sql = "{call FINANCE.LEDGER.AUDIT(?, ?)}";
 ```
 In MySQL/SQL Server: `catalog.schema.procedure`.
@@ -1116,7 +1116,7 @@ By default, most database engines and JDBC drivers configure cursor holdability 
 
 **The Solution**:
 Specify cursor holdability when creating the statement:
-```java`
+```java
 conn.setHoldability(ResultSet.HOLD_CURSORS_OVER_COMMIT);
 // Or on prepareCall:
 CallableStatement cs = conn.prepareCall(sql, 
@@ -1136,7 +1136,7 @@ Write a robust, generic Java method that executes any arbitrary stored procedure
 - Complete mastery of the `getMoreResults()` and `getUpdateCount()` protocol loop.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 public void processAllResultsDynamically(CallableStatement cs) throws SQLException {
     boolean isResultSet = cs.execute();
     int count = 0;
@@ -1236,7 +1236,7 @@ If the Java code reads the `Clob` via `cs.getClob(1)` and does not explicitly ca
 - Result: The database **`TEMP` tablespace fills to 100%**, causing all subsequent queries and sorts across the entire database to fail with `ORA-01652: unable to extend temp segment`.
 
 **The Fix**:
-```java`
+```java
 Clob clob = cs.getClob(1);
 try {
     String content = clob.getSubString(1, (int) clob.length());
@@ -1450,7 +1450,7 @@ How do you pass a Java 8 `Instant` or `LocalDate` to a `CallableStatement` witho
 
 ##### 3. Standout Technical Answer
 In JDBC 4.2+:
-```java`
+```java
 // Pass LocalDate
 cs.setObject(1, LocalDate.now(), Types.DATE);
 
@@ -1523,7 +1523,7 @@ Mocking `CallableStatement`:
 #### Q35: SQL Injection Prevention in `CallableStatement`
 ##### 1. Exact Scenario & Question
 Is the following code vulnerable to SQL injection?
-```java`
+```java
 String procName = request.getParameter("proc");
 CallableStatement cs = conn.prepareCall("{call " + procName + "(?)}");
 cs.setString(1, "valid_data");
@@ -1551,7 +1551,7 @@ How does an application gracefully cancel an in-flight stored procedure when a u
 
 ##### 3. Standout Technical Answer
 To cancel an in-flight query or stored procedure:
-```java`
+```java
 // Thread B (Cancel Trigger)
 cs.cancel();
 ```
@@ -1662,7 +1662,7 @@ How do you process a stored procedure that returns a `ResultSet` whose column na
 - Mastery of `ResultSetMetaData`.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 try (ResultSet rs = cs.getResultSet()) {
     ResultSetMetaData meta = rs.getMetaData();
     int colCount = meta.getColumnCount();
@@ -1697,7 +1697,7 @@ Yes, **provided the stored procedure does not perform any writes**:
 #### Q45: Safe Resource Cleanup in Java 7+
 ##### 1. Exact Scenario & Question
 Why is the following code dangerous even though it attempts cleanup?
-```java`
+```java
 Connection conn = null;
 CallableStatement cs = null;
 ResultSet rs = null;
@@ -1912,7 +1912,7 @@ In modern cloud-native architectures:
 - **The Code Smell**: Extracting a `ResultSet` from a `CallableStatement` without wrapping the `ResultSet` in its own dedicated try-with-resources block.
 - **The Disaster**: In Oracle (`SYS_REFCURSOR`) and PostgreSQL (`refcursor`), closing the `CallableStatement` does **not** close the child `ResultSet` in all driver implementations. The server-side cursor remains active in the database session PGA. When connections are recycled by HikariCP, open cursors accumulate until `ORA-01000: maximum open cursors exceeded` is thrown, crashing the application.
 - **The Refactoring**:
-```java`
+```java
 // ❌ ANTI-PATTERN: Leaks database cursor when statement closes
 public List<Record> fetchRecordsLeaky(Long accountId) throws SQLException {
     try (Connection conn = dataSource.getConnection();
@@ -1959,7 +1959,7 @@ public List<Record> fetchRecordsHardened(Long accountId) throws SQLException {
 - **The Code Smell**: Constructing the SQL call string dynamically using user or request input (`"{call " + procName + "()}"`).
 - **The Disaster**: Severe SQL Injection vulnerability. If `procName` contains malicious tokens (e.g., `sp_audit(); DROP TABLE users; --`), the driver passes the string directly to the database engine. Furthermore, dynamic names pollute driver statement caches (`cachePrepStmts`), triggering JVM Metaspace and Tenured Heap exhaustion.
 - **The Refactoring**:
-```java`
+```java
 // ❌ ANTI-PATTERN: Dynamic SQL injection & statement cache explosion
 public void dispatchUserActionLeaky(String actionType, Long userId) throws SQLException {
     String sql = "{call sp_process_" + actionType + "(?)}"; // CRITICAL INJECTION VULNERABILITY!
@@ -1999,7 +1999,7 @@ public class SecureActionDispatcher {
 - **The Code Smell**: Creating T-SQL stored procedures in Microsoft SQL Server without `SET NOCOUNT ON;` at the top of the procedure definition.
 - **The Disaster**: For every intermediate `INSERT`, `UPDATE`, or `DELETE` statement executed within the procedure, SQL Server transmits a `DONE_IN_PROC` token across the wire. When Java calls `cs.executeQuery()` or checks `cs.getResultSet()`, the driver encounters the update count token and assumes the procedure finished without returning a result set, throwing `com.microsoft.sqlserver.jdbc.SQLServerException: The statement did not return a result set.`
 - **The Refactoring**:
-```sql`
+```sql
 -- ❌ ANTI-PATTERN: Emits DONE_IN_PROC tokens for internal updates, breaking JDBC drivers!
 CREATE PROCEDURE sp_reconcile_claims
     @ClaimId BIGINT
@@ -2029,7 +2029,7 @@ END;
 - **The Code Smell**: Calling primitive accessor methods (`cs.getInt()`, `cs.getLong()`, `cs.getDouble()`) on output parameters without validating nullability.
 - **The Disaster**: Java primitive types cannot represent SQL `NULL` and default to `0` or `0.0`. If a database procedure returns `NULL` for an account balance, tax discount, or score, the Java code silently interprets it as zero, corrupting financial ledgers and analytical models.
 - **The Refactoring**:
-```java`
+```java
 // ❌ ANTI-PATTERN: SQL NULL is silently converted to primitive 0
 public int retrieveCustomerBonusPointsBuggy(Long customerId) throws SQLException {
     try (Connection conn = dataSource.getConnection();
@@ -2070,7 +2070,7 @@ public Optional<Integer> retrieveCustomerBonusPointsHardened(Long customerId) th
 - **The Smell**: Setting session variables (`SET @tenant_id = 123` or Oracle `DBMS_SESSION.SET_CONTEXT`) inside a stored procedure and assuming the state remains isolated.
 - **The Disaster**: Connection pooling frameworks (HikariCP) reuse physical database connections across thousands of distinct HTTP threads. HikariCP resets transaction boundaries (`commit/rollback`) upon `connection.close()`, but does **not** flush session-scoped variables. The next thread to borrow that connection inherits the prior tenant's credentials, causing cross-tenant data leakage.
 - **The Refactoring**:
-```java`
+```java
 // ❌ ANTI-PATTERN: Leaks session context to subsequent pooled connections
 public void executeTenantProcedureLeaky(String tenantId, Long orderId) throws SQLException {
     try (Connection conn = dataSource.getConnection()) {
@@ -2104,7 +2104,7 @@ public void executeTenantProcedureHardened(String tenantId, Long orderId) throws
   $$\text{Total Descriptors} = \text{Pool Size} \times \text{Cache Size}$$
   A pool of 100 connections caching 1,000 statements retains 100,000 statement instances in tenured heap, consuming over 2.5 GB of memory and causing perpetual GC thrashing.
 - **The Refactoring**:
-```properties`
+```properties
 # ❌ ANTI-PATTERN: 50 connections * 2000 statements = 100,000 descriptors (Heap OOM!)
 spring.datasource.hikari.maximum-pool-size=50
 spring.datasource.url=jdbc:mysql://db:3306/prod?cachePrepStmts=true&prepStmtCacheSize=2000&prepStmtCacheSqlLimit=4096
@@ -2127,7 +2127,7 @@ spring.datasource.url=jdbc:mysql://db:3306/prod?cachePrepStmts=true&prepStmtCach
 - **The Smell**: Invoking `conn.setSavepoint()` inside a loop processing tens of thousands of items without releasing the savepoints upon completion.
 - **The Disaster**: Database engines maintain transaction undo logs and rollback segment pointers for every active savepoint. In a batch of 100,000 records, the database server runs out of undo tablespace, throwing `ORA-01653: unable to extend table SYS.UNDO$` or PostgreSQL shared memory errors.
 - **The Refactoring**:
-```java`
+```java
 // ❌ ANTI-PATTERN: Leaks 50,000 savepoints in undo segment
 for (Item item : items) {
     Savepoint sp = conn.setSavepoint("sp_" + item.getId()); // Accumulated in DB undo memory!

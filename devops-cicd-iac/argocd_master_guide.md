@@ -131,7 +131,7 @@ Look at a modern digital thermostat (Nest, Ecobee):
 
 Save this file as `application.yaml` and apply it once: `kubectl apply -f application.yaml -n argocd`.
 
-```yaml`
+```yaml
 # application.yaml - Declarative ArgoCD Application
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -231,7 +231,7 @@ Healthy     Progressing     Degraded                   │
 ### Mistake 1: Enabling `selfHeal: true` with Resources Mutated at Runtime (HPA / Webhooks)
 - **The Disaster:** A deployment has `replicas: 3` in Git. Horizontal Pod Autoscaler (HPA) scales pods to 12 under load. ArgoCD detects drift (`Live: 12` vs `Git: 3`), triggers `selfHeal`, and kills 9 pods during peak flash sale traffic!
 - **The Fix:** Remove `replicas` from the Git deployment manifest when using HPA, or configure `ignoreDifferences`:
-  ```yaml`
+  ```yaml
   ignoreDifferences:
     - group: apps
       kind: Deployment
@@ -530,7 +530,7 @@ ArgoCD does not hardcode health logic for custom resources. It bundles embedded 
 ### 1. Sync Waves: Ordered Resource Deployment
 By default, Kubernetes applies all manifests simultaneously in parallel. Sync Waves enforce a strict chronological pipeline:
 
-```yaml`
+```yaml
 # 1. First Wave: Create Namespace & RBAC
 apiVersion: v1
 kind: Namespace
@@ -571,7 +571,7 @@ Hooks allow executing transient tasks outside normal resource definitions:
 ### 3. Fine-Grained `ignoreDifferences`
 Preventing false-positive drift loops caused by mutating admission controllers:
 
-```yaml`
+```yaml
 spec:
   ignoreDifferences:
     # Ignore dynamic replica counts managed by HPA
@@ -626,7 +626,7 @@ A single hardened **Management Cluster**running ArgoCD manages 40**Target Spoke 
 
 ### Production Implementation: Cluster Registration Manifest
 
-```yaml`
+```yaml
 # secret-spoke-cluster-01.yaml
 apiVersion: v1
 kind: Secret
@@ -678,7 +678,7 @@ apps/
 
 ### Production Implementation
 
-```yaml`
+```yaml
 # applicationset-core-services.yaml
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
@@ -766,7 +766,7 @@ Deploying a new container version directly to production risks exposing 100% of 
 
 ### Production Implementation
 
-```yaml`
+```yaml
 # rollout.yaml
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
@@ -822,7 +822,7 @@ GitOps mandates that all configuration lives in Git, but committing raw Kubernet
 1. Git contains only a declarative `ExternalSecret` custom resource specifying *where* the secret lives in HashiCorp Vault.
 2. The in-cluster **External Secrets Operator** reads the manifest, authenticates to Vault via Kubernetes Workload Identity, fetches the encrypted value, and dynamically creates a native Kubernetes `Secret` in memory.
 
-```yaml`
+```yaml
 # 1. Connect to Enterprise HashiCorp Vault
 apiVersion: external-secrets.io/v1beta1
 kind: SecretStore
@@ -873,7 +873,7 @@ A single pod deployment of ArgoCD crashes due to high traffic or node failure, f
 - **Clustered Redis:** Deploy Redis in Sentinel / HA mode with 3 replicas.
 - **Controller Sharding:** Shard the `argocd-application-controller` across multiple replicas using `--sharding-method round-robin` to distribute cluster watch workloads.
 
-```yaml`
+```yaml
 # kustomization.yaml overlay for High Availability
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -926,7 +926,7 @@ patches:
 - **PagerDuty Alert:** `CRITICAL: ArgoCDRepoServerCrashLooping - Pod OOMKilled`
 - **Prometheus Metric Anomaly:** `container_memory_working_set_bytes{container="argocd-repo-server"}` spikes to 4.0 GB (breaching memory limit); Pod restart count climbs rapidly.
 - **Log Excerpt (`kubectl logs deploy/argocd-repo-server -n argocd`):**
-  ```text`
+  ```text
   time="2026-09-05T08:14:22Z" level=error msg="finished unary call with code Unknown" 
   error="manifest generation error (cached): fork/exec /usr/local/bin/helm: cannot allocate memory" 
   grpc.code=Unknown grpc.method=GenerateManifest
@@ -941,7 +941,7 @@ patches:
 5. The Linux kernel Out-Of-Memory (OOM) killer terminated the process (`Exit Code 137`), causing all active manifest generations to fail.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash`
+```bash
 # 1. Scale up repo-server memory limit immediately
 kubectl patch deployment argocd-repo-server -n argocd --type=merge -p '
 spec:
@@ -962,7 +962,7 @@ kubectl scale deployment argocd-repo-server -n argocd --replicas=5
 ### Permanent Architectural Fix
 Limit the maximum number of concurrent manifest generations allowed per repo-server pod by configuring the `parallelism-limit` flag in the `argocd-repo-server` container arguments:
 
-```yaml`
+```yaml
 containers:
   - name: argocd-repo-server
     command:
@@ -980,7 +980,7 @@ containers:
 - **PagerDuty Alert:** `WARN: ArgoCDHighSyncFrequency - Application: checkout-service`
 - **Prometheus Metric Anomaly:** `argocd_app_sync_total{name="checkout-service"}` rate exceeds 5 syncs per second; target cluster `etcd_disk_wal_fsync_duration_seconds` spikes.
 - **Log Excerpt (`argocd-application-controller`):**
-  ```text`
+  ```text
   time="2026-09-05T11:23:41Z" level=info msg="Updated status" app=checkout-service 
   syncStatus=OutOfSync reason="spec.template.metadata.annotations[sidecar.istio.io/status] changed"
   time="2026-09-05T11:23:42Z" level=info msg="Auto-sync triggered" app=checkout-service
@@ -998,14 +998,14 @@ containers:
 
 ### Immediate Mitigation (Emergency War-Room)
 Disable `selfHeal` on the affected Application immediately:
-```bash`
+```bash
 argocd app set checkout-service --self-heal=false
 ```
 
 ### Permanent Architectural Fix
 Add `ignoreDifferences` to the Application specification or globally in the `argocd-cm` ConfigMap to tell the diffing engine to ignore the mutating webhook's injected fields:
 
-```yaml`
+```yaml
 spec:
   ignoreDifferences:
     - group: apps
@@ -1025,7 +1025,7 @@ spec:
 - **PagerDuty Alert:** `WARN: ArgoCDGitThrottled - HTTP 429 Too Many Requests`
 - **Prometheus Metric Anomaly:** `argocd_git_request_total{status="429"}` spikes; Git request duration climbs from 200ms to 60,000ms.
 - **Log Excerpt (`argocd-repo-server`):**
-  ```text`
+  ```text
   time="2026-09-05T14:10:02Z" level=error msg="Failed to fetch git revision" 
   error="fatal: unable to access 'https://github.com/enterprise/gitops-catalog.git/': 
   The requested URL returned error: 429"
@@ -1040,7 +1040,7 @@ spec:
 
 ### Immediate Mitigation (Emergency War-Room)
 Increase the global reconciliation polling interval in `argocd-cm` to stop the polling stampede:
-```yaml`
+```yaml
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -1053,7 +1053,7 @@ data:
 ### Permanent Architectural Fix
 1. **Transition from Polling to Push Webhooks:** Configure an organization-level webhook in GitHub pointing to `https://argocd.corp.internal/api/webhook`. ArgoCD reconciles immediately upon push, eliminating the need for periodic polling.
 2. **Enable Commit SHA Caching in Redis:** Ensure the repo-server caches `git ls-remote` queries in Redis:
-   ```yaml`
+   ```yaml
    data:
      timeout.hard.reconciliation: "0" # Disables aggressive periodic polling entirely when webhooks are active
    ```
@@ -1072,7 +1072,7 @@ data:
   Both deployments shared the same database, causing concurrent balance deductions, duplicate transaction records, and ghost traffic routing.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash`
+```bash
 # 1. Identify orphaned resources not tracked by any active ArgoCD Application
 argocd app get payment-service-prod --show-params
 
@@ -1083,7 +1083,7 @@ argocd app sync payment-service-prod --prune
 ### Permanent Architectural Fix
 Enforce automated pruning globally across all enterprise applications via policy using an Admission Webhook (Kyverno / OPA Gatekeeper):
 
-```yaml`
+```yaml
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
 metadata:
@@ -1113,7 +1113,7 @@ spec:
 - **Severity:** P1 Blocker (All cluster infrastructure sync operations blocked)
 - **PagerDuty Alert:** `CRITICAL: ArgoCDSyncFailed - Invalid CRD Schema`
 - **Log Excerpt (`argocd-application-controller`):**
-  ```text`
+  ```text
   time="2026-09-05T16:45:10Z" level=error msg="Failed to sync resource" 
   error="error when applying patch: CustomResourceDefinition.apiextensions.k8s.io 
   \"certificates.cert-manager.io\" is invalid: spec.versions[1].schema: 
@@ -1130,7 +1130,7 @@ spec:
 ### Immediate Mitigation & Permanent Architectural Fix
 Use **Sync Waves** and the Server-Side Apply sync option to force CRDs to be applied and fully registered in etcd *before* any child custom resources are processed:
 
-```yaml`
+```yaml
 # 1. Annotate CRDs with Sync Wave -5 and Replace option
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
@@ -1224,7 +1224,7 @@ metadata:
 - **What the Interviewer Evaluates:** Diff calculation tuning, ignoring mutations, and scaling integration.
 - **Standout Technical Answer:**
   "In the `Application` manifest, define an `ignoreDifferences` block targeting the Deployment's replica count:
-  ```yaml`
+  ```yaml
   spec:
     ignoreDifferences:
       - group: apps
@@ -1298,7 +1298,7 @@ metadata:
 - **What the Interviewer Evaluates:** Resource retention annotations, state preservation, and accidental deletion defense.
 - **Standout Technical Answer:**
   "Add the pruning protection annotation directly to the resource's metadata:
-  ```yaml`
+  ```yaml
   metadata:
     annotations:
       argocd.argoproj.io/sync-options: Prune=false
@@ -1465,7 +1465,7 @@ metadata:
 - **Standout Technical Answer:**
   "ArgoCD uses the **Casbin** rule engine configured via the `argocd-rbac-cm` ConfigMap.
   Rules follow the format: `p, <subject>, <resource>, <action>, <project>/<object>, <permission>`.
-  ```csv`
+  ```csv
   # Define a Senior Developer Role
   p, role:senior-dev, applications, get, */*, allow
   p, role:senior-dev, applications, sync, payments/*, allow
@@ -1513,7 +1513,7 @@ metadata:
 - **What the Interviewer Evaluates:** Dynamic parameterization, branch-based promotion, and ApplicationSet Git generators.
 - **Standout Technical Answer:**
   "Use an **ApplicationSet with a Git Branch Generator**:
-  ```yaml`
+  ```yaml
   spec:
     generators:
       - git:
@@ -1539,7 +1539,7 @@ metadata:
 - **Standout Technical Answer:**
   "1. Create a dedicated `AppProject` per tenant (e.g., `payments-project`).
   1. Restrict `destinations`:
-     ```yaml`
+     ```yaml
      spec:
        destinations:
          - namespace: 'payments-*'
@@ -1599,7 +1599,7 @@ metadata:
   "By default, users with read access can view live resource YAML manifests in the ArgoCD UI, which might display base64-encoded secrets or plaintext ConfigMap environment variables.
   **Remediation:**
   1. Enable UI secret redacting in `argocd-cm`:
-     ```yaml`
+     ```yaml
      data:
        resource.customizations: |
          *.Secret:
@@ -1617,7 +1617,7 @@ metadata:
 - **What the Interviewer Evaluates:** Alerting architecture, template design, and ChatOps integration.
 - **Standout Technical Answer:**
   "Define a custom template and trigger inside `argocd-notifications-cm`:
-  ```yaml`
+  ```yaml
   apiVersion: v1
   kind: ConfigMap
   metadata:
@@ -1723,7 +1723,7 @@ metadata:
 - **What the Interviewer Evaluates:** Prometheus PromQL analysis, statistical anomaly detection, and rollback safety.
 - **Standout Technical Answer:**
   "1. Define an `AnalysisTemplate` monitoring p99 latency:
-  ```yaml`
+  ```yaml
   apiVersion: argoproj.io/v1alpha1
   kind: AnalysisTemplate
   metadata:
@@ -1755,7 +1755,7 @@ metadata:
   A malicious developer with access to a low-privilege `Application` commits a manifest creating a `ClusterRoleBinding` granting `cluster-admin` to their own ServiceAccount.
   **The Defense Architecture:**
   1. **AppProject Blacklisting:** In the tenant's `AppProject`, add:
-     ```yaml`
+     ```yaml
      clusterResourceBlacklist:
        - group: 'rbac.authorization.k8s.io'
          kind: 'ClusterRole'
@@ -1794,7 +1794,7 @@ metadata:
   `Apply failed with 1 conflict: conflict with "kubectl" using ...`.
   **The Programmatic Resolution:**
   Configure the `ServerSideApply` sync option with force ownership transfer:
-  ```yaml`
+  ```yaml
   syncOptions:
     - ServerSideApply=true
     - Force=true # Forces ArgoCD to forcefully acquire ownership of contested fields

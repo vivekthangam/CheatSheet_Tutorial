@@ -115,7 +115,7 @@ When a consumer joins or leaves a Consumer Group:
    - Only partitions that need to be migrated are revoked and reassigned in a non-disruptive, two-phase handshake.
    - Completely eliminates consumer group downtime during rolling deployments.
 
-```properties`
+```properties
 # Enable Cooperative Sticky Rebalancing in Consumer Config:
 partition.assignment.strategy=org.apache.kafka.clients.consumer.CooperativeStickyAssignor
 ```

@@ -74,7 +74,7 @@ The Jenkins Controller is a stateful Java application running on Eclipse Jetty/W
   - Avoid ParallelGC (causes long STW pauses that drop agent TCP heartbeats).
   - Use **G1GC** with strict pause time targets (`-XX:MaxGCPauseMillis=200`).
 
-```bash`
+```bash
 # Production Enterprise JVM Flags for Jenkins Controller (8GB Heap):
 -Xms8g -Xmx8g
 -XX:+UseG1GC
@@ -109,7 +109,7 @@ The Jenkins Controller is a stateful Java application running on Eclipse Jetty/W
   - Pure Groovy script wrapped in a `node('label') { ... }` block.
   - Maximum flexibility (supports arbitrary Groovy loops, closures, exception handling), but runs without pre-execution AST syntax verification and lacks standardized post-action blocks.
 
-```groovy`
+```groovy
 // Production Declarative Pipeline with Matrix & Parallel Execution:
 pipeline {
     agent none // Forces individual stages to define their agent
@@ -163,7 +163,7 @@ To prevent duplicating thousands of lines of pipeline code across repositories, 
 - **Continuation-Passing Style (CPS) Transformation**:
   Jenkins pipelines must survive controller restarts. Groovy code is transformed into CPS so execution state can be serialized to disk. Methods in `src/` annotated with `@NonCPS` execute as standard Java bytecode without serialization overhead, ideal for complex loops and regexes.
 
-```groovy`
+```groovy
 // vars/standardJavaPipeline.groovy
 def call(Map config) {
     pipeline {
@@ -201,7 +201,7 @@ Static build VMs sit idle 70% of the time, burning cloud budget. The **Jenkins K
 3. Steps execute inside designated containers via `container('maven') { ... }`.
 4. Upon pipeline completion, the Pod is terminated, completely cleaning up the workspace.
 
-```yaml`
+```yaml
 // Declarative Pod Template inside Jenkinsfile:
 pipeline {
     agent {
@@ -255,7 +255,7 @@ spec:
 - **HashiCorp Vault Integration**:
   Jenkins fetches dynamic, short-lived secrets at runtime using Vault AppRole authentication. Secrets are injected directly into environment variables and automatically masked with `****` in console logs.
 
-```groovy`
+```groovy
 stage('Deploy') {
     steps {
         withVault(vaultSecrets: [[

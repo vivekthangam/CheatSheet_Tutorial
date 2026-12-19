@@ -107,7 +107,7 @@ Client ◄── Returns Exact JSON Requested ◄──────── [Graph
 ## 4. Beginner Code Walkthrough: Sending Your First GraphQL Query
 
 ### The Schema (`schema.graphqls`)
-```graphql`
+```graphql
 type Query {
     # Ask for a book by its ID
     bookById(id: ID!): Book
@@ -127,7 +127,7 @@ type Author {
 ```
 
 ### The Java Spring Controller / Resolver
-```java`
+```java
 package com.example.demo.controller;
 
 import org.springframework.graphql.data.method.annotation.Argument;
@@ -163,7 +163,7 @@ public class BookController {
 > In REST, errors return HTTP status codes like `404 Not Found` or `500 Server Error`.
 > In GraphQL, requests almost always return **HTTP 200 OK**, even when an error occurs!
 
-```json`
+```json
 // POST /graphql returns HTTP 200 OK, but payload has errors:
 {
   "data": {
@@ -288,7 +288,7 @@ Client ◄── Returns exact JSON payload ───────────┴
 
 GraphQL uses a strict, declarative language called **Schema Definition Language (SDL)** to serve as an immutable contract between client and server:
 
-```graphql`
+```graphql
 # 1. Custom Scalar Definition
 scalar DateTime
 
@@ -371,7 +371,7 @@ Query AST Execution Flow:
 
 ### The Anatomy of the Disaster
 Consider this query:
-```graphql`
+```graphql
 query {
   users {
     name
@@ -394,7 +394,7 @@ If you have **100 users**, a naive GraphQL implementation executes:
 The DataLoader pattern (invented by Facebook) uses **Batching**and**Per-Request Caching**:
 1. During the event-loop execution, DataLoader pauses and collects all requested `userId` keys in a queue.
 2. On the next tick of the event loop, it collapses all 100 individual calls into a **single batched SQL query**:
-   ```sql`
+   ```sql
    SELECT * FROM posts WHERE user_id IN (1, 2, 3, ..., 100);
    ```
 1. It maps the returned results back to the individual awaiting resolver Promises.
@@ -418,7 +418,7 @@ When breaking a monolithic GraphQL schema across microservices:
 
 1. **Disabling Schema Introspection in Production**: Prevents attackers from querying `__schema` to discover unpublished endpoints and hidden administrative fields.__
 2. **Query Depth Limiting**: Malicious clients can submit circular recursive queries:
-   ```graphql`
+   ```graphql
    # Malicious 500-level nested query crashing server memory
    query {
      user {
@@ -445,7 +445,7 @@ When breaking a monolithic GraphQL schema across microservices:
 ## 2.1 Node.js: Apollo Server 4 + Express + DataLoader
 
 ### Dependencies (`package.json`)
-```json`
+```json
 {
   "name": "graphql-node-complete",
   "version": "1.0.0",
@@ -459,7 +459,7 @@ When breaking a monolithic GraphQL schema across microservices:
 ```
 
 ### Complete Implementation (`server.js`)
-```javascript`
+```javascript
 const express = require('express');
 const { ApolloServer } = require('@apollo/server');
 const { expressMiddleware } = require('@apollo/server/express4');
@@ -581,7 +581,7 @@ startServer();
 ## 2.2 Golang: Schema-First with `gqlgen` + Goroutines + DataLoader
 
 ### Schema (`schema.graphql`)
-```graphql`
+```graphql
 type User {
   id: ID!
   name: String!
@@ -612,7 +612,7 @@ type Mutation {
 ```
 
 ### Complete Implementation (`main.go`)
-```go`
+```go
 package main
 
 import (
@@ -756,7 +756,7 @@ func main() {
 ## 2.3 Java: Spring Boot 3 + Spring for GraphQL + `@BatchMapping`
 
 ### `pom.xml` Dependencies
-```xml`
+```xml
 <dependencies>
     <dependency>
         <groupId>org.springframework.boot</groupId>
@@ -770,7 +770,7 @@ func main() {
 ```
 
 ### Schema (`src/main/resources/graphql/schema.graphqls`)
-```graphql`
+```graphql
 type User {
     id: ID!
     name: String!
@@ -800,7 +800,7 @@ type Mutation {
 ```
 
 ### Complete Spring Controllers & Models (`GraphQLApp.java`)
-```java`
+```java
 package com.enterprise.graphql;
 
 import org.springframework.boot.SpringApplication;
@@ -947,7 +947,7 @@ class UserController {
 - **Root Cause**: The `category.products` resolver executed `SELECT * FROM reviews WHERE product_id = ?` for every single product in the catalog.
 - **How It's Solved**: Implement DataLoader batching in the reviews resolver.
 - **Solution Code (Node.js)**:
-  ```javascript`
+  ```javascript
   const reviewLoader = new DataLoader(async (productIds) => {
     const reviews = await db.query('SELECT * FROM reviews WHERE product_id IN (?)', [productIds]);
     return productIds.map(id => reviews.filter(r => r.productId === id));
@@ -989,7 +989,7 @@ class UserController {
 - **Problem & Symptom**: Attackers map the entire internal schema and discover hidden administrative mutations (`grantSuperAdminRole`).
 - **Root Cause**: Production server deployed with `introspection: true`.
 - **How It's Solved**: Disable introspection in production environments:
-  ```javascript`
+  ```javascript
   const server = new ApolloServer({
     typeDefs,
     resolvers,

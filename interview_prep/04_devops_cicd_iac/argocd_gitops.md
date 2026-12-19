@@ -96,7 +96,7 @@ An **ApplicationSet**automatically generates ArgoCD `Application` resources acro
 2. **Git Generator**: Scans Git directories or files (`apps/*/config.json`) and instantiates an application per folder.
 3. **Matrix Generator**: Combines multiple generators (e.g., Deploy every app found by Git Generator across every cluster found by Cluster Generator).
 
-```yaml`
+```yaml
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -151,7 +151,7 @@ By default, `kubectl apply` deploys manifests in random order. ArgoCD provides *
   - `SyncFail`: Sends Slack alert if rollout crashes.
   - `PostSync`: Runs smoke test verification suites.
 
-```yaml`
+```yaml
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -184,7 +184,7 @@ Standard Kubernetes Deployments only support basic RollingUpdate. **Argo Rollout
      $$\text{Error Rate} = \frac{\text{sum}(\text{rate}(\text{http\_requests\_total}\{\text{status}=\sim"5.."\}))}{\text{sum}(\text{rate}(\text{http\_requests\_total}))}$$
    - If error rate exceeds 1%, the rollout **automatically aborts and rolls back to stable** in under 5 seconds with zero human intervention!
 
-```yaml`
+```yaml
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
 metadata:
@@ -227,7 +227,7 @@ Never commit plaintext Kubernetes `Secret` YAMLs into Git.
    - Git contains an `ExternalSecret` manifest referencing a path in an external secret manager (AWS Secrets Manager, HashiCorp Vault, Azure Key Vault).
    - ESO controller polls the cloud vault, retrieves the secret value, and syncs it into a native Kubernetes `Secret`.
 
-```yaml`
+```yaml
 apiVersion: external-secrets.io/v1beta1
 kind: ExternalSecret
 metadata:
@@ -265,7 +265,7 @@ A developer accidentally deleted the `deployment.yaml` file from the production 
 
 #### Remediation & Prevention
 - **Sync Options Safeguards**:
-  ```yaml`
+  ```yaml
   syncPolicy:
     syncOptions:
       - PrunePropagationPolicy=foreground

@@ -125,7 +125,7 @@ Below is a complete, production-grade Terraform script building a Custom Mode Gl
 
 Create `gcp_network.tf`:
 
-```hcl`
+```hcl
 # ==============================================================================
 # Production Google Cloud Custom VPC & Private Subnets (Google Provider v5.x)
 # ==============================================================================
@@ -348,7 +348,7 @@ A comprehensive architectural encyclopedia of the core Google Cloud Platform ser
   - **Max Egress Bandwidth**: Up to 200 Gbps per instance (using Tier_1 networking).
   - **Max Attached Persistent Disks**: 128 disks (up to 257 TB total).
 - **Production Terraform GCE Instance**:
-```hcl`
+```hcl
 resource "google_compute_instance" "prod_worker" {
   name         = "gce-api-worker-01"
   machine_type = "c3-standard-4" # Sapphire Rapids Intel Xeon
@@ -396,7 +396,7 @@ resource "google_compute_instance" "prod_worker" {
   - **Max Nodes per Cluster**: Up to **15,000 nodes** and 150,000 pods (Large Cluster Mode).
   - **Max Pods per Node**: 110 pods default (configurable down to 8 to conserve CIDR space).
 - **Production GKE Workload Identity Kubernetes Manifest**:
-```yaml`
+```yaml
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -451,7 +451,7 @@ spec:
   - **Max CPU per Instance**: **8 vCPUs**.
   - **Max Concurrent Requests per Instance**: **1,000 concurrent requests**.
 - **Production `gcloud` Cloud Run Deployment**:
-```bash`
+```bash
 gcloud run deploy orders-api \
   --image gcr.io/prj-corp-apps/orders-api:v2.1.0 \
   --region us-central1 \
@@ -482,7 +482,7 @@ gcloud run deploy orders-api \
   - **Bucket Update Rate Limit**: 1 write operation per second on bucket metadata (e.g. updating ACLs/labels).
   - **Initial Write Rate per Bucket**: 1,000 writes/sec and 5,000 reads/sec (automatically auto-scales to hundreds of thousands of requests).
 - **Production Terraform GCS Bucket with Uniform Access**:
-```hcl`
+```hcl
 resource "google_storage_bucket" "audit_vault" {
   name          = "corp-audit-vault-prod"
   location      = "US" # Multi-region
@@ -533,7 +533,7 @@ resource "google_storage_bucket" "audit_vault" {
   - **Max Single Transaction Size**: **100 Megabytes (MB)** or 80,000 mutations.
   - **Recommended Storage per Node**: Up to 4 TB per Spanner node.
 - **Production Spanner DDL Schema (Interleaved Hierarchy)**:
-```sql`
+```sql
 CREATE TABLE Customers (
   CustomerId STRING(36) NOT NULL,
   Name STRING(100),
@@ -567,7 +567,7 @@ CREATE TABLE Orders (
   - **Max Partitions per Table**: **4,000 partitions**.
   - **Max Concurrent Queries**: 300 concurrent queries per project.
 - **Production BigQuery Partitioned & Clustered Table DDL**:
-```sql`
+```sql
 CREATE TABLE `prj-corp-analytics.sales.transactions`
 (
   transaction_id STRING,
@@ -601,7 +601,7 @@ OPTIONS(
   - **Max Message Retention**: 10 minutes to **31 days** (default: 7 days).
   - **Max Ack Deadline**: 10 seconds to **600 seconds (10 minutes)**.
 - **Production Python Pub/Sub Publisher with Ordering**:
-```python`
+```python
 from google.cloud import pubsub_v1
 
 publisher = pubsub_v1.PublisherClient()
@@ -634,7 +634,7 @@ def publish_order(order_id, user_id, payload_bytes):
   - **Max Backend Services**: 500 per project.
   - **Health Check Probe Sources**: Probes strictly originate from `35.191.0.0/16` and `130.211.0.0/22` (must be allowed in firewall).
 - **Production Cloud Armor Security Policy (gcloud CLI)**:
-```bash`
+```bash
 # Create Cloud Armor policy to rate limit and block SQLi
 gcloud compute security-policies create sec-policy-prod \
   --description "Enterprise Edge Protection"
@@ -767,7 +767,7 @@ An enterprise foundation where a centralized Network Host Project manages the gl
 
 Create `shared_vpc.tf`:
 
-```hcl`
+```hcl
 # ==============================================================================
 # Enterprise Shared VPC Architecture (Host & Service Projects)
 # ==============================================================================
@@ -801,7 +801,7 @@ A production-grade, hardened GKE Autopilot cluster where pods authenticate to Go
 
 Create `gke_autopilot.tf`:
 
-```hcl`
+```hcl
 # ==============================================================================
 # Production GKE Autopilot with Workload Identity
 # ==============================================================================
@@ -861,7 +861,7 @@ A Cloud Function (Python) listening to BigQuery audit logs via Cloud Pub/Sub tha
 
 Create `main.py`:
 
-```python`
+```python
 # ==============================================================================
 # FinOps BigQuery Query Cost Sentinel
 # ==============================================================================
@@ -914,7 +914,7 @@ At 11:30 AM, an automated GCP Billing Budget Alert notified the CTO: BigQuery an
 ### The Outage & War Room Triage
 - **Symptoms**: Project billing dashboard showed 7.2 Petabytes of data scanned in a single quarter-hour.
 - **Forensic CLI Diagnostics**:
-```bash`
+```bash
 # Query recent BigQuery jobs sorted by bytes billed
 bq query --use_legacy_sql=false '
 SELECT
@@ -936,7 +936,7 @@ LIMIT 5;
 
 ### The Permanent Engineering Remediation
 1. Immediately cancel the running BigQuery jobs via CLI:
-```bash`
+```bash
 bq cancel <JOB_ID>
 ```
 1. Enable the **Maximum Bytes Billed** guardrail on the BigQuery client configuration (`maximum_bytes_billed = 107374182400` — caps queries at 100 GB).

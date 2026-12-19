@@ -59,7 +59,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Structur
   3. Annotate payment handler with `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)` to process post-order payment bonus logic cleanly without cyclic bean wiring.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.order.service;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -96,7 +96,7 @@ public class PaymentLoyaltyService {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:14:02.102Z INFO [main] c.e.o.s.OrderService : [OrderService] Order 1088 persisted to DB.
 2026-09-13T10:14:02.115Z INFO [main] c.e.o.s.PaymentLoyaltyService : [PaymentLoyaltyService] Awarding loyalty points for order: 1088
 Application boot completed in 1.42 seconds (0 circular reference warnings).
@@ -127,7 +127,7 @@ Application boot completed in 1.42 seconds (0 circular reference warnings).
   3. Verify that the proxy is fully assembled and transactions commit cleanly upon application boot.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.lifecycle;
 
 import jakarta.annotation.PostConstruct;
@@ -173,7 +173,7 @@ public class LifecycleAuditBean implements InitializingBean, BeanNameAware {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:15:00.010Z INFO [main] c.e.l.LifecycleAuditBean : [Lifecycle] 1. BeanNameAware: Injected bean name = lifecycleAuditBean
 2026-09-13T10:15:00.015Z INFO [main] c.e.l.LifecycleAuditBean : [Lifecycle] 2. @PostConstruct: Properties wired. Target is raw instance, NOT yet proxied!
 2026-09-13T10:15:00.018Z INFO [main] c.e.l.LifecycleAuditBean : [Lifecycle] 3. InitializingBean.afterPropertiesSet(): Verification complete.
@@ -205,7 +205,7 @@ public class LifecycleAuditBean implements InitializingBean, BeanNameAware {
   3. Verify via execution logs that the proxy interceptor chain is triggered and `REQUIRES_NEW` creates a child transaction.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.account.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -235,7 +235,7 @@ public class UserService {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:16:11.450Z INFO [http-nio-8080-exec-1] c.e.a.s.UserService : [UserService] registerUser() invoked on thread: http-nio-8080-exec-1
 2026-09-13T10:16:11.455Z DEBUG [http-nio-8080-exec-1] o.s.orm.jpa.JpaTransactionManager : Creating new transaction with name [com.enterprise.account.service.UserService.sendWelcomeBonus]: PROPAGATION_REQUIRES_NEW
 2026-09-13T10:16:11.456Z INFO [http-nio-8080-exec-1] c.e.a.s.UserService : [UserService] sendWelcomeBonus() executing inside active REQUIRES_NEW transaction.
@@ -264,7 +264,7 @@ public class UserService {
   3. Trigger an exception in service layer and verify transaction rollback in JPA engine.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.aop;
 
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -301,7 +301,7 @@ public class ResilientLoggingAspect {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:18:00.120Z ERROR [http-nio-8080-exec-2] c.e.a.ResilientLoggingAspect : [AUDIT-ALERT] Exception in PaymentService.chargeCard(..): Insufficient balance
 2026-09-13T10:18:00.122Z DEBUG [http-nio-8080-exec-2] o.s.orm.jpa.JpaTransactionManager : Initiating transaction rollback due to runtime exception
 2026-09-13T10:18:00.125Z INFO  [http-nio-8080-exec-2] c.e.a.ResilientLoggingAspect : [AUDIT-METRIC] PaymentService.chargeCard(..) completed in 14 ms
@@ -335,7 +335,7 @@ public class ResilientLoggingAspect {
   3. Register `ItemSkipListener` to write malformed records directly into dead-letter audit store.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.batch.config;
 
 import org.springframework.batch.core.ItemSkipListener;
@@ -382,7 +382,7 @@ public class BillingBatchConfig {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T02:00:10.120Z INFO  [batch-exec-1] o.s.b.c.l.s.TaskletStep : Chunk failed during write. Switching to item-by-item recovery scan...
 [BATCH-QUARANTINE] Item 950 failed DB write: Duplicate key value violates unique constraint 'idx_invoice_acct'
 2026-09-13T02:00:10.250Z INFO  [batch-exec-1] o.s.b.c.l.s.TaskletStep : Recovered: 999 items committed successfully, 1 item skipped.
@@ -412,7 +412,7 @@ public class BillingBatchConfig {
   3. Ensure each partition writes its own metadata row, avoiding relational lock contention.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.batch.partition;
 
 import org.springframework.batch.core.Step;
@@ -458,7 +458,7 @@ public class PartitionedBatchConfig {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T03:00:00.005Z INFO [main] o.s.b.c.l.s.SimpleJobOperator : Starting partitioned managerStep with gridSize=4
 2026-09-13T03:00:00.040Z INFO [batch-partition-1] o.s.b.c.s.SimpleStepExecution : workerStep:partition_0 range [1 - 250000]
 2026-09-13T03:00:00.041Z INFO [batch-partition-2] o.s.b.c.s.SimpleStepExecution : workerStep:partition_1 range [250001 - 500000]
@@ -491,7 +491,7 @@ public class PartitionedBatchConfig {
   3. Route sub-batches into Kafka topic with bounded thread queue backpressure.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.camel.route;
 
 import org.apache.camel.builder.RouteBuilder;
@@ -523,7 +523,7 @@ public class TokenizedStreamRoute extends RouteBuilder {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T04:10:00.100Z INFO [CamelFileConsumer] streaming-ingest-route : [CAMEL-STREAM] Ingesting file: transactions_20260913_2GB.csv
 2026-09-13T04:10:00.350Z INFO [sub-batch-processor] sub-batch-processor : [CAMEL-BATCH] Dispatched 500 records to Kafka settlement-records topic.
 2026-09-13T04:10:00.580Z INFO [sub-batch-processor] sub-batch-processor : [CAMEL-BATCH] Dispatched 500 records to Kafka settlement-records topic.
@@ -552,7 +552,7 @@ JVM RSS Memory stable at 384MB throughout 2.1GB file ingestion.
   3. Register exception policy evicting key on downstream transaction rollback.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.camel.idempotency;
 
 import org.apache.camel.builder.RouteBuilder;
@@ -595,7 +595,7 @@ public class SettlementIdempotentRoute extends RouteBuilder {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T04:20:00.110Z INFO [kafka-consumer-1] idempotent-settlement-consumer : Processing PaymentRef: TXN-884920
 2026-09-13T04:20:00.130Z INFO [direct:creditMerchantLedger] direct:creditMerchantLedger : [LEDGER-CREDIT] Successfully credited merchant for PaymentRef: TXN-884920
 2026-09-13T04:20:01.200Z WARN [kafka-consumer-1] idempotent-settlement-consumer : Duplicate message detected for PaymentRef: TXN-884920. Dropping safely.
@@ -626,7 +626,7 @@ public class SettlementIdempotentRoute extends RouteBuilder {
   3. Execute single `JOIN FETCH` on primary collection and let Hibernate batch-fetch the secondary collection with a single `IN` clause.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.jpa.entity;
 
 import jakarta.persistence.*;
@@ -669,7 +669,7 @@ public interface AuthorRepository extends JpaRepository<Author, Long> {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Query 1: Join fetch primary collection only
 SELECT a.id, a.name, b.id, b.title 
 FROM authors a 
@@ -704,7 +704,7 @@ WHERE ar.author_id IN (1);
   3. Ensure no dirty writes are lost.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.jpa.repository;
 
 import jakarta.persistence.Entity;
@@ -757,7 +757,7 @@ class AccountBatchService {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Hibernate: update accounts set balance=-50.0 where id=1
 Hibernate: UPDATE accounts SET status='SUSPENDED' WHERE balance < 0
 Hibernate: select a.id, a.balance, a.status from accounts a where a.id=1
@@ -788,7 +788,7 @@ Hibernate: select a.id, a.balance, a.status from accounts a where a.id=1
   3. Execute `@Async` method and log authenticated username from worker thread.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.security.config;
 
 import org.springframework.context.annotation.Bean;
@@ -834,7 +834,7 @@ class AsyncAuditService {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:25:01.010Z INFO [http-nio-8080-exec-4] c.e.s.c.ReportController : Request received by user: staff_engineer_alice
 2026-09-13T10:25:01.025Z INFO [SecAsync-1] c.e.s.c.AsyncAuditService : [ASYNC-SEC] Worker Thread: SecAsync-1 | Authenticated User: staff_engineer_alice
 Context successfully propagated across thread boundaries without memory leaks.
@@ -861,7 +861,7 @@ Context successfully propagated across thread boundaries without memory leaks.
   3. Secure controller endpoint with `@PreAuthorize("hasRole('PAYMENT_ADMIN')")`.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.security.jwt;
 
 import org.springframework.context.annotation.Bean;
@@ -923,7 +923,7 @@ class PaymentController {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Incoming Request: POST /api/payments/refund
 Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJyb2xlcyI6WyJQQVlNRU5UX0FETUlOIl19...
 2026-09-13T10:30:00.120Z DEBUG [http-nio-8080-exec-1] o.s.s.w.FilterChainProxy : Securing POST /api/payments/refund
@@ -957,7 +957,7 @@ Response: HTTP 200 OK | "Refund successfully processed under zero-trust authoriz
   3. Define fallback returning cached token or queued state when circuit trips open.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.cloud.feign;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
@@ -994,7 +994,7 @@ public class ResilientPaymentService {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:35:00.010Z WARN [http-nio-8080-exec-5] io.github.resilience4j.circuitbreaker : CircuitBreaker 'paymentService' recorded a slow call: 2150ms
 2026-09-13T10:35:01.000Z WARN [http-nio-8080-exec-6] io.github.resilience4j.circuitbreaker : CircuitBreaker 'paymentService' changed state from CLOSED to OPEN
 [FALLBACK-ACTIVE] Downstream payment service down: CircuitBreaker 'paymentService' is OPEN
@@ -1024,7 +1024,7 @@ Return payload: "UNKNOWN_PENDING_RECONCILIATION" (Response time: 1ms)
   3. Verify logs correlate seamlessly across HTTP request, Feign client, and Kafka listener.
 
 - **Sample Code:**
-```yaml`
+```yaml
 # application.yml
 management:
   tracing:
@@ -1037,7 +1037,7 @@ logging:
     level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
 ```
 
-```java`
+```java
 package com.enterprise.tracing;
 
 import io.micrometer.tracing.Tracer;
@@ -1067,7 +1067,7 @@ public class OrderDispatchService {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:40:00.100Z  INFO [order-service,4bf92f3577b34da6a3ce929d0e0e4736,00f067aa0ba902b7] c.e.t.OrderDispatchService : Dispatching order: ORD-9901
 2026-09-13T10:40:00.125Z  INFO [fulfillment-service,4bf92f3577b34da6a3ce929d0e0e4736,5c7a102b3491ef2a] c.e.f.FulfillmentConsumer : Received Kafka message for order: ORD-9901
 Log correlation confirmed: Identical traceId [4bf92f3577b34da6a3ce929d0e0e4736] across services!
@@ -1100,7 +1100,7 @@ Log correlation confirmed: Identical traceId [4bf92f3577b34da6a3ce929d0e0e4736] 
   3. Safely release lock inside `finally` block with `isHeldByCurrentThread()` verification.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.redis.lock;
 
 import org.redisson.api.RLock;
@@ -1146,7 +1146,7 @@ public class ResilientInventoryLockService {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:45:00.010Z INFO [http-nio-8080-exec-1] c.e.r.l.ResilientInventoryLockService : [LOCK-ACQUIRED] Critical section entered by thread: http-nio-8080-exec-1
 2026-09-13T10:45:10.012Z DEBUG [redisson-timer-1] org.redisson.RedissonLock : Renewed lock lease for [lock:inventory:item_99] (Watchdog heartbeat)
 2026-09-13T10:45:12.000Z INFO [http-nio-8080-exec-1] c.e.r.l.ResilientInventoryLockService : [LOCK-RELEASED] Lock cleanly released.
@@ -1177,7 +1177,7 @@ public class ResilientInventoryLockService {
   3. Verify metrics confirm 99.9% cache hit rate during simulated midnight key roll.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.redis.cache;
 
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -1232,7 +1232,7 @@ public class ResilientCacheService {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T00:00:00.001Z INFO [exec-1] c.e.r.c.ResilientCacheService : Cache miss for hot key: product:sku_4910. Lock acquired.
 2026-09-13T00:00:00.002Z INFO [exec-2] c.e.r.c.ResilientCacheService : Cache miss for hot key: product:sku_4910. Lock busy; backing off 50ms.
 2026-09-13T00:00:00.045Z INFO [exec-1] c.e.r.c.ResilientCacheService : Loaded from DB. Saved to Redis with Jitter TTL: 86642s (24h + 242s).
@@ -1267,7 +1267,7 @@ DB query count for 1000 concurrent threads = 1.
   3. Set `partition.assignment.strategy` to `CooperativeStickyAssignor` in consumer properties.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.kafka.config;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -1313,7 +1313,7 @@ public class ResilientKafkaConfig {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:50:00.100Z INFO [org.apache.kafka.clients.consumer.internals.ConsumerCoordinator] : [Consumer clientId=sub-1] Requesting cooperative rebalance
 2026-09-13T10:50:00.145Z INFO [org.apache.kafka.clients.consumer.internals.ConsumerCoordinator] : Assigned partitions: [orders-0, orders-1]. Zero downtime observed on orders-0.
 Partition processing uninterrupted during node scaling.
@@ -1343,7 +1343,7 @@ Partition processing uninterrupted during node scaling.
   3. Ensure zero dual-write race condition between DB and Kafka.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.kafka.outbox;
 
 import jakarta.persistence.*;
@@ -1398,7 +1398,7 @@ public class OrderFulfillmentService {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:55:00.010Z DEBUG [main] o.s.orm.jpa.JpaTransactionManager : Initiating transaction commit
 Hibernate: insert into orders (id, status) values (101, 'PAID')
 Hibernate: insert into outbox_events (aggregate_id, aggregate_type, payload, created_at) values ('101', 'ORDER', '...', '2026-09-13T10:55:00Z')
@@ -1432,7 +1432,7 @@ Hibernate: insert into outbox_events (aggregate_id, aggregate_type, payload, cre
   3. Verify that CPU usage stays evenly distributed and throughput scales linearly.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.webflux.controller;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -1467,7 +1467,7 @@ interface LegacyBlockingService {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T11:00:00.010Z DEBUG [reactor-http-nio-2] c.e.w.c.ReactiveUserController : Request entered Netty EventLoop thread: reactor-http-nio-2
 2026-09-13T11:00:00.012Z DEBUG [boundedElastic-1] c.e.w.c.LegacyBlockingService : Executing blocking call on worker thread: boundedElastic-1
 2026-09-13T11:00:00.055Z DEBUG [reactor-http-nio-2] c.e.w.c.ReactiveUserController : Emitting HTTP response from EventLoop thread. Netty thread never blocked!
@@ -1503,7 +1503,7 @@ interface LegacyBlockingService {
   3. Ensure `connection-timeout: 3000` matches API gateway SLA.
 
 - **Sample Code:**
-```yaml`
+```yaml
 # application.yml
 spring:
   datasource:
@@ -1517,7 +1517,7 @@ spring:
       leak-detection-threshold: 2000    # Logs stack trace if connection held > 2000ms!
 ```
 
-```java`
+```java
 // Production Base Integration Test with Singleton Testcontainer
 package com.enterprise.testing;
 
@@ -1548,7 +1548,7 @@ public abstract class BaseIntegrationTest {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T11:05:00.120Z INFO [main] com.zaxxer.hikari.HikariDataSource : EnterprisePrimaryPool - Starting...
 2026-09-13T11:05:00.280Z INFO [main] com.zaxxer.hikari.HikariDataSource : EnterprisePrimaryPool - Start completed. Active=0, Idle=20, Total=20.
 2026-09-13T11:05:15.000Z WARN [HouseKeeper] com.zaxxer.hikari.pool.ProxyLeakTask : Connection leak detection triggered for Connection [PgConnection:1] held by thread: http-nio-8080-exec-9 for 2104ms!

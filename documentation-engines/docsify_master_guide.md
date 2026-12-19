@@ -50,7 +50,7 @@ Unlike static site generators (VitePress, MkDocs, Hugo) that require running a b
 
 Create this single file named `index.html` in the root of your repository:
 
-```html`
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -143,7 +143,7 @@ Create this single file named `index.html` in the root of your repository:
 
 When `loadSidebar: true` is enabled, Docsify looks for a `_sidebar.md` file in the root. Create `_sidebar.md` to define your menu tree:
 
-```markdown`
+```markdown
 <!-- _sidebar.md -->
 
 * [🏠 Home](README.md)

@@ -131,7 +131,7 @@ Below is the concrete side-by-side progression demonstrating how Kotlin collapse
 
 #### Step 1: Classical Enterprise Java POJO (120 Lines)
 
-```java`
+```java
 package com.enterprise.domain.java;
 
 import java.math.BigDecimal;
@@ -190,7 +190,7 @@ public final class CustomerOrder {
 
 #### Step 2: Modern Kotlin Data Class (1 Line)
 
-```kotlin`
+```kotlin
 package com.enterprise.domain.kotlin
 
 import java.math.BigDecimal
@@ -214,7 +214,7 @@ The Kotlin compiler automatically synthesizes:
 
 #### Step 3: Null Safety in Action (`String?` vs `String`)
 
-```kotlin`
+```kotlin
 // Compile-time guaranteed non-null: CANNOT be assigned null!
 val nonNullEmail: String = "architect@enterprise.com"
 // nonNullEmail = null // ❌ Compilation Error: Null can not be a value of a non-null type String
@@ -237,7 +237,7 @@ if (nullableEmail != null) {
 
 #### Step 4: Extension Functions
 
-```kotlin`
+```kotlin
 // Extends the standard java.lang.String class with domain behavior
 fun String.maskCreditCard(): String {
     if (this.length < 4) return this
@@ -250,7 +250,7 @@ val masked = "4111222233334444".maskCreditCard() // "************4444"
 
 #### Step 5: Sealed Class Hierarchies & Exhaustive Pattern Matching
 
-```kotlin`
+```kotlin
 sealed interface PaymentResult {
     data class Success(val transactionId: String, val amount: java.math.BigDecimal) : PaymentResult
     data class Declined(val errorCode: String, val reason: String) : PaymentResult
@@ -274,7 +274,7 @@ fun handlePayment(result: PaymentResult): String = when (result) {
 
 When migrating an enterprise codebase from Java to Kotlin, pure rewrites are impossible. Java services will call Kotlin components, and Kotlin services will consume existing Java frameworks.
 
-```mermaid`
+```mermaid
 flowchart LR
     subgraph JavaCallingKotlin["Java Calling Kotlin Code"]
         JCaller["Java Caller<br/>OrderService.java"]
@@ -303,7 +303,7 @@ flowchart LR
 
 Below is a production-grade Kotlin payment service utilizing every key interop annotation:
 
-```kotlin`
+```kotlin
 @file:JvmName("PaymentUtils") // Changes the generated Java facade class name from PaymentServiceKt to PaymentUtils
 package com.enterprise.interop
 
@@ -351,7 +351,7 @@ class PaymentProcessor private constructor(
 
 #### Consuming the Kotlin Service from Pure Java 17
 
-```java`
+```java
 package com.enterprise.interop;
 
 import java.io.IOException;
@@ -390,7 +390,7 @@ public class JavaClientApplication {
 
 The debate between **Kotlin Coroutines**and**Java Virtual Threads** is central to modern JVM systems architecture. They solve the same high-concurrency problem using fundamentally different layers of the technology stack:
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     participant Task as Concurrent Async Task
@@ -433,7 +433,7 @@ sequenceDiagram
 
 To expose a Kotlin coroutine to legacy Java services cleanly, bridge the suspending function to a standard `CompletableFuture`:
 
-```kotlin`
+```kotlin
 package com.enterprise.coroutine.bridge
 
 import kotlinx.coroutines.*
@@ -460,7 +460,7 @@ class UserReportService(
 ```
 
 In Java:
-```java`
+```java
 UserReportService service = new UserReportService();
 CompletableFuture<String> future = service.generateReportAsync("USER-1001");
 future.thenAccept(report -> System.out.println("Received: " + report));
@@ -470,7 +470,7 @@ future.thenAccept(report -> System.out.println("Received: " + report));
 
 Both Kotlin and Java provide algebraic data types (sum types) through sealed hierarchies, but their bytecode mechanisms differ significantly:
 
-```kotlin`
+```kotlin
 // Kotlin Sealed Hierarchy
 sealed class AccountStatus {
     object Active : AccountStatus()
@@ -479,7 +479,7 @@ sealed class AccountStatus {
 }
 ```
 
-```java`
+```java
 // Java 17+ Sealed Interface Equivalent
 public sealed interface JavaAccountStatus 
     permits JavaAccountStatus.Active, JavaAccountStatus.Suspended, JavaAccountStatus.Closed {
@@ -499,7 +499,7 @@ public sealed interface JavaAccountStatus
 
 When you declare an extension function in Kotlin:
 
-```kotlin`
+```kotlin
 package com.enterprise.utils
 
 fun String.toSnakeCase(): String {
@@ -509,7 +509,7 @@ fun String.toSnakeCase(): String {
 
 The Kotlin compiler generates the following synthetic Java class in `StringUtilsKt.class`:
 
-```java`
+```java
 package com.enterprise.utils;
 
 import kotlin.jvm.internal.Intrinsics;
@@ -547,7 +547,7 @@ public final class StringUtilsKt {
 
 While Coroutines manage one-shot asynchronous tasks, **Kotlin Flow** provides cold, reactive streaming with backpressure. For enterprise systems migrating from Spring WebFlux (Project Reactor `Flux<T>` and `Mono<T>`), seamless interop across the Java/Kotlin boundary is vital.
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph ColdFlow["Cold Reactive Stream (Flow&lt;T&gt;)"]
         Producer["flow { emit(data) }<br/>Does NOT produce until collected!"]
@@ -578,7 +578,7 @@ flowchart TD
 
 #### Production-Grade Flow & Reactor Interop Implementation
 
-```kotlin`
+```kotlin
 package com.enterprise.reactive.interop
 
 import kotlinx.coroutines.*
@@ -644,7 +644,7 @@ public class MarketDataStreamService {
 
 #### Consuming the Kotlin Reactive Publisher in Java 17 Spring WebFlux
 
-```java`
+```java
 package com.enterprise.reactive.interop;
 
 import org.reactivestreams.Publisher;
@@ -681,7 +681,7 @@ In large enterprise migrations, a proven strategy is **Hexagonal Architecture (P
 * The **Domain Model & Core Business Logic** is authored in pure, expressive Kotlin (leveraging Value Classes, Sealed Interfaces, and Data Classes).
 * The **Inbound Web Adapters & Outbound Infrastructure** remain in Java 17+ (Spring Boot REST controllers, HikariCP JDBC adapters, Kafka message consumers).
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph JavaInfrastructureInbound["Inbound Infrastructure (Java 17 / Spring Boot)"]
         RestController["OrderRestController.java<br/>Spring MVC / JSON serialization"]
@@ -717,7 +717,7 @@ flowchart TD
 
 #### The Kotlin Domain Core (Zero External Framework Dependencies)
 
-```kotlin`
+```kotlin
 package com.enterprise.domain.order
 
 import java.math.BigDecimal
@@ -782,7 +782,7 @@ class OrderFulfillmentService(
 
 #### The Outbound Persistence Adapter in Pure Java 17
 
-```java`
+```java
 package com.enterprise.infrastructure.persistence;
 
 import com.enterprise.domain.order.*;
@@ -856,7 +856,7 @@ public class JdbcOrderRepositoryAdapter implements OrderPersistencePort {
 
 One of Kotlin's primary advantages over Java is its ability to build **Type-Safe Domain Specific Languages (DSLs)** using higher-order functions with receivers and the `@DslMarker` annotation.
 
-```kotlin`
+```kotlin
 package com.enterprise.dsl.sql
 
 // 1. Guard against scope leakage across nested builder blocks
@@ -935,7 +935,7 @@ fun query(init: SelectQueryBuilder.() -> Unit): String {
 
 #### Using the Type-Safe DSL
 
-```kotlin`
+```kotlin
 val generatedSql = query {
     select("order_id", "total_amount", "customer_email")
     from("orders")
@@ -960,7 +960,7 @@ println(generatedSql)
 
 Consider a suspending function that fetches a customer profile and subsequently fetches their billing history:
 
-```kotlin`
+```kotlin
 suspend fun fetchAccountSummary(userId: String): AccountSummary {
     val profile = accountApi.getProfile(userId)   // Suspension Point 1
     val billing = billingApi.getBilling(profile.id) // Suspension Point 2
@@ -972,7 +972,7 @@ suspend fun fetchAccountSummary(userId: String): AccountSummary {
 
 The Kotlin compiler translates this function into a **State Machine** managed via a generated `ContinuationImpl` inner class:
 
-```java`
+```java
 // Decompiled representation of kotlinc output
 public final Object fetchAccountSummary(String userId, Continuation<? super AccountSummary> $completion) {
     // Check if $completion is already an instance of our state machine continuation
@@ -1034,7 +1034,7 @@ public final Object fetchAccountSummary(String userId, Continuation<? super Acco
 
 When you write a Kotlin function accepting a non-null parameter:
 
-```kotlin`
+```kotlin
 fun registerDevice(deviceId: String) {
     println("Registering: $deviceId")
 }
@@ -1042,7 +1042,7 @@ fun registerDevice(deviceId: String) {
 
 The compiled bytecode reveals the defensive barrier injected by the compiler:
 
-```text`
+```text
 public final void registerDevice(java.lang.String);
   Code:
      0: aload_1
@@ -1053,7 +1053,7 @@ public final void registerDevice(java.lang.String);
 
 #### Inside `Intrinsics.checkNotNullParameter`:
 
-```java`
+```java
 public static void checkNotNullParameter(Object value, String paramName) {
     if (value == null) {
         throw (NullPointerException) sanitizeStackTrace(
@@ -1071,7 +1071,7 @@ public static void checkNotNullParameter(Object value, String paramName) {
 
 Consider Kotlin's smart cast:
 
-```kotlin`
+```kotlin
 fun printLength(obj: Any) {
     if (obj is String) {
         println(obj.length) // Smart cast to String!
@@ -1081,7 +1081,7 @@ fun printLength(obj: Any) {
 
 Compiled bytecode:
 
-```text`
+```text
 public final void printLength(java.lang.Object);
   Code:
      0: aload_1
@@ -1102,7 +1102,7 @@ In ultra-high throughput distributed systems, heap memory overhead and CPU cache
 
 #### JOL Memory Layout Comparison: Data Class vs Record vs Value Class
 
-```java`
+```java
 // Definition 1: Kotlin Data Class
 data class KotlinDataId(val id: Long)
 
@@ -1144,7 +1144,7 @@ value class KotlinValueId(val id: Long)
 
 To understand how Kotlin eliminates lambda allocation overhead and enables non-local returns, examine the bytecode transformation of the `inline` keyword.
 
-```kotlin`
+```kotlin
 package com.enterprise.inlining
 
 // 1. Standard inline function with non-local return
@@ -1181,7 +1181,7 @@ fun storeCallbackForLater(callback: (String) -> Unit) { ... }
 
 When `measureAndExecute { return "EARLY_EXIT" }` is compiled:
 
-```text`
+```text
 public static final java.lang.String testInline();
   Code:
      0: invokestatic  #12     // Method java/lang/System.nanoTime:()J
@@ -1212,7 +1212,7 @@ public static final java.lang.String testInline();
 * **Question**: In the expression `val x = a?.b() ?: c()`, when is `c()` evaluated?
 * **Answer**: `c()` is evaluated if and only if the left-hand expression (`a?.b()`) evaluates to `null`. If `a` is null or `a.b()` returns null, `c()` is called. If `a.b()` returns a non-null value, `c()` is never executed (short-circuited).
 * **Code Example**:
-```kotlin`
+```kotlin
 fun fallback(): String {
     println("Fallback called!")
     return "DEFAULT"
@@ -1226,7 +1226,7 @@ val name = user?.name ?: fallback() // "Fallback called!" is NOT printed!
 * **Question**: Does declaring a property with `val` guarantee that the referenced object is immutable?
 * **Answer**: No. `val` creates a read-only variable reference (equivalent to `final` in Java); the reference itself cannot be reassigned to another object. However, the internal state of the referenced object can still be mutated if the object is mutable (e.g., `val list = ArrayList<String>()` allows calling `list.add("item")`).
 * **Code Example**:
-```kotlin`
+```kotlin
 val mutableList = mutableListOf("A", "B")
 mutableList.add("C") // ✅ Perfectly legal! Mutates object state.
 // mutableList = mutableListOf("D") // ❌ Compilation error: Val cannot be reassigned.
@@ -1236,7 +1236,7 @@ mutableList.add("C") // ✅ Perfectly legal! Mutates object state.
 * **Question**: What is the primary bug hazard when using destructuring declarations with Kotlin data classes?
 * **Answer**: Destructuring maps variables based on the **positional order** of properties declared in the primary constructor (via `component1()`, `component2()`), NOT by property names. If a developer reorders constructor properties, destructuring assignments will silently swap values without compilation errors.
 * **Code Example**:
-```kotlin`
+```kotlin
 // Version 1
 data class Account(val id: String, val email: String)
 val (id, email) = Account("ACT-1", "a@test.com") // id="ACT-1", email="a@test.com"
@@ -1251,7 +1251,7 @@ val (first, second) = AccountV2("a@test.com", "ACT-1")
 * **Question**: Why can't Java code call a Kotlin constructor with default parameters without `@JvmOverloads`?
 * **Answer**: By default, the Kotlin compiler generates only one constructor in the bytecode containing all declared parameters, plus a synthetic constructor taking a bitmask for internal default evaluation. Without `@JvmOverloads`, Java can only see the full constructor and cannot use defaults.
 * **Code Example**:
-```kotlin`
+```kotlin
 // Kotlin
 class Config @JvmOverloads constructor(val host: String = "localhost", val port: Int = 8080)
 
@@ -1264,7 +1264,7 @@ Config c2 = new Config("remote-host"); // ✅ Works (1-arg overload)
 * **Question**: Can an extension function override an existing virtual member function of a class?
 * **Answer**: No. Member functions always take precedence over extension functions. Furthermore, extension functions are statically dispatched based on the reference type declared at compile time, not dynamic runtime polymorphism.
 * **Code Example**:
-```kotlin`
+```kotlin
 open class Base
 class Derived : Base()
 
@@ -1281,7 +1281,7 @@ println(instance.identify()) // Prints "Base" because variable type is declared 
   * `lazy`: Read-only (`val`), initialized via lambda on first read, thread-safe by default, works with primitives and references.
   * `lateinit var`: Mutable (`var`), initialized explicitly later, does NOT work with primitive types (`Int`, `Long`, `Boolean`), not thread-safe.
 * **Code Example**:
-```kotlin`
+```kotlin
 val heavyResource: Database by lazy { Database.connect() } // Thread-safe lazy read-only
 lateinit var orderService: OrderService // Explicit assignment later; reference types only
 ```
@@ -1293,7 +1293,7 @@ lateinit var orderService: OrderService // Explicit assignment later; reference 
   * `Void`: The Java wrapper class `java.lang.Void`, instantiable only as `null`.
   * `Nothing`: The bottom type representing code that never returns (e.g., infinite loop or throws exception).
 * **Code Example**:
-```kotlin`
+```kotlin
 fun log(): Unit { println("Done") } // Returns Unit
 fun fail(): Nothing { throw IllegalStateException("Fatal error") } // Never returns
 ```
@@ -1302,7 +1302,7 @@ fun fail(): Nothing { throw IllegalStateException("Fatal error") } // Never retu
 * **Question**: How does a top-level function in a file named `MathOps.kt` appear in Java bytecode?
 * **Answer**: It is compiled as a `public static` method inside a synthetic class named `MathOpsKt.class`.
 * **Code Example**:
-```kotlin`
+```kotlin
 // MathOps.kt
 package com.calc
 fun add(a: Int, b: Int): Int = a + b
@@ -1317,7 +1317,7 @@ int result = com.calc.MathOpsKt.add(5, 10);
   * `const val`: Compile-time constant; must be top-level or in an `object`/`companion object`; primitive or String only; inlined directly into bytecode at call sites.
   * `val`: Runtime read-only variable; can hold any object reference; initialized at runtime.
 * **Code Example**:
-```kotlin`
+```kotlin
 const val TIMEOUT_MS = 5000 // Inlined into bytecode as literal 5000
 val currentTime = System.currentTimeMillis() // Calculated at runtime
 ```
@@ -1326,7 +1326,7 @@ val currentTime = System.currentTimeMillis() // Calculated at runtime
 * **Question**: How does Kotlin implement the `object` singleton pattern under the hood?
 * **Answer**: It compiles to a standard class with a `private` constructor and a `public static final INSTANCE` field initialized in a static initializer block (`<clinit>`), providing thread-safe eager initialization.
 * **Code Example**:
-```kotlin`
+```kotlin
 object CacheManager {
     fun clear() { ... }
 }
@@ -1337,7 +1337,7 @@ object CacheManager {
 * **Question**: Why does Kotlin's `is` check automatically cast variables while Java's `instanceof` historically required manual casting?
 * **Answer**: Kotlin's compiler tracks control flow and smart-casts the variable within the conditional scope where the check succeeded. Java introduced similar capabilities in Java 16 with Pattern Matching for `instanceof` (`if (obj instanceof String s)`).
 * **Code Example**:
-```kotlin`
+```kotlin
 fun process(obj: Any) {
     if (obj is String) {
         println(obj.uppercase()) // Smart cast to String!
@@ -1349,7 +1349,7 @@ fun process(obj: Any) {
 * **Question**: How does Kotlin compile string templates like `"User: $name, Age: $age"`?
 * **Answer**: In modern Kotlin (targeting JVM 9+), it compiles to `invokedynamic` using `StringConcatFactory.makeConcatWithConstants`, matching modern Java string concatenation without manual `StringBuilder` allocation.
 * **Code Example**:
-```kotlin`
+```kotlin
 val message = "ID: $id, Total: $amount" // Compiled via StringConcatFactory
 ```
 
@@ -1357,7 +1357,7 @@ val message = "ID: $id, Total: $amount" // Compiled via StringConcatFactory
 * **Question**: Does `for (i in 1..1000)` allocate an `IntRange` object on the heap?
 * **Answer**: No. The Kotlin compiler detects primitive ranges in `for` loops and optimizes them into a classical, zero-allocation integer for loop: `for (int i = 1; i <= 1000; i++)`.
 * **Code Example**:
-```kotlin`
+```kotlin
 for (i in 0 until 100 step 2) {
     // Compiled directly to: for (int i = 0; i < 100; i += 2)
 }
@@ -1367,7 +1367,7 @@ for (i in 0 until 100 step 2) {
 * **Question**: Can a Kotlin lambda be passed directly to a Java method expecting a Single Abstract Method (SAM) interface?
 * **Answer**: Yes. Kotlin automatically performs SAM conversion, generating an anonymous instance of the target interface wrapping the lambda call.
 * **Code Example**:
-```kotlin`
+```kotlin
 val executor = Executors.newSingleThreadExecutor()
 executor.submit { println("Running on thread: ${Thread.currentThread().name}") } // Runnable SAM
 ```
@@ -1376,7 +1376,7 @@ executor.submit { println("Running on thread: ${Thread.currentThread().name}") }
 * **Question**: How do you change the generated class name of top-level functions from `UtilsKt` to `StringUtils`?
 * **Answer**: Add the `@file:JvmName("StringUtils")` annotation at the very top of the file before the package declaration.
 * **Code Example**:
-```kotlin`
+```kotlin
 @file:JvmName("StringUtils")
 package com.enterprise.text
 
@@ -1392,7 +1392,7 @@ fun slugify(input: String): String = ...
 * **Question**: What is a Platform Type in Kotlin, and what bug occurs when handling Java library returns?
 * **Answer**: When Kotlin interacts with Java code lacking `@Nullable` or `@NotNull` annotations, types become **Platform Types** (denoted as `T!`). The compiler allows assigning them to either non-null `T` or nullable `T?`. If assigned to a non-null type and Java returns `null`, Kotlin throws an immediate `NullPointerException` at the assignment point via synthetic `checkNotNull` checks.
 * **Code Example**:
-```kotlin`
+```kotlin
 // Java: public String getUsername() { return null; }
 val user = JavaUser()
 
@@ -1407,7 +1407,7 @@ val safeUsername: String? = user.username
 * **Question**: What happens if Java code calls a companion object method without `@JvmStatic`?
 * **Answer**: Without `@JvmStatic`, Java must access the method through the companion object singleton instance: `MyClass.Companion.myMethod()`. With `@JvmStatic`, Java can invoke `MyClass.myMethod()` directly.
 * **Code Example**:
-```kotlin`
+```kotlin
 class Factory {
     companion object {
         @JvmStatic fun create(): Factory = Factory()
@@ -1420,7 +1420,7 @@ class Factory {
 * **Question**: Why does the Java compiler throw `unreported exception IOException; must be caught` when calling a Kotlin function that throws `IOException`?
 * **Answer**: Kotlin does not have checked exceptions; all exceptions are unchecked. When Kotlin compiles a function, it does not emit the `throws IOException` bytecode attribute unless annotated with `@Throws(IOException::class)`. Without it, Java code cannot catch `IOException` directly in a checked try-catch block.
 * **Code Example**:
-```kotlin`
+```kotlin
 // Kotlin
 @Throws(IOException::class)
 fun readFile(path: String): String = File(path).readText()
@@ -1437,7 +1437,7 @@ try {
 * **Question**: Why do `reified` type parameters require the enclosing function to be marked `inline`?
 * **Answer**: JVM type erasure strips generic type arguments at compile time. For `reified T` to work, the compiler must inline the function body at every call site, substituting `T::class.java` with the exact class literal known at that specific call site (`String.class`, `Order.class`).
 * **Code Example**:
-```kotlin`
+```kotlin
 inline fun <reified T> parseJson(json: String): T {
     return jacksonObjectMapper().readValue(json, T::class.java)
 }
@@ -1449,7 +1449,7 @@ val order: Order = parseJson("""{"id":"1"}""") // Inlines: readValue(json, Order
 * **Question**: How does `@JvmInline value class` prevent heap allocation when wrapping primitive IDs?
 * **Answer**: The Kotlin compiler completely erases the wrapper class at compile time, replacing parameters, local variables, and return values with the raw underlying primitive or reference type in bytecode. It boxes into a heap wrapper object only when cast to a generic type or interface.
 * **Code Example**:
-```kotlin`
+```kotlin
 @JvmInline
 value class AccountId(val id: Long) // 0 heap memory overhead!
 
@@ -1461,7 +1461,7 @@ fun getBalance(accountId: AccountId): BigDecimal { ... }
 * **Question**: When should an architect choose a `sealed class` hierarchy over an `enum`?
 * **Answer**: Use `enum` when all instances are static singletons without distinct state. Use `sealed class` when instances can hold distinct runtime state and parameters (e.g., `Success(data)` vs `Error(code, message)`), representing algebraic data types.
 * **Code Example**:
-```kotlin`
+```kotlin
 sealed class NetworkState {
     object Idle : NetworkState() // Stateless singleton
     data class Loading(val progress: Int) : NetworkState() // Stateful
@@ -1473,7 +1473,7 @@ sealed class NetworkState {
 * **Question**: How does Kotlin's property delegation work under the hood?
 * **Answer**: For property `var p: String by Delegate()`, the compiler generates an auxiliary field `private final Delegate p$delegate = new Delegate();`. The getter `getP()` delegates to `p$delegate.getValue(this, propertyRef)` and setter `setP()` delegates to `p$delegate.setValue(...)`.
 * **Code Example**:
-```kotlin`
+```kotlin
 class Example {
     var token: String by SecureStorageDelegate()
 }
@@ -1485,7 +1485,7 @@ class Example {
   * `Iterable`: **Eager evaluation**. Chaining `.map().filter()` materializes intermediate collections at each step.
   * `Sequence`: **Lazy evaluation**. Processes elements one-by-one through the entire pipeline (identical to Java Streams), allocating zero intermediate collections.
 * **Code Example**:
-```kotlin`
+```kotlin
 // Iterable: Creates 2 intermediate lists in memory!
 val res1 = list.filter { it > 10 }.map { it * 2 }.toList()
 
@@ -1502,7 +1502,7 @@ val res2 = list.asSequence().filter { it > 10 }.map { it * 2 }.toList()
   * `run`: Context object is `this`, returns lambda result. Ideal for object configuration and computing a result.
   * `with`: Non-extension function taking `this`, returns lambda result. Ideal for grouping method calls on an object.
 * **Code Example**:
-```kotlin`
+```kotlin
 // apply: Returns configured HttpClient
 val client = HttpClient().apply {
     timeout = 5000
@@ -1519,7 +1519,7 @@ val length = user?.name?.let { it.length } ?: 0
   * `out` = Producer (`? extends T` in Java). Declares that the type parameter can only be produced/read, making the type **covariant**.
   * `in` = Consumer (`? super T` in Java). Declares that the type parameter can only be consumed/written, making the type **contravariant**.
 * **Code Example**:
-```kotlin`
+```kotlin
 // Covariant producer: List<Dog> is a subtype of List<Animal>!
 interface ReadOnlyRepository<out T> {
     fun findById(id: String): T // T is only in return (out) position
@@ -1530,7 +1530,7 @@ interface ReadOnlyRepository<out T> {
 * **Question**: What bytecode transformation occurs when a recursive function is marked `tailrec`?
 * **Answer**: The compiler replaces the recursive method call with a `goto` loop instruction inside the same stack frame, completely eliminating call stack growth and preventing `StackOverflowError`.
 * **Code Example**:
-```kotlin`
+```kotlin
 tailrec fun factorial(n: Long, accum: Long = 1L): Long {
     if (n <= 1L) return accum
     return factorial(n - 1L, n * accum) // Pure tail-call!
@@ -1544,7 +1544,7 @@ tailrec fun factorial(n: Long, accum: Long = 1L): Long {
   * `Dispatchers.IO`: Optimized for blocking I/O; dynamically elastic thread pool that can expand up to 64 threads (or core count, whichever is larger), preventing I/O stalls from blocking CPU tasks.
   * `Dispatchers.Unconfined`: Executes on the calling thread until the first suspension point, then resumes on whichever thread resumed the continuation.
 * **Code Example**:
-```kotlin`
+```kotlin
 withContext(Dispatchers.IO) {
     // Elastic thread pool: safe for blocking database/network calls
     jdbcTemplate.query(...)
@@ -1555,7 +1555,7 @@ withContext(Dispatchers.IO) {
 * **Question**: How does cancellation propagate through a coroutine hierarchy?
 * **Answer**: Coroutines utilize **Structured Concurrency**. Cancelling a parent coroutine immediately cancels all of its children. If a child coroutine fails with an exception (other than `CancellationException`), it cancels its parent, which in turn cancels all sibling coroutines.
 * **Code Example**:
-```kotlin`
+```kotlin
 val parentJob = launch {
     val child1 = launch { delay(1000) }
     val child2 = launch { delay(1000) }
@@ -1567,7 +1567,7 @@ parentJob.cancel() // Both child1 and child2 are cancelled immediately!
 * **Question**: Why use `supervisorScope` instead of standard `coroutineScope` for concurrent batch processing?
 * **Answer**: In a standard `coroutineScope`, if any single child task fails, the entire scope fails and cancels all sibling tasks. In a `supervisorScope`, child failure is isolated; the failure of one child does not cancel siblings or the parent.
 * **Code Example**:
-```kotlin`
+```kotlin
 supervisorScope {
     launch { fetchMetrics() } // If this throws, syncDatabase still continues!
     launch { syncDatabase() }
@@ -1578,7 +1578,7 @@ supervisorScope {
 * **Question**: What is the bytecode signature of `suspend fun calculate(): Int` when inspected by a Java compiler?
 * **Answer**: It compiles to `public Object calculate(Continuation<? super Integer> continuation)`. The return type is `Object` because it returns either the Integer result OR the `COROUTINE_SUSPENDED` marker.
 * **Code Example**:
-```java`
+```java
 // Java calling suspending function directly without bridge requires passing Continuation:
 Object result = service.calculate(new Continuation<Integer>() { ... });
 ```
@@ -1595,7 +1595,7 @@ Object result = service.calculate(new Continuation<Integer>() { ... });
 * **Question**: Why does Spring Boot fail to proxy Kotlin `@Service` and `@Configuration` classes without the `kotlin-spring` compiler plugin?
 * **Answer**: In Kotlin, all classes and methods are `final` by default. Spring Boot's CGLIB proxy engine requires subclassing classes and overriding methods (for `@Transactional`, `@Async`, `@Cacheable`). Without the `kotlin-spring` (all-open) compiler plugin, Spring cannot generate CGLIB proxies, throwing startup exceptions.
 * **Code Example**:
-```kotlin`
+```kotlin
 // Build Gradle plugin configuration:
 plugins {
     id("org.jetbrains.kotlin.plugin.spring") version "1.9.22" // Automatically opens Spring classes!
@@ -1606,7 +1606,7 @@ plugins {
 * **Question**: When is `@JvmSuppressWildcards` required when integrating Kotlin with Java frameworks like Retrofit or Spring Data?
 * **Answer**: By default, Kotlin translates covariance into Java wildcards (`List<String>` becomes `List<? extends String>`). Some reflection-based frameworks (e.g., Retrofit, MapStruct) expect exact invariant types (`List<String>`). `@JvmSuppressWildcards` forces the compiler to emit invariant signatures.
 * **Code Example**:
-```kotlin`
+```kotlin
 interface ApiClient {
     // Emits List<String> instead of List<? extends String>
     fun fetchTokens(): List<@JvmSuppressWildcards String>
@@ -1620,7 +1620,7 @@ interface ApiClient {
   2. `PUBLICATION`: Uses atomic CAS operations; multiple threads can compute the value concurrently, but the first thread to return sets the value and all threads see the same cached result.
   3. `NONE`: No synchronization; undefined behavior / race condition under multi-threaded access; optimal for single-threaded UI code.
 * **Code Example**:
-```kotlin`
+```kotlin
 // Optimal for read-heavy multi-threaded concurrent pipelines without monitor lock contention
 val config by lazy(LazyThreadSafetyMode.PUBLICATION) { loadConfigFromDisk() }
 ```
@@ -1629,7 +1629,7 @@ val config by lazy(LazyThreadSafetyMode.PUBLICATION) { loadConfigFromDisk() }
 * **Question**: Why does Jackson fail with `InvalidDefinitionException: Cannot construct instance of ... (no Creators, like default construct, exist)` when deserializing Kotlin data classes?
 * **Answer**: Kotlin data classes generate a constructor with all parameters and do not generate a zero-argument default constructor unless all properties have default values. To fix this, register `jackson-module-kotlin` or apply the `kotlin-noarg` compiler plugin (or `kotlin-jpa` for Hibernate entities).
 * **Code Example**:
-```kotlin`
+```kotlin
 // Option 1: Jackson Kotlin Module
 val mapper = jacksonObjectMapper() // Automatically inspects Kotlin primary constructors!
 
@@ -1641,7 +1641,7 @@ data class Dto(val id: String = "", val value: Int = 0)
 * **Question**: Why should developers avoid inlining large functions with extensive business logic?
 * **Answer**: Inlining copies the entire bytecode of the function into every call site. If a 100-line function is inlined across 500 call sites, the total bytecode increases by 50,000 instructions. This exceeds the HotSpot C2 compiler's inlining threshold (`-XX:InlineSmallCode`), preventing the JIT compiler from optimizing the calling method.
 * **Code Example**:
-```kotlin`
+```kotlin
 // ❌ ANTI-PATTERN: Inlining large business function
 inline fun executeComplexCalculation(input: Data, block: () -> Unit) {
     // 200 lines of complex math... (Causes massive bytecode bloat at all call sites!)
@@ -1652,7 +1652,7 @@ inline fun executeComplexCalculation(input: Data, block: () -> Unit) {
 * **Question**: How do you bridge a Kotlin `Flow` to a standard Reactive Streams `Publisher` for Java consumers?
 * **Answer**: Use `kotlinx-coroutines-reactive` module and the `.asPublisher()` extension function.
 * **Code Example**:
-```kotlin`
+```kotlin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.reactive.asPublisher
 import org.reactivestreams.Publisher
@@ -1667,7 +1667,7 @@ fun getStockStream(): Publisher<StockTick> {
 * **Question**: Does calling a `synchronized` block inside a Kotlin coroutine pin the carrier thread?
 * **Answer**: Yes. In both Kotlin Coroutines and Project Loom, entering a `synchronized` monitor block binds the execution to the underlying OS carrier thread. If a suspension or blocking I/O occurs while holding the monitor, the carrier thread is pinned and cannot execute other tasks. Use `kotlinx.coroutines.sync.Mutex` instead of `synchronized` in coroutines!
 * **Code Example**:
-```kotlin`
+```kotlin
 // ❌ DANGEROUS: Synchronized block pins carrier thread during suspension!
 val lock = Object()
 suspend fun unsafe() = synchronized(lock) {
@@ -1685,7 +1685,7 @@ suspend fun safe() = mutex.withLock {
 * **Question**: How does Kotlin preserve property nullability and default values in JVM bytecode?
 * **Answer**: The compiler attaches a `@kotlin.Metadata` annotation to every compiled class file. This annotation stores a protobuf-encoded binary string containing full Kotlin language metadata (nullability, property accessors, default parameters, type aliases), which `kotlin-reflect` reads at runtime.
 * **Code Example**:
-```java`
+```java
 // Inspected in javap:
 // @Lkotlin/Metadata;(mv={1, 9, 0}, k=1, d1={"\u0000\u0014\n..."}, d2={"Lcom/example/User;...", ...})
 ```
@@ -1702,7 +1702,7 @@ suspend fun safe() = mutex.withLock {
 #### Scenario 42: Custom Property Delegates with `ReadOnlyProperty`
 * **Question**: Implement a custom delegate that reads environment variables with fallback defaults.
 * **Code Example**:
-```kotlin`
+```kotlin
 import kotlin.properties.ReadOnlyProperty
 import kotlin.reflect.KProperty
 
@@ -1756,7 +1756,7 @@ class ServerConfig {
 * **Question**: How does the `@DslMarker` annotation prevent scope leakage in nested Kotlin builders?
 * **Answer**: `@DslMarker` is an annotation meta-annotation that instructs the compiler that two implicit receivers annotated with the same DSL marker cannot be accessed simultaneously inside a nested lambda, preventing outer builder methods from being accidentally called inside inner builder blocks.
 * **Code Example**:
-```kotlin`
+```kotlin
 @DslMarker
 annotation class SqlDsl
 
@@ -1775,7 +1775,7 @@ class ColumnBuilder { ... }
 * **Outage Symptoms**: Production user checkout service crashed with `NullPointerException` across 15% of transactions following a Kotlin migration.
 * **Root Cause**: The Java user entity returned `null` for `getMiddleName()`. The Kotlin service declared `val middleName: String = user.middleName`. Because `user.middleName` is a platform type (`String!`), Kotlin injected a synthetic `Intrinsics.checkNotNullExpressionValue` check which threw an immediate NPE at runtime.
 * **Hotfix Code**:
-```kotlin`
+```kotlin
 // ❌ BUG: Treats platform type as non-null!
 val middleName: String = user.middleName // Throws NPE when Java returns null!
 
@@ -1789,7 +1789,7 @@ val formatted = middleName?.let { " $it " } ?: " "
 * **Outage Symptoms**: Database operations failed to commit or roll back during payment service errors, leaving financial ledgers inconsistent.
 * **Root Cause**: The developer converted `PaymentService` from Java to Kotlin. In Kotlin, classes are `final` by default. Spring Boot's CGLIB proxy generator could not subclass `PaymentService`, causing `@Transactional` annotations to be silently ignored!
 * **Hotfix Code**:
-```kotlin`
+```kotlin
 // ❌ BUG: Final class cannot be proxied by CGLIB!
 @Service
 class PaymentService {
@@ -1810,7 +1810,7 @@ open class PaymentService {
 * **Outage Symptoms**: Database operations began throwing `IllegalStateException: Transaction already closed on another thread` intermittently under load.
 * **Root Cause**: A developer used `Dispatchers.Unconfined` in a transactional coroutine pipeline. Upon resuming after a non-blocking network call, the coroutine executed on Netty's event loop worker thread rather than the original JDBC worker thread, violating thread-local transaction invariants.
 * **Hotfix Code**:
-```kotlin`
+```kotlin
 // ❌ BUG: Switches threads non-deterministically across suspension!
 suspend fun updateOrder() = withContext(Dispatchers.Unconfined) {
     orderRepository.save(order) // Executed on random resuming thread!
@@ -1827,7 +1827,7 @@ suspend fun updateOrder() = withContext(Dispatchers.IO) {
 * **Outage Symptoms**: The microservice failed to start in production, throwing `InvalidDefinitionException: Cannot construct instance of ... no default constructor found`.
 * **Root Cause**: A newly introduced REST payload data class had non-default parameters. Jackson's default reflection mapper could not find a no-arg constructor and failed to inspect Kotlin constructor parameter names.
 * **Hotfix Code**:
-```kotlin`
+```kotlin
 // ❌ BUG: Jackson fails without default constructor or Kotlin module
 data class UserPayload(val username: String, val role: String)
 
@@ -1846,7 +1846,7 @@ class JacksonConfig {
 * **Outage Symptoms**: Memory usage climbed steadily, and thread dumps revealed thousands of threads blocked on monitor locks in a high-traffic gateway.
 * **Root Cause**: A shared singleton initialized an expensive resource using default `lazy` (`SYNCHRONIZED`). Under 50,000 requests/second, hundreds of concurrent threads contended on the single internal monitor lock of the lazy instance during cold start.
 * **Hotfix Code**:
-```kotlin`
+```kotlin
 // ❌ BUG: Monitor lock contention on heavy concurrent cold start
 val client: HttpClient by lazy { buildClient() }
 
@@ -1859,7 +1859,7 @@ val client: HttpClient by lazy(LazyThreadSafetyMode.PUBLICATION) { buildClient()
 * **Outage Symptoms**: Customers were billed for the wrong order amounts; `orderId` and `customerId` were swapped in outgoing database audit logs.
 * **Root Cause**: A developer reordered the properties in the `OrderCreatedEvent` data class constructor from `(orderId, customerId)` to `(customerId, orderId)`. Downstream code using destructuring `val (orderId, customerId) = event` silently received swapped values.
 * **Hotfix Code**:
-```kotlin`
+```kotlin
 // ❌ BUG: Positional destructuring breaks on constructor reorder
 val (orderId, customerId) = event
 
@@ -1873,7 +1873,7 @@ val customerId = event.customerId
 * **Outage Symptoms**: Global API latency surged to 30 seconds; metrics showed `Dispatchers.Default` thread pool starvation with all worker threads in `TIMED_WAITING`.
 * **Root Cause**: A coroutine suspended inside a standard Java `synchronized` block while acquiring a distributed lock, pinning the carrier OS thread.
 * **Hotfix Code**:
-```kotlin`
+```kotlin
 // ❌ BUG: Synchronized block pins carrier thread during suspension!
 fun process() = synchronized(lock) {
     runBlocking { remoteCall() } // Carrier thread pinned!
@@ -1891,7 +1891,7 @@ suspend fun process() = mutex.withLock {
 * **Outage Symptoms**: The Java core build pipeline broke after updating a shared utility library written in Kotlin.
 * **Root Cause**: The Kotlin method threw `IOException`, but lacked `@Throws(IOException::class)`. The calling Java service had a `catch (IOException e)` block, which `javac` rejected with `error: exception IOException is never thrown in body of corresponding try statement`.
 * **Hotfix Code**:
-```kotlin`
+```kotlin
 // ❌ BUG: Java cannot catch IOException without compilation error
 fun downloadConfig(): String {
     throw IOException("Network error")
@@ -1909,7 +1909,7 @@ fun downloadConfig(): String {
 * **Outage Symptoms**: Deployment artifact size doubled, and JVM JIT compilation times skyrocketed, causing CPU spikes during service startup.
 * **Root Cause**: A developer marked a 300-line logging and metric validation function as `inline`. This function was called at 400 different call sites, generating over 120,000 lines of redundant duplicate bytecode.
 * **Hotfix Code**:
-```kotlin`
+```kotlin
 // ❌ BUG: 300-line function copied into 400 call sites!
 inline fun validateAndLog(data: Transaction, block: () -> Unit) { ... }
 
@@ -1925,7 +1925,7 @@ inline fun executeWithTracing(block: () -> Unit) {
 * **Outage Symptoms**: Querying database entities threw `LazyInitializationException` and `NullPointerException` during JSON serialization.
 * **Root Cause**: A JPA entity declared a non-null relationship `val address: Address`. When Hibernate loaded the entity lazily, it injected a bytecode proxy or null temporary reference, which conflicted with Kotlin's non-null constructor assertion.
 * **Hotfix Code**:
-```kotlin`
+```kotlin
 // ❌ BUG: Non-null val breaks Hibernate lazy loading proxy instantiation
 @Entity
 data class User(
@@ -1950,7 +1950,7 @@ class User {
 * **Fatal Consequence**: Converts compile-time null safety into runtime `NullPointerException` crashes.
 * **Architectural Principle**: Treat `!!` as a code smell; use safe calls `?.`, Elvis fallback `?:`, or explicit domain exceptions via `error()` or `checkNotNull()`.
 
-```kotlin`
+```kotlin
 // ❌ ANTI-PATTERN: Crash waiting to happen
 val email = user.profile!!.email!!
 
@@ -1963,7 +1963,7 @@ val email = user.profile?.email
 * **Fatal Consequence**: Infinite recursion in `hashCode()`/`toString()` on bidirectional relationships, broken proxying, and broken `equals()` semantics across entity states.
 * **Architectural Principle**: JPA entities require mutable state, lazy proxying, and ID-based equality; use standard `open class` instead of `data class`.
 
-```kotlin`
+```kotlin
 // ❌ ANTI-PATTERN: Data class entity breaks JPA proxies and identity
 @Entity
 data class OrderEntity(
@@ -1991,7 +1991,7 @@ class OrderEntity {
 * **Fatal Consequence**: Java consumers cannot use default arguments, forcing ugly boilerplates or broken backward compatibility.
 * **Architectural Principle**: Always attach `@JvmOverloads` to constructors and public methods with default values intended for Java interop.
 
-```kotlin`
+```kotlin
 // ❌ ANTI-PATTERN: Inaccessible default values in Java
 class ServiceClient(val timeout: Int = 5000, val retries: Int = 3)
 
@@ -2006,7 +2006,7 @@ class ServiceClient @JvmOverloads constructor(
 * **Fatal Consequence**: Leaked background jobs, inability to cancel tasks, and thread pool starvation.
 * **Architectural Principle**: Never use `GlobalScope`; tie coroutines to structured scopes (`CoroutineScope`, `viewModelScope`, `lifecycleScope`).
 
-```kotlin`
+```kotlin
 // ❌ ANTI-PATTERN: Unstructured concurrency; leaks jobs on failure
 GlobalScope.launch {
     syncUserData()
@@ -2024,7 +2024,7 @@ class UserManager(private val scope: CoroutineScope) {
 * **Fatal Consequence**: Leaks encapsulation; external callers mutate internal service state concurrently.
 * **Architectural Principle**: Expose read-only `List<T>` or `Set<T>` interfaces while keeping `MutableList<T>` private.
 
-```kotlin`
+```kotlin
 // ❌ ANTI-PATTERN: Leaks mutable list
 class Order {
     val items: MutableList<Item> = mutableListOf()
@@ -2041,7 +2041,7 @@ class Order {
 * **Fatal Consequence**: Code fragmentation and reinventing standard library primitives.
 * **Architectural Principle**: Leverage standard library scope and collection extensions before creating custom static methods.
 
-```kotlin`
+```kotlin
 // ❌ ANTI-PATTERN: Classical static utility class in Kotlin
 object DateUtils {
     fun formatDate(date: Date): String = ...
@@ -2055,7 +2055,7 @@ fun Date.toIsoString(): String = ...
 * **Fatal Consequence**: Blocks OS worker threads, negating non-blocking asynchronous throughput.
 * **Architectural Principle**: Suspend throughout the call chain; never call `runBlocking` inside server request threads.
 
-```kotlin`
+```kotlin
 // ❌ ANTI-PATTERN: Blocks carrier thread in Spring WebFlux controller
 @GetMapping("/users")
 fun getUsers(): List<User> = runBlocking {
@@ -2071,7 +2071,7 @@ fun getUsers(): Flow<User> = userService.getUsersFlow()
 * **Fatal Consequence**: Silent bugs when primary constructor parameters are reordered.
 * **Architectural Principle**: Use explicit property access for domain entities with multiple identical field types.
 
-```kotlin`
+```kotlin
 // ❌ ANTI-PATTERN: Destructuring pairs of identical types
 val (sourceAccount, targetAccount) = transferRequest // Prone to silent swaps!
 
@@ -2101,7 +2101,7 @@ val target = transferRequest.targetAccount
 
 ### 7.2 Gradle Build Configuration Reference for Hybrid Java/Kotlin Monorepos
 
-```kotlin`
+```kotlin
 // build.gradle.kts
 plugins {
     java

@@ -67,7 +67,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Validate compile-time safety without recursive heap crash.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // ==========================================
 // 1. THE EXPLOSIVE CARTESIAN TRAP (AVOID IN PRODUCTION)
 // ==========================================
@@ -125,7 +125,7 @@ export const activeQueries = buildSafeQuery<UserAccount>([
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 tsc --diagnostics result:
 Explosive formulation: Total type instantiations: 1,482,910 | Check time: 7.84s | Memory: 3.1 GB
 Optimized formulation: Total type instantiations:     4,120 | Check time: 0.32s | Memory: 142 MB
@@ -160,7 +160,7 @@ Outcome: 99.7% reduction in type instantiations, eliminating CI/CD heap crashes.
   3. Enforce compile-time parameter ordering in financial transfer execution.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // Declare a unique symbol known only to the type system
 declare const BrandTag: unique symbol;
 
@@ -224,7 +224,7 @@ executeTransfer(alice, bob, order, amount);
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 tsc --noEmit compilation result:
 error TS2345: Argument of type 'OrderId' is not assignable to parameter of type 'AccountId'.
   Type 'OrderId' is not assignable to type '{ readonly [BrandTag]: "AccountId"; }'.
@@ -276,7 +276,7 @@ Zero wrapper allocations, absolute compile-time ordering guarantees.
   3. Validate runtime safety on polymorphism.
 
 - **Sample Code:**
-```typescript`
+```typescript
 class AppEvent {
   constructor(public readonly timestamp: number) {}
 }
@@ -340,7 +340,7 @@ safeBus.subscribe(validGeneralHandler); // 100% Type-safe
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 With safeBus.subscribe(handleSpecificClick):
 error TS2345: Argument of type '(event: MouseClickEvent) => void' is not assignable to parameter of type '(event: AppEvent) => void'.
   Types of parameters 'event' and 'event' are incompatible.
@@ -361,7 +361,7 @@ Outcome: Strict contravariance catches the missing property at compile time.
     - Interfaces open up for extension: multiple `interface Request` declarations in the same namespace combine their members into a single unified type.
   - **Module Augmentation Mechanics:**
     - To augment an external ES module, you must use `declare module 'module-name'`:
-      ```typescript`
+      ```typescript
       import 'express';
       declare module 'express' {
         interface Request {
@@ -412,7 +412,7 @@ Outcome: Strict contravariance catches the missing property at compile time.
   4. Build a runtime `deepGet` function enforcing strict compile-time validation.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // Depth limiter tuple to prevent infinite loops on circular objects
 type Prev = [never, 0, 1, 2, 3, 4, 5, ...never[]];
 
@@ -491,7 +491,7 @@ const verified = deepGet(user, 'profile.contact.verified'); // Inferred as boole
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Autocomplete options in IDE when typing deepGet(user, "profile."):
 - "profile.personal"
 - "profile.personal.firstName"
@@ -539,7 +539,7 @@ Zero runtime reflection overhead, zero string casting.
     - Flow control statements (`switch (event.kind)`) automatically narrow the type inside each `case` block without type casting.
   - **Exhaustive Compile-Time Checking:**
     - In the `default:` branch of the `switch`, assign the remaining narrowed variable to `never`:
-      ```typescript`
+      ```typescript
       default:
         const _exhaustiveCheck: never = event;
         throw new Error(`Unhandled payment variant: ${_exhaustiveCheck}`);
@@ -559,7 +559,7 @@ Zero runtime reflection overhead, zero string casting.
   3. Validate compile-time errors when a union variant is unhandled.
 
 - **Sample Code:**
-```typescript`
+```typescript
 export interface StripePayment {
   provider: 'STRIPE';
   chargeId: string;
@@ -622,7 +622,7 @@ console.log(processTransaction(sampleStripe));
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Execution Output:
 "Processed Stripe charge ch_3N89xL2eZvKYlo2C01jF8721 for $49.99"
 
@@ -662,7 +662,7 @@ Guarantees 100% switch exhaustiveness across all microservice transactions.
 - **Standout Technical Answer:**
   - **The Double-Sided Trap of Numeric Enums:**
     - TypeScript numeric enums generate a reverse mapping at runtime:
-      ```javascript`
+      ```javascript
       var Status;
       (function (Status) {
         Status[Status["Active"] = 0] = "Active";
@@ -675,7 +675,7 @@ Guarantees 100% switch exhaustiveness across all microservice transactions.
     - `const enum` inlines literal values at compile time and emits no JavaScript object.
     - Trap: Breaks under single-file transpilers (Babel, SWC, esbuild, Vite) that process one file at a time without access to other `.ts` files, triggering compile errors under `--isolatedModules`.
   - **The Enterprise Industry Standard: POJO + `as const`:**
-    ```typescript`
+    ```typescript
     export const UserRole = {
       ADMIN: 'ADMIN',
       EDITOR: 'EDITOR',
@@ -698,7 +698,7 @@ Guarantees 100% switch exhaustiveness across all microservice transactions.
   3. Validate bundler tree-shaking efficiency.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // ==========================================
 // 1. LEGACY ENUM (AVOID IN MODERN ENTERPRISE)
 // ==========================================
@@ -756,7 +756,7 @@ console.log(`Response Code: ${res.statusCode}, Valid: ${isKnownHttpStatus(res.st
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 JavaScript Emitted Output comparison:
 Legacy Enum:
   var LegacyHttpStatus; (function (LegacyHttpStatus) { ... })(LegacyHttpStatus || ...); [IIFE Bloat]
@@ -802,7 +802,7 @@ isKnownHttpStatus(999) === false
     1. Set `"composite": true` in each package's `tsconfig.json`. This forces `declaration: true` and generates `.d.ts` declaration files.
     2. Set `"declarationMap": true` to allow VS Code "Go to Definition" to jump directly to the original `.ts` source file rather than the compiled `.d.ts`.
     3. In the root `tsconfig.json`, declare references:
-       ```json`
+       ```json
        "references": [
          { "path": "./packages/core" },
          { "path": "./packages/ui" },
@@ -828,7 +828,7 @@ isKnownHttpStatus(999) === false
     - `req.body as PaymentRequest` is a dangerous compiler directive that tells TypeScript to skip validation, offering zero runtime security.
   - **Schema-Driven Single Source of Truth:**
     - Use a schema validation library to define the runtime validation rules once:
-      ```typescript`
+      ```typescript
       export const PaymentRequestSchema = z.object({
         accountId: z.string().uuid(),
         amountCents: z.number().int().positive(),
@@ -836,7 +836,7 @@ isKnownHttpStatus(999) === false
       }).strict(); // Strips unexpected injected properties!
       ```
     - Infer the static TypeScript type directly from the runtime schema:
-      ```typescript`
+      ```typescript
       export type PaymentRequest = z.infer<typeof PaymentRequestSchema>;
       ```
     - Guaranteed zero drift between runtime validation and compile-time types.

@@ -280,7 +280,7 @@ A distributed system architecture is meaningless if the code executing inside in
 
 1. **Pre-Warming Inventory:** 10 minutes before the sale, the relational database stock (1,000) is loaded into a Redis string key `item:123:stock`.
 2. **Atomic Reservation via Redis Lua:** The inventory microservice executes an atomic Lua script:
-   ```lua`
+   ```lua
    local stockKey = KEYS[1]
    local reservationKey = KEYS[2]
    local userId = ARGV[1]
@@ -355,7 +355,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Strategy Interface:**
-   ```java`
+   ```java
    public interface PricingStrategy {
        int getPriority(); // Determines execution order in the chain
        BigDecimal apply(CartItem item, PricingContext context, BigDecimal currentPrice);
@@ -555,7 +555,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Unified Payment Interface:**
-   ```java`
+   ```java
    public interface PaymentGatewayAdapter {
        PaymentResponse charge(PaymentRequest request);
        RefundResponse refund(RefundRequest request);
@@ -625,7 +625,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Composite Query Structure:**
-   ```java`
+   ```java
    public interface SearchFilter {
        QueryBuilder toLuceneQuery();
    }
@@ -780,7 +780,7 @@ A distributed system architecture is meaningless if the code executing inside in
    - **L2 Cache (Redis Cluster):** Sub-2ms network read latency; holds 2,000,000 active catalog items.
 2. **SingleFlight Mutex Implementation:**
    When L1 and L2 miss, threads do NOT query PostgreSQL. Instead, they register with a `ConcurrentHashMap<Key, CompletableFuture<Product>>`:
-   ```java`
+   ```java
    public Product getProduct(String key) {
        Product val = l1Cache.getIfPresent(key);
        if (val != null) return val;
@@ -869,7 +869,7 @@ A distributed system architecture is meaningless if the code executing inside in
 1. **Immediate Job Acknowledgment:** The client receives an immediate `HTTP 202 Accepted` with payload `{"job_id": "pdf_888", "status": "QUEUED"}`.
 2. **Chunked Memory-Safe DB Streaming:**
    Instead of `List<Transaction> list = db.findAll()`, the worker utilizes an in-memory cursor iterator:
-   ```java`
+   ```java
    try (Stream<Transaction> stream = transactionRepository.streamByMonth(month)) {
        stream.forEach(tx -> pdfRenderer.writeRow(tx)); // Flushes to disk temp file in 1000-row chunks
    }
@@ -950,7 +950,7 @@ A distributed system architecture is meaningless if the code executing inside in
    - Evaluates a **Redis Bloom Filter** containing 50,000,000 blacklisted device hashes and credit cards in $< 0.5\text{ ms}$. If positive, short-circuits and rejects immediately.
 2. **Stage 2 Asynchronous Parallel Evaluation:**
    Remaining checks run concurrently:
-   ```java`
+   ```java
    CompletableFuture<Integer> geoScore = CompletableFuture.supplyAsync(() -> checkGeo(tx));
    CompletableFuture<Integer> mlScore = CompletableFuture.supplyAsync(() -> checkMlModel(tx));
    CompletableFuture.allOf(geoScore, mlScore).join();
@@ -1094,7 +1094,7 @@ A distributed system architecture is meaningless if the code executing inside in
    - It executes hardware-accelerated SIMD bitwise AND: `BitmapA.and(BitmapB)`.
    - Computing mutual friends between two users with 5,000 friends takes $< 0.1\text{ ms}$ of CPU time!
 3. **Lazy Breadth-First-Search (BFS) Iterator:**
-   ```java`
+   ```java
    public class GraphNeighborIterator implements Iterator<Long> {
        private final long[] neighborIds;
        private int cursor = 0;
@@ -1241,7 +1241,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Client Edge Ingestion:** Gateway nodes maintain a thread-safe `LongAdder` in local JVM RAM. User clicks increment local memory with zero remote network calls:
-   ```java`
+   ```java
    public class LocalLikeBuffer {
        private final ConcurrentHashMap<String, LongAdder> buffer = new ConcurrentHashMap<>();
        public void addLike(String videoId) {
@@ -1395,7 +1395,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Fluent Builder Invariant Validation:**
-   ```java`
+   ```java
    Post post = new PostBuilder()
        .author(userId)
        .textContent("Amazing live show!")
@@ -1470,7 +1470,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Pre-Computed Trie Node Structure:**
-   ```java`
+   ```java
    public class TrieNode {
        private final Map<Character, TrieNode> children = new HashMap<>();
        private final List<Suggestion> top5Suggestions = new ArrayList<>(); // Pre-computed & sorted!
@@ -1633,7 +1633,7 @@ A distributed system architecture is meaningless if the code executing inside in
 
 1. **Security / SSRF Hardening Guard:**
    Before making an HTTP connection, the scraper resolves the domain to an IP address and verifies it against a forbidden CIDR blacklist:
-   ```java`
+   ```java
    InetAddress address = InetAddress.getByName(url.getHost());
    if (address.isLoopbackAddress() || address.isSiteLocalAddress() || isLinkLocal(address)) {
        throw new SecurityException("SSRF Attack Blocked: " + address);
@@ -1709,7 +1709,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **State Pattern Transition Guard:**
-   ```java`
+   ```java
    public interface StoryState {
        boolean isViewableByFollowers();
        void onExpire(StoryContext context);
@@ -1727,7 +1727,7 @@ A distributed system architecture is meaningless if the code executing inside in
    - The `StoryLifecycleWorker` receives the event and evicts the story ID from all follower timeline ZSETs in $< 100\text{ ms}$.
 2. **Automated Zero-Code S3 Expiry:**
    An XML lifecycle configuration on the S3 bucket automatically manages media files:
-   ```xml`
+   ```xml
    <Rule>
        <Filter><Tag><Key>Type</Key><Value>Story</Value></Tag></Filter>
        <Transition><Days>1</Days><StorageClass>GLACIER</StorageClass></Transition>
@@ -1806,7 +1806,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Atomic Phase 1 (Reservation):**
-   ```lua`
+   ```lua
    -- Atomic Redis Lua Check & Reserve
    local key = KEYS[1]
    local existing = redis.call('GET', key)
@@ -1896,7 +1896,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Immutable Schema Structure:**
-   ```sql`
+   ```sql
    CREATE TABLE ledger_transactions (
        id UUID PRIMARY KEY,
        created_at TIMESTAMP NOT NULL,
@@ -1983,7 +1983,7 @@ A distributed system architecture is meaningless if the code executing inside in
 
 1. **In-Memory Rolling Window Tracking:**
    For every transaction, the engine updates a Redis Sorted Set:
-   ```bash`
+   ```bash
    ZADD aml:deposits:user_443 <current_timestamp> 9900
    ZREMRANGEBYSCORE aml:deposits:user_443 0 <current_timestamp - 86400>
    ```
@@ -2057,7 +2057,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Fixed-Point Precision Model:**
-   ```java`
+   ```java
    public final class FxRate {
        private final CurrencyPair pair;
        private final long rateScaled; // E.g., 1.08542 USD/EUR stored as 108542000L (scale = 8)
@@ -2139,7 +2139,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Template Method Skeleton:**
-   ```java`
+   ```java
    public abstract class AbstractBatchStep<I, O> {
        public final void executeChunk(ChunkContext context) {
            List<I> items = readChunk();
@@ -2232,7 +2232,7 @@ A distributed system architecture is meaningless if the code executing inside in
 
 1. **Zero-Impact Asynchronous Capture:** The core payment service simply writes the approved card swipe to PostgreSQL. It has zero knowledge of the investment feature! Debezium reads the transaction WAL log asynchronously in $< 5\text{ ms}$.
 2. **Decorator Pattern Enrichment:**
-   ```java`
+   ```java
    public class RoundUpTransactionDecorator implements Transaction {
        private final Transaction decoratedTx;
        public BigDecimal getRoundUpAmount() {
@@ -2384,7 +2384,7 @@ A distributed system architecture is meaningless if the code executing inside in
 
 1. **Zero-Allocation Flyweight Object Pool:**
    At boot time, the engine allocates 10,000,000 reusable `Order` instances in contiguous off-heap memory. Zero calls to `new Order()` during trading:
-   ```java`
+   ```java
    public class OrderPool {
        private final Order[] pool = new Order[10_000_000];
        private int cursor = 0;
@@ -2542,7 +2542,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Visitor Pattern Implementation:**
-   ```java`
+   ```java
    public interface FinancialContract {
        void accept(RegulatoryVisitor visitor);
    }
@@ -2560,7 +2560,7 @@ A distributed system architecture is meaningless if the code executing inside in
    }
    ```
 1. **Concrete Jurisdiction Visitor:**
-   ```java`
+   ```java
    public class SecComplianceVisitor implements RegulatoryVisitor {
        public void visit(EquityTrade trade) {
            // Implements SEC Rule 13F calculation
@@ -2865,7 +2865,7 @@ A distributed system architecture is meaningless if the code executing inside in
    - Database writes are reduced by 99%!
 2. **Group Chat Receipt Aggregation:**
    - For a 500-person group, receipts are stored in an append-only ScyllaDB table:
-     ```sql`
+     ```sql
      CREATE TABLE group_message_receipts (
          group_id UUID,
          message_id BIGINT,
@@ -3026,7 +3026,7 @@ A distributed system architecture is meaningless if the code executing inside in
 
 1. **Local Offline Transaction Log:**
    When offline, every action is stored in a local SQLite table:
-   ```sql`
+   ```sql
    CREATE TABLE pending_offline_mutations (
        mutation_id UUID PRIMARY KEY,
        action_type TEXT, -- 'SEND_MSG', 'DELETE_MSG'
@@ -3114,7 +3114,7 @@ A distributed system architecture is meaningless if the code executing inside in
    - Both devices ping a public **STUN Server** to discover their public-facing IP and port mapping.
    - If direct P2P fails due to restrictive enterprise firewalls, the connection automatically transitions to a **TURN Server** which acts as a dumb UDP media packet forwarder.
 3. **State Pattern Transition Management:**
-   ```java`
+   ```java
    public interface CallState {
        void onSdpAnswer(CallSession session, SdpPayload sdp);
        void onIceCandidate(CallSession session, IceCandidate candidate);
@@ -3338,7 +3338,7 @@ A distributed system architecture is meaningless if the code executing inside in
 
 1. **HMAC-SHA256 Payload Signing:**
    Every outgoing request includes a cryptographic signature to allow recipients to verify origin authenticity:
-   ```java`
+   ```java
    String signature = "v0=" + HmacUtils.hmacSha256Hex(sharedSecret, "v0:" + timestamp + ":" + jsonBody);
    httpRequest.setHeader("X-Hub-Signature-256", signature);
    ```
@@ -3422,7 +3422,7 @@ A distributed system architecture is meaningless if the code executing inside in
 
 1. **Master Playlist Manifest (`master.m3u8`):**
    The client requests a lightweight text manifest listing available bitrates:
-   ```m3u8`
+   ```m3u8
    #EXTM3U
    #EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080
    1080p/prog_index.m3u8
@@ -3509,7 +3509,7 @@ A distributed system architecture is meaningless if the code executing inside in
      `ffmpeg -i raw.mov -c copy -f segment -segment_time 60 chunk_%03d.mov`
    - Slicing takes $< 30\text{ seconds}$ for a 60GB file!
 2. **Template Method Transcoding Worker:**
-   ```java`
+   ```java
    public abstract class VideoTranscodePipeline {
        public final void process(File chunk) {
            demux(chunk);
@@ -3826,7 +3826,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Compact Binary Serialization (Protobuf):**
-   ```protobuf`
+   ```protobuf
    message LiveTelemetry {
      uint32 car_id = 1;
      uint32 speed_kmh = 2;
@@ -3910,7 +3910,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **VCDIFF Instruction Streaming (Iterator Pattern):**
-   ```java`
+   ```java
    public interface PatchInstructionIterator extends Iterator<PatchCommand> {
        // Streams: CopyCommand(offset, length) or InsertCommand(byteArray)
    }
@@ -4077,7 +4077,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Decorator Pattern Pipeline:**
-   ```java`
+   ```java
    public interface MediaStreamDecorator {
        byte[] applyFilter(byte[] segmentBytes, UserContext user);
    }
@@ -4153,7 +4153,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Input Command Encapsulation:**
-   ```java`
+   ```java
    public class PlayerInputCommand {
        private int inputSequenceNumber;
        private float moveForward;
@@ -4249,7 +4249,7 @@ A distributed system architecture is meaningless if the code executing inside in
    - Earth is tessellated into discrete hexagonal cells across 16 resolutions.
    - Resolution 8 ($\approx 460\text{ meters}$ edge length) is ideal for urban ride-sharing.
    - Every driver's physical location is represented as a single 64-bit integer (`long`):
-     ```java`
+     ```java
      long h3Address = h3Core.geoToH3(lat, lon, 8);
      ```
 1. **K-Ring Neighborhood Traversal:**
@@ -4326,7 +4326,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Supply-Demand Ratio Calculation (Strategy Pattern):**
-   ```java`
+   ```java
    public interface SurgePricingStrategy {
        BigDecimal calculateMultiplier(int demandCount, int supplyCount, SurgeContext ctx);
    }
@@ -4419,7 +4419,7 @@ A distributed system architecture is meaningless if the code executing inside in
    - `Fuel`: 2 bytes
    - **Total Wire Payload: Exactly 24 bytes!**
 2. **Template Method Ingestion Pipeline:**
-   ```java`
+   ```java
    public abstract class TelemetryIngestionTemplate {
        public final void handle(byte[] rawBytes) {
            Telemetry t = parseBinary(rawBytes);
@@ -4507,7 +4507,7 @@ A distributed system architecture is meaningless if the code executing inside in
    - Calling external mapping APIs 22,500 times is slow and costs hundreds of dollars per route!
    - An in-memory **OSRM (Open Source Routing Machine)** cluster computes the entire $150 \times 150$ duration matrix in $< 50\text{ ms}$ using pre-computed Contraction Hierarchies in RAM.
 2. **Strategy Pattern Heuristic Selection:**
-   ```java`
+   ```java
    public interface RouteOptimizationStrategy {
        DeliveryRoute solve(List<DeliveryStop> stops, VehicleCapacity capacity, DistanceMatrix matrix);
    }
@@ -4826,7 +4826,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Facade & Adapter Normalization:**
-   ```java`
+   ```java
    public interface GdsAdapter {
        CompletableFuture<List<FlightOffer>> searchFlights(SearchCriteria criteria);
    }
@@ -4907,7 +4907,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **Local State Machine Evaluation:**
-   ```java`
+   ```java
    public class TemperatureMonitor {
        private int consecutiveViolations = 0;
        public void onReading(float tempCelsius) {
@@ -4999,7 +4999,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **State Pattern Transition Model:**
-   ```java`
+   ```java
    public interface ParkingSpotState {
        void onVehicleArrive(ParkingSpotContext ctx);
        void onVehicleDepart(ParkingSpotContext ctx);
@@ -5008,7 +5008,7 @@ A distributed system architecture is meaningless if the code executing inside in
    }
    ```
 1. **Atomic Reservation via Lua:**
-   ```lua`
+   ```lua
    local spotKey = KEYS[1]
    local driverId = ARGV[1]
    local current = redis.call('GET', spotKey)
@@ -5331,7 +5331,7 @@ A distributed system architecture is meaningless if the code executing inside in
    - Writing to etcd requires agreement from a majority quorum ($N/2 + 1$ nodes).
    - Guarantees strict linearizability: no microservice will ever read split-brain or corrupted configuration data.
 2. **In-Process Watcher (Observer Pattern):**
-   ```java`
+   ```java
    public class DynamicConfigService {
        private final AtomicReference<AppConfig> activeConfig = new AtomicReference<>();
        public void startWatcher(Client etcdClient) {
@@ -5492,7 +5492,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **State Machine Implementation (State Pattern):**
-   ```java`
+   ```java
    public interface CircuitBreakerState {
        <T> T execute(Supplier<T> operation, Supplier<T> fallback);
    }
@@ -5581,7 +5581,7 @@ A distributed system architecture is meaningless if the code executing inside in
 ```
 
 1. **DAG Representation:**
-   ```java`
+   ```java
    public class ResourceNode {
        private String resourceId;
        private Set<ResourceNode> dependencies = new HashSet<>();
@@ -5663,7 +5663,7 @@ A distributed system architecture is meaningless if the code executing inside in
 
 1. **Envoy Weighted Cluster Configuration (Zero-Downtime Shift):**
    The proxy splits traffic without dropping sockets using weighted endpoints:
-   ```yaml`
+   ```yaml
    route:
      cluster_header:
      weighted_clusters:
@@ -5840,7 +5840,7 @@ A distributed system architecture is meaningless if the code executing inside in
    - Client A receives Token `33`. Client B receives Token `34`.
 2. **Storage-Side Invariant Validation:**
    The storage engine maintains the highest token it has ever observed:
-   ```sql`
+   ```sql
    UPDATE storage_chunks 
    SET data = :newData, max_fencing_token = :token 
    WHERE chunk_id = :id AND :token > max_fencing_token;
@@ -5902,7 +5902,7 @@ Design an enterprise-grade log aggregation system capable of ingesting, parsing,
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Template Method for Containerized Log Parsing & Sanitization
 public abstract class AbstractLogIngestPipeline {
     // Invariant template algorithm
@@ -6053,7 +6053,7 @@ Design a petabyte-scale data lakehouse ingestion pipeline capable of applying co
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Template Method for Lakehouse Snapshot Commit
 public abstract class AbstractLakehouseCommitPipeline {
     public final Snapshot commitSnapshot(List<DataMutation> mutations) {
@@ -6218,7 +6218,7 @@ Design an enterprise-wide transactional messaging system that eliminates distrib
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```sql`
+```sql
 -- Executed inside a single atomic ACID database transaction:
 BEGIN;
 
@@ -6309,7 +6309,7 @@ Design a real-time clickstream processing engine capable of ingesting 1,000,000 
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Flink KeyedProcessFunction for Exact Deduplication with State TTL
 public class ClickstreamDeduplicator extends KeyedProcessFunction<String, ClickEvent, ClickEvent> {
     private ValueState<Boolean> seenState;
@@ -6415,7 +6415,7 @@ Return Cached Value   Worker Thread probabilistically executes:
    - $\text{expiry} - \text{now}$: Remaining TTL in seconds.
    - As $\text{now} \to \text{expiry}$, the right side approaches zero, and the probability of the condition being true approaches 1.0!
 2. **SingleFlight Mutex Execution:**
-   ```go`
+   ```go
    // Go SingleFlight implementation preventing concurrent execution
    type Group struct {
        mu sync.Mutex
@@ -6523,7 +6523,7 @@ Build an ad-tech attribution processing system capable of tracking 2,000,000 imp
 2. **Last-Touch Attribution Pipeline:**
    - Clicks are written to ScyllaDB partitioned by `user_id` and clustered by `click_timestamp DESC`.
    - When a conversion postback arrives (`user_id = U1, conversion_time = T`), an `AttributionCommand` queries:
-     ```sql`
+     ```sql
      SELECT campaign_id, click_id, click_timestamp 
      FROM user_clicks 
      WHERE user_id = 'U1' AND click_timestamp <= 'T' 
@@ -6591,7 +6591,7 @@ Design an enterprise-grade automated data anonymization and tokenization engine 
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Visitor Pattern for Schema-Aware Field Masking
 public interface SchemaNodeVisitor {
     void visit(StringFieldNode node);
@@ -6701,7 +6701,7 @@ Build an enterprise Machine Learning Feature Store capable of serving precompute
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```python`
+```python
 # Facade Pattern unifying Online and Offline Feature Access
 class FeatureStoreFacade:
     def __init__(self, online_client, offline_spark_session):
@@ -6798,7 +6798,7 @@ Design an enterprise cryptographic secret management vault capable of storing, m
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Vault Barrier Singleton with Memory Locking
 public class VaultSecurityBarrier {
     private static volatile VaultSecurityBarrier instance;
@@ -6902,7 +6902,7 @@ Design a multi-tenant SaaS relational database architecture supporting 50,000 di
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```sql`
+```sql
 -- DDL definition for kernel-enforced Row-Level Security
 ALTER TABLE customer_invoices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE customer_invoices FORCE ROW LEVEL SECURITY; -- Enforces even on table owners
@@ -6914,7 +6914,7 @@ CREATE POLICY invoice_tenant_isolation ON customer_invoices
 ```
 1. **Connection Pool Proxy Execution:**
    - When a thread checks out a connection from HikariCP, the proxy executes:
-     ```java`
+     ```java
      try (Connection conn = dataSource.getConnection();
           Statement stmt = conn.createStatement()) {
          stmt.execute("SET LOCAL app.current_tenant_id = '" + tenantContext.getTenantId() + "';");
@@ -6988,7 +6988,7 @@ Build an enterprise identity federation broker capable of authenticating 1,000,0
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Adapter Pattern for IdP Protocol Normalization
 public interface IdentityProviderAdapter {
     NormalizedIdentity authenticate(HttpServletRequest request);
@@ -7080,7 +7080,7 @@ Design an ultra-low-latency Web Application Firewall (WAF) and Layer 7 DDoS miti
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```cpp`
+```cpp
 // Chain of Responsibility Filter Chain in Envoy C++ WAF Plugin
 class WafFilterChain {
     std::vector<std::unique_ptr<WafFilter>> filters;
@@ -7169,7 +7169,7 @@ Build an enterprise Public Key Infrastructure (PKI) and automated digital certif
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Abstract Factory for Cryptographic Key Generation & Signing
 public interface PkiCryptoFactory {
     KeyPair generateKeyPair(int keySize);
@@ -7346,7 +7346,7 @@ Build an enterprise distributed authorization engine capable of evaluating compl
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```rego`
+```rego
 # Declarative ABAC Policy in Rego (Evaluated by OPA Interpreter)
 package healthcare.authz
 
@@ -7443,7 +7443,7 @@ Design an enterprise-grade Zero-Trust Network Access (ZTNA) service mesh infrast
    - Pod A makes a plaintext call to `http://payments:8080`.
    - Pod A's Envoy sidecar intercepts the packet, initiates an mTLS handshake with Pod B's Envoy sidecar, and presents Pod A's SVID.
    - Pod B's Envoy validates Pod A's certificate against the trust bundle, extracts the SPIFFE ID, and evaluates local authorization rules:
-     ```yaml`
+     ```yaml
      # Envoy RBAC rule
      action: ALLOW
      rules:
@@ -7515,7 +7515,7 @@ Build an enterprise cryptographic audit logging system capable of recording 100,
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Cryptographic Audit Log Entry with Hash Chaining
 public class AuditLogEntry {
     private final String eventId;
@@ -7614,7 +7614,7 @@ Build an enterprise bot detection and credential stuffing mitigation platform ca
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Strategy Pattern for Adaptive Bot Mitigation Challenge
 public interface BotMitigationStrategy {
     ChallengeResult challenge(ClientContext ctx);
@@ -7719,7 +7719,7 @@ Design an automotive-grade Over-the-Air (OTA) firmware deployment and update man
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // State Pattern for Vehicle Firmware Update Lifecycle
 public interface VehicleUpdateState {
     void handleEvent(VehicleUpdateContext ctx, UpdateEvent event);
@@ -7807,7 +7807,7 @@ Build an enterprise-scale smart home IoT automation engine capable of evaluating
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Composite Pattern for Dynamic Automation Condition Trees
 public interface AutomationCondition {
     boolean evaluate(DeviceStateContext context);
@@ -7987,7 +7987,7 @@ Design an electrical smart grid demand-response orchestration engine capable of 
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Observer Pattern for Grid Demand Response Event Distribution
 public class DemandResponseDispatcher implements GridTelemetryObserver {
     private final MqttAsyncClient mqttClient;
@@ -8086,7 +8086,7 @@ Design an industrial IoT predictive maintenance telemetry engine for 100,000 hea
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Strategy Pattern for Vibration Signal Processing
 public interface VibrationAnalysisStrategy {
     SpectralFeatureVector analyze(double[] rawTimeDomainSamples, double rpm);
@@ -8253,7 +8253,7 @@ Build an enterprise Generative AI LLM gateway capable of orchestrating, routing,
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Proxy Pattern for LLM Token Streaming Gateway with Fallback
 public class LlmGatewayProxy {
     private final SemanticCacheService cacheService;
@@ -8440,7 +8440,7 @@ Design an edge-computing Point-of-Sale (POS) and inventory checkout system for a
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Memento Pattern for POS Cart State Checkpointing
 public class PosTransactionManager {
     private CartState currentCart;
@@ -8536,7 +8536,7 @@ Build a life-critical medical IoT telemetry and real-time cardiac alerting syste
 ```
 
 #### 5. Step-by-Step Architectural Solution & Runtime Mechanics
-```java`
+```java
 // Observer Pattern for Life-Critical Medical Telemetry
 public interface CardiacAlertObserver {
     void onLethalArrhythmiaDetected(PatientAlertEvent event);

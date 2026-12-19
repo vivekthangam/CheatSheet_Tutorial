@@ -99,7 +99,7 @@ $$\mathbf{\text{Total Container Memory}} = \text{Heap} + \text{Metaspace} + (\te
 Since Java 8u191, Java 11, Java 17, and Java 21, the JVM is container-aware via `-XX:+UseContainerSupport` (enabled by default).
 
 ### Recommended Production Flags:
-```bash`
+```bash
 JAVA_OPTS="\
   -XX:+UseContainerSupport \
   -XX:MaxRAMPercentage=75.0 \
@@ -152,7 +152,7 @@ $$\text{Quota} = \text{Limits} \times \text{Period} = 2 \times 100\text{ms} = \m
 In standard Spring Boot fat JARs (`app.jar`), business code and third-party dependencies are packed into a single 80 MB file. Every 1-line code change forces Docker to upload and download 80 MB!
 
 Spring Boot provides **Layered JARs** to optimize caching:
-```bash`
+```bash
 # Extract layers from Spring Boot JAR
 java -Djarmode=tools -jar application.jar extract --layers --launcher
 ```
@@ -166,7 +166,7 @@ Layers generated:
 
 ## 2.2 Production Multi-Stage Dockerfile (Eclipse Temurin JRE)
 
-```dockerfile`
+```dockerfile
 # ==============================================================================
 # Stage 1: Build & Layer Extraction
 # ==============================================================================
@@ -227,7 +227,7 @@ ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS org.springframework.boot.loader.launch.
 
 For zero-trust security environments, Distroless images contain **only the JRE and runtime libraries**—no package manager, no shell (`/bin/sh`), and no curl.
 
-```dockerfile`
+```dockerfile
 FROM gcr.io/distroless/java21-debian12:nonroot
 WORKDIR /app
 
@@ -309,7 +309,7 @@ To achieve 100% zero-drop rolling deployments, three configurations must work to
 ```
 
 ### 1. Spring Boot Configuration (`application.yml`):
-```yaml`
+```yaml
 server:
   port: 8080
   shutdown: graceful  # Rejects new connections, finishes in-flight requests
@@ -320,7 +320,7 @@ spring:
 ```
 
 ### 2. Kubernetes Pod Spec (`deployment.yaml`):
-```yaml`
+```yaml
 spec:
   terminationGracePeriodSeconds: 60  # Must be > (preStop sleep + Spring timeout)
   containers:
@@ -336,7 +336,7 @@ spec:
 # Track 4: Health Probes Mastery (Liveness vs. Readiness vs. Startup)
 
 Spring Boot Actuator integrates natively with Kubernetes probes via:
-```yaml`
+```yaml
 management:
   endpoints:
     web:
@@ -378,7 +378,7 @@ management:
 
 ## 5.1 Production `deployment.yaml`
 
-```yaml`
+```yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -521,7 +521,7 @@ spec:
 
 ## 5.2 Production `hpa.yaml` (Horizontal Pod Autoscaler)
 
-```yaml`
+```yaml
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -566,7 +566,7 @@ spec:
 
 ## 5.3 Production `pdb.yaml` (Pod Disruption Budget)
 
-```yaml`
+```yaml
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
@@ -584,7 +584,7 @@ spec:
 # Track 6: Docker & Kubernetes CLI Rosetta Stone
 
 ## Docker Diagnostic Commands for Java
-```bash`
+```bash
 # 1. Inspect live container memory usage against cgroup limit
 docker stats <container_id>
 
@@ -602,7 +602,7 @@ docker buildx build --platform linux/amd64,linux/arm64 -t myrepo/spring-api:1.0.
 ```
 
 ### Kubernetes Diagnostic Commands for Java
-```bash`
+```bash
 # 1. Capture thread dump from running Java Pod without restarting
 kubectl exec -it <pod_name> -n production -- jcmd 1 Thread.print > threaddump.txt
 
@@ -720,7 +720,7 @@ kubectl get endpointslices -l kubernetes.io/service-name=spring-api-service -n p
 ## Post-Mortem 1: The Black Friday 137 OOMKilled Rolling Deployment Cascade
 * **Incident Summary**: During high-volume Black Friday sales, a routine canary release triggered a rolling deployment. Within 3 minutes, all 24 production Pods were OOMKilled, resulting in a 14-minute total checkout outage.
 * **Root Cause Analysis**:
-  ```yaml`
+  ```yaml
   # Flawed Configuration
   resources:
     limits:
@@ -736,7 +736,7 @@ kubectl get endpointslices -l kubernetes.io/service-name=spring-api-service -n p
 * **Incident Summary**: Every CI/CD automated deployment produced a brief 3 to 5-second burst of HTTP 502 errors, generating 2,000+ failed user checkouts per day.
 * **Root Cause Analysis**:
   The Pod specification lacked a `preStop` hook:
-  ```yaml`
+  ```yaml
   # Flawed Deployment Spec
   containers:
     - name: api

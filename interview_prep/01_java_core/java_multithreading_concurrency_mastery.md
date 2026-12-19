@@ -266,7 +266,7 @@ Every Java object in memory has an object header containing a **Mark Word** (64 
 
 ### Anatomy of C++ `ObjectMonitor`
 Inside `src/hotspot/share/runtime/objectMonitor.hpp`:
-```cpp`
+```cpp
 class ObjectMonitor {
     void*            _header;       // Displaced object header
     void*            _object;       // Pointer to Java object
@@ -313,7 +313,7 @@ class ObjectMonitor {
 ```
 
 ### The AQS Acquisition Algorithm (Exclusive Mode)
-```java`
+```java
 // Pseudocode representation of java.util.concurrent.locks.AbstractQueuedSynchronizer
 public final void acquire(int arg) {
     if (!tryAcquire(arg) &&
@@ -381,7 +381,7 @@ Modern CPUs read and write memory in chunks of **64 bytes**called**Cache Lines**
 When two independent variables reside in the same 64-byte cache line and are modified concurrently by distinct CPU cores, the hardware cache coherence bus is saturated with invalidation broadcasts. This phenomenon is **False Sharing**, causing throughput degradation of up to 90%.
 
 ### Solution 1: Manual Long Padding (Pre-Java 8)
-```java`
+```java
 public class PaddedAtomicCounter {
     // 56 bytes of padding before value
     public volatile long p1, p2, p3, p4, p5, p6, p7;
@@ -405,7 +405,7 @@ HotSpot provides `@Contended`, which instructs the class loader to pad the annot
 
 A complete, production-grade reentrant mutual exclusion lock built on low-level atomic CAS and `LockSupport.park/unpark`, mirroring HotSpot's `ReentrantLock` and `AbstractQueuedSynchronizer` design without external abstractions.
 
-```java`
+```java
 package com.enterprise.concurrency.engine.lock;
 
 import java.lang.invoke.MethodHandles;
@@ -727,7 +727,7 @@ public final class CustomAqsReentrantLock implements Lock {
 
 Under read-dominant workloads (99% reads, 1% writes), standard `ReentrantReadWriteLock` degrades due to cache line bouncing on the reader count synchronization state. `StampedLock` introduces **Optimistic Reads**, which execute with zero atomic write instructions.
 
-```java`
+```java
 package com.enterprise.concurrency.engine.cache;
 
 import java.util.HashMap;
@@ -912,7 +912,7 @@ public final class HighThroughputStampedLockCache<K, V> {
 
 A lock-free Multi-Producer Multi-Consumer (MPMC) bounded circular buffer queue using cache-line padded sequence numbers, achieving millions of operations per second without a single OS mutex or thread parking.
 
-```java`
+```java
 package com.enterprise.concurrency.engine.queue;
 
 import java.lang.invoke.MethodHandles;
@@ -1078,7 +1078,7 @@ public final class LockFreeMpmcRingBuffer<E> {
 
 Standard `ThreadPoolExecutor` fails to react gracefully to sudden spikes: when the queue is bounded, it rejects tasks abruptly; when unbounded, it consumes infinite RAM. This engine dynamically resizes core and max threads based on real-time task queue saturation, latency telemetry, and explicit worker health guards.
 
-```java`
+```java
 package com.enterprise.concurrency.engine.pool;
 
 import java.util.concurrent.*;
@@ -1291,7 +1291,7 @@ public final class AdaptiveDynamicThreadPool implements ExecutorService {
 
 Demonstrates HotSpot's work-stealing algorithm (`ForkJoinPool`), optimizing divide-and-conquer workloads while actively mitigating thread exhaustion and queue contention.
 
-```java`
+```java
 package com.enterprise.concurrency.engine.forkjoin;
 
 import java.util.Arrays;
@@ -1394,7 +1394,7 @@ public final class WorkStealingForkJoinComputeEngine {
 
 The classic Treiber Stack algorithm suffers from the ABA problem in multithreaded systems. This production engine provides a bulletproof lock-free stack using `AtomicStampedReference`, pairing pointers with version stamps.
 
-```java`
+```java
 package com.enterprise.concurrency.engine.stack;
 
 import java.util.EmptyStackException;
@@ -1488,7 +1488,7 @@ public final class NonBlockingAbaSafeStack<E> {
 
 Java 21+ Project Loom introduces millions of concurrent Virtual Threads. However, naive use causes **Carrier Thread Pinning** if code blocks inside `synchronized` sections or calls JNI native methods. This engine implements a fully resilient Loom pipeline leveraging `StructuredTaskScope`, `ScopedValue`, and `ReentrantLock`.
 
-```java`
+```java
 package com.enterprise.concurrency.engine.loom;
 
 import java.time.Duration;
@@ -1570,7 +1570,7 @@ public final class VirtualThreadResilientPipeline {
 
 Standard `ReentrantReadWriteLock` in non-fair mode can starve writers indefinitely when reads are continuous. In fair mode, read throughput degrades. This engine implements a deterministic priority policy: writers always take precedence when queued, and reads are served fairly without thread starvation.
 
-```java`
+```java
 package com.enterprise.concurrency.engine.lock;
 
 import java.util.concurrent.locks.Condition;
@@ -1705,7 +1705,7 @@ Below are 55 production edge cases, insidious synchronization race conditions, a
 - **Symptom**: Threads resume from `wait()` without any explicit `notify()` or `notifyAll()` invocation, proceeding to access uninitialized state.
 - **Root Cause**: The POSIX thread specification permits operating system kernels to wake waiting threads on signal delivery (`EINTR`) or interrupt conditions.
 - **Production Mitigation**: Always enclose `wait()` inside a `while` predicate loop, never an `if` block:
-```java`
+```java
 synchronized (lock) {
     while (!conditionSatisfied) {
         lock.wait();
@@ -1738,7 +1738,7 @@ synchronized (lock) {
 - **Symptom**: `OutOfMemoryError: Java heap space` after running for weeks under high request volume.
 - **Root Cause**: Worker threads in `ThreadPoolExecutor` are long-lived. If `ThreadLocal.remove()` is omitted in a `finally` block, references remain held by the thread's `ThreadLocalMap`.
 - **Mitigation**: Always clear in a filter or interceptor `finally` block:
-```java`
+```java
 try {
     context.set(userContext);
     chain.doFilter(req, res);
@@ -1774,7 +1774,7 @@ try {
 - **Symptom**: Thread 1 holds Lock A waiting for Lock B; Thread 2 holds Lock B waiting for Lock A. Permanent deadlock.
 - **Root Cause**: Lack of global lock hierarchy.
 - **Mitigation**: Enforce global lock ordering using `System.identityHashCode(lock)` or canonical entity IDs:
-```java`
+```java
 Lock first = idA < idB ? lockA : lockB;
 Lock second = idA < idB ? lockB : lockA;
 first.lock();
@@ -1966,7 +1966,7 @@ When the admin thread set `stopped = true`, the worker thread never saw the upda
 ## Anti-Pattern 1: Synchronizing on Boxed Primitives or String Literals
 ### Anti-Pattern 1: Synchronizing on Boxed Primitives or String Literals
 - **Flawed Code**:
-```java`
+```java
 public class AccountService {
     public void transfer(Long accountId, BigDecimal amount) {
         // ANTI-PATTERN: Boxed Long or String literals are cached in JVM string/integer pools!
@@ -1978,7 +1978,7 @@ public class AccountService {
 ```
 - **Architectural Failure**: Calling `intern()` or locking on boxed objects locks on a shared JVM-wide object instance. Unrelated subsystems synchronizing on the same ID lock each other out globally.
 - **Refactored Production Solution**:
-```java`
+```java
 public class AccountService {
     // Striped lock provides localized hashing to fixed lock stripes without memory leaks
     private final com.google.common.util.concurrent.Striped<Lock> stripedLocks =
@@ -2000,7 +2000,7 @@ public class AccountService {
 
 ### Anti-Pattern 2: Spinning Without CPU Backoff Hints
 - **Flawed Code**:
-```java`
+```java
 // ANTI-PATTERN: Burns 100% CPU core pipeline and creates memory bus contention
 while (!flag) {
     // Empty busy-wait
@@ -2008,7 +2008,7 @@ while (!flag) {
 ```
 - **Architectural Failure**: CPU core speculative execution predicts the branch continuously, saturating pipeline buffers and wasting electrical power. Upon loop exit, the CPU suffers a massive pipeline flush penalty.
 - **Refactored Production Solution**:
-```java`
+```java
 while (!flag) {
     // Java 9+ intrinsic: Emits x86 PAUSE instruction to optimize core resources
     Thread.onSpinWait();
@@ -2019,7 +2019,7 @@ while (!flag) {
 
 ### Anti-Pattern 3: Blocking Inside Java Parallel Streams
 - **Flawed Code**:
-```java`
+```java
 public List<UserStatus> checkUserStatuses(List<String> userIds) {
     // ANTI-PATTERN: Slices blocking I/O across ForkJoinPool.commonPool()
     return userIds.parallelStream()
@@ -2029,7 +2029,7 @@ public List<UserStatus> checkUserStatuses(List<String> userIds) {
 ```
 - **Architectural Failure**: Slices blocking calls across the JVM-wide `commonPool()`, starving garbage collection parallel routines and other application threads.
 - **Refactored Production Solution**:
-```java`
+```java
 public List<UserStatus> checkUserStatuses(List<String> userIds, ExecutorService dedicatedIoPool) {
     List<CompletableFuture<UserStatus>> futures = userIds.stream()
             .map(id -> CompletableFuture.supplyAsync(() -> queryExternalRestApi(id), dedicatedIoPool))
@@ -2045,7 +2045,7 @@ public List<UserStatus> checkUserStatuses(List<String> userIds, ExecutorService 
 
 ### Anti-Pattern 4: Swallowing Thread Interruption
 - **Flawed Code**:
-```java`
+```java
 public void processQueue() {
     try {
         queue.take();
@@ -2057,7 +2057,7 @@ public void processQueue() {
 ```
 - **Architectural Failure**: When `InterruptedException` is caught, the JVM clears the thread's interrupt flag. The calling framework or executor cannot determine that shutdown was requested.
 - **Refactored Production Solution**:
-```java`
+```java
 public void processQueue() {
     try {
         queue.take();
@@ -2074,13 +2074,13 @@ public void processQueue() {
 
 ### Anti-Pattern 5: Unbounded CachedThreadPool in Production
 - **Flawed Code**:
-```java`
+```java
 // ANTI-PATTERN: Creates unlimited platform threads under load, causing OOM
 ExecutorService executor = Executors.newCachedThreadPool();
 ```
 - **Architectural Failure**: Spawns up to `Integer.MAX_VALUE` OS threads. Under denial-of-service or downstream stalls, the host runs out of PID handles or RAM.
 - **Refactored Production Solution**:
-```java`
+```java
 ExecutorService executor = new ThreadPoolExecutor(
         16, 64,
         60L, TimeUnit.SECONDS,
@@ -2094,7 +2094,7 @@ ExecutorService executor = new ThreadPoolExecutor(
 
 ### Anti-Pattern 6: Holding Locks Across Network I/O Boundaries
 - **Flawed Code**:
-```java`
+```java
 public void updateBalanceWithRemoteVerification(String accountId, BigDecimal delta) {
     accountLock.lock();
     try {
@@ -2110,7 +2110,7 @@ public void updateBalanceWithRemoteVerification(String accountId, BigDecimal del
 ```
 - **Architectural Failure**: A 200ms network timeout blocks all concurrent requests for the account, causing cascading latency amplification.
 - **Refactored Production Solution**:
-```java`
+```java
 public void updateBalanceWithRemoteVerification(String accountId, BigDecimal delta) {
     // Execute I/O outside critical section
     boolean valid = remoteFraudService.verify(accountId, delta);
@@ -2132,7 +2132,7 @@ public void updateBalanceWithRemoteVerification(String accountId, BigDecimal del
 
 ### Anti-Pattern 7: Leaking `this` Reference in Constructor Before Object Initialization
 - **Flawed Code**:
-```java`
+```java
 public class EventListener {
     public EventListener(EventSource source) {
         // ANTI-PATTERN: 'this' escapes before constructor finishes; concurrent threads see uninitialized fields!
@@ -2143,7 +2143,7 @@ public class EventListener {
 ```
 - **Architectural Failure**: Another thread handling events may invoke methods on `this` before `computeState()` finishes, observing `null` or uninitialized defaults.
 - **Refactored Production Solution**:
-```java`
+```java
 public class EventListener {
     private final State initializedState;
 
@@ -2163,7 +2163,7 @@ public class EventListener {
 
 ### Anti-Pattern 8: Lazy Initialization with Non-Final, Non-Volatile Map
 - **Flawed Code**:
-```java`
+```java
 public class MetadataCache {
     private Map<String, Object> cache = null;
 
@@ -2183,7 +2183,7 @@ public class MetadataCache {
 ```
 - **Architectural Failure**: HashMap construction involves multiple memory writes. Without `volatile` or safe publication, reader threads see internal hash buckets in an invalid state.
 - **Refactored Production Solution**:
-```java`
+```java
 public class MetadataCache {
     // Solution A: Eager initialization with unmodifiableMap
     private static final Map<String, Object> CACHE = Map.of("k", "v");
@@ -2320,7 +2320,7 @@ Because no cache line invalidations are broadcast, memory bandwidth is preserved
 
 The following comprehensive JUnit 5 test harness subjects our custom concurrency engines to extreme multi-threaded contention (50 threads, 100,000 operations), verifying thread safety, absence of deadlocks, and zero data corruption.
 
-```java`
+```java
 package com.enterprise.concurrency.test;
 
 import com.enterprise.concurrency.engine.cache.HighThroughputStampedLockCache;

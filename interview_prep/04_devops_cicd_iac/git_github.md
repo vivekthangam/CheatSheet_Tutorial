@@ -64,7 +64,7 @@ Git Object Relationship Graph:
 +-------------------------------------------------------------+
 ```
 
-```bash`
+```bash
 # Inspecting Git objects using low-level plumbing commands:
 git cat-file -t a1b2c3d   # Returns: commit
 git cat-file -p a1b2c3d   # Pretty-prints raw commit headers & root tree SHA
@@ -89,7 +89,7 @@ git rev-parse HEAD        # Returns exact 40-character commit hash
 - **Detached HEAD State**:
   Occurs when `HEAD` points directly to a commit SHA rather than a branch reference (e.g., `git checkout <commit-sha>`). Any commits created in detached HEAD state do not belong to any branch; if you switch branches without creating a reference, those commits become unreachable "dangling commits" eligible for garbage collection by `git gc`.
 
-```bash`
+```bash
 # Creating a branch is just writing a 41-byte file:
 echo "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678" > .git/refs/heads/feature-x
 # Is identical to:
@@ -135,7 +135,7 @@ The Three Trees Architecture:
 - **Index (`.git/index`)**: A binary cache mapping file paths, timestamps, file sizes, permissions, and SHA-1 blob hashes. Acts as the exact proposed blueprint for the next commit.
 - **HEAD**: The tree representation of the current active commit in Git history.
 
-```bash`
+```bash
 # Moving changes between the three trees:
 git reset --soft HEAD~1   # Moves HEAD back; leaves Index and Working Dir untouched
 git reset --mixed HEAD~1  # Moves HEAD back and resets Index; leaves Working Dir untouched (Default)
@@ -186,7 +186,7 @@ Three-Way Merge Topology:
   Replays commits from the current branch on top of another base tip by generating new commits with new SHA hashes:
   $$\text{Old: } A \to B \to C \quad \xrightarrow{\text{rebase onto } D} \quad D \to B' \to C'$$
 - **Surgical Relocation with `--onto`**:
-  ```bash`
+  ```bash
   # Syntax: git rebase --onto <new-base> <old-base> <branch>
   git rebase --onto main feature-v1 feature-v2
   ```
@@ -220,14 +220,14 @@ Git almost never deletes commit objects immediately. Even after `git reset --har
   Records every single movement of `HEAD` and local branch tips (checkouts, commits, rebases, resets) for a retention window (default 90 days).
 - **Recovery Workflow**:
   1. Run `git reflog` to identify the commit SHA right before the catastrophic action:
-     ```bash`
+     ```bash
      git reflog
      # Output:
      # 8f92a1c HEAD@{0}: reset: moving to HEAD~10
      # 4b71d9e HEAD@{1}: commit: Completed payment gateway implementation
      ```
   1. Restore the lost state into a new branch immediately:
-     ```bash`
+     ```bash
      git branch recovered-feature 4b71d9e
      ```
 - **Dangling Objects (`git fsck`)**:
@@ -251,7 +251,7 @@ When a bug appears in production and the codebase has 2,000 commits between the 
 5. Developer tests the build, enters `git bisect good` or `bad`.
 6. Repeats $\log\_2(2000) \approx 11$ steps to identify the exact breaking commit.
 
-```bash`
+```bash
 # Fully Automated Git Bisect with Test Script:
 git bisect start HEAD v1.4.0
 git bisect run ./run-integration-tests.sh
@@ -274,7 +274,7 @@ GitHub Actions orchestrates automation through YAML workflows in `.github/workfl
 - **Step**: Individual task (either a shell `run` command or an `action`).
 - **Contexts & Expressions**: `${{ github.event\_name }}`, `${{ secrets.API_TOKEN }}`.
 
-```yaml`
+```yaml
 name: Enterprise Production Pipeline
 on:
   push:
@@ -325,7 +325,7 @@ jobs:
   3. AWS validates the cryptographic signature against GitHub's public OIDC keys (`token.actions.githubusercontent.com`).
   4. AWS verifies claims (repository, branch, environment). If valid, AWS returns a temporary 1-hour IAM session token.
 
-```yaml`
+```yaml
 jobs:
   deploy-to-aws:
     runs-on: ubuntu-latest
@@ -410,7 +410,7 @@ Every CI build in a machine learning company began taking 45 minutes just on the
 
 #### Remediation & Prevention
 - **History Purge with `git-filter-repo`**:
-  ```bash`
+  ```bash
   # Rewrite all commits to completely erase the file from Git history:
   git-filter-repo --path models/weights.tar.gz --invert-paths
   git gc --prune=now --aggressive

@@ -62,7 +62,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Verify execution with non-root UID 10001 and zero shell availability.
 
 - **Sample Code:**
-```dockerfile`
+```dockerfile
 # ==========================================
 # STAGE 1: Build & Compilation Environment
 # ==========================================
@@ -105,7 +105,7 @@ CMD ["dist/server.js"]
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Building Image:
 Step 1/12 : FROM node:20-alpine AS builder ... [Compiled TypeScript]
 Step 7/12 : FROM gcr.io/distroless/nodejs20-debian12:nonroot
@@ -137,7 +137,7 @@ Execution Result: exec: "/bin/sh": stat /bin/sh: no such file or directory. Atta
       - Ingress load balancers continue routing in-flight user requests to the shutting-down pod for the next 3 seconds $\to$ **`502 Bad Gateway / Connection Refused`**!
   - **The Solution: The `preStop` Sleep Hook & Graceful Draining:**
     1. **Add a `preStop` sleep hook in the Pod spec:**
-       ```yaml`
+       ```yaml
        lifecycle:
          preStop:
            exec:
@@ -162,7 +162,7 @@ Execution Result: exec: "/bin/sh": stat /bin/sh: no such file or directory. Atta
   3. Validate continuous 200 OK responses during pod rollout under heavy load.
 
 - **Sample Code:**
-```yaml`
+```yaml
 # deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -196,7 +196,7 @@ spec:
             periodSeconds: 3
 ```
 
-```typescript`
+```typescript
 // server.ts (Graceful Shutdown Handler)
 import http from 'http';
 import app from './app';
@@ -224,7 +224,7 @@ process.on('SIGTERM', () => {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Continuous load test: 2,000 req/s during deployment rollout:
 Rolling update triggered: kubectl set image deployment/payment-service payment-api=v2.0.0
 
@@ -262,7 +262,7 @@ Zero dropped packets, zero user disruption.
     - **Voluntary Disruptions:** Node drains, cluster upgrades, autoscaling scale-down.
     - Without a PDB, `kubectl drain` will evict **ALL pods on a node simultaneously**!
     - **How PDB Protects Availability:**
-      ```yaml`
+      ```yaml
       apiVersion: policy/v1
       kind: PodDisruptionBudget
       metadata:
@@ -286,7 +286,7 @@ Zero dropped packets, zero user disruption.
   3. Validate eviction blocking during simulated node maintenance drain.
 
 - **Sample Code:**
-```yaml`
+```yaml
 # hpa-and-pdb.yaml
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
@@ -326,7 +326,7 @@ spec:
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Administrator initiates node upgrade: kubectl drain ip-10-0-1-42.ec2.internal --delete-emptydir-data
 
 Eviction API Evaluation:
@@ -375,7 +375,7 @@ Service availability throughout cluster upgrade: 100.0%.
   3. Validate sub-microsecond non-blocking Span recording and automated batch flushing.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // telemetry/tracer.ts
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-grpc';
@@ -424,7 +424,7 @@ export async function processPaymentWithTracing(orderId: string, amount: number)
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Executing processPaymentWithTracing("ORD-902", 750.00):
 Root Span 'processPayment' created: TraceId = 4bf92f3577b34da6a3ce929d0e0e4736
 Child Span 'authorizeCard' created: SpanId  = 00f067aa0ba902b7
@@ -472,7 +472,7 @@ Application threads experienced ZERO blocking or latency impact.
   3. Emit standard RED metrics and log correlated Trace ID in structured JSON.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // metrics/prometheus-red.ts
 import { Counter, Histogram, Registry } from 'prom-client';
 
@@ -527,7 +527,7 @@ export function redMetricsMiddleware(req: any, res: any, next: any) {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 10,000 requests hit /users/101, /users/102, /users/103:
 Route normalized to: /users/:id
 Prometheus TSDB Series created: EXACTLY 1 series (http_requests_total{method="GET", route="/users/:id", status_code="200"}).
@@ -565,7 +565,7 @@ Structured JSON Log emitted to stdout:
   3. Validate circuit breaker fail-fast tripping and metrics dashboard response.
 
 - **Sample Code:**
-```yaml`
+```yaml
 # chaos-network-delay.yaml
 apiVersion: chaos-mesh.org/v1alpha1
 kind: NetworkChaos
@@ -596,7 +596,7 @@ spec:
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Applying Chaos Experiment: kubectl apply -f chaos-network-delay.yaml
 [CHAOS-MESH] NetworkChaos injected: 800ms latency applied to 20% of Inventory pods.
 

@@ -279,7 +279,7 @@ Day 21: Final Confirmation ----> Transferred to Permanent Long-Term Storage!
 #### The "Lazy Engineer's" Spaced Tracking Ledger:
 You don't need complicated Anki flashcards or software plugins. Keep a simple 1-page markdown file or paper note:
 
-```markdown`
+```markdown
 | Date Added | Topic / Scenario Name | Day 1 | Day 2 | Day 3 | Day 5 | Day 8 | Day 21 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | 2026-09-16 | Scenario 1: Flash-Sale Token Bucket | [x] | [ ] | [ ] | [ ] | [ ] | [ ] |
@@ -365,7 +365,7 @@ The **Method of Loci** is a 2,500-year-old mnemonic technique developed in ancie
 
 Why does it work effortlessly? **Because the human brain evolved to remember physical geography and spatial locations (hunting routes, shelter), not abstract lines of code.**
 
-```text`
+```text
                  THE ARCHITECT'S APARTMENT MEMORY PALACE
 
    [Front Door]         ====>  API Gateway / Envoy (Checks security tokens at the door)
@@ -406,7 +406,7 @@ Discovered by Soviet psychologist Bluma Zeigarnik: **The human brain remains in 
 
 Engineers waste huge amounts of glucose sitting at a desk for 3 hours staring at a bug or struggling to memorize a design pattern.
 
-```text`
+```text
 THE HIGH-EFFORT / LOW-OUTPUT TRAP:
 [Stare at Complex System for 3 Hours] ====> [Exhaustion, Confusion, 0% Breakthrough]
 
@@ -444,7 +444,7 @@ THE ZEIGARNIK "LAZY GENIUS" SHORTCUT:
   - 15 Min: One SQL concept (B-Tree vs. Hash Index).
   - 15 Min: One Design Pattern (Strategy Pattern vs. State Pattern).
 
-```text`
+```text
 BLOCKING GRIND (High Fatigue, 20% Retention):
 [--- Kafka 4 Hours ---] ===> Brain saturates at minute 45. Next 3 hours are wasted.
 
@@ -478,7 +478,7 @@ Japanese manufacturing, craftsmanship, and Zen philosophies have produced some o
 
 These exact same principles can be applied to eliminate mental clumsy friction and learn with **minimum willpower**.
 
-```text`
+```text
 +-----------------------------------------------------------------------------------------------+
 | THE JAPANESE ZERO-WILLPOWER COGNITIVE SUITE                                                  |
 +------------------------------------+--------------------------------+-------------------------+
@@ -516,7 +516,7 @@ These exact same principles can be applied to eliminate mental clumsy friction a
   - **The Magic:** In 9 out of 10 cases, once you read that 60-second definition, the activation inertia is broken, and you effortlessly read for 10 or 15 minutes.
 
 #### The 30-Day Kaizen Micro-Entry Log:
-```text`
+```text
 Day 1: Read definition of Write-Ahead Log (60 seconds) -> STOP.
 Day 2: Read definition of Idempotency Key (60 seconds) -> STOP.
 Day 3: Read definition of Circuit Breaker (60 seconds) -> STOP.
@@ -533,7 +533,7 @@ Day 30: You have mastered 30 core distributed concepts without feeling a single 
   - Stop trying to imagine it in your head!
   - **Go and See with These 5 Essential Terminal Commands:**
 
-```bash`
+```bash
 # 1. Don't imagine HTTP headers; see the raw bytes in real time:
 curl -v https://httpbin.org/headers
 
@@ -630,7 +630,7 @@ The moment you drop the burden of pretending to know everything, **your cortisol
 #### The Golden Bug Log Template:
 Keep a private 5-line markdown file named `kintsugi_gold_log.md`:
 
-```markdown`
+```markdown
 ### Incident: OOM Killed during Redis Key Migration
 - **What Broke:** Ran `KEYS *` on a production Redis cluster with 20 million keys.
 - **The Damage:** Blocked the single-threaded event loop for 14 seconds, triggering Sentinel failover.

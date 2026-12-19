@@ -75,7 +75,7 @@ Before engineering test suites in Spring Boot 3, developers must master context 
 ## 3. Beginner Code Walkthrough: Pure Unit Test vs Sliced WebMvc Test
 
 ### 3.1 Fast Pure Unit Test (JUnit 5 + Mockito)
-```java`
+```java
 package com.example.testing.unit;
 
 import org.junit.jupiter.api.Test;
@@ -182,7 +182,7 @@ class OrderServiceUnitTest {
    - Automatically inspects the container image (e.g. `postgres:16-alpine`), extracts JDBC URL, credentials, and driver class, and injects them directly into the Spring environment.
 
 2. **Production Blueprint**:
-   ```java`
+   ```java
    @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
    @Testcontainers
    class OrderIntegrationTest {
@@ -211,7 +211,7 @@ class OrderServiceUnitTest {
 
 1. **Architectural Overview & Purpose**:
    - Boots only the web layer (`DispatcherServlet`, `@Controller`, `@ControllerAdvice`, `SecurityFilterChain`, Jackson converters) without loading database connections or service implementations:
-   ```java`
+   ```java
    @WebMvcTest(OrderController.class)
    class OrderControllerTest {
 
@@ -243,7 +243,7 @@ class OrderServiceUnitTest {
 1. **Architectural Overview & Purpose**:
    - Boots only `@Entity` classes and Spring Data JPA repositories.
    - Automatically wraps each `@Test` method in an atomic database transaction that is **automatically rolled back** upon completion, ensuring zero test data pollution.
-   ```java`
+   ```java
    @DataJpaTest
    @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE) // Uses real Testcontainers DB
    @Testcontainers
@@ -271,7 +271,7 @@ class OrderServiceUnitTest {
 
 1. **Architectural Overview & Purpose**:
    - Tests HTTP client integrations (`RestClient`, `WebClient`) against a local mock HTTP server that simulates real network responses, timeouts, and HTTP 5xx errors:
-   ```java`
+   ```java
    @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
    @WireMockTest(httpPort = 8089)
    class PaymentGatewayClientTest {
@@ -303,7 +303,7 @@ class OrderServiceUnitTest {
 1. **Architectural Overview & Purpose**:
    - In distributed event-driven systems (Kafka/RabbitMQ), assertions fail if executed immediately because message consumption is asynchronous.
    - **Awaitility** polls the condition periodically until it evaluates to true or times out:
-   ```java`
+   ```java
    @Test
    void shouldProcessKafkaEventEventually() {
        kafkaProducer.send("orders", new OrderEvent("ORD-500"));
@@ -333,7 +333,7 @@ class OrderServiceUnitTest {
 
 1. **Architectural Overview**:
    - Custom annotations like `@WithMockCustomUser` inject realistic user identities, tenant IDs, and permissions directly into `SecurityContextHolder`:
-   ```java`
+   ```java
    @Retention(RetentionPolicy.RUNTIME)
    @WithSecurityContext(factory = WithMockCustomUserSecurityContextFactory.class)
    public @interface WithMockCustomUser {
@@ -355,7 +355,7 @@ class OrderServiceUnitTest {
 ## 2.9 Test Data Management with `@Sql` Scripts
 
 1. **Deterministic Dataset Seeding**:
-   ```java`
+   ```java
    @Test
    @Sql(scripts = "/test-data/seed-high-value-customers.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
    @Sql(scripts = "/test-data/cleanup.sql", executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
@@ -370,7 +370,7 @@ class OrderServiceUnitTest {
 ## 2.10 Parallel Test Execution & CI Suite Acceleration
 
 1. **JUnit 5 Parallel Execution Configuration (`junit-platform.properties`)**:
-   ```properties`
+   ```properties
    junit.jupiter.execution.parallel.enabled = true
    junit.jupiter.execution.parallel.mode.default = concurrent
    junit.jupiter.execution.parallel.mode.classes.default = concurrent
@@ -408,7 +408,7 @@ class OrderServiceUnitTest {
 
 Instead of spinning up a new PostgreSQL container for every test class, declare a singleton base class:
 
-```java`
+```java
 public abstract class AbstractIntegrationTest {
 
     static final PostgreSQLContainer<?> POSTGRES;

@@ -34,7 +34,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 ## Q1: How do you solve the "Borrow Checker Battle" when modifying elements in a collection while iterating over it in Rust?
 ### Q1: How do you solve the "Borrow Checker Battle" when modifying elements in a collection while iterating over it in Rust?
 - **Scenario Context:** An engineer building a cache eviction daemon in Rust attempts to iterate over a `HashMap` and remove stale entries:
-  ```rust`
+  ```rust
   for (key, val) in &map {
       if val.is_expired() {
           map.remove(key); // COMPILE ERROR: cannot borrow `map` as mutable because it is also borrowed as immutable!
@@ -57,7 +57,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Follow-Up Trap:** *"Why is `retain` significantly faster than collecting keys into a `Vec` and calling `remove()` in a loop?"*
   - *Winning Answer:* "Collecting keys into a `Vec` allocates extra heap memory and performs $O(1)$ lookups for each key ($N \times O(1)$ hash calculations). `retain` iterates through the hash table buckets **in a single linear memory pass**, swapping or clearing elements in-place with zero extra allocations!"
 - **Production Sample Code & Walkthrough:**
-```rust`
+```rust
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -102,7 +102,7 @@ pub fn purge_stale_cache_entries(cache: &mut HashMap<String, CacheItem>) {
 - **Follow-Up Trap:** *"What is Tokio's `task::yield_now()` and when should you use it?"*
   - *Winning Answer:* "If you have a CPU-intensive loop inside an async task that does not make I/O calls, it can monopolize the worker thread. Calling `tokio::task::yield_now().await` voluntarily yields the thread to let other queued tasks run, preventing latency spikes in cooperative multitasking!"
 - **Production Sample Code & Walkthrough:**
-```rust`
+```rust
 use axum::{routing::post, Json, Router};
 use std::time::Duration;
 
@@ -140,7 +140,7 @@ fn calculate_heavy_sha256(s: &str) -> String {
 - **What the Interviewer Evaluates:** Serde zero-copy borrowing, lifetime parameter `'de`, memory layout of slices vs owned strings, and in-memory parsing from raw network byte buffers.
 - **Standout Technical Answer:**
   - **Standard Deserialization (Heavy Heap Allocations):**
-    ```rust`
+    ```rust
     #[derive(Deserialize)]
     struct PriceTick {
         symbol: String, // Forces heap allocation for every message!
@@ -149,7 +149,7 @@ fn calculate_heavy_sha256(s: &str) -> String {
     ```
     For each message, Serde allocates a new heap buffer and copies the bytes into it. At 200k msgs/sec, this generates 200,000 heap allocations per second!
   - **Zero-Copy Deserialization (`&'de str`):**
-    ```rust`
+    ```rust
     #[derive(Deserialize)]
     struct FastPriceTick<'a> {
         symbol: &'a str, // ZERO heap allocation! Borrows directly from buffer!
@@ -161,7 +161,7 @@ fn calculate_heavy_sha256(s: &str) -> String {
 - **Follow-Up Trap:** *"What happens if the JSON string contains escape characters like `\"hello\\nworld\"`?"*
   - *Winning Answer:* "Zero-copy borrowing **fails** if the JSON string contains escape sequences! The raw buffer has `\` and `n`, but the unescaped string needs to be `\n`. Serde cannot modify the buffer in-place, so it is forced to allocate a `String`. To handle both gracefully, use `Cow<'a, str>`!"`
 - **Production Sample Code & Walkthrough:**
-```rust`
+```rust
 use serde::Deserialize;
 use std::borrow::Cow;
 
@@ -197,7 +197,7 @@ pub fn parse_raw_buffer(raw_json_bytes: &[u8]) {
     - If you write `mutex.lock().unwrap()`, your thread panics too, triggering a cascading crash across all worker threads!
   - **Graceful Recovery Strategies:**
     1. **Inspect and Recover via `into_inner()`:**
-       ```rust`
+       ```rust
        let mut guard = match mutex.lock() {
            Ok(g) => g,
            Err(poisoned) => {
@@ -210,7 +210,7 @@ pub fn parse_raw_buffer(raw_json_bytes: &[u8]) {
 - **Follow-Up Trap:** *"Why should you NEVER hold a `std::sync::MutexGuard` across an `.await` point in async code?"*
   - *Winning Answer:* "`std::sync::MutexGuard` is NOT `Send` because it is tied to the physical OS thread! Tokio can resume an async task on a *different* OS worker thread after an `.await`. If you hold an OS lock across an `.await`, the compiler will reject it with `Future is not Send`, or you will cause a distributed thread deadlock! Use `tokio::sync::Mutex` if holding a lock across `.await` is strictly required."
 - **Production Sample Code & Walkthrough:**
-```rust`
+```rust
 use std::sync::{Arc, Mutex};
 
 pub struct SafeLedger {
@@ -251,7 +251,7 @@ impl SafeLedger {
 - **Follow-Up Trap:** *"Why should `AppState` be wrapped in `Arc` or contain only cheaply cloneable handles like `sqlx::Pool`?"*
   - *Winning Answer:* "Axum clones the `State` for every incoming request handler! `sqlx::Pool` internally uses an `Arc`, making cloning virtually free ($O(1)$ atomic increment). If you put non-Arc heavyweight structs in State, cloning on every request causes massive allocation overhead!"
 - **Production Sample Code & Walkthrough:**
-```rust`
+```rust
 use axum::{
     extract::State,
     routing::{get, post},
@@ -332,7 +332,7 @@ async fn shutdown_signal() {
 - **Symptoms:** The payment gateway stopped responding to all requests. Kubernetes liveness probes failed, restarting pods repeatedly in a crash loop.
 - **Root Cause Forensics:**
   A developer needed to call an async helper from inside a synchronous trait implementation and wrote:
-  ```rust`
+  ```rust
   impl TransactionValidator for LegacyValidator {
       fn validate(&self, tx: &Transaction) -> bool {
           // DISASTER: Calling block_on inside an active Tokio worker thread!

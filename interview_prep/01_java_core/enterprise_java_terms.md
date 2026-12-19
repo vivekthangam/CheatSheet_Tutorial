@@ -60,7 +60,7 @@
 
 ## 2. Guide Architecture Overview
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph GuideOverview["Enterprise Java & Distributed Systems Architecture"]
         direction TB
@@ -176,7 +176,7 @@ flowchart TD
    - **Fatal Constraint**: Cannot proxy `final` classes or intercept `final` methods (because Java forbids overriding final methods).
    - In Spring Boot 2.x and 3.x, **CGLIB / Byte Buddy is the default proxy mechanism** (`spring.aop.proxy-target-class = true`).
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph ProxyTopologies["Enterprise Java Proxy Generation Topologies"]
         direction TB
@@ -236,7 +236,7 @@ Subclass-Based (CGLIB / Byte Buddy):
 
 #### Technical Deep Dive
 - **The Bug**:
-  ```java`
+  ```java
   @Service
   public class OrderService {
       public void processOrder() {
@@ -278,7 +278,7 @@ Spring uses three concurrent hash maps to resolve circular dependencies between 
 - **Why Constructor Injection Cannot Be Resolved**:
   Circular dependencies only work for **Setter or Field injection**! If Bean A and Bean B require each other in their constructors, neither instance can be instantiated to enter the 3-level cache; Spring throws `BeanCurrentlyInCreationException`.
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph ThreeLevelCache["Spring 3-Level Singleton Cache Architecture (DefaultSingletonBeanRegistry)"]
         direction TB
@@ -356,7 +356,7 @@ flowchart TD
   6. Bean B completes injection using early Bean A, runs initialization lifecycle hooks, and transitions directly into Level 1 (`singletonObjects`).
   7. Execution unwinds back to Bean A, which injects completed Bean B, finalizes its own lifecycle, and transitions into Level 1.
 - **Part 3: Low-Level JVM & Concurrency Mechanics**: In multi-threaded container startup, `DefaultSingletonBeanRegistry` protects cache lookups with double-checked locking:
-  ```java`
+  ```java
   Object singletonObject = this.singletonObjects.get(beanName);
   if (singletonObject == null && isSingletonCurrentlyInCreation(beanName)) {
       synchronized (this.singletonObjects) {
@@ -483,7 +483,7 @@ Spring 3-Level Cache Sequence:
 
 #### Technical Deep Dive
 - **The Dual-Write Bug**:
-  ```java`
+  ```java
   @Transactional
   public void createOrder(Order order) {
       orderRepository.save(order); // DB Commit
@@ -495,7 +495,7 @@ Spring 3-Level Cache Sequence:
   1. Insert the domain entity (`Order`) AND an outbox record (`OutboxEvent`) into an **`outbox` table**within the**same local database transaction**.
   2. A background Change Data Capture (CDC) process (e.g., **Debezium reading database WAL logs**) or polling scheduler reads the `outbox` table and streams events to Kafka reliably with At-Least-Once delivery guarantees.
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph TransactionalOutboxEngine["Transactional Outbox Architecture & CDC Stream Pipeline"]
         direction TB
@@ -569,7 +569,7 @@ flowchart TD
 - **Part 4: Production Failure Modes & SRE Diagnostics**:
   - *Replication Slot WAL Disk Explosion*: If Debezium disconnects or crashes, PostgreSQL retains all WAL segments in its replication slot. Unmonitored disk utilization can exhaust available storage, taking down the entire database cluster.
   - *SRE Replication Check*:
-    ```sql`
+    ```sql
     -- PostgreSQL: Check WAL retention lag per replication slot
     SELECT slot_name, active, pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) AS lag_bytes
     FROM pg_replication_slots;

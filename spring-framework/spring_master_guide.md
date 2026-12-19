@@ -171,7 +171,7 @@ Every managed bean transitions through an exact, sequential lifecycle pipeline m
 3. Makes unit testing impossible without starting a slow Spring context or using reflection hacks.
 
 ### Modern Production Standard: Constructor Injection with `final` Fields
-```java`
+```java
 @Service
 public class OrderService {
 
@@ -201,7 +201,7 @@ Instead of declaring 15 separate libraries with version numbers, import a single
 - `spring-boot-starter-data-jpa`: Pulls Hibernate, HikariCP, and Spring Data core.
 
 ### Production `application.yml` with Multi-Profile Structure
-```yaml`
+```yaml
 spring:
   application:
     name: order-service
@@ -252,7 +252,7 @@ spring:
 
 ## 1.4 REST API Architecture: Controllers, DTO Validation & RFC 7807 Errors
 
-```java`
+```java
 @RestController
 @RequestMapping("/api/v1/orders")
 public class OrderController {
@@ -288,7 +288,7 @@ public record CreateOrderRequest(
 ```
 
 ### Centralized RFC 7807 Problem Details Exception Handler
-```java`
+```java
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -383,7 +383,7 @@ Spring Boot 3 natively supports compiling Java applications into standalone OS m
 
 In Spring Security 6, legacy `WebSecurityConfigurerAdapter` is completely removed. Everything is configured via a `@Bean SecurityFilterChain`:
 
-```java`
+```java
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity // Enables @PreAuthorize("hasRole('ADMIN')")
@@ -410,7 +410,7 @@ public class SecurityConfig {
 ## 2.3 Spring Data JPA, Hibernate 6 & High-Performance Persistence
 
 ### Production Repository with Optimized Fetching
-```java`
+```java
 public interface OrderRepository extends JpaRepository<Order, UUID> {
 
     // Resolves N+1 Problem: Single SQL query joins order and customer in one round-trip
@@ -429,7 +429,7 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 ## 2.4 Spring WebFlux, Project Reactor & Non-Blocking Event Loops
 
 ### Reactive REST Controller with Backpressure
-```java`
+```java
 @RestController
 @RequestMapping("/api/v1/stream")
 public class StreamController {
@@ -455,7 +455,7 @@ public class StreamController {
 ## 2.5 Spring Cloud Microservices (Gateway, OpenFeign, Consul/Eureka)
 
 ### Spring Cloud Gateway Reactive Routing
-```yaml`
+```yaml
 spring:
   cloud:
     gateway:
@@ -473,7 +473,7 @@ spring:
 ```
 
 ### Declarative HTTP Client with OpenFeign
-```java`
+```java
 @FeignClient(name = "inventory-service", fallback = InventoryFallback.class)
 public interface InventoryClient {
 
@@ -487,7 +487,7 @@ public interface InventoryClient {
 ## 2.6 Spring for Apache Kafka & Event-Driven Messaging
 
 ### Production Kafka Producer & Consumer Blueprint
-```java`
+```java
 @Service
 public class OrderEventProducer {
 
@@ -530,7 +530,7 @@ public class PaymentProcessingConsumer {
 
 ## 2.7 Spring Cache & Redis Distributed Caching
 
-```java`
+```java
 @Service
 public class CatalogService {
 
@@ -560,7 +560,7 @@ public class CatalogService {
 
 ## 2.8 Spring Batch & High-Throughput Chunk-Oriented Processing
 
-```java`
+```java
 @Configuration
 public class EndOfDayReconciliationBatchConfig {
 
@@ -587,7 +587,7 @@ public class EndOfDayReconciliationBatchConfig {
 ## 2.9 Spring Boot Actuator, Micrometer & Distributed Tracing
 
 ### Production Observability Configuration
-```yaml`
+```yaml
 management:
   endpoints:
     web:
@@ -612,7 +612,7 @@ management:
 ## 2.10 Spring Testing: MockMvc, WebTestClient & Testcontainers
 
 ### Full Integration Test with Live PostgreSQL via Testcontainers
-```java`
+```java
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
 class OrderIntegrationTest {
@@ -666,7 +666,7 @@ While `Converter<S, T>` is a general-purpose type conversion interface between a
 - `Printer<T>`: `String print(T object, Locale locale)`
 - `Parser<T>`: `T parse(String text, Locale locale) throws ParseException`
 
-```java`
+```java
 package com.example.spring.formatter;
 
 import org.springframework.format.Formatter;
@@ -694,7 +694,7 @@ In Spring Boot 3, custom converters can be registered in two ways:
 1. **Declaring as a Spring `@Component`**: Spring Boot's auto-configured `FormattingConversionService` automatically discovers all beans implementing `Converter`, `GenericConverter`, or `Formatter` and registers them with the application conversion service.
 2. **Explicit Registration via `WebMvcConfigurer`**: Guarantees deterministic ordering:
 
-```java`
+```java
 package com.example.spring.config;
 
 import com.example.spring.converter.StringToPaymentMethodConverter;
@@ -762,7 +762,7 @@ When a method with `@Transactional` is invoked through its CGLIB proxy:
 3. If `Propagation.REQUIRED` (default), it binds the existing JDBC Connection from `TransactionSynchronizationManager` or fetches a fresh connection from HikariCP and executes `connection.setAutoCommit(false)`.
 4. The target method executes.
 5. **Rollback Decision**: By default, Spring only rolls back on **`RuntimeException` and `Error`**! It does **NOT** roll back on checked exceptions (`IOException`, `Exception`) unless explicitly configured:
-   ```java`
+   ```java
    @Transactional(rollbackFor = Exception.class)
    ```
 
@@ -795,7 +795,7 @@ Unlike traditional Spring MVC which allocates 1 platform thread per HTTP request
 
 - If an EventLoop thread blocks on an I/O operation for 200ms, thousands of other requests assigned to that EventLoop stall immediately.
 - To execute blocking calls safely in WebFlux:
-  ```java`
+  ```java
   Mono.fromCallable(() -> legacyBlockingDatabaseCall())
       .subscribeOn(Schedulers.boundedElastic()); // Offloads to dedicated elastic thread pool!
   ```
@@ -816,7 +816,7 @@ Unlike traditional Spring MVC which allocates 1 platform thread per HTTP request
 | **Driven Adapters (Outbound)** | `infrastructure/adapter/out/persistence/` | `OrderJpaEntity.java`, `OrderJpaAdapter.java`          | JPA entities and adapter classes implementing domain persistence ports.                           |
 | **Dependency Wiring**          | `infrastructure/config/`                  | `OrderBeanConfiguration.java`                          | Explicit Spring `@Configuration` beans injecting adapters into pure application services.         |
 
-```text`
+```text
 src/main/java/com/enterprise/order/
 ├── domain/                      # Pure Business Domain (Zero Spring dependencies!)
 │   ├── model/
@@ -846,7 +846,7 @@ src/main/java/com/enterprise/order/
 
 ## 4.2 Enterprise Resilience4j Integration (CircuitBreaker, RateLimiter, Bulkhead)
 
-```java`
+```java
 @Service
 public class PaymentGatewayService {
 
@@ -887,7 +887,7 @@ Never rename or drop a production column in a single migration! Follow the **Exp
 
 ## 4.4 Zero-Trust Security Configuration: RBAC & Method-Level Security
 
-```java`
+```java
 @Service
 public class SalaryService {
 
@@ -904,7 +904,7 @@ public class SalaryService {
 
 ## 4.5 Kubernetes Production Readiness: Actuator Probes & Graceful Shutdown
 
-```yaml`
+```yaml
 # application.yml: Cloud-Native K8s Configuration
 server:
   shutdown: graceful # Waits for in-flight requests to complete before JVM shutdown
@@ -984,7 +984,7 @@ management:
 
 ## 5.6 Emergency Spring Boot Production Triage Cheat-Sheet
 
-```bash`
+```bash
 # ==============================================================================
 # SPRING BOOT EMERGENCY WAR ROOM RUNBOOK
 # ==============================================================================
@@ -1239,7 +1239,7 @@ curl -s http://localhost:8080/actuator/heapdump -o /tmp/prod_dump.hprof
 > - **Method 1 (Spring Boot Auto-Discovery)**: Annotate your converter with `@Component`. Spring Boot's `FormattingConversionService` automatically scans and registers all beans implementing `Converter`, `ConverterFactory`, or `Formatter`.
 > - **Method 2 (Explicit WebMvc Configuration)**: Implement `WebMvcConfigurer.addFormatters(FormatterRegistry registry)`:
 >
-```java`
+```java
 >   @Configuration
 >   public class WebConfig implements WebMvcConfigurer {
 >       @Override

@@ -259,7 +259,7 @@ This repository (`CheatSheet_Tutorial`) consists of comprehensive, multi-thousan
 - **Why it fits:** Powers modern frontend ecosystems (Vite, Vue, Vitest, Rollup). Extremely clean dark/light mode with Shiki syntax highlighting.
 - **How offline search works:** Built-in `MiniSearch`. During `vitepress build`, it extracts text into a local index. In the browser, pressing `Ctrl+K` executes in-memory fuzzy searches with prefix matching and heading weight boosting.
 - **Minimal `.vitepress/config.mts` Snippet:**
-  ```typescript`
+  ```typescript
   import { defineConfig } from 'vitepress'
 
   export default defineConfig({
@@ -292,7 +292,7 @@ This repository (`CheatSheet_Tutorial`) consists of comprehensive, multi-thousan
 - **Why it fits:** Zero Node.js or npm packages required. Configured entirely in a single `mkdocs.yml` file. Beloved by Linux kernel, Python, and Kubernetes communities.
 - **How offline search works:**Runs Lunr.js inside a dedicated**HTML5 Web Worker** off the main browser UI thread, ensuring zero typing lag even across tens of thousands of terms.
 - **Minimal `mkdocs.yml` Snippet:**
-  ```yaml`
+  ```yaml
   site_name: CheatSheet Tutorial Engineering Hub
   theme:
     name: material
@@ -320,7 +320,7 @@ This repository (`CheatSheet_Tutorial`) consists of comprehensive, multi-thousan
 - **Why it fits:**Single pre-compiled Go binary. If you do not want Python or Node runtime environments, Hugo compiles 1,000 Markdown pages in**under 250 milliseconds**.
 - **How offline search works:**Hextra integrates**FlexSearch**—an ultra-fast in-memory client-side tokenizer with zero cloud dependencies.
 - **Minimal `hugo.yaml` Snippet:**
-  ```yaml`
+  ```yaml
   baseURL: "https://vivekthangam.github.io/CheatSheet_Tutorial/"
   title: "CheatSheet Tutorial Hub"
   module:
@@ -336,7 +336,7 @@ This repository (`CheatSheet_Tutorial`) consists of comprehensive, multi-thousan
 - **Why it fits:**You can view, navigate, and search your entire repository in a browser**instantly without installing anything or running a build tool**.
 - **How it works:** A single `index.html` loads the Docsify runtime. When navigating to `#/rust_master_guide`, it fetches `rust_master_guide.md` via AJAX and renders it in the browser on the fly.
 - **Minimal `index.html` Snippet:**
-  ```html`
+  ```html
   <!DOCTYPE html>
   <html>
   <head>

@@ -92,7 +92,7 @@
 
 The following complete enterprise persistence engine implements double-entry financial ledger accounting with optimistic locking, keyset pagination, and zero-allocation entity graph fetching:
 
-```java`
+```java
 package com.cheatsheet.jpa.engine;
 
 import jakarta.persistence.*;
@@ -282,7 +282,7 @@ public class FinancialLedgerService {
 * **Outage Incident**: Production database connection pool exhausted during monthly statement generation, crashing all microservices.
 * **Root Cause**: Iterating a list of 1,000 `LedgerAccount` entities and calling `account.getEntries().size()` triggered 1,001 SQL queries.
 
-```java`
+```java
 // ❌ BUG: N+1 queries — 1 query to fetch accounts + 1,000 queries for each account's entries
 @Transactional(readOnly = true)
 public List<AccountSummaryDto> generateSummaries() {
@@ -310,7 +310,7 @@ public interface LedgerAccountRepository extends JpaRepository<LedgerAccount, Lo
 * **Outage Incident**: Under simultaneous balance adjustments, $1,000 deposited concurrently resulted in only $500 balance credited.
 * **Root Cause**: Two concurrent HTTP requests read account balance at $1,000 simultaneously. Request 1 added $500 (wrote $1,500). Request 2 added $500 (wrote $1,500), completely overwriting Request 1's write.
 
-```java`
+```java
 // ❌ BUG: No @Version field — Non-atomic read-modify-write causes lost updates
 @Entity
 public class UnversionedAccount {
@@ -343,7 +343,7 @@ public class AccountBalanceService {
 * **Outage Incident**: REST API returned `500 Internal Server Error` with `LazyInitializationException: could not initialize proxy - no Session`.
 * **Root Cause**: Entity was returned from a `@Transactional` service. When Spring Web MVC attempted to serialize `account.getEntries()` into JSON, the Hibernate session was already closed.
 
-```java`
+```java
 // ❌ BUG: Returning raw lazy entity outside transaction boundary
 @RestController
 public class AccountController {
@@ -379,7 +379,7 @@ public class AccountService {
 #### Sec 1: SQL Injection via Unsanitized Native Query Concatenation
 * **Vulnerability Vector**: An audit search query concatenated user input directly into an SQL string, allowing SQL injection via `' OR '1'='1`.
 
-```java`
+```java
 // 🚨 VULNERABILITY: Raw string concatenation in EntityManager native queries
 public List<LedgerEntry> searchEntriesUnsafe(String userDescription) {
     String sql = "SELECT * FROM ledger_entries WHERE description = '" + userDescription + "'";
@@ -399,7 +399,7 @@ public List<LedgerEntry> searchEntriesSecure(String userDescription) {
 #### Sec 2: Mass Assignment & IDOR via Direct Entity Binding
 * **Vulnerability Vector**: An endpoint bound `@RequestBody LedgerAccount` directly from user JSON, allowing attackers to overwrite their own `balance` directly.
 
-```java`
+```java
 // 🚨 VULNERABILITY: Attacker sends JSON {"balance": 99999999.00} modifying protected state
 @PutMapping("/accounts/{id}")
 public LedgerAccount updateAccount(@PathVariable Long id, @RequestBody LedgerAccount payload) {
@@ -423,21 +423,21 @@ public void updateAccountProfile(@PathVariable Long id, @Valid @RequestBody Upda
 #### Arch 1: Open-Session-In-View (OSIV) Latency Trap
 * **Anti-Pattern**: `spring.jpa.open-in-view=true` (Spring Boot default) keeps the database connection and Hibernate session open during the entire HTTP request lifecycle, including during slow external REST calls or templating.
 
-```yaml`
+```yaml
 # ⚠️ ANTI-PATTERN: Default OSIV holds database connections during slow network I/O
 spring:
   jpa:
     open-in-view: true # 💥 Under 200 concurrent users, HikariCP pool starves and times out!
 ```
 
-```yaml`
+```yaml
 # 🏗️ REFACTOR: Explicitly disable OSIV and enforce explicit transactional boundary fetching
 spring:
   jpa:
     open-in-view: false # Database connections are acquired and released strictly inside @Transactional
 ```
 
-```java`
+```java
 // 🏗️ REFACTOR: Explicit fetch in service layer guarantees zero lazy loading issues
 @Service
 public class ReportService {
@@ -481,7 +481,7 @@ You're debugging a production issue where changes to an entity are not persisted
 | **`Detached`**          | `em.merge(entity)`                  | `Managed` (New instance) | `EntityUpdateAction` or `EntityInsertAction` | New copy enrolled in Cache    | Loads or creates managed entity, copies state onto it, and returns managed reference.            |
 | **`Managed`**           | `em.remove(entity)`                 | `Removed`                | `EntityDeleteAction` scheduled               | Marked for deletion           | Generates SQL `DELETE` during flush/commit; entity removed from database upon commit.            |
 
-```java`
+```java
 @Service
 @Transactional
 public class OrderService {
@@ -550,7 +550,7 @@ Your team is reviewing a pull request that calls `repository.save(entity)` after
 - Ability to explain when dirty checking creates performance issues (large entities, many fields).
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Service
 @Transactional
 public class ProductService {
@@ -580,7 +580,7 @@ public class ProductService {
 }
 ```
 
-```java`
+```java
 // Performance Tuning for Entities with 50+ Columns:
 @Entity
 @DynamicUpdate // Generates UPDATE only for columns that actually changed
@@ -617,7 +617,7 @@ Your order listing API responds in 50ms for 1 order but takes 5,100ms for 100 or
 - Detecting N+1 in development using `generate_statistics` or `datasource-proxy`.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 // Solution 1: JPQL JOIN FETCH (Best for strict JPQL queries)
 public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT DISTINCT o FROM Order o JOIN FETCH o.customer WHERE o.status = :status")
@@ -672,7 +672,7 @@ Two users simultaneously try to update their profile information. Without concur
 - Ability to recommend the correct strategy based on conflict probability.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 // 1. Optimistic Locking: Best for low contention
 @Entity
 public class UserProfile {
@@ -745,14 +745,14 @@ When an entity association is marked `FetchType.LAZY`, Hibernate generates a CGL
 Spring Boot enables `spring.jpa.open-in-view=true` by default. OSIV keeps the database connection and Hibernate Session open through the web filter, controller, and view/JSON serialization layers.
 - **The Outage Risk**: If Jackson serializes an object, it triggers lazy queries while sending HTTP bytes to slow mobile clients. A slow client holding an HTTP connection holds an open physical database connection from HikariCP! Under 200 concurrent requests, HikariCP runs out of connections, freezing the entire application.
 
-```yaml`
+```yaml
 # application.yml: ALWAYS disable OSIV in production!
 spring:
   jpa:
     open-in-view: false
 ```
 
-```java`
+```java
 // Clean Solution: Fetch exactly what the UI needs via DTO Projection
 public record OrderDetailDTO(Long orderId, String status, String customerEmail, List<String> itemNames) {}
 
@@ -781,7 +781,7 @@ You are implementing an enterprise search filter for an e-commerce catalog with 
 - Managing joins cleanly in Criteria queries to prevent duplicate rows.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 public class ProductFilterCriteria {
     private String name;
     private BigDecimal minPrice;
@@ -832,7 +832,7 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 ```
 
 * Usage in Service Layer:*
-```java`
+```java
 @Service
 public class CatalogService {
     private final ProductRepository productRepo;
@@ -861,7 +861,7 @@ A microservice needs to fetch an `Author` entity with `books` for one endpoint, 
 - Avoiding Cartesian product traps when combining graphs.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Entity
 @NamedEntityGraph(
     name = "Author.withBooksAndPublisher",
@@ -923,7 +923,7 @@ Your database is overwhelmed by 50,000 read queries/minute for product tax categ
 ##### 3. Standout Technical Answer
 The **1st-Level Cache**is bound to the current Hibernate `Session` (one transaction). The**2nd-Level Cache** is shared across all Sessions in the entire JVM or cluster.
 
-```java`
+```java
 @Entity
 @Cacheable
 @org.hibernate.annotations.Cache(usage = CacheConcurrencyStrategy.READ_WRITE, region = "taxCategoryCache")
@@ -935,7 +935,7 @@ public class TaxCategory {
 }
 ```
 
-```yaml`
+```yaml
 # application.yml configuration
 spring:
   jpa:
@@ -971,7 +971,7 @@ In a regulated banking platform, hard `DELETE` queries are strictly illegal. In 
 - Knowing how to bypass `@SQLRestriction` using native queries or un-restricted sessions.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Entity
 @Table(name = "bank_accounts")
 // Intercepts em.remove() and repository.delete() to issue an UPDATE instead
@@ -993,7 +993,7 @@ public class BankAccount {
 ```
 
 * Querying Soft-Deleted Records for Auditing:*
-```java`
+```java
 public interface BankAccountRepository extends JpaRepository<BankAccount, Long> {
 
     // Standard methods automatically append "AND deleted = false"
@@ -1022,7 +1022,7 @@ A medical records service requires that every insert, update, and delete to a `P
 - Using Hibernate Envers `@Audited` and querying revisions via `AuditReader`.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 // 1. Spring Data JPA Auditing Configuration
 @Configuration
 @EnableJpaAuditing(auditorAwareRef = "auditorProvider")
@@ -1066,7 +1066,7 @@ public class PatientDiagnosis extends AuditableBaseEntity {
 ```
 
 * Querying Revision History via Envers `AuditReader`:*
-```java`
+```java
 @Service
 public class DiagnosisHistoryService {
     @PersistenceContext
@@ -1100,7 +1100,7 @@ You are optimizing an API endpoint returning a table of 50,000 customers. The `C
 - Using dynamic projections with `Class<T>` parameters.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 // Option 1: Java 17+ Record Projection (HIGHEST PERFORMANCE)
 public record CustomerSummaryRecord(Long id, String name, String email) {}
 
@@ -1156,7 +1156,7 @@ With `OFFSET 20000 LIMIT 20`, PostgreSQL must scan the index for 20,020 rows, re
 
 With **Keyset Pagination**, the client passes the ID/timestamp of the last item received. The query uses an index seek: `WHERE id < :lastSeenId ORDER BY id DESC LIMIT 20`, scaling at **O(1)** regardless of depth.
 
-```java`
+```java
 public interface PostRepository extends JpaRepository<Post, Long> {
 
     // ❌ Flawed Offset Pagination: Scales poorly at large page numbers
@@ -1215,7 +1215,7 @@ You are modeling a multi-tenant order item table where the primary key consists 
 - Understanding how Hibernate uses `hashCode()` in the 1st-level cache identity map.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 // Recommended Approach: @EmbeddedId (Strongly Typed Object Model)
 @Embeddable
 public class OrderItemId implements Serializable {
@@ -1258,7 +1258,7 @@ public class OrderItem {
 ```
 
 * Repository Usage:*
-```java`
+```java
 public interface OrderItemRepository extends JpaRepository<OrderItem, OrderItemId> {
     // Standard CRUD works naturally with composite key type
 }
@@ -1281,7 +1281,7 @@ You are designing a billing model with a base `Payment` class and subclasses `Cr
 - Polymorphic query performance (`SELECT p FROM Payment p`).
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 // Strategy 1: SINGLE_TABLE (Highest Performance, Nullable Columns)
 @Entity
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
@@ -1329,7 +1329,7 @@ public class CryptoPayment extends NormalizedPayment {
 
 ##### 1. Exact Scenario & Question
 A junior developer writes:
-```java`
+```java
 @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
 private List<Comment> comments = new ArrayList<>();
 ```
@@ -1347,7 +1347,7 @@ In a service method, they write `post.getComments().clear()`. What SQL does Hibe
    - Hibernate replaces standard Java collections with its own proxy wrappers (`PersistentBag`, `PersistentSet`) to track changes.
    - If you overwrite the reference with a new `ArrayList`, you destroy Hibernate's internal tracking reference, causing Hibernate to throw `HibernateException: A collection with cascade="all-delete-orphan" was no longer referenced by the owning entity instance`.
 
-```java`
+```java
 // ✅ CORRECT WAY to replace child collections:
 @Service
 @Transactional
@@ -1383,7 +1383,7 @@ With `GenerationType.IDENTITY` (e.g. MySQL `AUTO_INCREMENT` or PostgreSQL `SERIA
 
 With `GenerationType.SEQUENCE`, Hibernate queries the database sequence upfront to obtain a block of 50 IDs, assigns them in memory, and batches all 50 inserts into a single JDBC network call.
 
-```java`
+```java
 @Entity
 public class BatchRecord {
 
@@ -1401,7 +1401,7 @@ public class BatchRecord {
 }
 ```
 
-```yaml`
+```yaml
 # application.yml: Enabling JDBC Batching
 spring:
   jpa:
@@ -1444,7 +1444,7 @@ A single JDBC `PreparedStatement` can only batch identical SQL statements. If yo
 
 The batch size of 50 is never reached because the SQL statement changes on every iteration.
 
-```yaml`
+```yaml
 # Fix: Force Hibernate to sort operations in memory before flushing to JDBC
 spring:
   jpa:
@@ -1483,7 +1483,7 @@ connections = (core_count * 2) + effective_spindle_count
 For an 8-core server with an enterprise NVMe SSD (`effective_spindle_count` = 1 to 4):
 `Pool Size = (8 * 2) + 1 = 17 to 20 connections!`
 
-```yaml`
+```yaml
 # Production HikariCP Configuration for 8-Core PostgreSQL
 spring:
   datasource:
@@ -1506,7 +1506,7 @@ spring:
 
 ##### 1. Exact Scenario & Question
 A developer writes a dynamic report using native SQL with string concatenation:
-```java`
+```java
 @Query(value = "SELECT * FROM orders WHERE status = '" + status + "'", nativeQuery = true)
 ```
 Explain the SQL injection vulnerability, how named parameter binding protects the query, and when to use JPQL over Native SQL.
@@ -1517,7 +1517,7 @@ Explain the SQL injection vulnerability, how named parameter binding protects th
 - Handling entity mapping with native queries vs JPQL.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
     // ❌ CATASTROPHIC BUG: SQL Injection vulnerability via string concatenation
@@ -1557,7 +1557,7 @@ You are processing a batch migration of 500,000 accounts. A developer writes a l
 - Implementing chunk-based processing with transaction boundaries.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Service
 public class AccountBatchProcessor {
 
@@ -1635,7 +1635,7 @@ You are architecting a SaaS platform serving 5,000 corporate tenants. Explain th
 - Managing tenant context across asynchronous threads.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 // 1. Resolve Tenant ID from HTTP Request / Security Context
 @Component
 public class HeaderTenantResolver implements CurrentTenantIdentifierResolver, HandlerInterceptor {
@@ -1711,7 +1711,7 @@ Your primary database is crashing due to read traffic spikes. You introduce two 
 - Wrapping datasources with `LazyConnectionDataSourceProxy` to delay connection borrowing.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 public class TransactionRoutingDataSource extends AbstractRoutingDataSource {
     @Override
     protected Object determineCurrentLookupKey() {
@@ -1761,7 +1761,7 @@ A high-concurrency order payment service logs frequent PostgreSQL deadlocks: `or
 - Implementing Spring Retry on `CannotAcquireLockException` and `DeadlockLoserDataAccessException`.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Service
 public class OrderFulfillmentService {
 
@@ -1816,7 +1816,7 @@ You are storing dynamic user preferences and third-party webhook payloads in Pos
 - Type-safe mutation and dirty checking of nested JSON objects.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 public record UserPreferences(boolean darkMode, String language, List<String> notificationChannels) {}
 
 @Entity
@@ -1837,7 +1837,7 @@ public class UserAccount {
 ```
 
 * Querying JSONB Properties in Spring Data:*
-```java`
+```java
 public interface UserAccountRepository extends JpaRepository<UserAccount, Long> {
 
     // Native query leveraging PostgreSQL JSONB containment operator (@>)
@@ -1878,7 +1878,7 @@ Phase 3: Contract (Release 3)
   - Flyway migration drops `old_name`.
 ```
 
-```sql`
+```sql
 -- V1__create_users_table.sql (Flyway Migration)
 CREATE TABLE users (
     id BIGSERIAL PRIMARY KEY,
@@ -1887,7 +1887,7 @@ CREATE TABLE users (
 );
 ```
 
-```yaml`
+```yaml
 # application.yml: Strict Production Verification
 spring:
   jpa:
@@ -1916,7 +1916,7 @@ An insurance investigator asks: "What was the exact beneficiary and payout addre
 - Understanding Envers revision tables (`REVINFO` and `_AUD`).
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Service
 public class PolicyAuditService {
 
@@ -1959,7 +1959,7 @@ A medical records application stores 50MB PDF scans in PostgreSQL using `@Lob pr
 - Managing transactional boundaries while reading LOB streams.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Entity
 @Table(name = "medical_scans")
 public class MedicalScan {
@@ -2011,7 +2011,7 @@ You need to enforce data encryption on sensitive columns (e.g. credit card CVV) 
 - Modifying state arrays during `onSave()` and `onFlushDirty()`.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 // Approach 1: JPA AttributeConverter (Best Practice for Column Encryption)
 @Converter
 public class AesGcmCryptoConverter implements AttributeConverter<String, String> {
@@ -2037,7 +2037,7 @@ public class PaymentCard {
 }
 ```
 
-```java`
+```java
 // Approach 2: Hibernate Interceptor (For Global Cross-Cutting Concerns)
 public class GlobalAuditInterceptor implements Interceptor {
     @Override
@@ -2078,7 +2078,7 @@ By default, Hibernate performs dirty checking by comparing loaded snapshots fiel
 - When `entity.setPrice(newPrice)` is called, the setter automatically sets an internal bitmask flag: `$$_tracker.add("price")`.
 - At flush time, Hibernate does **zero comparisons**! It simply asks the entity: `$$_tracker.getDirtyAttributes()`, instantly generating the UPDATE statement in O(1) time.
 
-```xml`
+```xml
 <!-- pom.xml: Hibernate Bytecode Enhancement Plugin -->
 <plugin>
     <groupId>org.hibernate.orm.tooling</groupId>
@@ -2108,7 +2108,7 @@ By default, Hibernate performs dirty checking by comparing loaded snapshots fiel
 
 ##### 1. Exact Scenario & Question
 A developer writes:
-```java`
+```java
 account.setBalance(new BigDecimal("100.00"));
 accountRepo.updateBalanceBulk(account.getId(), new BigDecimal("500.00"));
 System.out.println(account.getBalance()); // Prints 100.00!
@@ -2128,7 +2128,7 @@ If `account` was already loaded in memory:
 2. Database balance is now `500.00`.
 3. When the transaction commits, Hibernate's dirty checking sees `account.balance` was modified to `100.00` relative to its initial snapshot, and **overwrites the database back to 100.00!**
 
-```java`
+```java
 public interface AccountRepository extends JpaRepository<Account, Long> {
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
@@ -2158,7 +2158,7 @@ You have an `OrderRepository` interface. For 95% of queries, standard Spring Dat
 - Injecting `EntityManager` into custom repository fragments.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 // 1. Custom Interface
 public interface CustomOrderRepository {
     void executeComplexStoredProc(Long orderId, String status);
@@ -2209,7 +2209,7 @@ When multiple workers execute standard `FOR UPDATE`, Worker 2 blocks and waits f
 
 With **`SKIP LOCKED`**, any row currently locked by another worker is instantly skipped, allowing 10 workers to concurrently lock 10 distinct jobs with **zero lock contention**:
 
-```java`
+```java
 public interface JobQueueRepository extends JpaRepository<JobQueueItem, Long> {
 
     @Query(value = "SELECT * FROM job_queue " +
@@ -2262,7 +2262,7 @@ A team writes all integration tests using an in-memory H2 database. In productio
 ##### 3. Standout Technical Answer
 Testing on H2 creates false confidence because H2 lacks PostgreSQL-specific data types (JSONB, UUID, Arrays), window functions, and concurrency isolation semantics.
 
-```java`
+```java
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE) // DO NOT replace with H2!
 @Testcontainers
@@ -2343,7 +2343,7 @@ When database CPU is low (5%) but HikariCP runs out of connections, it indicates
 
 **Common Root Causes:**
 1. **Calling External REST/SOAP APIs Inside `@Transactional`**:
-   ```java`
+   ```java
    @Transactional // Connection borrowed from HikariCP!
    public void process() {
        repo.findById(id); // DB query takes 2ms
@@ -2355,7 +2355,7 @@ When database CPU is low (5%) but HikariCP runs out of connections, it indicates
    If the database server or network switch drops packets without sending a TCP `RST`, the client thread hangs on socket read indefinitely.
 
 **The 3 Mandatory Production Protections:**
-```yaml`
+```yaml
 spring:
   datasource:
     hikari:
@@ -2415,7 +2415,7 @@ A rolling deployment runs old pods (expecting `phone_number`) and new pods (expe
 1. **Migration 1 (Add & Sync)**:
    - Add `contact_number` column as nullable.
    - Attach a database trigger to synchronize writes:
-     ```sql`
+     ```sql
      CREATE TRIGGER sync_phone BEFORE INSERT OR UPDATE ON customer
      FOR EACH ROW EXECUTE FUNCTION sync_phone_columns();
      ```
@@ -2448,7 +2448,7 @@ In Citus / Sharded PostgreSQL, tables are distributed across worker nodes based 
 - If a query includes `tenant_id = :tenantId`, the coordinator routes the query directly to **exactly one worker node** (Latency: ~2ms).
 - If a query omits `tenant_id`, the coordinator must execute a **Scatter-Gather Fan-Out** across all 50 worker nodes and merge results in memory (Latency: ~500ms).
 
-```java`
+```java
 // Entity MUST include Distribution Column in Composite Primary Key:
 @Entity
 @Table(name = "invoices")
@@ -2498,7 +2498,7 @@ Standard JPA `EntityManager` / `Session` maintains a 1st-level cache, takes hydr
 - Lazy loading and proxy generation.
 - Entity interceptors and cascades.
 
-```java`
+```java
 @Service
 public class NightlyBatchProcessor {
 
@@ -2561,7 +2561,7 @@ A data migration script using `StatelessSession` throws `IllegalStateException: 
 - Closing underlying database cursors cleanly.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Service
 public class StreamingExportService {
 
@@ -2620,7 +2620,7 @@ Modern cryptographic encryption (e.g. AES-GCM) uses a randomized Initialization 
 - If you execute `SELECT * FROM users WHERE ssn = :encryptedInput`, the encrypted query input will never match the encrypted database column value.
 - Database B-Tree indexes cannot index or search non-deterministic ciphertext.
 
-```java`
+```java
 // Standout Architecture: Blind Indexing with HMAC-SHA256
 @Entity
 @Table(name = "user_identities", indexes = {
@@ -2647,7 +2647,7 @@ public class UserIdentity {
 ```
 
 * Query Implementation:*
-```java`
+```java
 public interface UserIdentityRepository extends JpaRepository<UserIdentity, Long> {
     // Queries execute in O(1) against the hashed index without decrypting the table!
     Optional<UserIdentity> findBySsnBlindHash(String ssnBlindHash);
@@ -2671,7 +2671,7 @@ You have an abstract `@Entity` `Vehicle` with 10 subclasses (`Car`, `Truck`, `Mo
 - Using downcasting in JPQL (`TREAT` operator).
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
 
     // Using the TREAT operator to downcast in JPQL:
@@ -2701,7 +2701,7 @@ Under concurrent traffic, 2% of your booking updates fail with `OptimisticLockEx
 - Implementing randomized exponential backoff.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 // 1. Custom Annotation
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
@@ -2756,7 +2756,7 @@ Financial regulations require that any update to an `EmployeeSalary` record pres
 - Enforcing non-overlapping validity periods via GiST constraints.
 
 ##### 3. Standout Technical Answer
-```sql`
+```sql
 -- PostgreSQL Temporal Table with Exclusion Constraint
 CREATE TABLE employee_salaries (
     id BIGSERIAL PRIMARY KEY,
@@ -2768,7 +2768,7 @@ CREATE TABLE employee_salaries (
 );
 ```
 
-```java`
+```java
 @Entity
 @Table(name = "employee_salaries")
 public class EmployeeSalary {
@@ -2803,7 +2803,7 @@ In production, your API meets the 100ms SLA, but the DBA claims your application
 - Asserting query counts in automated CI tests.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Configuration
 public class DatasourceProxyConfig implements BeanPostProcessor {
 
@@ -2857,7 +2857,7 @@ Your enterprise system splits data across two schemas in the same PostgreSQL ins
 - Single-phase commit capabilities across schemas on the same physical PostgreSQL cluster.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Entity
 @Table(name = "items", schema = "inventory_schema")
 public class InventoryItem {
@@ -2903,7 +2903,7 @@ When using `@Enumerated(EnumType.STRING)`, Hibernate sends the parameter as a st
 
 In Hibernate 6, use **`PostgreSQLEnumJdbcType`**:
 
-```java`
+```java
 public enum OrderStatus {
     PENDING, PAID, SHIPPED, CANCELLED
 }
@@ -2991,7 +2991,7 @@ To certify a Spring Data JPA application for enterprise production, it must sati
 | **9**|**Logging Sanitization**      | `show-sql=false`; logging routed strictly to SLF4J at INFO level      | Avoids high console I/O CPU penalties and prevents PII/sensitive data leakage into standard stdout streams.  |
 | **10**|**Foreign Key Indexes**       | 100% of foreign key columns backed by database B-Tree index           | Eliminates table locks on parent deletions and optimizes child collection join scans.                        |
 
-```java`
+```java
 // Production Verification Runner
 @Component
 public class JpaProductionSanityAuditor implements ApplicationRunner {
@@ -3022,12 +3022,12 @@ public class JpaProductionSanityAuditor implements ApplicationRunner {
 ## Section 2: Beginner Mistakes & Anti-Patterns (7 Critical Traps)
 
 ### ❌ Mistake 1: Leaving Open Session in View (OSIV) Enabled in Production
-```yaml`
+```yaml
 # ❌ BUG: Spring Boot default setting!
 spring.jpa.open-in-view: true
 ```
 💥 **Why It Fails:** Holds open database connections through the entire web request, controller, and JSON serialization. Slow API clients exhaust HikariCP connections.
-```yaml`
+```yaml
 # ✅ FIX: Disable OSIV globally
 spring.jpa.open-in-view: false
 ```
@@ -3036,7 +3036,7 @@ spring.jpa.open-in-view: false
 ---
 
 ### ❌ Mistake 2: Missing `@Version` on High-Value Entities
-```java`
+```java
 // ❌ BUG: No concurrency control
 @Entity
 public class BankAccount {
@@ -3045,7 +3045,7 @@ public class BankAccount {
 }
 ```
 💥 **Why It Fails:** Concurrent requests cause the Lost Update anomaly; one customer's transaction silently overwrites another's without error.
-```java`
+```java
 // ✅ FIX: Add optimistic locking
 @Entity
 public class BankAccount {
@@ -3061,7 +3061,7 @@ public class BankAccount {
 ---
 
 ### ❌ Mistake 3: Redundant `repository.save()` Inside `@Transactional`
-```java`
+```java
 // ❌ BUG: Calling save() inside an active transaction
 @Transactional
 public void updateStatus(Long orderId) {
@@ -3071,7 +3071,7 @@ public void updateStatus(Long orderId) {
 }
 ```
 💥 **Why It Fails:** Hibernate's dirty checking automatically persists all managed entity modifications at transaction commit. Calling `save()` is redundant and misleads junior engineers into thinking manual saves are required.
-```java`
+```java
 // ✅ FIX: Rely on dirty checking
 @Transactional
 public void updateStatus(Long orderId) {
@@ -3085,13 +3085,13 @@ public void updateStatus(Long orderId) {
 ---
 
 ### ❌ Mistake 4: Using `CascadeType.ALL` on `@ManyToMany` Relationships
-```java`
+```java
 // ❌ BUG: CascadeType.ALL includes REMOVE!
 @ManyToMany(cascade = CascadeType.ALL)
 private List<Role> roles;
 ```
 💥 **Why It Fails:** Deleting a `User` cascades and deletes the shared `Role` entity (e.g. `ROLE_USER`) from the database, breaking all other users in the company!
-```java`
+```java
 // ✅ FIX: Only cascade PERSIST and MERGE
 @ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
 private List<Role> roles;
@@ -3101,7 +3101,7 @@ private List<Role> roles;
 ---
 
 ### ❌ Mistake 5: Mutable Entity Keys in `HashSet` and `HashMap`
-```java`
+```java
 // ❌ BUG: equals and hashCode implemented using generated ID
 @Entity
 public class User {
@@ -3115,7 +3115,7 @@ public class User {
 }
 ```
 💥 **Why It Fails:** Before saving, `id` is `null`. Adding the entity to a `HashSet` hashes with `null`. After `persist()`, the ID is populated. Calling `set.contains(user)` evaluates a new hash code, returning `false` and causing duplicate entries or memory leaks!
-```java`
+```java
 // ✅ FIX: Use business key (UUID or unique email) for equals/hashCode
 @Entity
 public class User {
@@ -3135,7 +3135,7 @@ public class User {
 ---
 
 ### ❌ Mistake 6: Un-indexed Foreign Key Columns in Relational Tables
-```sql`
+```sql
 -- ❌ BUG: Foreign key without backing index
 CREATE TABLE order_items (
     id BIGSERIAL PRIMARY KEY,
@@ -3144,7 +3144,7 @@ CREATE TABLE order_items (
 );
 ```
 💥 **Why It Fails:** Deleting a row from `orders` causes the database to perform a full sequential scan of `order_items` to check referential integrity, resulting in severe locking.
-```sql`
+```sql
 -- ✅ FIX: Always index foreign keys
 CREATE INDEX idx_order_items_order_id ON order_items(order_id);
 ```
@@ -3153,12 +3153,12 @@ CREATE INDEX idx_order_items_order_id ON order_items(order_id);
 ---
 
 ### ❌ Mistake 7: Calling `size()` on a Lazy Collection Just to Check Emptiness
-```java`
+```java
 // ❌ BUG: Initializes entire collection of 10,000 items
 if (order.getItems().size() > 0) { ... }
 ```
 💥 **Why It Fails:** Calling `size()` forces Hibernate to fetch all 10,000 rows from the database into JVM heap memory.
-```java`
+```java
 // ✅ FIX: Use isEmpty() with extra-lazy or write a COUNT query
 @Query("SELECT COUNT(i) > 0 FROM OrderItem i WHERE i.order.id = :orderId")
 boolean hasItems(@Param("orderId") Long orderId);
@@ -3173,7 +3173,7 @@ boolean hasItems(@Param("orderId") Long orderId);
 - **The Incident**: A high-traffic retail application froze during a promotional flash sale. All 100 HikariCP connections were occupied, response times jumped to 30,000ms, and pods began restarting due to failed liveness probes.
 - **Root Cause Analysis**: Spring Boot's default `spring.jpa.open-in-view=true` was active. When users checked out, the controller called a third-party shipping quotation API that took 4 seconds to respond. Because OSIV was enabled, each thread borrowed and held a database connection during the entire 4-second HTTP wait, starving the database connection pool.
 - **The War Room Fix**:
-  ```yaml`
+  ```yaml
   spring.jpa.open-in-view: false
   ```
   Refactored services to fetch data, release the transaction, and only then make the outbound HTTP call.
@@ -3187,7 +3187,7 @@ boolean hasItems(@Param("orderId") Long orderId);
 - **The Incident**: A reporting service was upgraded to return customers, their order history, and their address list. The developer changed collections from `List` to `Set` to bypass `MultipleBagFetchException` with `JOIN FETCH`.
 - **Root Cause Analysis**: Joining two collections of size 100 and 50 produced an exponential Cartesian product of 5,000 SQL rows per customer. Querying 1,000 customers generated 5,000,000 joined rows, resulting in immediate JVM heap exhaustion.
 - **The War Room Fix**:
-  ```java`
+  ```java
   // Replaced Cartesian JOIN FETCH with @BatchSize on collections
   @OneToMany(mappedBy = "customer")
   @BatchSize(size = 50)
@@ -3203,7 +3203,7 @@ boolean hasItems(@Param("orderId") Long orderId);
 - **The Incident**: During a microservice deployment, customers experienced random `DuplicateKeyException: duplicate key value violates unique constraint "orders_pkey"` on order checkout.
 - **Root Cause Analysis**: The database sequence had `INCREMENT BY 1`, but the newly deployed code used `@SequenceGenerator(allocationSize = 50)`. The application assumed it owned IDs 100 to 149, while another node fetched ID 101 from the sequence, resulting in collision.
 - **The War Room Fix**:
-  ```sql`
+  ```sql
   ALTER SEQUENCE orders_seq INCREMENT BY 50;
   ```
 - **Prevention Checklist**:

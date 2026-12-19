@@ -74,7 +74,7 @@ Mastering the **Dockerfile Instructions** is the difference between a Junior and
 Compose is your "Project Manager." It orchestrates the **App**, the **Database**, and the **Network** in one YAML.
 
 ### The "Pro" Compose Template
-```yaml`
+```yaml
 services:
   api:
     build: .                 # Uses your Dockerfile

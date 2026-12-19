@@ -64,7 +64,7 @@
 
 ## 2. Architecture Blueprint: Project Loom Virtual Threads & Continuation Scheduler
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph UserSpace ["User-Space Virtual Threads (M)"]
         VT1["Virtual Thread 1<br/>State: RUNNING<br/>Stack: On Carrier Stack"]
@@ -165,7 +165,7 @@ flowchart TD
     - HotSpot's Continuation engine cannot unwind stack frames if a thread holds an object monitor lock or native frame on the stack.
   - **The Disaster**:
     - If a Virtual Thread blocks on network I/O inside a `synchronized` block:
-      ```java`
+      ```java
       synchronized (lock) {
           httpClient.send(request); // BLOCKING I/O WHILE HOLDING MONITOR!
       }
@@ -173,7 +173,7 @@ flowchart TD
     - The Virtual Thread **pins** the Carrier Thread. The carrier thread itself blocks in the OS kernel!
     - Since carrier threads are sized to CPU core count (e.g., 8 or 16), just 16 concurrent pinned threads completely freezes the entire JVM scheduler, stalling all 100,000 virtual threads!
   - **The Solution**: Replace `synchronized` with `java.util.concurrent.locks.ReentrantLock`:
-    ```java`
+    ```java
     private final ReentrantLock lock = new ReentrantLock();
     lock.lock();
     try {
@@ -218,7 +218,7 @@ flowchart TD
 * **Interview Question**: How does `ScopedValue` eliminate the memory overhead and mutability flaws of `ThreadLocal`?
 * **Architecture Answer**:
   - `ScopedValue` provides **immutable, bounded-lifetime per-thread data sharing**:
-    ```java`
+    ```java
     public static final ScopedValue<SecurityContext> CONTEXT = ScopedValue.newInstance();
 
     ScopedValue.where(CONTEXT, userContext).run(() -> {
@@ -241,7 +241,7 @@ flowchart TD
     - If a subtask crashes with an exception, the parent might hang or lose the stack trace.
   - **Structured Concurrency Pattern (`StructuredTaskScope`)**:
     - Subtasks are syntactically bounded by a `try-with-resources` block:
-      ```java`
+      ```java
       try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
           Supplier<User> userSubtask = scope.fork(() -> fetchUser(id));
           Supplier<Order> orderSubtask = scope.fork(() -> fetchOrders(id));
@@ -259,7 +259,7 @@ flowchart TD
 ### Scenario 8: `StructuredTaskScope.ShutdownOnSuccess` (Speculative Execution)
 * **Interview Question**: How do you implement a resilient hedged-request pattern (querying 3 mirrors and taking the fastest result) using Structured Concurrency?
 * **Architecture Answer**:
-  ```java`
+  ```java
   public String queryFastestMirror(List<String> mirrorUrls) throws Exception {
       try (var scope = new StructuredTaskScope.ShutdownOnSuccess<String>()) {
           for (String url : mirrorUrls) {
@@ -294,7 +294,7 @@ flowchart TD
 * **Architecture Answer**:
   - **The Wrong Way**: Limiting virtual thread count to 50 via a thread pool.
   - **The Correct Loom Way**: Use a fair `Semaphore`:
-    ```java`
+    ```java
     public class DatabaseClient {
         private final Semaphore dbThrottle = new Semaphore(50);
 
@@ -317,7 +317,7 @@ flowchart TD
 * **Architecture Answer**:
   - **The Problem**: Before Java 17, an interface had to be either open to all implementers or package-private. You could not express closed sets of types (Algebraic Data Types / Sum Types).
   - **The Sealed Solution**:
-    ```java`
+    ```java
     public sealed interface PaymentMethod
         permits CreditCard, PayPal, CryptoPayment {}
 
@@ -337,7 +337,7 @@ flowchart TD
 * **Interview Question**: How does Java 21's Pattern Matching for `switch` improve upon traditional `switch` and `if-else` cascades?
 * **Architecture Answer**:
   - Supports type patterns, guarded patterns (`when`), and null matching:
-    ```java`
+    ```java
     public String formatPayment(PaymentMethod pm) {
         return switch (pm) {
             case null -> "No payment provided";
@@ -357,7 +357,7 @@ flowchart TD
 * **Interview Question**: What is Record Deconstruction in Pattern Matching, and how does it handle nested records?
 * **Architecture Answer**:
   - Record patterns unpack a record's component values directly into local variables:
-    ```java`
+    ```java
     public record Point(int x, int y) {}
     public record Rectangle(Point topLeft, Point bottomRight) {}
 
@@ -402,7 +402,7 @@ flowchart TD
 ### Scenario 16: Safe Off-Heap Memory Allocation with `Arena`
 * **Interview Question**: Write an idiomatic Java 22 FFM code snippet allocating an off-heap struct, reading it, and guaranteeing zero memory leaks.
 * **Architecture Answer**:
-  ```java`
+  ```java
   import java.lang.foreign.*;
 
   public class NativeMemoryExample {
@@ -511,7 +511,7 @@ flowchart TD
 * **Interview Question**: What configuration changes are required to enable Virtual Threads for incoming HTTP requests in Spring Boot 3.2+?
 * **Architecture Answer**:
   - In `application.properties`:
-    ```properties`
+    ```properties
     spring.threads.virtual.enabled=true
     ```
   - What this configures:
@@ -568,7 +568,7 @@ flowchart TD
 * **Interview Question**: How do you implement validation and defensive copying in a Java Record?
 * **Architecture Answer**:
   - Use a **Compact Constructor**:
-    ```java`
+    ```java
     public record UserProfile(String username, List<String> roles) {
         public UserProfile {
             Objects.requireNonNull(username);
@@ -594,7 +594,7 @@ flowchart TD
 * **Interview Question**: How does Java 23 expand Pattern Matching to primitive data types?
 * **Architecture Answer**:
   - Allows matching primitive types directly without boxing:
-    ```java`
+    ```java
     switch (value) {
         case byte b -> System.out.println("Byte: " + b);
         case int i when i > 1000 -> System.out.println("Large Int: " + i);
@@ -659,7 +659,7 @@ flowchart TD
 * **Architecture Answer**:
   - Prior to Java 21: `switch (obj)` immediately threw `NullPointerException` if `obj == null`.
   - In Java 21+: If you include an explicit `case null`:
-    ```java`
+    ```java
     switch (obj) {
         case null -> System.out.println("Null detected!");
         case String s -> System.out.println("String: " + s);
@@ -673,7 +673,7 @@ flowchart TD
 * **Interview Question**: What is the purpose of Unnamed Classes and instance `main` methods in modern Java?
 * **Architecture Answer**:
   - Eliminates beginner boilerplate:
-    ```java`
+    ```java
     void main() {
         println("Hello, World!");
     }
@@ -734,7 +734,7 @@ flowchart TD
 ### Scenario 45: ScopedValue Re-Binding Mechanics
 * **Interview Question**: How can a ScopedValue be temporarily re-bound to a different value for a nested method call?
 * **Architecture Answer**:
-  ```java`
+  ```java
   ScopedValue.where(ROLE, "USER").run(() -> {
       System.out.println(ROLE.get()); // "USER"
       ScopedValue.where(ROLE, "ADMIN").run(() -> {

@@ -49,7 +49,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Follow-Up Trap:** *"Can you fix blocking calls by configuring `Mono.just(blockingMethod())`?"*
   - *Winning Answer:* "No! `Mono.just(value)` is evaluated **eagerly at assembly time on the calling Netty thread**! The blocking method executes immediately before the reactive stream is even assembled! You must use `Mono.fromCallable(() -> blockingMethod()).subscribeOn(Schedulers.boundedElastic())` to defer execution to a worker pool."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @RestController
 @RequestMapping("/api/v1/data")
 public class ReactiveEndpointController {
@@ -99,7 +99,7 @@ public class ReactiveEndpointController {
 - **Follow-Up Trap:** *"What happens if you use `.subscribe()` without handling errors?"*
   - *Winning Answer:* "If an unhandled exception occurs in a reactive pipeline, it bubbles up to `Schedulers.defaultUncaughtExceptionPolicy()`, killing the stream permanently and logging an unhandled `ErrorDropped` exception. Always provide an error consumer: `.subscribe(value -> {}, error -> log.error(\"Error\", error))`."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Service
 public class StockTickerService {
 
@@ -139,7 +139,7 @@ public class StockTickerService {
 - **Follow-Up Trap:** *"Why can you have multiple `publishOn()` operators in a single pipeline, but multiple `subscribeOn()` operators are ignored?"*
   - *Winning Answer:* "Each `publishOn()` switches execution to that new scheduler for subsequent downstream steps. However, for `subscribeOn()`, only the **earliest / highest** `subscribeOn()` closest to the source publisher determines the thread that initiates the subscription; subsequent `subscribeOn()` calls are overridden and ignored."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 // Testing setup with BlockHound in src/test/java
 @SpringBootTest
 class BlockHoundVerificationTest {
@@ -181,7 +181,7 @@ class BlockHoundVerificationTest {
 - **Follow-Up Trap:** *"What happens if a WebClient call fails with a timeout—is the underlying TCP connection closed or reused?"*
   - *Winning Answer:* "If a timeout occurs before the response is fully read, the socket may contain unread trailing bytes. Reactor Netty closes the physical TCP connection and discards it from the pool to prevent protocol desynchronization on subsequent requests."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Configuration
 public class HighThroughputWebClientConfig {
 
@@ -234,7 +234,7 @@ public class HighThroughputWebClientConfig {
 - **Follow-Up Trap:** *"Does R2DBC support lazy loading of entity relationships like Hibernate does?"*
   - *Winning Answer:* "No! Lazy loading in Hibernate relies on transparent blocking method interception (`proxy.getItems()`), which is strictly incompatible with non-blocking reactive streams. In R2DBC, all relational joins must be executed explicitly via SQL queries or joined projections."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @RestController
 @RequestMapping("/api/v1/metrics")
 public class LiveMetricsServerSentEventsController {
@@ -268,7 +268,7 @@ public class LiveMetricsServerSentEventsController {
 - **Symptoms:** When an internal auth service threw HTTP 500, all 6 WebFlux API Gateway pods CPU spiked to 100%, EventLoops froze, and all gateway routes timed out.
 - **Root Cause Forensics:**
   A developer wrote:
-  ```java`
+  ```java
   // ANTI-PATTERN: Infinite immediate retry on failure!
   webClient.get().uri("/auth")
       .retrieve()
@@ -279,7 +279,7 @@ public class LiveMetricsServerSentEventsController {
   2. The moment the auth service returned 500, the WebFlux EventLoop entered an infinite, tight `while(true)` retry loop, executing 500,000 HTTP calls per second and burning 100% of the CPU core.
 - **The Permanent Fix:**
   Always specify retry count, backoff, and retry predicates:
-  ```java`
+  ```java
   .retryWhen(Retry.backoff(3, Duration.ofMillis(200))
       .filter(throwable -> !(throwable instanceof WebClientResponseException.BadRequest)))
   ```

@@ -339,7 +339,7 @@ Engineers frequently confuse these four networking technologies. Here is the aut
 4. **Apache APISIX (Lua / etcd)**: Cloud-native, real-time dynamic API gateway boasting sub-millisecond routing and high throughput.
 
 ### Production Spring Cloud Gateway Configuration Example:
-```yaml`
+```yaml
 # application.yml
 spring:
   cloud:

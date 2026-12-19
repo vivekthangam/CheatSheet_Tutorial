@@ -179,7 +179,7 @@ Client (Browser / App)                             Server (API / Web)
 ```
 
 ### 5. How to make it work?
-```bash`
+```bash
 # Generating the header manually via curl:
 curl -v -H "Authorization: Basic $(echo -n 'admin:secret123' | base64)" https://api.enterprise.com/orders
 
@@ -187,7 +187,7 @@ curl -v -H "Authorization: Basic $(echo -n 'admin:secret123' | base64)" https://
 curl -u admin:secret123 https://api.enterprise.com/orders
 ```
 In Java (Spring Security 6):
-```java`
+```java
 @Bean
 public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
     return http
@@ -273,7 +273,7 @@ Browser                                               Web Server & Redis
 ```
 
 ### 5. How to make it work securely?
-```http`
+```http
 Set-Cookie: SID=e83649a8b49c; Path=/; Domain=.example.com; Secure; HttpOnly; SameSite=Strict; Max-Age=3600
 ```
 - `HttpOnly`: Prevents JavaScript from reading the cookie (`document.cookie`), neutralizing **Cross-Site Scripting (XSS)** token theft.
@@ -371,7 +371,7 @@ Client (Has Secret Key "K_secret")               Server (Has Secret Key "K_secre
 ```
 
 ### 5. How to make it work (Java Production Code)
-```java`
+```java
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
@@ -531,7 +531,7 @@ To check `Can Alice view document:q3_budget?`, the engine executes a fast distri
 Decouples authorization logic completely from application code by treating **Policy as Code**. The application makes an HTTP/gRPC call to a dedicated policy engine (such as **Open Policy Agent - OPA**) passing the input context. OPA evaluates the policy written in a declarative language (**Rego**) and returns `{"allow": true}` or `{"allow": false}`.
 
 ### 2. Practical OPA Rego Policy:
-```rego`
+```rego
 package authz
 
 default allow = false
@@ -647,7 +647,7 @@ NAIVE & DANGEROUS PATTERN (In-Memory AuthZ):
 #### The Production Solution: Query Pushdown (Partial Evaluation)
 Instead of filtering in memory, the authorization rules must be compiled into dynamic database query predicates (`WHERE` clauses):
 
-```sql`
+```sql
 -- The Policy Engine (e.g. OPA Compile API) translates ABAC rules into SQL predicates:
 SELECT id, patient_name, diagnosis_code, room_number 
 FROM patients 
@@ -855,7 +855,7 @@ Below is a deep architectural analysis of the six industry-standard engines.
 - **Runtime Mechanics**: OPA loads JSON/YAML data and Rego policies into memory. Queries compile into an Abstract Syntax Tree (AST) evaluated entirely in RAM with sub-millisecond latency (typically 0.2ms – 1ms).
 
 #### Practical Production Rego Policy (Healthcare ABAC):
-```rego`
+```rego
 package hospital.authz
 
 default allow = false
@@ -889,7 +889,7 @@ allow {
 - **Key Advantage**: Extreme evaluation speed (sub-millisecond, written in Rust) with built-in schema validation and strict type checking.
 
 #### Practical AWS Cedar Policy:
-```cedar`
+```cedar
 // Permit doctors to read medical records of patients in their department
 permit (
     principal in HospitalApp::Role::"Doctor",
@@ -913,7 +913,7 @@ unless {
 - **Core Model**: The **PERM Meta-Model** (Policy, Effect, Request, Matcher) defined in a `.conf` file.
 
 #### Casbin Model Configuration (`rbac_model.conf`):
-```ini`
+```ini
 [request_definition]
 r = sub, obj, act
 
@@ -931,7 +931,7 @@ m = g(r.sub, p.sub) && r.obj == p.obj && r.act == p.act
 ```
 
 #### Casbin Policy Rules (`policy.csv`):
-```csv`
+```csv
 p, admin, /api/v1/system/*, *
 p, financial_auditor, /api/v1/ledgers, read
 g, alice, admin
@@ -947,7 +947,7 @@ g, bob, financial_auditor
 - **Key Advantage**: Zero proprietary query language to learn (no Rego or Cedar). Human-readable YAML policies can be audited directly by compliance and security officers.
 
 #### Practical Cerbos Policy (`resource_policy.yaml`):
-```yaml`
+```yaml
 ---
 apiVersion: api.cerbos.dev/v1
 resourcePolicy:
@@ -981,7 +981,7 @@ resourcePolicy:
 - **Core Query**: *"Does Subject $S$ have Relation $R$ on Object $O$?"*
 
 #### Practical OpenFGA Authorization Model:
-```dsl`
+```dsl
 model
   schema 1.1
 
@@ -1008,7 +1008,7 @@ type document
 - **Language**: **DRL (Drools Rule Language)**.
 
 #### Practical Drools Rule (`fraud_rule.drl`):
-```java`
+```java
 package com.bank.fraud
 
 import com.bank.model.Transaction;
@@ -1166,7 +1166,7 @@ In IdP-Initiated SSO, the user does not start at Zoom. Instead, the user logs in
 ## 4.4 Anatomy of a SAML XML Assertion
 Below is what the base64-decoded `SAMLResponse` actually looks like under the hood:
 
-```xml`
+```xml
 <samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"
                 ID="_d3e4f5a6" Version="2.0" IssueInstant="2026-09-03T08:15:00Z"
                 Destination="https://zoom.us/saml/sso">
@@ -1228,7 +1228,7 @@ One of the most famous vulnerabilities in SAML history. Because XML allows neste
 ## 4.6 How to Configure SAML 2.0 in Production
 In modern Spring Boot 3 applications, SAML 2.0 SP integration is entirely metadata-driven:
 
-```yaml`
+```yaml
 # application.yml
 spring:
   security:
@@ -1457,7 +1457,7 @@ Browser / Mobile App                   Authorization Server (Auth0 / Okta)      
 
 ### Flow 2: Client Credentials Flow (Machine-to-Machine)
 Used when there is **no user involved**. Microservice A (e.g., Inventory Worker) needs to talk to Microservice B (e.g., Shipping Service).
-```http`
+```http
 POST /oauth/token HTTP/1.1
 Host: auth.enterprise.com
 Content-Type: application/x-www-form-urlencoded
@@ -1488,7 +1488,7 @@ How does a backend microservice verify that an incoming JWT was genuinely signed
    `https://auth.company.com/.well-known/openid-configuration`
 3. This links to the **JWKS (JSON Web Key Set)** endpoint:
    `https://auth.company.com/.well-known/jwks.json`
-```json`
+```json
 {
   "keys": [
     {
@@ -1507,7 +1507,7 @@ How does a backend microservice verify that an incoming JWT was genuinely signed
 ---
 
 ## 6.7 Production Spring Security 6 / OIDC Implementation
-```yaml`
+```yaml
 # application.yml
 spring:
   security:
@@ -1517,7 +1517,7 @@ spring:
           issuer-uri: "https://auth.enterprise.com"
           jwk-set-uri: "https://auth.enterprise.com/.well-known/jwks.json"
 ```
-```java`
+```java
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -1625,7 +1625,7 @@ In today's ecosystem, this assumption is broken:
 Instead of redirecting the user's browser with massive query strings, a GNAP client initiates a transaction by sending an HTTP `POST` request containing its **cryptographic public key**, the **requested access details**, and **interaction capabilities**:
 
 #### Step 1: Client Requests Grant Negotiation (`POST /tx`)
-```http`
+```http
 POST /api/v1/tx HTTP/1.1
 Host: authz.enterprise-bank.com
 Content-Type: application/json
@@ -1667,7 +1667,7 @@ Content-Type: application/json
 ```
 
 #### Step 2: Authorization Server Returns Interaction URL & Transaction Handle
-```json`
+```json
 {
   "instance_id": "tx-89410-uuid",
   "interact": {
@@ -1748,7 +1748,7 @@ header . encrypted_key . iv . ciphertext . tag
 A **JWK** is a JSON object that represents a cryptographic key. It standardizes key exchange so services do not have to parse messy `.pem` or `.der` certificate files.
 
 #### Example Public JWK:
-```json`
+```json
 {
   "kty": "RSA",
   "use": "sig",
@@ -1818,7 +1818,7 @@ The JWT specification allows an algorithm called `"none"`, intended for unauthen
 #### 🛡️ Battle-Tested Defense:
 Strictly whitelist permitted algorithms during token verification. Never allow the incoming token to dictate the verification algorithm:
 
-```java`
+```java
 // Spring Security / Nimbus: Explicitly configure permitted JWS algorithms
 DefaultJWTProcessor<SecurityContext> jwtProcessor = new DefaultJWTProcessor<>();
 JWSKeySelector<SecurityContext> keySelector = new JWSVerificationKeySelector<>(
@@ -1854,7 +1854,7 @@ If an application backend supports both algorithms without strict isolation, the
 #### 🛡️ Battle-Tested Defense:
 Never pass a generic key to a verification library. Strictly enforce that the algorithm configured on the server matches the expected cryptographic key type:
 
-```javascript`
+```javascript
 // Node.js jsonwebtoken defense
 jwt.verify(token, rsaPublicKey, {
   algorithms: ['RS256'] // CRITICAL: Forbid HS256!
@@ -1868,7 +1868,7 @@ jwt.verify(token, rsaPublicKey, {
 #### The Flaw:
 The `kid` (Key ID) header tells the server which key to look up in the database or filesystem. If developers interpolate `header.kid` directly into SQL queries or file system paths, attackers can inject arbitrary payloads:
 
-```javascript`
+```javascript
 // VULNERABLE CODE:
 const key = fs.readFileSync('/keys/' + header.kid); // Path traversal!
 // OR
@@ -1884,7 +1884,7 @@ const query = `SELECT key_secret FROM keys WHERE id = '${header.kid}'`; // SQLi!
 #### 🛡️ Battle-Tested Defense:
 Treat `kid` as untrusted user input. Validate with strict alphanumeric regular expressions or map exclusively against a fixed in-memory dictionary:
 
-```java`
+```java
 // Sanitize kid strictly
 if (!Pattern.matches("^[a-zA-Z0-9_-]{1,64}$", header.getKeyID())) {
     throw new BadJWTException("Invalid Key ID format");
@@ -2046,7 +2046,7 @@ To protect against denial of service, brute force attacks, and noisy neighbors, 
 4. **Sliding Window Counter**: Hybrid algorithm tracking sub-minute timestamps. Highly accurate and memory efficient.
 
 ### Production Redis Lua Script for Atomic Sliding Window Rate Limiting:
-```lua`
+```lua
 -- KEYS[1]: Rate limit key (e.g., "rate:user_101")
 -- ARGV[1]: Current timestamp (milliseconds)
 -- ARGV[2]: Window size (milliseconds, e.g., 60000 for 1 min)

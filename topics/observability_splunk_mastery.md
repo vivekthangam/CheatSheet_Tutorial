@@ -80,7 +80,7 @@ Imagine driving a high-speed sports car across the country:
 ## 3. Beginner Code Walkthrough: Structured Logging & Distributed Tracing
 
 ### Step 1: Spring Boot 3 + Micrometer Tracing (`application.yml`)
-```yaml`
+```yaml
 management:
   tracing:
     sampling:
@@ -92,7 +92,7 @@ management:
 ```
 
 ### Step 2: Logging with Automatic TraceId & SpanId
-```java`
+```java
 package com.example.observability;
 
 import org.slf4j.Logger;
@@ -191,7 +191,7 @@ public class PaymentController {
 
 Splunk indexes and correlates machine-generated data across large distributed topologies.
 
-```mermaid`
+```mermaid
 flowchart LR
     A[App Logs / Syslog / K8s stdout] --> B[Universal Forwarder\nUF on Node]
     B --> C[Heavy Forwarder\nHF: Parsing & Masking]
@@ -229,7 +229,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `search <terms> [AND` | OR  | NOT] `<field>`=`<value>``` |
 - **Explanation:** The initial command to retrieve raw events from indexes. Supports exact phrase matching (`"database timeout"`), wildcards (`error*`), field-value matching (`status>=500`), and nested boolean logic with parentheses.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_ecommerce sourcetype=spring_boot (app=checkout-service OR app=payment-service) level=ERROR NOT "health-check"
   ```
 | --- | --- |
@@ -241,7 +241,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | where `<boolean_eval_expression>``` |
 - **Explanation:**Evaluates boolean expressions on extracted fields. Unlike `search`, `where` is**case-sensitive**, supports direct field-to-field comparisons (e.g. `where response_time > threshold`), and executes eval functions directly (e.g. `where len(username) > 20`).
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_gateway sourcetype=access_combined
   | where upstream_response_time > (client_request_time * 2) AND isnotnull(client_ip)
   ```
@@ -255,7 +255,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | fields [+ | -] `<field1>`, `<field2>`, ...`` |
 - **Explanation:** Keeps (`+`, default) or removes (`-`) specified fields from the pipeline. Stripping unnecessary fields early drastically reduces search head memory overhead and speeds up downstream transformations.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_security sourcetype=auth_audit
   | fields _time, user, source_ip, auth_status, failure_reason
   ```
@@ -268,7 +268,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | dedup [consecutive=t] `<field1>`, `<field2>`, ... [sortby + | -`<field>`]`` |
 - **Explanation:** Removes duplicate events based on field combinations. Retains the first observed event per distinct key (or the sorted extreme if `sortby` is specified).
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_k8s sourcetype=kube:container:logs "OOMKilled"
   | dedup pod_name, namespace sortby -_time
   | table _time, namespace, pod_name, container_name, exit_code
@@ -282,7 +282,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | head `<N>`` / ` | tail `<N>``` |
 - **Explanation:** `head` returns the first $N$ events (newest first in standard searches). `tail` returns the last $N$ events (oldest first).
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_db_audit sourcetype=postgresql:slow_queries
   | sort - execution_time_ms
   | head 10
@@ -296,7 +296,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | sort [`<limit>`] [+ | -]`<field1>`, [+ | -]`<field2>`, ...`` |
 - **Explanation:** Sorts events in ascending (`+`, default) or descending (`-`) order. The optional `<limit>` argument acts as an inline `head` for optimized top-N processing.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_orders sourcetype=order_events
   | sort 100 -order_total, +customer_id
   ```
@@ -306,7 +306,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | reverse`` |
 - **Explanation:** Reverses the physical order of result rows. Essential when chronological time order (`earliest` to `latest`) is required after a descending search.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_auth user="admin"
   | head 20
   | reverse
@@ -320,7 +320,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | rare [limit=N] [showperc=t | f] `<field1>```                                      |
 - **Explanation:** `top` calculates the most frequent values of a field along with count and percentage. `rare` finds the least frequent values (ideal for detecting anomalous user agents or uncommon error codes).
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_gateway sourcetype=access_combined
   | top limit=5 http_status by uri_path
   ```
@@ -349,7 +349,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 
 | --- | --- |
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_billing sourcetype=invoice_logs
   | eval billed_amount = tonumber(amount_raw)
   | eval tax_amount = round(billed_amount * 0.18, 2)
@@ -366,7 +366,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax (Sed Mode):** `` | rex field=`<field>` mode=sed "s/<pattern>/<replacement>/g"``      |
 - **Explanation:** Extracts named capture groups directly from unparsed text using PCRE regex. Sed mode performs in-place string replacements (ideal for PII masking).
 - **Production Example (Extraction & Masking):**
-  ```spl`
+  ```spl
   index=prod_security sourcetype=syslog
   | rex field=_raw "Failed password for (invalid user )?(?<target_user>\w+) from (?<attacker_ip>\d{1,3}(?:\.\d{1,3}){3}) port (?<ssh_port>\d+)"
   | rex field=_raw mode=sed "s/password=\w+/password=**********/g"**
@@ -378,7 +378,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | spath [input=`<field>`] [output=`<field>`] [path=`<json_or_xml_path>`]`` |
 - **Explanation:** Parses nested JSON or XML structures into top-level queryable Splunk fields without needing complex regular expressions.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_orders sourcetype=order_json
   | spath input=payload path=order.customer.address.city output=shipping_city
   | spath input=payload path=order.payment.gateway_response.code output=gw_code
@@ -393,7 +393,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | replace `<old_val>` WITH `<new_val>` IN `<field1>`, `<field2>``` |
 - **Explanation:** `rename` provides human-friendly labels for dashboard tables. `replace` substitutes string literal values across specified columns.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_k8s sourcetype=pod_events
   | replace "0" WITH "Success", "137" WITH "OOMKilled", "143" WITH "Graceful Termination" IN exit_code
   | rename pod_name AS "Pod Identifier", exit_code AS "Termination Reason"
@@ -409,7 +409,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | mvexpand `<multi_value_field>``` |
 - **Explanation:** `makemv` splits a delimited single string into a multi-value array. `mvexpand` takes a multi-value array field and creates a separate, independent event row for each element in the array.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_app sourcetype=security_roles
   | makemv delim=";" assigned_permissions
   | mvexpand assigned_permissions
@@ -423,7 +423,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | multikv [conf=`<conf_name>`]`` |
 - **Explanation:** Converts tabular multi-line text (such as output from `ps -ef`, `netstat -an`, or `df -h`) into individual Splunk events with columns mapped automatically to fields.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_os sourcetype=ps_output
   | multikv
   | where "%CPU" > 80.0
@@ -462,7 +462,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | --- | --- |  -  |
 | --- | --- | --- |
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_gateway sourcetype=access_log
   | stats count as total_requests,
           count(eval(status_code>=500)) as total_5xx,
@@ -485,7 +485,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | eventstats `<aggregation_function>`(`<field>`) AS `<alias>` [by `<group_by_fields>`]`` |
 - **Explanation:**Calculates summary statistics across events and**attaches the result back to every individual raw event** as a new field without collapsing the dataset. Enables comparisons between individual events and group averages.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_api sourcetype=access_log
   | eventstats avg(response_time_ms) as avg_endpoint_lat, stdev(response_time_ms) as std_endpoint_lat by endpoint
   | eval z_score = round((response_time_ms - avg_endpoint_lat) / std_endpoint_lat, 2)
@@ -502,7 +502,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | streamstats [window=`<N>`] [time_window=`<time_spec>`] [reset_on_change=t] `<agg_func>`(`<field>`) AS `<alias>` [by `<group_by_fields>`]`` |
 - **Explanation:** Computes running cumulative statistics or sliding window aggregates in real-time as each event flows through the pipeline.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_microservice sourcetype=app_metrics metric_name="heap_used_mb"
   | sort + _time
   | streamstats window=5 avg(heap_used_mb) as rolling_5m_heap, current=t by host
@@ -518,7 +518,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | timechart [span=`<time_span>`] [limit=`<N>`] [useother=t | f] `<agg_func>`(`<field>`) [by `<split_by_field>`]`` |
 - **Explanation:** Aggregates data into explicit chronological buckets (`span=1m`, `span=5m`, `span=1h`, `span=1d`) suitable for time-series charts. Supports splitting by a categorical field.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_payment sourcetype=payment_gw
   | timechart span=15m limit=5 useother=f avg(gateway_latency_ms) by payment_provider
   ```
@@ -530,7 +530,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | chart `<agg_func>`(`<field>`) over `<row_field>` by `<column_field>``` |
 - **Explanation:** Creates a two-dimensional contingency table / matrix with custom rows and columns.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_gateway sourcetype=access_log
   | chart count over http_status by service_name
   ```
@@ -546,7 +546,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | transaction `<field1>`, `<field2>` [maxspan=<time>] [maxpause=<time>] [startswith=`<eval_or_str>`] [endswith=`<eval_or_str>`] [connected=t | f]`` |
 - **Explanation:** Collapses multiple raw events sharing common identifiers into a single unified session event. Calculates total session `duration` and `eventcount`.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_ecommerce (sourcetype=auth OR sourcetype=cart OR sourcetype=checkout)
   | transaction session_id maxspan=30m maxpause=5m startswith="LOGIN_SUCCESS" endswith="ORDER_COMPLETED"
   | where duration > 300 AND eventcount > 10
@@ -560,7 +560,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | join [type=left | outer | inner] [max=0] `<join_field>` [search `<subsearch_query>`]`` |
 - **Explanation:** Merges events from the primary search with results from a secondary subsearch on a matching key. `type=left` retains all primary rows; `max=0` allows 1-to-many matches.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_security sourcetype=vpn_log action=login
   | join type=left max=0 user_id [
       search index=prod_hr sourcetype=employee_directory
@@ -578,7 +578,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | append [search `<subsearch>`]` / ` | appendcols [search `<subsearch>`]` / ` | union `<search1>`, `<search2>``` |
 - **Explanation:** `append` appends subsearch rows vertically to the bottom of the current dataset. `appendcols` attaches columns horizontally row-by-row. `union` merges multiple distinct searches into a single stream.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_orders sourcetype=order_summary status=COMPLETED
   | stats sum(amount) as today_revenue
   | eval period="Today"
@@ -599,7 +599,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | outputlookup [create_empty=t] <lookup_table.csv>`` | -                            |
 - **Explanation:** `lookup` queries static CSV or KVStore tables to enrich events with metadata (e.g. server role, owner, subnet). `inputlookup` reads a table as raw data. `outputlookup` saves search output into a lookup table.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_firewall sourcetype=paloalto:traffic action=blocked
   | lookup threat_intel_feed.csv ip_address AS dest_ip OUTPUT threat_actor, malware_family, severity
   | where isnotnull(threat_actor)
@@ -617,7 +617,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | cluster [t=`<similarity_threshold_0_to_1>`] [field=`<field>`] [showcount=t]`` |
 - **Explanation:** Groups unstructured log messages or Java stack traces into clusters based on textual similarity. Generates `cluster_count` and `cluster_label` fields.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_k8s sourcetype=spring_boot level=ERROR
   | cluster t=0.85 field=message showcount=t
   | table cluster_label, cluster_count, message
@@ -629,7 +629,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | predict `<field>` [algorithm=LLP5 | BLLP | LL  | ARIMA] [future_timespan=`<N>`] [upper<N>=`<alias>`] [lower<N>=`<alias>`]`` |
 - **Explanation:** Models historical time-series trends and forecasts future values along with dynamic upper and lower 95% confidence intervals.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_infra sourcetype=storage_metrics metric=disk_used_gb host=db-primary-01
   | timechart span=1h max(disk_used_gb) as disk_usage
   | predict disk_usage future_timespan=72 algorithm=LLP5
@@ -642,7 +642,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | anomalies [field=`<field>`] [threshold=`<float>`]`` |
 - **Explanation:** Computes an unexpectedness score for continuous numerical fields and flags events that deviate significantly from expected normal distributions.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_auth sourcetype=login_stream
   | timechart span=5m count as login_attempts
   | anomalies field=login_attempts threshold=0.03
@@ -657,7 +657,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | geostats [latfield=`<lat>`] [longfield=`<lon>`] `<agg_func>`(`<field>`) [by `<split_field>`]`` |
 - **Explanation:** `iplocation` resolves public IP addresses to `Country`, `Region`, `City`, `lat`, and `lon` using an internal MaxMind database. `geostats` computes geographical cluster aggregates for rendering on World Maps.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_waf sourcetype=cloudflare:waf action=block
   | iplocation client_ip
   | where isnotnull(Country)
@@ -677,7 +677,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | fieldformat `<field>`=`<eval_expression>``` |
 - **Explanation:** `table` creates an ordered column layout. `fieldformat` formats the visual display of a field (e.g. converting epoch to date or adding commas) without changing its underlying numeric type, allowing numeric sorting to remain intact.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_sales sourcetype=pos_events
   | stats sum(revenue) as total_rev by store_id
   | fieldformat total_rev = "$ " . tostring(total_rev, "commas")
@@ -694,7 +694,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | filldown `<field1>`, `<field2>```                            |
 - **Explanation:** `fillnull` replaces null/empty fields with a specified default value (or 0). `filldown` carries the last known non-null value downwards to fill subsequent null rows.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_metrics sourcetype=server_health
   | timechart span=1m avg(cpu_usage) by host
   | fillnull value=0.0
@@ -707,7 +707,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | xyseries `<row_field>` `<column_field>` `<value_field>```     |
 - **Explanation:** `untable` converts a wide table (multiple metric columns) into a tall normalized key-value table. `xyseries` does the exact opposite, pivoting key-value rows into wide columns.
 - **Production Example:**
-  ```spl`
+  ```spl
   -- Converting a wide timechart into tall relational records for external ingestion
   index=prod_servers
   | timechart span=5m avg(cpu) as CPU, avg(memory) as MEM, avg(disk) as DISK by host
@@ -719,7 +719,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | makeresults [count=`<N>`]`` |
 - **Explanation:** Generates artificial test events inside Splunk. Commonly used for debugging SPL syntax, defining baseline test inputs, or setting up static variables in scheduled alerts.
 - **Production Example:**
-  ```spl`
+  ```spl
   | makeresults count=1
   | eval test_ip="192.168.1.100", test_amount=1500.50
   | eval status=if(test_amount > 1000, "HIGH_VALUE", "STANDARD")
@@ -729,7 +729,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `` | map [maxsearches=`<N>`] search="<spl_query_with_$field$_placeholders>"`` |
 - **Explanation:** Iterates over each row returned by the previous search pipeline and executes a parameterized secondary search using fields from that row.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_security sourcetype=auth_failures failure_count > 50
   | table target_user
   | map maxsearches=10 search="search index=prod_audit sourcetype=user_activity user=\"$target_user$\" | stats count by action"
@@ -740,7 +740,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 | - **Syntax:** `index=primary [ search index=secondary ...` | fields `<filter_field>` ]`` |
 - **Explanation:** The inner search enclosed in square brackets executes first and generates a boolean filter string (e.g. `(ip=1.1.1.1 OR ip=2.2.2.2)`) that is injected directly into the outer primary search.
 - **Production Example:**
-  ```spl`
+  ```spl
   index=prod_firewall action=accepted [
       search index=prod_security sourcetype=ids_alerts severity=CRITICAL
       | top limit=10 src_ip
@@ -756,7 +756,7 @@ Splunk stores indexed data in time-partitioned directories called **Buckets**:
 
 When a single user click triggers calls across 12 microservices, logs alone cannot identify which service was slow. **Distributed Tracing** solves this.
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor User
@@ -777,14 +777,14 @@ sequenceDiagram
 
 ### 🏷️ The W3C Trace Context Standard
 Microservices propagate trace context across HTTP/gRPC via headers:
-```http`
+```http
 traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
               │  └──────────────┬───────────────┘ └───────┬──────┘ └─┬┘
            Version          Trace ID                  Span ID      Flags (01 = Sampled)
 ```
 
 ### ☕ Java 21 / Spring Boot OpenTelemetry Filter
-```java`
+```java
 @Component
 public class TracingMdcFilter extends OncePerRequestFilter {
 

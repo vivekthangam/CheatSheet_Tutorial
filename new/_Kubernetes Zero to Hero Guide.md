@@ -92,7 +92,7 @@ Here is your production-grade "Zero to Hero" guide.
 * **The Failure:** A Java Spring Boot pod starts, runs for 45 seconds, then restarts. No errors in the application logs.
 * **Why is it failing?**Misconfigured**Liveness Probes**. The probe is hitting an endpoint that takes 60 seconds to warm up, but the `initialDelaySeconds` is set to 10. K8s thinks the app is dead and kills it before it finishes starting.
 * **The Solution:** Adjust the probe to use a `startupProbe` or increase the delay.
-    ```yaml`
+    ```yaml
     startupProbe:
       httpGet:
         path: /health
@@ -105,7 +105,7 @@ Here is your production-grade "Zero to Hero" guide.
 * **The Failure:** Critical pods are being evicted and moved to other nodes, causing a cascade of failures across the cluster.
 * **Why is it failing?**One pod has no**Resource Limits**. It has a memory leak, consumes all the Node's RAM, and the Kubelet starts killing "BestEffort" pods to save the Node's stability.
 * **The Solution:**Enforce**LimitRanges** at the namespace level to ensure every pod has a maximum ceiling.
-    ```bash`
+    ```bash
     # Immediately find top resource consumers
     kubectl top pods -A --sort-by=memory
     ```
@@ -197,7 +197,7 @@ Here is your structured, phase-by-phase architectural guide to Kubernetes.
 * **The Failure:** The Pod status shows `CrashLoopBackOff`, and the reason is `OOMKilled`.
 * **The Root Cause:** The container tried to use more memory than its `limit`. In Fintech apps (Java), this often happens because the JVM heap size isn't aware of K8s limits.
 * **The Solution:** Increase the memory limit or tune the JVM.
-  ```bash`
+  ```bash
   kubectl describe pod `<pod-name>` # Check 'Last State' for Reason: OOMKilled
   ```
 
@@ -205,7 +205,7 @@ Here is your structured, phase-by-phase architectural guide to Kubernetes.
 * **The Failure:** You try to curl a service, but you get a 404 or timeout, even though the pods are "Running."
 * **The Root Cause:** **Label Selector Mismatch**. The Service is looking for `app: backend`, but your Pod is labeled `app: backend-api`.
 * **The Solution:**
-  ```bash`
+  ```bash
   kubectl get endpoints `<service-name>` # If this is `&lt;none&gt;`, your labels are wrong.
   ```
 
@@ -377,7 +377,7 @@ Understanding this sequence is the difference between a Junior and a Senior dev.
 ## 4. Phase 1 Technical Deep-Dive: YAML Structure
 Every K8s object has four required fields. If you understand these, you can read any manifest.
 
-```yaml`
+```yaml
 apiVersion: v1        # Which version of the K8s API
 kind: Pod             # What type of object is this?
 metadata:             # Data that helps identify the object
@@ -700,7 +700,7 @@ When you define a StorageClass, these three fields determine your data's safety:
 
 If you were setting up a high-performance cluster for your **Fintech** backend, your YAML would look like this:
 
-```yaml`
+```yaml
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
@@ -720,7 +720,7 @@ parameters:
 ## 4. The "Under the Hood" Check
 
 To see what is available in your current cluster, run:
-```bash`
+```bash
 kubectl get sc
 ```
 Look for the `(default)` tag. If you see multiple classes, you can "steer" your **StatefulSets** to use the right hardware by setting the `storageClassName` field in the `volumeClaimTemplates`.
@@ -893,7 +893,7 @@ To give you a senior-level understanding, I have structured this as a **Producti
 **What they are:** Objects used to decouple configuration data from your application code.
 **How they work:**When the Pod starts, Kubernetes either injects these as**Environment Variables**or mounts them as**Files** inside the container's file system.
 
-```yaml`
+```yaml
 # CONFIGMAP: For non-sensitive data (DB URLs, Feature Flags)
 apiVersion: v1
 kind: ConfigMap
@@ -921,7 +921,7 @@ data:
 **How it works:**It creates a**ReplicaSet**. If you change the image version, the Deployment creates a *new* ReplicaSet and slowly moves Pods from the old one to the new one (Rolling Update).
 
 
-```yaml`
+```yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -978,7 +978,7 @@ spec:
 **How it works:**Since Pod IPs are temporary, the Service uses a**Selector** to find all Pods labeled `app: api-hub`. It then load-balances traffic across them.
 
 
-```yaml`
+```yaml
 apiVersion: v1
 kind: Service
 metadata:
@@ -999,7 +999,7 @@ spec:
 **What it is:** A request for storage that persists even if the Pod is deleted.
 **How it works:**The PVC talks to a**StorageClass**, which dynamically provisions a physical disk (like AWS EBS) and attaches it to the Node where your Pod is running.
 
-```yaml`
+```yaml
 apiVersion: v1
 kind: Service
 apiVersion: v1
@@ -1072,7 +1072,7 @@ To round out your knowledge as a Senior Architect, we need to cover the "Advance
 **How it works:**By default, K8s is "Open." A NetworkPolicy acts as an**Allow-List**. If you apply a policy, everything not explicitly allowed is blocked.
 **Real-World Application:**In a Fintech environment, you apply a policy so that**only** the `Backend` Pods can talk to the `Database` Pods. Even if a hacker gets into your Frontend, they cannot reach your Data.
 
-```yaml`
+```yaml
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -1144,7 +1144,7 @@ Here is a phase-by-phase, scenario-based masterclass for Kubernetes.
 * **Why it happens:** **Resource Starvation.** You requested more CPU or Memory than any single node has available.
 * **The Solution:** Check node capacity vs. Pod requests. Lower the `requests` or add larger nodes to the cluster.
 * **Example:**
-    ```bash`
+    ```bash
     # Diagnose
     kubectl describe pod `<pod-name>` 
     # Look for: "FailedScheduling: 0/3 nodes are available: 3 Insufficient cpu."
@@ -1165,7 +1165,7 @@ Here is a phase-by-phase, scenario-based masterclass for Kubernetes.
 * **Why it happens:** **Label Selector Mismatch.**The Service is looking for Pods with `app: pay`, but your Deployment labeled them `app: payment-api`. The Service has no**Endpoints**.
 * **The Solution:** Ensure the `selector` in the Service matches the `labels` in the Deployment's pod template.
 * **Example:**
-    ```bash`
+    ```bash
     # Diagnose
     kubectl get endpoints `<service-name>`
     # If ENDPOINTS is `&lt;none&gt;`, it's a label issue.
@@ -1187,7 +1187,7 @@ Here is a phase-by-phase, scenario-based masterclass for Kubernetes.
 * **Why it happens:** **Volume Locking.**Most cloud disks (AWS EBS/Azure Disk) are**ReadWriteOnce (RWO)**. They can only be attached to one Node at a time. If the old Node hasn't released the disk yet, the new Node is blocked.
 * **The Solution:** Force-delete the old Pod or wait for the cloud provider's timeout (usually 6-10 minutes).
 * **Example:**
-    ```bash`
+    ```bash
     # Diagnose
     kubectl describe pod `<db-pod>`
     # Look for: "Multi-Attach error for volume..."
@@ -1207,7 +1207,7 @@ Here is a phase-by-phase, scenario-based masterclass for Kubernetes.
 * **Why it happens:** **Missing RBAC Permissions.** The default `ServiceAccount` in a namespace has zero permissions to talk to the K8s API.
 * **The Solution:** Create a `Role` with the required permissions and a `RoleBinding` to attach it to the Pod's `ServiceAccount`.
 * **Example:**
-    ```yaml`
+    ```yaml
     # Fix: Create a Role
     kind: Role
     apiVersion: rbac.authorization.k8s.io/v1
@@ -1230,7 +1230,7 @@ Here is a phase-by-phase, scenario-based masterclass for Kubernetes.
 * **Why it happens:** **Memory Leak / No Limits.** The application is consuming more RAM than the `limit` set in the YAML. The Linux OOM (Out of Memory) Killer terminates the process to save the Node.
 * **The Solution:** Profile the application memory (JVM heap for Java). Set a `limit` that is $1.5\times$ to $2\times$ the `request`.
 * **Example:**
-    ```bash`
+    ```bash
     # Diagnose
     kubectl get pod `<pod-name>` -o yaml
     # Look for: "lastState: terminated: reason: OOMKilled"
@@ -1488,7 +1488,7 @@ Here is a phase-by-phase, scenario-based masterclass for Kubernetes. We will sta
 **Why it happens:** Missing `imagePullSecrets`. The node doesn't have the credentials to login to your private Docker registry.
 **The Solution:** Create a Docker-registry secret and link it in your Deployment.
 **Example:**
-```bash`
+```bash
 # Fix: Create secret
 kubectl create secret docker-registry regcred --docker-server=<your-registry> --docker-username=<user> --docker-password=<pass>
 # Add to Deployment YAML:
@@ -1503,7 +1503,7 @@ spec:
 **Why it happens:** Race condition between the container entrypoint and the Kubelet mounting logic.
 **The Solution:** Use an `initContainer` to check for file existence before the main app starts.
 **Example:**
-```yaml`
+```yaml
 # Fix: Add initContainer
 initContainers:
 - name: wait-for-config
@@ -1517,7 +1517,7 @@ initContainers:
 **Why it happens:** **Taints.** Those nodes have taints (e.g., `dedicated=finance:NoSchedule`) that your Pod doesn't have a `toleration` for.
 **The Solution:** Add a `toleration` to the Pod spec or remove the taint from the nodes.
 **Example:**
-```bash`
+```bash
 # Diagnose
 kubectl describe node <node-name> # Look for "Taints"
 # Fix in Pod Spec:
@@ -1534,7 +1534,7 @@ tolerations:
 **Why it happens:** **SecurityContext.** Your company enforces `runAsNonRoot: true`, but the container image expects root privileges to write to system folders.
 **The Solution:** Change the write directory to `/tmp` or use a `securityContext` with a specific `fsGroup`.
 **Example:**
-```yaml`
+```yaml
 # Fix: Define securityContext
 securityContext:
   runAsUser: 1000
@@ -1547,7 +1547,7 @@ securityContext:
 **Why it happens:** The Docker `ENTRYPOINT` script finished its task and exited. K8s expects the process to run in the foreground forever.
 **The Solution:** Ensure your script ends with a long-running process (like `tail -f /dev/null` or the actual server start command).
 **Example:**
-```bash`
+```bash
 # Fix in Dockerfile or Command
 command: ["/bin/sh", "-c", "python app.py && tail -f /dev/null"]
 ```
@@ -1561,7 +1561,7 @@ command: ["/bin/sh", "-c", "python app.py && tail -f /dev/null"]
 **Why it happens:** A failing sidecar in a multi-container Pod triggers the Pod restart policy.
 **The Solution:** Check sidecar logs. If the sidecar isn't critical, ensure its probes are less aggressive.
 **Example:**
-```bash`
+```bash
 # Diagnose sidecar logs
 kubectl logs `<pod-name>` -c logging-sidecar
 ```
@@ -1572,7 +1572,7 @@ kubectl logs `<pod-name>` -c logging-sidecar
 **Why it happens:** You are using the container's writable layer. This is ephemeral.
 **The Solution:** Use an `emptyDir` volume for temporary data that survives container restarts but not Pod deletions.
 **Example:**
-```yaml`
+```yaml
 # Fix: Define emptyDir
 volumes:
 - name: temp-data
@@ -1585,7 +1585,7 @@ volumes:
 **Why it happens:**The app isn't handling `SIGTERM`. K8s waits for `terminationGracePeriodSeconds` (default 30s) before a `SIGKILL`. Sometimes**Finalizers** are stuck.
 **The Solution:** Check for Finalizers in the YAML or fix the app's signal handling.
 **Example:**
-```bash`
+```bash
 # Force delete (Extreme measure)
 kubectl delete pod `<pod-name>` --grace-period=0 --force
 ```
@@ -1596,7 +1596,7 @@ kubectl delete pod `<pod-name>` --grace-period=0 --force
 **Why it happens:** **CPU Throttling.** Another Pod on the same node is "bursting" and the kernel is context-switching heavily.
 **The Solution:** Set `requests` equal to `limits` to ensure "Guaranteed" Quality of Service (QoS).
 **Example:**
-```yaml`
+```yaml
 # Fix: Guaranteed QoS
 resources:
   requests:
@@ -1613,7 +1613,7 @@ resources:
 **Why it happens:** You used `hostPort: 8080`. Only one process can bind to port 8080 on the physical node IP.
 **The Solution:** Remove `hostPort` and use a `Service` or `Ingress` to handle traffic.
 **Example:**
-```yaml`
+```yaml
 # Fix: Remove this from container spec
 # hostPort: 8080 (DELETE THIS)
 ```
@@ -1649,7 +1649,7 @@ As a Senior Architect, keeping your **Pods and Containers** healthy is the first
 **Why it happens:** The default shared memory size is too small for modern high-throughput Java or Python applications.
 **The Solution:** Mount an `emptyDir` with `medium: Memory` to `/dev/shm`.
 **Example:**
-```yaml`
+```yaml
 # Fix: Increase Shared Memory
 volumes:
 - name: dshm
@@ -1665,7 +1665,7 @@ volumes:
 **Why it happens:** Your `initContainer` is performing a check (like a DB migration) that is hanging or waiting for a connection that isn't allowed.
 **The Solution:** Check logs of the specific init container and ensure it has a timeout.
 **Example:**
-```bash`
+```bash
 # Diagnose
 kubectl logs `<pod-name>` -c <init-container-name>
 ```
@@ -1676,7 +1676,7 @@ kubectl logs `<pod-name>` -c <init-container-name>
 **Why it happens:** `imagePullPolicy` defaults to `IfNotPresent`. If the node already has an image named `:latest`, it won't pull the new one.
 **The Solution:** Use unique version tags (e.g., `:v1.0.1`) or set `imagePullPolicy: Always`.
 **Example:**
-```yaml`
+```yaml
 # Fix: Force Pull
 spec:
   containers:
@@ -1691,7 +1691,7 @@ spec:
 **Why it happens:**Environment variables are injected**at startup**. Changing a Secret or ConfigMap does NOT update env vars in a running Pod.
 **The Solution:**Restart the Pod (delete it) or use a tool like**Reloader** to trigger a rollout on config change.
 **Example:**
-```bash`
+```bash
 # Fix: Manual trigger
 kubectl rollout restart deployment <deployment-name>
 ```
@@ -1702,7 +1702,7 @@ kubectl rollout restart deployment <deployment-name>
 **Why it happens:**Mounting a volume to a non-empty directory**hides** the original content of that directory.
 **The Solution:** Use `subPath` to mount specific files instead of the whole directory.
 **Example:**
-```yaml`
+```yaml
 # Fix: Use subPath
 volumeMounts:
 - name: config-volume
@@ -1719,7 +1719,7 @@ volumeMounts:
 **Why it happens:** The app needs more time to "drain" connections than the `terminationGracePeriodSeconds` allows.
 **The Solution:** Increase the grace period and use a `preStop` hook to signal the app to stop accepting new work.
 **Example:**
-```yaml`
+```yaml
 # Fix: Graceful Shutdown
 spec:
   terminationGracePeriodSeconds: 60
@@ -1737,7 +1737,7 @@ spec:
 **Why it happens:** CPU architecture mismatch between the build machine and the node.
 **The Solution:** Use `docker buildx` to build multi-arch images or build specifically for the target node architecture.
 **Example:**
-```bash`
+```bash
 # Fix: Build for x86
 docker buildx build --platform linux/amd64 -t my-app:v1 .
 ```
@@ -1748,7 +1748,7 @@ docker buildx build --platform linux/amd64 -t my-app:v1 .
 **Why it happens:** If a `postStart` hook fails, the container is killed and restarted.
 **The Solution:** Ensure the `postStart` script is idempotent and handles errors gracefully.
 **Example:**
-```bash`
+```bash
 # Diagnose
 kubectl describe pod `<pod-name>` # Check Events for PostStartHook failure
 ```
@@ -1759,7 +1759,7 @@ kubectl describe pod `<pod-name>` # Check Events for PostStartHook failure
 **Why it happens:** Your container entrypoint is a shell script (`sh -c ...`) which doesn't pass signals to the child process. The app is running as PID 2 instead of PID 1.
 **The Solution:** Use `exec` in your shell script to make the app PID 1.
 **Example:**
-```bash`
+```bash
 # Fix in entrypoint.sh
 exec java -jar app.jar # 'exec' replaces the shell with the java process
 ```
@@ -1770,7 +1770,7 @@ exec java -jar app.jar # 'exec' replaces the shell with the java process
 **Why it happens:** `hostNetwork: true` is enabled in the Pod spec.
 **The Solution:** Disable `hostNetwork` and use a `Service` with `type: LoadBalancer` or `Ingress`.
 **Example:**
-```yaml`
+```yaml
 # Fix: Set to false (default)
 spec:
   hostNetwork: false
@@ -1808,7 +1808,7 @@ As a Senior Architect, scaling is where most "Junior" configurations break. In t
 **Why it happens:** Your `strategy` is set to `RollingUpdate` but `maxUnavailable` is set to 100% or your `maxSurge` is 0.
 **The Solution:** Use conservative rolling update parameters to ensure at least 80% of pods stay alive.
 **Example:**
-```yaml`
+```yaml
 # Fix: Safe Rolling Update
 strategy:
   rollingUpdate:
@@ -1822,7 +1822,7 @@ strategy:
 **Why it happens:** The `stabilizationWindowSeconds` is too short, or your scaling metric (CPU) is too volatile.
 **The Solution:** Increase the `behavior` cooldown period in the HPA.
 **Example:**
-```yaml`
+```yaml
 # Fix: Stabilization Window
 behavior:
   scaleDown:
@@ -1835,7 +1835,7 @@ behavior:
 **Why it happens:** You have multiple people/CI-CD pipelines pushing to the same Deployment. The "previous" revision in K8s history was also a bad version.
 **The Solution:** Use `kubectl rollout history` to find the specific "Good" revision number and roll back to that.
 **Example:**
-```bash`
+```bash
 # Fix: Rollback to specific version
 kubectl rollout history deployment/api-hub
 kubectl rollout undo deployment/api-hub --to-revision=5
@@ -1847,7 +1847,7 @@ kubectl rollout undo deployment/api-hub --to-revision=5
 **Why it happens:** The new pods are stuck in `ImagePullBackOff`, but the `progressDeadlineSeconds` hasn't been reached yet.
 **The Solution:** Decrease the deadline so your CI/CD fails faster and alerts you.
 **Example:**
-```yaml`
+```yaml
 # Fix: Fail faster
 spec:
   progressDeadlineSeconds: 120 # Fail if not done in 2 mins
@@ -1859,7 +1859,7 @@ spec:
 **Why it happens:** Your HPA is only configured to watch `resource: cpu`.
 **The Solution:** Add a memory metric to the HPA configuration.
 **Example:**
-```yaml`
+```yaml
 # Fix: Mult-metric HPA
 metrics:
 - type: Resource
@@ -1883,7 +1883,7 @@ metrics:
 **Why it happens:** The `SIGTERM` is sent, the app shuts down immediately, but the Load Balancer (Service) hasn't removed the Pod IP from its list yet.
 **The Solution:** Add a `preStop` sleep to keep the app alive long enough for the Service to update.
 **Example:**
-```yaml`
+```yaml
 # Fix: Connection Draining
 lifecycle:
   preStop:
@@ -1897,7 +1897,7 @@ lifecycle:
 **Why it happens:** You didn't define `resources.requests.cpu` in your Deployment. HPA needs a "Request" value to calculate utilization percentage.
 **The Solution:** Always define CPU/Memory requests for every container.
 **Example:**
-```bash`
+```bash
 # Diagnose
 kubectl describe hpa <name> # Look for: "missing request for cpu"
 ```
@@ -1908,7 +1908,7 @@ kubectl describe hpa <name> # Look for: "missing request for cpu"
 **Why it happens:** Standard Deployments don't support Blue-Green natively.
 **The Solution:** Create two Deployments (`api-blue`, `api-green`). Use the Service's `selector` to flip the traffic.
 **Example:**
-```bash`
+```bash
 # Fix: Flip the Service selector
 kubectl patch svc api-service -p '{"spec":{"selector":{"version":"green"}}}'
 ```
@@ -1925,7 +1925,7 @@ kubectl patch svc api-service -p '{"spec":{"selector":{"version":"green"}}}'
 **Why it happens:** The scheduler just picked the node with the most free RAM, ignoring High Availability (HA).
 **The Solution:** Use `topologySpreadConstraints` to force pods across different Zones or Nodes.
 **Example:**
-```yaml`
+```yaml
 # Fix: High Availability Spreading
 topologySpreadConstraints:
 - maxSkew: 1
@@ -1968,7 +1968,7 @@ As a Senior Architect, I’ve found that the best way to learn Kubernetes is by 
 **Why it happens:** The `ReadinessProbe` is too simple (e.g., just checking if a port is open), so the Service sends traffic before the JVM is fully optimized or caches are loaded.
 **The Solution:** Use a more robust `ReadinessProbe` that hits a "warm-up" endpoint and use `minReadySeconds` to slow down the rollout.
 **Example:**
-```yaml`
+```yaml
 # Fix: Slow down traffic injection
 spec:
   minReadySeconds: 30
@@ -1988,7 +1988,7 @@ spec:
 **Why it happens:**The**Metrics Server** is either not installed in the cluster or the Pods are missing `resources.requests`.
 **The Solution:** Install Metrics Server and ensure every container has a CPU request.
 **Example:**
-```bash`
+```bash
 # Diagnose
 kubectl get apiservice v1beta1.metrics.k8s.io
 # Fix: Ensure requests exist
@@ -2003,7 +2003,7 @@ resources:
 **Why it happens:** The `revisionHistoryLimit` is set too high or left at default (usually 10).
 **The Solution:** Set a strict limit to keep your cluster metadata clean.
 **Example:**
-```yaml`
+```yaml
 # Fix: Clean up history
 spec:
   revisionHistoryLimit: 3
@@ -2022,7 +2022,7 @@ spec:
 **Why it happens:** The Service `targetPort` does not match the application's actual `containerPort`.
 **The Solution:** Align the ports in both YAMLs.
 **Example:**
-```yaml`
+```yaml
 # Fix: Port Alignment
 # Service YAML:
 targetPort: 8080 
@@ -2048,7 +2048,7 @@ containerPort: 8080
 **Why it happens:**You have a**PodDisruptionBudget (PDB)** with `minAvailable: 100%`. K8s cannot kill any old pods because it would violate the budget.
 **The Solution:** Set `minAvailable` to a lower percentage (e.g., 80%) or `maxUnavailable` to 1.
 **Example:**
-```yaml`
+```yaml
 # Fix: Relax the PDB
 spec:
   maxUnavailable: 1
@@ -2060,7 +2060,7 @@ spec:
 **Why it happens:** You set `requests` but no `limits`.
 **The Solution:** Enforce CPU `limits` to "throttle" pods that try to exceed their fair share.
 **Example:**
-```yaml`
+```yaml
 # Fix: Enforce Throttling
 resources:
   limits:
@@ -2107,7 +2107,7 @@ As a Senior Architect, **Phase 3: Persistence**is where the "safety" of your Fin
 **Why it happens:**The old Node hasn't released the cloud disk (AWS EBS/Azure Disk) yet. Since these are**ReadWriteOnce (RWO)**, the new Node is blocked from mounting it.
 **The Solution:** Force delete the old Pod or wait for the Cloud Provider's timeout. Use `ReadWriteMany` (EFS/NFS) only if your app supports it.
 **Example:**
-```bash`
+```bash
 # Fix: Manually clear the stuck pod
 kubectl delete pod db-0 --grace-period=0 --force
 ```
@@ -2119,7 +2119,7 @@ kubectl delete pod db-0 --grace-period=0 --force
 **Why it happens:**Your disk (PV) was created in**Zone A**, but the Scheduler tried to put your Pod in **Zone B**. Cloud disks cannot cross AZ boundaries.
 **The Solution:** Use `volumeBindingMode: WaitForFirstConsumer` in your StorageClass so the disk is created only *after* the Pod is scheduled.
 **Example:**
-```yaml`
+```yaml
 # Fix: StorageClass update
 volumeBindingMode: WaitForFirstConsumer
 ```
@@ -2130,7 +2130,7 @@ volumeBindingMode: WaitForFirstConsumer
 **Why it happens:**By design, K8s**does not** delete PVCs when a StatefulSet is deleted to prevent accidental data loss.
 **The Solution:** Manually delete the PVCs after you are sure the data is no longer needed.
 **Example:**
-```bash`
+```bash
 # Fix: Manual Cleanup
 kubectl delete pvc -l app=postgres
 ```
@@ -2141,7 +2141,7 @@ kubectl delete pvc -l app=postgres
 **Why it happens:**The physical disk grew, but the**Filesystem** (ext4/xfs) wasn't resized.
 **The Solution:** Ensure your StorageClass has `allowVolumeExpansion: true`. Often, a Pod restart is required to trigger the filesystem resize.
 **Example:**
-```bash`
+```bash
 # Fix: Check status
 kubectl get pvc <name> -o yaml # Look for 'FileSystemResizePending' condition
 ```
@@ -2161,7 +2161,7 @@ kubectl get pvc <name> -o yaml # Look for 'FileSystemResizePending' condition
 **Why it happens:** The volume is mounted as `root`, but the Postgres container runs as user `999`.
 **The Solution:** Use `securityContext.fsGroup` to tell K8s to change the ownership of the volume to the app's group.
 **Example:**
-```yaml`
+```yaml
 # Fix: Permission alignment
 securityContext:
   fsGroup: 999
@@ -2179,7 +2179,7 @@ securityContext:
 **Why it happens:** The StorageClass `reclaimPolicy` was set to `Delete` (the default).
 **The Solution:** Change the `reclaimPolicy` to `Retain` for production databases.
 **Example:**
-```yaml`
+```yaml
 # Fix: StorageClass safety
 reclaimPolicy: Retain
 ```
@@ -2190,7 +2190,7 @@ reclaimPolicy: Retain
 **Why it happens:** You created a Service, but it's not "Headless" (`clusterIP: None`). StatefulSets require a Headless Service to create DNS entries for individual pods.
 **The Solution:** Set `clusterIP: None` in the Service associated with the StatefulSet.
 **Example:**
-```yaml`
+```yaml
 # Fix: Headless Service
 spec:
   clusterIP: None
@@ -2225,7 +2225,7 @@ spec:
 **Why it happens:** Liveness probes start too early for "heavy" stateful apps.
 **The Solution:** Use a `startupProbe` to give the DB 10 minutes to recover before Liveness kicks in.
 **Example:**
-```yaml`
+```yaml
 # Fix: Recovery time
 startupProbe:
   failureThreshold: 30
@@ -2307,7 +2307,7 @@ As a Senior Architect, **Phase 4: Security & Networking** is where we move from 
 **Why it happens:** The Pod was using the `default` ServiceAccount, which was accidentally bound to the `cluster-admin` ClusterRole.
 **The Solution:**Use the**Principle of Least Privilege**. Create specific ServiceAccounts with limited Roles.
 **Example:**
-```bash`
+```bash
 # Diagnose: Check what a pod can do
 kubectl auth can-i delete namespaces --as=system:serviceaccount:default:frontend-sa
 ```
@@ -2318,7 +2318,7 @@ kubectl auth can-i delete namespaces --as=system:serviceaccount:default:frontend
 **Why it happens:**Kubernetes has a**Flat Network** by default. Every Pod can talk to every other Pod across all namespaces.
 **The Solution:**Implement a**Default Deny** Network Policy and explicitly allow only the Backend to talk to the DB.
 **Example:**
-```yaml`
+```yaml
 # Fix: Default Deny All Ingress
 spec:
   podSelector: {}
@@ -2333,7 +2333,7 @@ spec:
 **Why it happens:** **Secrets are NOT encrypted**; they are only Base64 encoded. Anyone with access to the YAML or the API can decode them instantly.
 **The Solution:**Use**Secrets Store CSI Driver** to integrate with AWS Secrets Manager or HashiCorp Vault.
 **Example:**
-```bash`
+```bash
 # Decode a secret easily
 echo "YWRtaW4xMjM=" | base64 --decode
 ```
@@ -2344,7 +2344,7 @@ echo "YWRtaW4xMjM=" | base64 --decode
 **Why it happens:** Their RBAC `Role` has `get` permissions on Pods but lacks the `pods/log` sub-resource permission.
 **The Solution:** Add `pods/log` to the `resources` list in the Role.
 **Example:**
-```yaml`
+```yaml
 # Fix: RBAC sub-resource
 - apiGroups: [""]
   resources: ["pods", "pods/log"]
@@ -2383,7 +2383,7 @@ echo "YWRtaW4xMjM=" | base64 --decode
 **Why it happens:** Network Policies were only applied within the `prod` namespace, but they didn't account for cross-namespace selectors.
 **The Solution:** Use `namespaceSelector` in your Network Policy to restrict traffic source namespaces.
 **Example:**
-```yaml`
+```yaml
 # Fix: Namespace restricted ingress
 ingress:
 - from:
@@ -2450,7 +2450,7 @@ ingress:
 **Why it happens:** The container filesystem is writable.
 **The Solution:** Set `readOnlyRootFilesystem: true` in the `securityContext`.
 **Example:**
-```yaml`
+```yaml
 securityContext:
   readOnlyRootFilesystem: true
 ```
@@ -2499,7 +2499,7 @@ As a Senior Architect, **Phase 5: Expert Reliability & Troubleshooting** is wher
 **Why it happens:** The Linux kernel's `conntrack` table is full. Every NAT connection (Service ClusterIP) uses an entry. High-concurrency apps (like your API Hub) can easily hit the default 256k limit.
 **The Solution:** Increase the `nf_conntrack_max` sysctl value on the worker nodes.
 **Example:**
-```bash`
+```bash
 # Fix: Increase kernel limit
 sysctl -w net.netfilter.nf_conntrack_max=1048576
 ```
@@ -2528,7 +2528,7 @@ sysctl -w net.netfilter.nf_conntrack_max=1048576
 **Why it happens:** The default Linux `ndots:5` setting. K8s tries to resolve `my-svc` as `my-svc.default.svc.cluster.local`, then `my-svc.svc.cluster.local`, etc., causing 4 unnecessary DNS failures before a hit.
 **The Solution:** Use FQDNs (ending with a `.`) or change the `dnsConfig` in the Pod spec to `ndots:1`.
 **Example:**
-```yaml`
+```yaml
 # Fix: Optimize DNS
 dnsConfig:
   options:
@@ -2583,7 +2583,7 @@ dnsConfig:
 **Why it happens:** The Scheduler prioritized "Image Locality" (picking a node that already had the image) over "High Availability."
 **The Solution:**Use**PodAntiAffinity** to force pods onto different nodes.
 **Example:**
-```yaml`
+```yaml
 # Fix: Anti-Affinity
 affinity:
   podAntiAffinity:

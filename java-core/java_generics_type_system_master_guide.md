@@ -80,7 +80,7 @@
 Imagine an airport baggage terminal before 2004 (Java 1.4):
 - Every suitcase is put into a plain black container (`Object`).
 - When you pick up your suitcase at baggage claim, you must peel open the black box and **guess** what's inside:
-```java`
+```java
 // Java 1.4 (No Generics)
 List list = new ArrayList();
 list.add("Hello World");
@@ -107,7 +107,7 @@ Developer Code: list.add(42) ──► Compiler: "STOP! You tagged this list as 
 ## 1.2 Generic Classes, Interfaces, Records & Standalone Methods
 
 ### Generic Class:
-```java`
+```java
 public class Box<T> {
     private T item;
 
@@ -117,7 +117,7 @@ public class Box<T> {
 ```
 
 ### Generic Record (Modern Java 17+):
-```java`
+```java
 public record Result<T, E>(T data, E error, boolean isSuccess) {
     public static <T, E> Result<T, E> ok(T data) {
         return new Result<>(data, null, true);
@@ -129,7 +129,7 @@ public record Result<T, E>(T data, E error, boolean isSuccess) {
 ```
 
 ### Standalone Generic Method:
-```java`
+```java
 public class ArrayUtils {
     // Generic type <T> declared on the method itself, completely independent of the class!
     public static <T> void swap(T[] array, int i, int j) {
@@ -145,7 +145,7 @@ public class ArrayUtils {
 ## 1.4 Bounded Type Parameters (`<T extends Number>`)
 
 If you want a generic parameter that only accepts numeric types:
-```java`
+```java
 public class NumericStats<T extends Number> {
     private final List<T> numbers = new ArrayList<>();
 
@@ -183,14 +183,14 @@ Sun chose **Type Erasure**.
 Let's inspect source code vs compiled bytecode using `javap -c`:
 
 ### Java Source Code:
-```java`
+```java
 List<String> list = new ArrayList<>();
 list.add("Hello");
 String s = list.get(0);
 ```
 
 ### Disassembled Bytecode (`javap -c`):
-```bytecode`
+```bytecode
 0: new           #2      // class java/util/ArrayList
 3: dup
 4: invokespecial #3      // Method java/util/ArrayList."<init>":()V
@@ -215,7 +215,7 @@ Notice:
 ## 2.3 Synthetic Bridge Methods: Preserving Polymorphism
 
 Consider this inheritance:
-```java`
+```java
 public interface Node<T> {
     void setData(T data);
 }
@@ -236,7 +236,7 @@ Because `setData(String)` does **not**match the signature `setData(Object)`, in 
 ### The Compiler's Solution: Synthetic Bridge Method
 `javac` automatically generates an invisible bridge method in `StringNode`:
 
-```bytecode`
+```bytecode
 // Emitted by javac inside StringNode.class
 public void setData(java.lang.Object data) { // Matches Node interface!
     // Cast argument to String and forward call to real method!
@@ -245,7 +245,7 @@ public void setData(java.lang.Object data) { // Matches Node interface!
 ```
 
 You can verify this bridge method via reflection:
-```java`
+```java
 for (Method m : StringNode.class.getDeclaredMethods()) {
     System.out.printf("Method: %-15s Bridge: %b Synthetic: %b%n",
             m.getName(), m.isBridge(), m.isSynthetic());
@@ -264,7 +264,7 @@ This is **false**!
 
 While generic types on local variables inside method bodies are erased, generic type declarations on **Classes, Fields, and Method Signatures**are permanently preserved in the `.class` file under the**`Signature` Attribute** in the constant pool!
 
-```java`
+```java
 public class UserService {
     private List<UserDto> users; // Generic type List<UserDto> IS PRESERVED in bytecode!
 
@@ -273,7 +273,7 @@ public class UserService {
 ```
 
 Reflection can read this metadata:
-```java`
+```java
 Field f = UserService.class.getDeclaredField("users");
 ParameterizedType pt = (ParameterizedType) f.getGenericType();
 System.out.println("Actual generic arg: " + pt.getActualTypeArguments()[0]);
@@ -311,7 +311,7 @@ System.out.println("Actual generic arg: " + pt.getActualTypeArguments()[0]);
 In Java 1.0 (before generics), arrays were made **covariant** so developers could write reusable algorithms like `Arrays.sort(Object[])`.
 
 However, array covariance has a fatal flaw:
-```java`
+```java
 Dog[] dogs = new Dog[5];
 Animal[] animals = dogs; // Allowed! Because arrays are covariant!
 
@@ -323,7 +323,7 @@ animals[0] = new Cat(); // Compiles without error!
 Because `dogs` physically holds `Dog` instances in memory, the JVM runtime checks every array store operation (`aastore`), throwing `ArrayStoreException`.
 
 **Generics learned from this mistake and were made strictly INVARIANT!**
-```java`
+```java
 List<Dog> dogs = new ArrayList<>();
 List<Animal> animals = dogs; // ❌ COMPILE ERROR! Java prevents the bug before it happens!
 ```
@@ -334,7 +334,7 @@ List<Animal> animals = dogs; // ❌ COMPILE ERROR! Java prevents the bug before 
 
 Use `? extends T` when your method only **reads** data from the collection:
 
-```java`
+```java
 // Method produces values from the list to compute a sum
 public static double sumOfList(List<? extends Number> list) {
     double sum = 0.0;
@@ -360,7 +360,7 @@ sumOfList(List.of(1.5, 2.5, 3.5));
 
 Use `? super T` when your method **writes (consumes)** data into the collection:
 
-```java`
+```java
 // Method consumes numbers and adds them into the destination
 public static void addNumbers(List<? super Integer> list) {
     list.add(1);  // Safe: Integer is compatible with Integer, Number, Object!
@@ -382,7 +382,7 @@ Joshua Bloch established the **PECS** rule in *Effective Java*:
 - **C**onsumer $\rightarrow$ `super` (If you write to it, use `? super T`)
 
 ### Canonical Example: `Collections.copy`
-```java`
+```java
 public static <T> void copy(List<? super T> dest, List<? extends T> src) {
     for (int i = 0; i < src.size(); i++) {
         dest.set(i, src.get(i)); // Reads from src (producer), writes to dest (consumer)
@@ -398,7 +398,7 @@ When you write `List<?>`, you are declaring a list of **unknown type**.
 You cannot add anything to `List<?>` (except `null`).
 
 ### The Capture Helper Idiom:
-```java`
+```java
 public class WildcardHelper {
     public static void reverse(List<?> list) {
         // list.set(i, list.get(j)); // ❌ Compile Error: Cannot set capture#1 of ?
@@ -423,7 +423,7 @@ public class WildcardHelper {
 ## 4.1 Recursive Type Bounds (`<T extends Comparable<T>>`)
 
 How do you enforce that an object can be compared against its own type?
-```java`
+```java
 public static <T extends Comparable<T>> T findMax(List<T> list) {
     if (list.isEmpty()) throw new IllegalArgumentException();
     T max = list.get(0);
@@ -437,7 +437,7 @@ public static <T extends Comparable<T>> T findMax(List<T> list) {
 ```
 
 Even more flexible with PECS:
-```java`
+```java
 public static <T extends Comparable<? super T>> T findMax(Collection<? extends T> coll) { ... }
 ```
 
@@ -446,13 +446,13 @@ public static <T extends Comparable<? super T>> T findMax(Collection<? extends T
 ## 4.2 Neal Gafter's Super Type Token Pattern (`TypeReference<T>`)
 
 Because generics are erased at runtime, you cannot do:
-```java`
+```java
 Type type = List<UserDto>.class; // ❌ COMPILE ERROR!
 ```
 
 Neal Gafter discovered a brilliant trick: **An anonymous subclass retains the generic type parameters of its superclass in the `.class` file's `Signature` attribute!**
 
-```java`
+```java
 public abstract class TypeReference<T> {
     private final Type type;
 
@@ -481,7 +481,7 @@ System.out.println("Reified Type: " + token.getType());
 Standard collections like `Map<K, V>` only allow a single type for all keys and values.
 A **Type-Safe Heterogeneous Container** allows mapping arbitrary types safely:
 
-```java`
+```java
 public class TypeSafeRegistry {
     private final Map<Class<?>, Object> values = new HashMap<>();
 
@@ -509,7 +509,7 @@ Integer num = registry.get(Integer.class);
 
 When creating hierarchical builders, standard builders lose their subclass type when chaining methods:
 
-```java`
+```java
 public abstract class AbstractEntityBuilder<T extends AbstractEntityBuilder<T>> {
     protected String id;
 
@@ -548,7 +548,7 @@ Because the JVM erases `T` to `Object` at runtime:
 2. `new T[10]` would allocate `new Object[10]`, which cannot be safely cast to `T[]` without risking `ClassCastException` down the line.
 
 ### Idiomatic Workarounds:
-```java`
+```java
 // Workaround 1: Pass Class<T> token
 public class Factory<T> {
     private final Class<T> type;
@@ -578,7 +578,7 @@ public static <T> T[] createArray(Class<T> componentType, int length) {
 
 When combining generics with varargs (`T...`), the JVM creates a backing generic array (`T[]`). Because generic arrays cannot be reified, this creates a **Heap Pollution** danger:
 
-```java`
+```java
 public class DangerousVarargs {
     // ❌ DANGEROUS: Heap Pollution!
     public static void pollute(List<String>... stringLists) {
@@ -594,7 +594,7 @@ Use `@SafeVarargs` only when the method:
 1. Does NOT store anything into the varargs array parameter.
 2. Does NOT allow the varargs array reference to escape to untrusted code.
 
-```java`
+```java
 @SafeVarargs
 public static <T> List<T> safeAsList(T... elements) {
     List<T> list = new ArrayList<>();
@@ -643,7 +643,7 @@ An order management microservice received JSON payloads, mapped them into a cach
 
 ### Root Cause Analysis (RCA):
 A developer deserialized a generic list using raw types:
-```java`
+```java
 // Defective Code
 List items = objectMapper.readValue(json, List.class);
 order.setItems(items);
@@ -652,7 +652,7 @@ Due to raw typing, Jackson deserialized JSON elements as `LinkedHashMap` instanc
 
 ### Prevention & Remediation:
 Always use Jackson's `TypeReference` when deserializing generic collections:
-```java`
+```java
 List<OrderItem> items = objectMapper.readValue(json, new TypeReference<List<OrderItem>>() {});
 ```
 
@@ -671,7 +671,7 @@ The ORM invoked the bridge method with invalid reflection parameters.
 
 ### Prevention & Remediation:
 Always filter out bridge and synthetic methods when performing reflection scanning:
-```java`
+```java
 if (method.isBridge() || method.isSynthetic()) {
     continue; // Skip compiler-generated synthetic bridge methods!
 }

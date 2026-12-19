@@ -59,7 +59,7 @@
 
 ## 2. Guide Architecture Overview
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph L8 ["Layer 8: Summary Matrix & CLI Directives"]
         direction LR
@@ -174,7 +174,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Guide Architecture Overview</summary>
 
-```text`
+```text
 ========================================================================================================================
                                      MAVEN & GRADLE BUILD ENGINE ARCHITECTURE
 ========================================================================================================================
@@ -214,7 +214,7 @@ flowchart TB
      - **Execution**: Executes *only* the specific tasks requested and their topological dependencies.
    - If Task C depends on Task A, Task B is never executed.
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph MAVEN ["Apache Maven: Strict Linear Sequential Phases"]
         direction LR
@@ -238,7 +238,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Execution Model Comparison</summary>
 
-```text`
+```text
 Maven Linear Pipeline vs Gradle Task DAG:
 Maven:  [ validate ] -> [ compile ] -> [ test ] -> [ package ] -> [ install ]
                           (Strict Linear Phase Order)
@@ -284,7 +284,7 @@ When two transitive dependencies require different versions of the same library:
   - Developers can enforce strict constraints or fail on conflict via:
     `configurations.all { resolutionStrategy.failOnVersionConflict() }`.
 
-```mermaid`
+```mermaid
 flowchart TD
     APP["App Root Project (Depth 1)"]
     LIBA["LibA (Depth 2)"]
@@ -322,7 +322,7 @@ flowchart TD
 <details>
 <summary>View Legacy ASCII Dependency Conflict Mediation Tree</summary>
 
-```text`
+```text
 Dependency Conflict Mediation:
 App
  ├── LibA ───> Jackson 2.9  (Depth 2)
@@ -344,7 +344,7 @@ Gradle selects: Jackson 2.15 (Highest version wins!)   -> SAFE!
 - **The BOM Pattern (`<dependencyManagement>`)**:
   - Acts as a centralized dependency registry without actually adding artifacts to the project classpath.
   - Imports the Spring Boot Dependencies BOM:
-    ```xml`
+    ```xml
     <dependencyManagement>
         <dependencies>
             <dependency>

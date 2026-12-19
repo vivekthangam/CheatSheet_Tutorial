@@ -71,39 +71,35 @@ In systems programming, hardware is not an abstract concept. Writing high-throug
 
 On modern 64-bit operating systems (x86_64, AArch64), each user-space process is granted an isolated **Virtual Address Space** (typically 48-bit or 57-bit addressing, providing 256 TB to 128 PB of virtual address space).
 
-```
-High Address (0x7FFFFFFFFFFF)
-┌─────────────────────────────────────────────────────────────┐
-│ Kernel Space (Privileged mapping - inaccessible to user)   │
-├─────────────────────────────────────────────────────────────┤
-│ Environment Variables & Command Line Arguments (argv/envp)  │
-├─────────────────────────────────────────────────────────────┤
-│ STACK SEGMENT (Automatic Storage)                          │
-│   - Grows DOWNWARDS toward lower addresses                  │
-│   - Stack Frames: Return addresses, local variables         │
-│   - Ultra-fast pointer arithmetic (%rsp subtraction)        │
-│   ▼                                                         │
-│                                                             │
-│                 [ UNMAPPED GUARD PAGES ]                    │
-│                                                             │
-│   ▲                                                         │
-│   - Grows UPWARDS toward higher addresses                   │
-│   - Managed by glibc malloc / ptmalloc / jemalloc / mimalloc│
-│   - Backed by brk/sbrk (small chunks) or mmap (large chunks)│
-│ HEAP SEGMENT (Dynamic Storage)                              │
-├─────────────────────────────────────────────────────────────┤
-│ BSS SEGMENT (Block Started by Symbol)                       │
-│   - Uninitialized global & static variables                 │
-│   - Zero-filled by kernel on page allocation (Demand Paging)│
-├─────────────────────────────────────────────────────────────┤
-│ DATA SEGMENT (Initialized)                                  │
-│   - Explicitly initialized global & static variables        │
-├─────────────────────────────────────────────────────────────┤
-│ TEXT SEGMENT (Code)                                         │
-│   - Executable machine instructions (Read-Only & Executable)│
-│   - Shared between processes running same binary            │
-└─────────────────────────────────────────────────────────────┘
-Low Address (0x0000000000400000)
+```mermaid
+flowchart TD
+    high["High Address (0x7FFFFFFFFFFF)"]
+    kernel["Kernel Space<br/>Privileged mapping - inaccessible to user"]
+    args["Environment Variables & Command Line Arguments (argv/envp)"]
+    stack["STACK SEGMENT (Automatic Storage)<br/>- Grows DOWNWARDS toward lower addresses<br/>- Stack Frames: Return addresses, local variables<br/>- Ultra-fast pointer arithmetic (%rsp subtraction)"]
+    guard["UNMAPPED GUARD PAGES"]
+    heap["HEAP SEGMENT (Dynamic Storage)<br/>- Grows UPWARDS toward higher addresses<br/>- Managed by glibc malloc / ptmalloc / jemalloc / mimalloc<br/>- Backed by brk/sbrk (small chunks) or mmap (large chunks)"]
+    bss["BSS SEGMENT (Block Started by Symbol)<br/>- Uninitialized global & static variables<br/>- Zero-filled by kernel on page allocation (Demand Paging)"]
+    data["DATA SEGMENT (Initialized)<br/>- Explicitly initialized global & static variables"]
+    text["TEXT SEGMENT (Code)<br/>- Executable machine instructions (Read-Only & Executable)<br/>- Shared between processes running same binary"]
+    low["Low Address (0x0000000000400000)"]
+
+    high --> kernel --> args --> stack
+    stack -->|"Grows Downwards"| guard
+    heap -->|"Grows Upwards"| guard
+    heap --> bss --> data --> text --> low
+
+    classDef addr fill:#0f172a,stroke:#94a3b8,stroke-width:1px,color:#cbd5e1
+    classDef kernelStyle fill:#31102f,stroke:#ec4899,stroke-width:2px,color:#fdf2f8
+    classDef memSeg fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef guardStyle fill:#451a03,stroke:#f59e0b,stroke-width:2px,stroke-dasharray:5 5,color:#fef3c7
+    classDef codeSeg fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+
+    class high,low addr
+    class kernel kernelStyle
+    class args,stack,heap,bss,data memSeg
+    class guard guardStyle
+    class text codeSeg
 ```
 
 ---
@@ -120,22 +116,28 @@ Low Address (0x0000000000400000)
 
 Modern processors do not read individual bytes from system RAM; they fetch memory in discrete **Cache Lines**(typically**64 bytes**).
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      L1 Data Cache (32-64 KB, ~1 ns)         │
-│                            │                                │
-│                      L2 Unified Cache (512 KB - 1 MB, ~3 ns)│
-│                            │                                │
-│                      L3 Shared LLC Cache (16-64 MB, ~12 ns) │
-│                            │                                │
-│                      System RAM (DDR5, ~60-80 ns)           │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    l1["L1 Data Cache (32-64 KB, ~1 ns)"]
+    l2["L2 Unified Cache (512 KB - 1 MB, ~3 ns)"]
+    l3["L3 Shared LLC Cache (16-64 MB, ~12 ns)"]
+    ram["System RAM (DDR5, ~60-80 ns)"]
+
+    l1 --> l2 --> l3 --> ram
+
+    classDef fast fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+    classDef mid fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef slow fill:#31102f,stroke:#f43f5e,stroke-width:2px,color:#fff1f2
+
+    class l1 fast
+    class l2,l3 mid
+    class ram slow
 ```
 
 ### The False Sharing Disaster:
 When two independent threads on different CPU cores modify distinct variables that reside within the **same 64-byte cache line**, the CPU's cache-coherence protocol (MESI/MOESI) forces the cache line to bounce between cores across the interconnect bus, destroying multi-threaded scalability.
 
-```cpp`
+```cpp
 #include <new>
 
 // DEFECTIVE: Both variables share a single 64-byte cache line
@@ -161,7 +163,7 @@ struct HardenedQueue {
 
 ### Pointer Arithmetic:
 Pointer incrementing (`ptr++`) scales strictly by the byte size of the underlying type (`sizeof(*ptr)`):
-```c`
+```c
 int arr[5] = {10, 20, 30, 40, 50};
 int *p = arr;
 p = p + 2; // Advances address by 2 * sizeof(int) = 8 bytes -> Points to arr[2] (30)
@@ -169,14 +171,14 @@ p = p + 2; // Advances address by 2 * sizeof(int) = 8 bytes -> Points to arr[2] 
 
 ### Double Pointers (`**ptr`):**
 Essential for modifying the caller's pointer address inside a function (e.g., linked list node insertions or memory reallocations):
-```c`
+```c
 void allocate_buffer(char **buf_ptr, size_t size) {
     *buf_ptr = (char *)malloc(size); // Modifies caller's pointer variable
 }
 ```
 
 ### Function Pointers & Callback Architecture:
-```c`
+```c
 // Function signature: int (*)(const void*, const void*)
 int compare_integers(const void *a, const void *b) {
     int arg1 = *(const int *)a;
@@ -195,7 +197,7 @@ qsort(arr, 5, sizeof(int), compare_integers);
 ### Struct Memory Alignment & Padding:
 Compilers insert padding bytes between struct members to satisfy hardware alignment constraints (e.g., a 4-byte `int` must reside on an address divisible by 4; an 8-byte pointer must reside on an address divisible by 8):
 
-```c`
+```c
 // Size: 24 bytes (Wasted 11 bytes due to alignment padding!)
 struct Inefficient {
     char a;      // 1 byte + 7 bytes padding
@@ -212,7 +214,7 @@ struct Optimal {
 ```
 
 ### Unions & Safe Type Punning via `std::bit_cast` (C++20):
-```cpp`
+```cpp
 #include <bit>
 #include <cstdint>
 
@@ -233,7 +235,7 @@ uint32_t raw_bits = std::bit_cast<uint32_t>(f);
 ### Move Semantics (`std::move`):
 `std::move` does not move anything; it is a **pure compile-time static cast to an rvalue reference (`T&&`)**, signaling to the compiler that the resource may be pilfered without copying.
 
-```cpp`
+```cpp
 #include <utility>
 #include <vector>
 
@@ -266,7 +268,7 @@ public:
 
 ## 2.4 Compile-Time Metaprogramming: `constexpr`, `consteval`, Concepts & Constraints
 
-```cpp`
+```cpp
 #include <concepts>
 #include <type_traits>
 
@@ -317,7 +319,7 @@ When a program requests memory via `malloc(size)`:
 
 ## 3.2 Memory Alignment (`alignof`, `alignas`, `posix_memalign`, padding & packing)
 
-```cpp`
+```cpp
 #include <cstdlib>
 #include <iostream>
 
@@ -344,7 +346,7 @@ int main() {
   - `operator new(size)`: Allocates raw uninitialized memory on the heap (like `malloc`).
   - `new Expression`: 1) Calls `operator new` to get memory, 2) Invokes the constructor via **Placement New** at that memory address.
 - **Placement New**: Constructs an object in a pre-allocated memory buffer without allocating new heap memory:
-  ```cpp`
+  ```cpp
   alignas(alignof(MyClass)) char buffer[sizeof(MyClass)];
   MyClass* obj = new (buffer) MyClass("parameter"); // Construct in-place
   obj->~MyClass();                                   // Explicit destructor invocation
@@ -354,16 +356,26 @@ int main() {
 
 ## 3.4 Smart Pointers Deep Dive: `std::unique_ptr`, `std::shared_ptr` Control Block, `std::weak_ptr`
 
-```
-std::shared_ptr<Widget> sp ──► [ Pointer to Widget ] ──► Heap Memory (Widget)
-                              [ Pointer to Control Block ]
-                                         │
-                                         ▼
-                              ┌─────────────────────────┐
-                              │ Strong Reference Count  │
-                              │ Weak Reference Count    │
-                              │ Custom Deleter & Alloc  │
-                              └─────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph sp["std::shared_ptr&lt;Widget&gt;"]
+        pObj["Pointer to Widget"]
+        pCtrl["Pointer to Control Block"]
+    end
+
+    widget["Heap Memory (Widget)"]
+    ctrl["Control Block<br/>- Strong Reference Count<br/>- Weak Reference Count<br/>- Custom Deleter & Alloc"]
+
+    pObj --> widget
+    pCtrl --> ctrl
+
+    classDef ptr fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef heap fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+    classDef meta fill:#312e81,stroke:#818cf8,stroke-width:2px,color:#eef2ff
+
+    class pObj,pCtrl ptr
+    class widget heap
+    class ctrl meta
 ```
 - **`std::unique_ptr<T>`**: Zero runtime overhead. Exactly the same size as a raw pointer ($8$ bytes on 64-bit). Exclusive ownership enforced at compile-time (copy constructor deleted; move constructor enabled).
 - **`std::shared_ptr<T>`**: 16 bytes (two 8-byte pointers: one to the object, one to the heap-allocated Control Block). Reference count increments/decrements are **atomic** (`lock xadd` instructions), incurring CPU cache synchronization costs.
@@ -383,7 +395,7 @@ In low-latency systems (HFT, game engines, embedded devices), general-purpose `m
 
 ## 3.6 Memory Sanitizers & Profiling: ASan, Valgrind, UBSan, LSan
 
-```bash`
+```bash
 # Compile with LLVM/Clang AddressSanitizer and UndefinedBehaviorSanitizer
 clang++ -O1 -g -fsanitize=address,undefined,leak -fno-omit-frame-pointer main.cpp -o main
 ./main  # Instantly crashes with line-numbered forensic report on memory bugs!
@@ -396,7 +408,7 @@ clang++ -O1 -g -fsanitize=address,undefined,leak -fno-omit-frame-pointer main.cp
 ## 4.1 Linked Lists: Singly, Doubly, Circular & The Memory-Efficient XOR Linked List
 
 ### 1. In-Place Singly Linked List Reversal ($O(N)$ Time, $O(1)$ Space):
-```cpp`
+```cpp
 struct ListNode {
     int val;
     ListNode* next;
@@ -417,7 +429,7 @@ ListNode* reverseList(ListNode* head) {
 ```
 
 ### 2. Floyd's Tortoise and Hare Cycle Detection:
-```cpp`
+```cpp
 bool hasCycle(ListNode* head) {
     ListNode* slow = head;
     ListNode* fast = head;
@@ -432,7 +444,7 @@ bool hasCycle(ListNode* head) {
 
 ### 3. XOR Linked List (Bidirectional with 1 Pointer per Node):
 Stores `prev ^ next` as `uintptr_t`. Traversal in either direction recovers the adjacent address via XORing the known previous pointer:
-```cpp`
+```cpp
 #include <cstdint>
 
 struct XORNode {
@@ -490,18 +502,26 @@ A complete binary tree mapped into a contiguous array:
 
 ## 4.6 Hash Tables: Separate Chaining vs. Open Addressing (Linear Probing, Robin Hood Hashing)
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                 HASH COLLISION STRATEGIES                   │
-├──────────────────────────┬──────────────────────────────────┤
-│ Separate Chaining (STL)  │ Array of linked lists / red-black│
-│ (std::unordered_map)     │ trees. Cache-unfriendly!         │
-├──────────────────────────┼──────────────────────────────────┤
-│ Open Addressing          │ Flat array. Cache-friendly SIMD. │
-│ - Linear Probing         │ Clusters of consecutive entries. │
-│ - Robin Hood Hashing     │ Steals from rich (low displacement)│
-│                          │ to give to poor (high disp).     │
-└──────────────────────────┴──────────────────────────────────┘
+```mermaid
+ flowchart LR
+    root["HASH COLLISION STRATEGIES"]
+    sc["Separate Chaining (STL std::unordered_map)<br/>Array of linked lists / red-black trees<br/>Cache-unfriendly!"]
+    oa["Open Addressing<br/>Flat array, cache-friendly SIMD"]
+    lp["Linear Probing<br/>Clusters of consecutive entries"]
+    rh["Robin Hood Hashing<br/>Steals from rich (low displacement)<br/>to give to poor (high displacement)"]
+
+    root --> sc
+    root --> oa
+    oa --> lp
+    oa --> rh
+
+    classDef header fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef warn fill:#451a03,stroke:#f59e0b,stroke-width:2px,color:#fef3c7
+    classDef good fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+
+    class root header
+    class sc warn
+    class oa,lp,rh good
 ```
 
 ---
@@ -522,14 +542,26 @@ A complete binary tree mapped into a contiguous array:
 
 ## 5.2 Dynamic Dispatch Internals: `vptr`, `vtable` Layout, Virtual Destructors & Object Slicing
 
-```
-Object Instance in Heap / Stack
-┌───────────────────────────┐
-│ vptr (8-byte pointer)     │ ──► VTABLE (Read-Only Data Segment)
-├───────────────────────────┤      ┌───────────────────────────────┐
-│ Member Data: int id       │      │ Offset 0: &Derived::render()  │
-│ Member Data: double price │      │ Offset 8: &Derived::~Derived()│
-└───────────────────────────┘      └───────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph obj["Object Instance (Heap / Stack)"]
+        vptr["vptr (8-byte pointer)"]
+        m1["Member Data: int id"]
+        m2["Member Data: double price"]
+    end
+
+    subgraph vtable["VTABLE (Read-Only Data Segment)"]
+        vt0["Offset 0: &Derived::render()"]
+        vt8["Offset 8: &Derived::~Derived()"]
+    end
+
+    vptr --> vtable
+
+    classDef objStyle fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef vtStyle fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+
+    class vptr,m1,m2 objStyle
+    class vt0,vt8 vtStyle
 ```
 
 ### The Virtual Destructor Mandatory Rule:
@@ -539,7 +571,7 @@ If a class contains at least one `virtual` function, its destructor **MUST BE DE
 
 ## 5.3 Template Metaprogramming: Specialization, SFINAE (`std::enable_if`) & Variadics
 
-```cpp`
+```cpp
 #include <iostream>
 #include <type_traits>
 
@@ -561,7 +593,7 @@ void serialize(T value) {
 
 CRTP achieves compile-time polymorphism **without the 8-byte `vptr` overhead or virtual function indirect dispatch branch penalties**:
 
-```cpp`
+```cpp
 template<typename Derived>
 class BaseProcessor {
 public:
@@ -588,7 +620,7 @@ public:
 - **`std::thread` Danger**: If an `std::thread` object is destructed while still `joinable()` (neither `.join()` nor `.detach()` called), it immediately terminates the entire program by calling `std::terminate()`.
 - **`std::jthread` (C++20)**: Automatically joins in its destructor (RAII) and supports cooperative cancellation tokens (`std::stop_token`):
 
-```cpp`
+```cpp
 #include <chrono>
 #include <iostream>
 #include <thread>
@@ -611,7 +643,7 @@ int main() {
 
 ## 6.2 Synchronization Primitives: `std::mutex`, `std::shared_mutex`, `std::condition_variable`
 
-```cpp`
+```cpp
 #include <condition_variable>
 #include <mutex>
 #include <queue>
@@ -660,7 +692,7 @@ Modern out-of-order CPUs and optimizing compilers aggressively reorder read and 
 
 ## Blueprint 1: High-Performance Fixed-Block Memory Pool Allocator in C++
 
-```cpp`
+```cpp
 #include <cstddef>
 #include <cstdint>
 #include <new>
@@ -713,7 +745,7 @@ public:
 
 ## Blueprint 2: Lock-Free Single-Producer Single-Consumer (SPSC) Queue
 
-```cpp`
+```cpp
 #include <atomic>
 #include <cstddef>
 #include <optional>
@@ -764,7 +796,7 @@ public:
 
 ## Blueprint 3: Production Doubly Linked List with Sentinel Nodes & Iterators
 
-```cpp`
+```cpp
 #include <cstddef>
 #include <utility>
 
@@ -833,7 +865,7 @@ public:
 
 ## Blueprint 4: Custom Dynamic Vector with Placement New & Move Optimization
 
-```cpp`
+```cpp
 #include <cstddef>
 #include <new>
 #include <utility>
@@ -900,126 +932,88 @@ public:
 
 ## Incident 1: The Use-After-Free (UAF) Heap Corruption Security Exploit
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ TIME: 14:22 UTC | SEVERITY: SEV-1 | OUTAGE: REMOTE CODE EXECUTION (RCE)     │
-│ SYSTEM: High-Throughput Packet Parsing Gateway                              │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ THE DEFECTIVE CODE:                                                         │
-│   void handle_session(Session* s) {                                         │
-│       if (s->is_expired()) {                                                │
-│           delete s; // Free session memory                                  │
-│       }                                                                     │
-│       audit_log(s->client_ip); // <--- FATAL USE-AFTER-FREE!               │
-│   }                                                                         │
-│                                                                             │
-│ ROOT CAUSE:                                                                 │
-│ After `delete s` was executed, the memory address was returned to the heap  │
-│ allocator's bin list.                                                       │
-│ Under concurrent network traffic, another thread immediately allocated a new│
-│ `PacketPayload` object into that exact same address.                        │
-│ When `s->client_ip` was accessed, it read attacker-crafted packet data as a│
-│ function pointer, enabling arbitrary instruction pointer redirection!       │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ REMEDIATION:                                                                │
-│ 1. Convert raw owning pointers to `std::unique_ptr<Session>`.               │
-│ 2. Nullify pointers immediately upon deletion (`s = nullptr;`).             │
-│ 3. Enforce AddressSanitizer (`-fsanitize=address`) in continuous testing.   │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    hdr["INCIDENT: SEV-1 | 14:22 UTC | REMOTE CODE EXECUTION (RCE)<br/>System: High-Throughput Packet Parsing Gateway"]
+    code["Defective Code:<br/>if (s-&gt;is_expired()) delete s;<br/>audit_log(s-&gt;client_ip); // FATAL USE-AFTER-FREE!"]
+    cause["Root Cause:<br/>Freed session memory returned to heap bin list.<br/>Concurrent thread allocated PacketPayload at same address.<br/>s-&gt;client_ip read attacker data as function pointer -> RCE."]
+    fix["Remediation:<br/>1. Use std::unique_ptr&lt;Session&gt;<br/>2. Nullify deleted pointers (s = nullptr)<br/>3. Enforce AddressSanitizer (-fsanitize=address)"]
+
+    hdr --> code --> cause --> fix
+
+    classDef sev fill:#4c0519,stroke:#f43f5e,stroke-width:2px,color:#fff1f2
+    classDef box fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef fixStyle fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+
+    class hdr sev
+    class code,cause box
+    class fix fixStyle
 ```
 
 ---
 
 ### Incident 2: The Non-Virtual Destructor Polymorphic Memory Leak Disaster
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ TIME: 08:15 UTC | SEVERITY: SEV-1 | OUTAGE: KERNEL OOM KILL IN 48 HOURS     │
-│ SYSTEM: Algorithmic Order Matching Engine (C++)                             │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ THE DEFECTIVE CODE:                                                         │
-│   class BaseOrder {                                                         │
-│   public:                                                                   │
-│       virtual void execute() = 0;                                           │
-│       ~BaseOrder() {} // <--- FATAL: NON-VIRTUAL DESTRUCTOR!               │
-│   };                                                                        │
-│   class CryptoLimitOrder : public BaseOrder {                               │
-│       std::vector<Transaction> audit_trail; // Heap allocated memory       │
-│   };                                                                        │
-│   BaseOrder* order = new CryptoLimitOrder();                                │
-│   delete order; // Invokes BaseOrder::~BaseOrder(), NOT derived destructor! │
-│                                                                             │
-│ ROOT CAUSE:                                                                 │
-│ Because `~BaseOrder()` was not declared `virtual`, the compiler resolved the│
-│ destructor call statically to `BaseOrder`.                                  │
-│ The derived `CryptoLimitOrder` destructor was completely bypassed. The      │
-│ `audit_trail` dynamic vector was never freed, silently leaking 800 MB per   │
-│ hour until the Linux kernel OOM-killer terminated the trading engine.       │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ REMEDIATION:                                                                │
-│ Always declare base class destructors virtual:                              │
-│   virtual ~BaseOrder() = default;                                           │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    hdr["INCIDENT: SEV-1 | 08:15 UTC | KERNEL OOM KILL IN 48 HOURS<br/>System: Algorithmic Order Matching Engine (C++)"]
+    code["Defective Code:<br/>class BaseOrder { ~BaseOrder() {} }; // Non-virtual!<br/>BaseOrder* order = new CryptoLimitOrder();<br/>delete order; // Derived destructor bypassed!"]
+    cause["Root Cause:<br/>Static destructor resolution invoked BaseOrder::~BaseOrder().<br/>Derived audit_trail vector never freed.<br/>Silently leaked 800 MB/hour until Linux OOM-killer terminated process."]
+    fix["Remediation:<br/>Always declare base class destructors virtual:<br/>virtual ~BaseOrder() = default;"]
+
+    hdr --> code --> cause --> fix
+
+    classDef sev fill:#4c0519,stroke:#f43f5e,stroke-width:2px,color:#fff1f2
+    classDef box fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef fixStyle fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+
+    class hdr sev
+    class code,cause box
+    class fix fixStyle
 ```
 
 ---
 
 ### Incident 3: Multithreaded Iterator Invalidation & Reallocation Crash
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ TIME: 19:45 UTC | SEVERITY: SEV-1 | OUTAGE: SEGMENTATION FAULT (SIGSEGV)    │
-│ SYSTEM: Real-Time Telemetry Cache Engine                                    │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ THE DEFECTIVE CODE:                                                         │
-│   std::vector<SensorReading> telemetry_buffer;                              │
-│   // Thread 1: Iterating over readings                                     │
-│   for (auto it = telemetry_buffer.begin(); it != telemetry_buffer.end();++it)│
-│       transmit(*it);                                                        │
-│   // Thread 2: Concurrently inserting readings                             │
-│   telemetry_buffer.push_back(new_reading);                                  │
-│                                                                             │
-│ ROOT CAUSE:                                                                 │
-│ When `telemetry_buffer` exceeded its capacity during Thread 2's `push_back`,│
-│ `std::vector` allocated a new, larger memory block and freed the old one.   │
-│ Thread 1's active iterator was left pointing to deallocated memory. On the  │
-│ next iteration step (`++it`), it dereferenced an invalid pointer, triggering│
-│ an instant SIGSEGV segmentation fault.                                      │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ REMEDIATION:                                                                │
-│ 1. Synchronize read/write access via `std::shared_mutex` (readers/writers). │
-│ 2. Use thread-safe lock-free queues or pre-reserve capacity (`reserve()`).  │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    hdr["INCIDENT: SEV-1 | 19:45 UTC | SEGMENTATION FAULT (SIGSEGV)<br/>System: Real-Time Telemetry Cache Engine"]
+    code["Defective Code:<br/>Thread 1: for (it = buf.begin(); it != buf.end(); ++it) transmit(*it);<br/>Thread 2: buf.push_back(new_reading); // Concurrent reallocation!"]
+    cause["Root Cause:<br/>push_back() exceeded vector capacity, allocating new block and freeing old one.<br/>Thread 1 iterator pointed to freed memory.<br/>Next ++it dereferenced invalid pointer -> instant SIGSEGV."]
+    fix["Remediation:<br/>1. Synchronize read/write via std::shared_mutex<br/>2. Use lock-free queues or pre-reserve capacity (reserve())"]
+
+    hdr --> code --> cause --> fix
+
+    classDef sev fill:#4c0519,stroke:#f43f5e,stroke-width:2px,color:#fff1f2
+    classDef box fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef fixStyle fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+
+    class hdr sev
+    class code,cause box
+    class fix fixStyle
 ```
 
 ---
 
 ### Incident 4: Stack Buffer Overflow & Stack Smashing Return-Address Overwrite
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ TIME: 22:30 UTC | SEVERITY: SEV-1 | OUTAGE: CRASH ON MALFORMED HTTP PACKET │
-│ SYSTEM: Embedded C Web Server                                               │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ THE DEFECTIVE CODE:                                                         │
-│   void parse_http_header(const char *raw_request) {                         │
-│       char path_buffer[128];                                                │
-│       strcpy(path_buffer, raw_request); // Unbounded copy!                  │
-│   }                                                                         │
-│                                                                             │
-│ ROOT CAUSE:                                                                 │
-│ A client sent an HTTP request with a 512-byte URI.                          │
-│ `strcpy` copied past the 128-byte boundary of `path_buffer` on the stack,   │
-│ overwriting the stack canary and the stored **Saved Base Pointer (RBP)**    │
-│ and **Saved Return Address (RIP)** on the stack frame.                      │
-│ When `parse_http_header` executed `ret`, the CPU attempted to jump to the   │
-│ overwritten address, crashing the process or allowing arbitrary code exec.  │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ REMEDIATION:                                                                │
-│ 1. Replace unsafe functions (`strcpy`, `sprintf`) with bounded equivalents: │
-│    `strncpy`, `snprintf`, or C++ `std::string_view`.                        │
-│ 2. Enable compiler stack-protector: `-fstack-protector-strong`.             │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    hdr["INCIDENT: SEV-1 | 22:30 UTC | CRASH ON MALFORMED HTTP PACKET<br/>System: Embedded C Web Server"]
+    code["Defective Code:<br/>void parse_http_header(const char *raw_request) {<br/>  char path_buffer[128];<br/>  strcpy(path_buffer, raw_request); // Unbounded copy!<br/>}"]
+    cause["Root Cause:<br/>512-byte URI overflowed 128-byte stack buffer.<br/>Overwrote stack canary, Saved Base Pointer (RBP), and Saved Return Address (RIP).<br/>ret jumped to corrupted address -> crash / RCE."]
+    fix["Remediation:<br/>1. Replace strcpy/sprintf with bounded strncpy, snprintf, or std::string_view<br/>2. Enable compiler stack-protector (-fstack-protector-strong)"]
+
+    hdr --> code --> cause --> fix
+
+    classDef sev fill:#4c0519,stroke:#f43f5e,stroke-width:2px,color:#fff1f2
+    classDef box fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef fixStyle fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+
+    class hdr sev
+    class code,cause box
+    class fix fixStyle
 ```
 
 ---

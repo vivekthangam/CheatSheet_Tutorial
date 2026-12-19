@@ -272,7 +272,7 @@ An attacker captures a valid signed webhook payload on the network and replays i
 ## 2.6 Full Working Code: Complete Consumer (Receiver) & Producer (Dispatcher)
 
 ### Part A: The Consumer (Receiver) — Your Backend Server
-```typescript`
+```typescript
 // src/webhooks/consumer.ts
 import express, { Request, Response } from 'express';
 import crypto from 'crypto';
@@ -364,7 +364,7 @@ app.listen(PORT, () => {
 ---
 
 ### Part B: The Producer (Dispatcher) — Simulating Stripe / GitHub
-```typescript`
+```typescript
 // src/webhooks/producer.ts
 import crypto from 'crypto';
 
@@ -430,7 +430,7 @@ await dispatchWebhook(paymentEvent);
 ## 2.7 Concrete Wire Inputs & Outputs (Headers, Payloads, Fast-Ack & Tampering Logs)
 
 ### 1. The HTTP Request Over the Wire (Input)
-```http`
+```http
 POST /api/v1/webhooks/payments HTTP/1.1
 Host: localhost:3000
 Content-Type: application/json
@@ -451,7 +451,7 @@ X-Webhook-Timestamp: 1773456000
 ```
 
 ### 2. The Fast-Ack Response (Output)
-```http`
+```http
 HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
 Content-Length: 39
@@ -463,7 +463,7 @@ Content-Length: 39
 ```
 
 ### 3. Receiver Terminal Execution Logs
-```text`
+```text
 🚀 Webhook Receiver running at http://localhost:3000/api/v1/webhooks/payments
 
 ✅ [VERIFIED WEBHOOK] Event Type: payment_intent.succeeded | ID: evt_98a72b01c4
@@ -479,7 +479,7 @@ Content-Length: 39
 
 ### 4. Tampering Attempt Output
 If an attacker intercepts the request and alters `"amount": 4999` to `"amount": 10`:
-```text`
+```text
 ❌ Invalid Signature: Potential tampering or wrong secret key!
 HTTP 401 Unauthorized: {"error": "Cryptographic signature mismatch"}
 ```
@@ -504,7 +504,7 @@ HTTP 401 Unauthorized: {"error": "Cryptographic signature mismatch"}
     (Asynchronous Worker Processes Event in Background)
 ```
 
-```typescript`
+```typescript
 // Production Fast-Ack Receiver Controller with Redis Queue
 app.post(
   '/api/v1/webhooks/incoming',
@@ -561,7 +561,7 @@ $$t\_{\text{retry}} = \min(t\_{\text{max}}, t\_{\text{base}} \times 2^{\text{att
 
 Network retries guarantee **At-Least-Once Delivery**. Therefore, duplicate webhook delivery is an absolute certainty in production. Receivers must maintain an **Idempotency Store**:
 
-```typescript`
+```typescript
 // src/webhooks/idempotency.ts
 export class WebhookDeduplicator {
   constructor(private readonly redis: any) {}
@@ -582,13 +582,13 @@ When developing on `localhost:3000`, external platforms like Stripe or GitHub ca
 
 Use one of these three industry-standard tools:
 1. **ngrok**: Creates a secure public tunnel to your local port:
-   ```bash`
+   ```bash
    ngrok http 3000
    # Forwarding: https://3a9f-84-11-20.ngrok-free.app -> http://localhost:3000
    # Paste that public URL into the Stripe or GitHub webhook settings!
    ```
 1. **Stripe CLI**: Forwards real Stripe events directly to your local endpoint:
-   ```bash`
+   ```bash
    stripe listen --forward-to localhost:3000/api/v1/webhooks/payments
    ```
 1. **Webhook.site**: A free browser-based test receiver where you can inspect incoming headers and JSON payloads before writing any code.
@@ -670,7 +670,7 @@ Instead of copying bytes, ownership of the memory buffer is transferred instanta
 - **Time Complexity**: $O(1)$ constant time (sub-millisecond, whether the buffer is 10 KB or 1 GB!).
 - **Invariant**: The original thread loses all access to the transferred object (`byteLength` becomes 0).
 
-```typescript`
+```typescript
 // MAIN THREAD: Generating 50,000,000 Float32 elements (200 Megabytes)
 const largeBuffer = new Float32Array(50_000_000);
 
@@ -695,7 +695,7 @@ When two threads need to read and write the exact same memory simultaneously wit
 > [!IMPORTANT]
 > **Spectre Security Requirement**: To use `SharedArrayBuffer`, your web server MUST serve the following HTTP response headers to enable cross-origin isolation:
 >
-```http`
+```http
 > Cross-Origin-Opener-Policy: same-origin
 > Cross-Origin-Embedder-Policy: require-corp
 > ```
@@ -703,7 +703,7 @@ When two threads need to read and write the exact same memory simultaneously wit
 ### Race Conditions and the `Atomics` Object
 When two threads modify shared memory, hardware race conditions occur. The `Atomics` global object provides hardware-enforced thread-safe operations:
 
-```typescript`
+```typescript
 // Shared Memory Allocation
 const sharedBuffer = new SharedArrayBuffer(1024); // 1024 bytes
 const sharedInt32 = new Int32Array(sharedBuffer);
@@ -724,7 +724,7 @@ Atomics.add(sharedInt32, 0, 1);
 
 Traditionally, HTML `<canvas>` elements could only be drawn on the main thread because they were bound to the DOM. `OffscreenCanvas` decouples the canvas rendering context from the DOM tree, enabling full 60 FPS WebGL / 2D rendering entirely inside a background Web Worker!
 
-```typescript`
+```typescript
 // MAIN THREAD: Transferring Canvas Control
 const canvas = document.getElementById('renderCanvas') as HTMLCanvasElement;
 const offscreen = canvas.transferControlToOffscreen();
@@ -752,7 +752,7 @@ self.onmessage = (event) => {
 
 Managing raw `worker.postMessage()` and `self.onmessage` string matching becomes unmaintainable in enterprise codebases. The **Comlink RPC Pattern** uses JavaScript `Proxy` objects to turn worker methods into asynchronous RPC calls:
 
-```typescript`
+```typescript
 // src/workers/math.worker.ts
 import * as Comlink from 'comlink';
 
@@ -846,7 +846,7 @@ PEER A (Alice)                        SIGNALING SERVER                         P
 
 ### Anatomy of an SDP Document
 SDP is a text-based contract describing media codecs, encryption fingerprints, and network transports:
-```text`
+```text
 v=0
 o=- 48219412 2 IN IP4 127.0.0.1
 s=-
@@ -906,7 +906,7 @@ Unlike WebSockets (which run over TCP and suffer from Head-of-Line blocking), `R
 - **`ordered: false`**: Packets arrive out-of-order without blocking subsequent packets (critical for multiplayer games).
 - **`maxRetransmits: 0`**: Unreliable delivery (like raw UDP), ideal for high-frequency player coordinates.
 
-```typescript`
+```typescript
 // Creating an Unreliable, Unordered Ultra-Fast Data Channel
 const peerConnection = new RTCPeerConnection({
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
@@ -968,7 +968,7 @@ When a mobile phone leaves home Wi-Fi and switches to cellular 5G, the physical 
 ## 4.8 Full Working Code: Complete End-to-End P2P Implementation
 
 ### 1. The WebSocket Signaling Server (`signaling.ts`)
-```typescript`
+```typescript
 import { WebSocketServer, WebSocket } from 'ws';
 
 const wss = new WebSocketServer({ port: 8080 });
@@ -1002,7 +1002,7 @@ wss.on('connection', (ws) => {
 ```
 
 ### 2. Peer A: Caller (Offer Creator) (`peerA.ts`)
-```typescript`
+```typescript
 import { WebSocket } from 'ws';
 
 const ws = new WebSocket('ws://localhost:8080');
@@ -1039,7 +1039,7 @@ ws.on('message', async (raw) => {
 ```
 
 ### 3. Peer B: Callee (Answer Creator) (`peerB.ts`)
-```typescript`
+```typescript
 import { WebSocket } from 'ws';
 
 const ws = new WebSocket('ws://localhost:8080');
@@ -1079,7 +1079,7 @@ ws.on('message', async (raw) => {
 ## 4.9 Concrete Wire Inputs & Outputs (SDP, ICE & Diagnostics)
 
 ### 1. Raw SDP Offer Wire Snippet
-```text`
+```text
 v=0
 o=- 48291048201 2 IN IP4 127.0.0.1
 s=-
@@ -1094,7 +1094,7 @@ a=sctpmap:5000 webrtc-datachannel 1024
 ```
 
 ### 2. Terminal Output Sequence
-```text`
+```text
 🚀 WebRTC Signaling Server running on ws://localhost:8080
 👤 Client Registered: [alice]
 👤 Client Registered: [bob]
@@ -1310,7 +1310,7 @@ a=sctpmap:5000 webrtc-datachannel 1024
 * **Problem**: Changing a webhook signing secret invalidates all in-flight webhook dispatches. Consumers will reject new webhooks until their code is deployed with the new secret, creating a catch-22 downtime window.
 * **Solution**: Implement dual-key verification. The producer signs with the active key ($K\_2$) but consumers support an array of valid signing secrets ($[K\_1, K\_2]$) for 72 hours during rotation.
 
-```typescript`
+```typescript
 // Dual-Key Verification Engine
 export function verifyMultiKeyWebhook(rawBody: Buffer, signatureHeader: string, secrets: string[]): boolean {
   for (const secret of secrets) {
@@ -1355,7 +1355,7 @@ export function verifyMultiKeyWebhook(rawBody: Buffer, signatureHeader: string, 
 * **Failure**: Both peers receive an unexpected Offer while their local state machine is in `have-local-offer`, causing `InvalidStateError`.
 * **Solution**: Implement the **WebRTC Perfect Negotiation Pattern** using an asymmetric polite/impolite role assignment:
 
-```typescript`
+```typescript
 // WebRTC Perfect Negotiation Pattern
 let makingOffer = false;
 let ignoreOffer = false;
@@ -1408,7 +1408,7 @@ signaling.onmessage = async ({ description, candidate }) => {
 * **Bad**: `const payload = JSON.parse(req.body); verify(JSON.stringify(payload));`
   Re-serializing JSON changes whitespace and key order, permanently breaking signature matching!
 * **Fixed**: Always verify signatures against the **raw byte buffer** captured before JSON parsing:
-  ```typescript`
+  ```typescript
   app.use(express.json({
     verify: (req: any, res, buf) => { req.rawBody = buf; }
   }));
@@ -1537,7 +1537,7 @@ Following a performance optimization release to offload audio track mixing to We
 
 ### The Root Cause
 A developer attempted to synchronize audio buffer playback between the Main Thread and the Audio Worker using `Atomics`:
-```typescript`
+```typescript
 // FATAL CODE: Main Thread attempting to wait on Worker
 while (Atomics.load(sharedState, 0) !== READY_STATE) {
   // Busy wait on main thread!
@@ -1584,7 +1584,7 @@ An attacker drained $420,000 from the company's automated banking payout pool ov
 ### The Root Cause
 1. An attacker compromised an external proxy server between the payment provider and the merchant, capturing genuine HTTP webhook payloads and valid HMAC signatures.
 2. The merchant's webhook verification middleware validated the HMAC signature correctly:
-   ```typescript`
+   ```typescript
    // FLAWED VERIFICATION MIDDLEWARE
    const computedSignature = hmacSha256(secret, req.body);
    if (crypto.timingSafeEqual(computedSignature, providedSignature)) {

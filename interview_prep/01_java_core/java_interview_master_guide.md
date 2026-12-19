@@ -48,7 +48,7 @@
 
 ## 2. Guide Architecture Overview & Domain Taxonomy
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph D1 ["Domain 1: Core Language, OOP & Foundations"]
         direction LR

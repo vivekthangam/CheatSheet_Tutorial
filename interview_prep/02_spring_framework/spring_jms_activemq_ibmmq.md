@@ -313,7 +313,7 @@ JmsTemplate.send()
 
 #### Production Configuration Blueprint
 
-```java`
+```java
 package com.enterprise.messaging.config;
 
 import jakarta.jms.ConnectionFactory;
@@ -393,7 +393,7 @@ public class JmsInfrastructureConfig {
 
 `JmsTemplate` is completely thread-safe once initialized by the Spring container, meaning hundreds of worker threads can invoke its methods concurrently. However, its internal execution contract requires meticulous attention:
 
-```java`
+```java
 // Synchronous Send Pattern
 jmsTemplate.convertAndSend("orders.v1.processing", new OrderEvent("ORD-9821", BigDecimal.valueOf(450.00)));
 
@@ -431,7 +431,7 @@ Spring provides two primary listener container implementations for asynchronous 
 
 #### Production DMLC Factory Configuration
 
-```java`
+```java
 package com.enterprise.messaging.config;
 
 import jakarta.jms.ConnectionFactory;
@@ -652,7 +652,7 @@ SCENARIO DISTRIBUTION MATRIX:
   4. `Destination`: A JMS administrative object encapsulating a `Queue` or `Topic` address.
   5. `MessageProducer` / `MessageConsumer`: Created from a `Session` to transmit or receive messages to/from a specific `Destination`.
 
-```java`
+```java
 // Native Jakarta JMS 3.1 programmatic setup (Demonstration of lifecycle)
 public void sendNativeJmsMessage(ConnectionFactory factory, String queueName, String payload) 
         throws JMSException {
@@ -690,7 +690,7 @@ ConnectionFactory ---> Connection (TCP Socket)
     * **Non-durable subscriber**: If the subscriber disconnects, its subscription is destroyed. Any messages published during disconnect are discarded by the broker for that client.
     * **Durable subscriber**: Registered with a unique `clientId` and `subscriptionName`. The broker preserves messages for this subscription while the consumer is offline and delivers them upon reconnection.
 
-```java`
+```java
 @Configuration
 public class TopicConsumerRegistration {
 
@@ -730,7 +730,7 @@ Publisher ---> [Topic: market.fx] ---> Active Sub 1 (Received)
   3. **Body (Payload)**:
      * Five standardized message types: `TextMessage`, `BytesMessage`, `MapMessage`, `ObjectMessage`, and `StreamMessage`.
 
-```java`
+```java
 public void inspectAndEnrichMessage(Session session, Order order, Destination replyQueue) 
         throws JMSException {
     TextMessage msg = session.createTextMessage(order.toJson());
@@ -766,7 +766,7 @@ Message Envelope:
   * **ActiveMQ Classic**: Uses `org.apache.activemq:activemq-client`. Properties belong under `spring.activemq.*`. Default wire format is OpenWire on port `61616`.
   * **ActiveMQ Artemis**: Uses `org.apache.activemq:artemis-jakarta-client`. Properties belong under `spring.artemis.*`. Default protocol is Core over Netty on port `61616`.
 
-```yaml`
+```yaml
 # application.yml for Apache ActiveMQ Artemis
 spring:
   artemis:
@@ -801,7 +801,7 @@ spring:
   * `jmsTemplate.convertAndSend(destination, Object)`: Passes the domain payload to a `MessageConverter` (e.g., `MappingJackson2MessageConverter`), which automatically serializes the object into a `TextMessage` and populates type headers.
   * `jmsTemplate.convertAndSend(destination, Object, MessagePostProcessor)`: Combines automatic conversion with the ability to mutate headers before transmission.
 
-```java`
+```java
 @Service
 public class OrderDispatchService {
 
@@ -840,7 +840,7 @@ OrderEvent Object ---> [Jackson MessageConverter] ---> TextMessage (JSON)
   2. **Short-Lived Consumers**: Each call to `receive()` creates a temporary consumer on the destination, requests a message, and tears down the consumer. This causes severe lock thrashing on broker queues.
   3. **Alternative**: Always use asynchronous `@JmsListener` for ingestion, or asynchronous `CompletableFuture` / WebSocket callbacks for request-reply flows.
 
-```java`
+```java
 // ANTI-PATTERN: Blocking REST controller
 @RestController
 public class BadPollController {
@@ -868,7 +868,7 @@ public class BadPollController {
   3. The container manages a pool of worker threads. Each thread executes a polling loop against the broker queue.
   4. When a message is fetched, the container invokes Spring's `MessagingMessageListenerAdapter`, which unwraps the payload, invokes converters, injects parameters, and executes your `@JmsListener` method.
 
-```java`
+```java
 @Component
 public class PaymentProcessingListener {
 
@@ -903,7 +903,7 @@ Broker Queue ---> DMLC Thread (polling) ---> MessagingMessageListenerAdapter
   * **`DUPS_OK_ACKNOWLEDGE`**: Lazily acknowledges delivery in batches to reduce broker network overhead.
     * *Failure Mode*: Consumer crashes can result in large numbers of duplicate redeliveries.
 
-```java`
+```java
 // Native demonstration of CLIENT_ACKNOWLEDGE semantics
 public void processBatchClientAck(Session session, Queue queue) throws JMSException {
     MessageConsumer consumer = session.createConsumer(queue);
@@ -941,7 +941,7 @@ DUPS_OK     : Msg -> Process -> (Batched lazy Acks) -> Broker
   * All messages consumed in the session remain held as "in-flight" on the broker. When `session.commit()` is called, they are deleted.
   * If `session.rollback()` is invoked (or the application crashes), consumed messages are released back to the queue for redelivery, and produced messages are discarded.
 
-```java`
+```java
 @Component
 public class ReliableJmsListener {
 
@@ -976,7 +976,7 @@ public class ReliableJmsListener {
 * **Production Solution**:
   Configure `MappingJackson2MessageConverter` with a type ID property and a type mapping dictionary:
 
-```java`
+```java
 @Configuration
 public class JmsConverterConfig {
 
@@ -997,7 +997,7 @@ public class JmsConverterConfig {
     }
 }
 ```
-```java`
+```java
 // Producer attaches alias
 jmsTemplate.convertAndSend("orders.events", new OrderCreatedEvent("ORD-1"), message -> {
     message.setStringProperty("_typeId", "order.created");
@@ -1042,7 +1042,7 @@ Payload: {"orderId":"ORD-1","timestamp":1700000000}
   * When a thread acknowledges the message, the broker marks it deleted.
   * If a consumer thread crashes mid-processing, unacknowledged messages are dispatched to another surviving consumer thread.
 
-```java`
+```java
 @Component
 public class WorkerFleetListener {
 
@@ -1074,7 +1074,7 @@ public class WorkerFleetListener {
   2. The subscription identity is determined by the tuple: `(ClientId, SubscriptionName)`.
   3. If the consumer goes offline, the broker writes incoming topic messages to persistent storage for this subscription.
 
-```java`
+```java
 @Component
 public class AuditTopicSubscriber {
 
@@ -1099,7 +1099,7 @@ public class AuditTopicSubscriber {
   * The specification explicitly states that message priority is a **hint** to the provider, not a strict mathematical guarantee.
   * In ActiveMQ and Artemis, priority queues maintain separate priority buckets. However, messages already prefetched into a client's memory buffer will be processed ahead of higher-priority messages that arrive at the broker afterward.
 
-```java`
+```java
 public void sendUrgentNotification(JmsTemplate jmsTemplate, AlertNotification alert) {
     jmsTemplate.convertAndSend("system.alerts", alert, msg -> {
         // Expedited priority level
@@ -1125,7 +1125,7 @@ Broker Queue:
   * `DynamicDestinationResolver`: Translates destination name strings directly via `session.createQueue(name)` or `session.createTopic(name)`. If the queue does not exist, brokers like ActiveMQ auto-create it.
   * `JndiDestinationResolver`: Queries an enterprise JNDI naming directory (common with WebSphere, WebLogic, or IBM MQ) to resolve pre-allocated, governed destination objects.
 
-```java`
+```java
 @Configuration
 public class DestinationResolverConfig {
 
@@ -1166,7 +1166,7 @@ public class DestinationResolverConfig {
   7. In the `finally` block, Producer, Session, and Connection are closed, sending TCP FIN/RST packets.
   8. **Cost**: Latency jumps from 2ms to 50ms per message; OS enters `TIME_WAIT` socket exhaustion under moderate load.
 
-```java`
+```java
 @Bean
 public CachingConnectionFactory cachingConnectionFactory(ConnectionFactory targetConnectionFactory) {
     CachingConnectionFactory ccf = new CachingConnectionFactory(targetConnectionFactory);
@@ -1195,7 +1195,7 @@ Cached  : [Persistent Socket] -> [Checkout Session from Pool] -> Send -> [Return
   * If concurrency is consistently 50, sessions are constantly created and destroyed, thrashing broker resources.
   * **Rule of Thumb**: `sessionCacheSize` must equal or exceed the maximum concurrent producer threads.
 
-```java`
+```java
 @Configuration
 public class OptimizedProducerPoolConfig {
 
@@ -1221,7 +1221,7 @@ public class OptimizedProducerPoolConfig {
   * **Scale Up**: If all currently active consumer threads continuously receive messages on consecutive `receive(timeout)` cycles without encountering an empty timeout, DMLC increments active consumer threads up to the `max` limit.
   * **Scale Down**: If an active consumer thread encounters an empty queue and experiences consecutive timeouts (`maxMessagesPerTask` reached or idle cycle threshold), DMLC terminates that worker thread until the count reaches `min`.
 
-```java`
+```java
 @Configuration
 public class DmlcScalingConfig {
 
@@ -1255,7 +1255,7 @@ public class DmlcScalingConfig {
     * Pros: Sub-millisecond latency, zero polling overhead.
     * Cons: No dynamic scaling; cannot participate in external JTA transactions cleanly; poor auto-reconnect resilience on network failure.
 
-```java`
+```java
 @Bean
 public SimpleJmsListenerContainerFactory smlcFactory(ConnectionFactory connectionFactory) {
     SimpleJmsListenerContainerFactory factory = new SimpleJmsListenerContainerFactory();
@@ -1280,7 +1280,7 @@ public SimpleJmsListenerContainerFactory smlcFactory(ConnectionFactory connectio
     2. If no consumer's selector matches a message, the message remains at the head of the queue, potentially blocking FIFO processing for other messages.
     3. Severe CPU overhead on the broker when hundreds of consumers register complex, unique selector expressions.
 
-```java`
+```java
 @Component
 public class RegionSpecificListener {
 
@@ -1306,7 +1306,7 @@ public class RegionSpecificListener {
   * The replier processes the request and sends the response to `message.getJMSReplyTo()`, copying the request's `JMSCorrelationID` into the response.
   * The requester uses a correlation map (`ConcurrentHashMap<String, CompletableFuture<Response>>`) to match incoming responses by `JMSCorrelationID`.
 
-```java`
+```java
 @Service
 public class JmsRequestReplyGateway {
 
@@ -1354,7 +1354,7 @@ public class JmsRequestReplyGateway {
   * Only consumers on that specific connection can read from it; any producer can send to it.
   * **The Crash Hazard**: When `JmsTemplate.execute()` creates a `TemporaryQueue` per request without explicitly calling `tempQueue.delete()`, the broker's destination registry fills with thousands of orphan queues, causing heap exhaustion and broker crash.
 
-```java`
+```java
 // SAFE USAGE: Explicit deletion in finally block
 public String sendWithTemporaryQueue(JmsTemplate jmsTemplate, String payload) {
     return jmsTemplate.execute(session -> {
@@ -1394,7 +1394,7 @@ public String sendWithTemporaryQueue(JmsTemplate jmsTemplate, String payload) {
   * `directDeliver=true`: Delivers messages directly on the Netty I/O thread if consumer is idle, eliminating thread context switching.
   * `sendBufferSize` & `receiveBufferSize`: Sized to 1MB+ to prevent TCP window exhaustion under high throughput.
 
-```yaml`
+```yaml
 spring:
   artemis:
     broker-url: >-
@@ -1422,7 +1422,7 @@ spring:
   3. Artemis compares `JMSXDeliveryCount` to the configured `max-delivery-attempts` for that address.
   4. If exceeded, Artemis routes the message to the configured `dead-letter-address` (DLQ) and removes it from the original queue.
 
-```xml`
+```xml
 <!-- ActiveMQ Artemis broker.xml address-setting -->
 <address-settings>
    <address-setting match="orders.#">
@@ -1435,7 +1435,7 @@ spring:
    </address-setting>
 </address-settings>
 ```
-```java`
+```java
 // Spring ErrorHandler integration to log DLQ routing
 @Bean
 public ErrorHandler jmsErrorHandler() {
@@ -1460,7 +1460,7 @@ public ErrorHandler jmsErrorHandler() {
     2. Preventing exception stack traces from flooding `System.err`.
     3. Suppressing listener container thread termination.
 
-```java`
+```java
 @Component
 public class ProductionJmsErrorHandler implements ErrorHandler {
 
@@ -1493,7 +1493,7 @@ public class ProductionJmsErrorHandler implements ErrorHandler {
     2. The broker automatically creates physical queues for each consumer group following the naming convention: `Consumer.<ConsumerGroup>.VirtualTopic.<TopicName>` (e.g., `Consumer.Billing.VirtualTopic.Orders`, `Consumer.Shipping.VirtualTopic.Orders`).
     3. Worker instances subscribe to their group's physical queue as **competing consumers**, achieving horizontal load balancing while still receiving broadcast fan-out across groups!
 
-```java`
+```java
 // Producer publishes to Virtual Topic
 jmsTemplate.convertAndSend("VirtualTopic.Orders", orderEvent);
 
@@ -1549,7 +1549,7 @@ Spring Boot Client ---> (SVRCONN Channel) ---> [QMGR 1]
 * **Production Solution**:
   Always use Client Mode (`WMQ_CM_CLIENT`) in modern containerized microservices:
 
-```java`
+```java
 @Configuration
 public class IbmMqConfig {
 
@@ -1599,7 +1599,7 @@ public class IbmMqConfig {
     2. Set the destination format to text: `destination.setIntProperty(WMQConstants.WMQ_MQMD_WRITE_ENABLED, true)`.
     3. Ensure JVM property `-Dfile.encoding=UTF-8` is set on the container.
 
-```java`
+```java
 // Setting target CCSID on individual outgoing message
 public void sendWithExplicitCcsid(JmsTemplate ibmJmsTemplate, String queueName, String xmlPayload) {
     ibmJmsTemplate.send(queueName, session -> {
@@ -1622,7 +1622,7 @@ public void sendWithExplicitCcsid(JmsTemplate ibmJmsTemplate, String queueName, 
   * **The Problem**: Non-JMS applications reading from the queue expect raw business data (e.g., fixed-width ASCII or XML). Finding a 36+ byte binary RFH2 header at byte offset 0 corrupts their input parser.
   * **The Solution**: Instruct IBM MQ to suppress the RFH2 header by setting `WMQ_TARGET_CLIENT = WMQ_TARGET_CLIENT_MQ`.
 
-```java`
+```java
 @Configuration
 public class LegacyMainframeDestinationConfig {
 
@@ -1657,7 +1657,7 @@ Native MQ Target     : [MQMD Header] -> [Payload directly (Clean!)]
     4. Upon restart, the JMS message is redelivered to another consumer, triggering duplicate DB inserts or side-effects.
   * In true XA 2PC (Scenario 32), both resources prepare before either commits. If the network drops before commit, the recovery coordinator resolves the prepared branch upon reconnection.
 
-```java`
+```java
 // Anti-Pattern: Chained or Nested Local Transactions
 @Service
 public class VulnerableOrderService {
@@ -1694,7 +1694,7 @@ Result: Broker redelivers message -> DB saves duplicate order!
   4. **Log Flush**: The coordinator synchronously writes a `COMMIT` record to its own persistent disk log.
   5. **Phase 2 (Commit)**: The coordinator issues `xaResource.commit(xid, false)` to both. Even if a crash occurs in Phase 2, the coordinator replays commit on boot using its persistent transaction log.
 
-```java`
+```java
 @Configuration
 public class XaTransactionArchitectureConfig {
 
@@ -1747,7 +1747,7 @@ public class XaTransactionArchitectureConfig {
   4. In the consumer method, perform the business mutation and insert the message key in the **same local database transaction**.
   5. If a duplicate message arrives, the database throws `UniqueConstraintViolationException`; the consumer catches it, skips processing, and commits the JMS session.
 
-```java`
+```java
 @Component
 public class IdempotentPaymentConsumer {
 
@@ -1798,7 +1798,7 @@ public class IdempotentPaymentConsumer {
     * Master synchronously replicates journal writes over a dedicated network replication channel before acknowledging producers.
     * Requires a **Quorum Pluggable Arbiter** (or ZooKeeper) to guarantee that network partitions between Master and Backup do not result in both nodes accepting writes (**Split-Brain**).
 
-```yaml`
+```yaml
 # Spring Boot client connection URL with transparent failover topology
 spring:
   artemis:
@@ -1823,7 +1823,7 @@ spring:
   * **Duplex Bridge**: Allows Broker A to open a single connection to Broker B, but messages can flow bidirectionally across the bridge.
   * **Loop Prevention**: Each forwarded message records the broker IDs it traversed in its header. If a message encounters a broker ID it has already visited (`networkTTL` exhausted), it is discarded to prevent infinite forwarding loops.
 
-```xml`
+```xml
 <!-- activemq.xml Network Connector Configuration -->
 <networkConnectors>
   <networkConnector name="dc1-to-dc2-bridge" 
@@ -1852,7 +1852,7 @@ spring:
   * **Automatic Client Reconnect**:
     * Instructs the IBM MQ client library to automatically handle socket failures without bubbling connection exceptions up to the Spring JMS container.
 
-```java`
+```java
 @Bean
 public ConnectionFactory ibmMqHaConnectionFactory() throws JMSException {
     MQQueueConnectionFactory factory = new MQQueueConnectionFactory();
@@ -1885,7 +1885,7 @@ public ConnectionFactory ibmMqHaConnectionFactory() throws JMSException {
     * Meanwhile, Worker B finishes its batch in 5 seconds and sits completely idle, unable to steal the 999 messages hoarded by Worker A!
   * **The Solution**: For uneven or long-running tasks, configure `queuePrefetch=1` (or `queuePrefetch=0` for pull-based delivery). For ultra-fast micro-transactions, use `queuePrefetch=500`.
 
-```yaml`
+```yaml
 # Tuning prefetch in connection URL
 spring:
   artemis:
@@ -1916,7 +1916,7 @@ Broker Queue: [1000 Messages]
     4. Result: Strict FIFO order per group, with full horizontal concurrency across groups!
   * To close a group and reassign it, send a message with `JMSXGroupSeq = -1`.
 
-```java`
+```java
 @Service
 public class PartitionedEventPublisher {
 
@@ -1949,7 +1949,7 @@ public class PartitionedEventPublisher {
   * **TTL / Expiration**: Set via `jmsTemplate.setTimeToLive(ms)`. The broker calculates `JMSExpiration = currentTime + TTL`. When current time exceeds `JMSExpiration`, the broker reaps the message and routes it to the configured `expiry-address`.
   * **Scheduled / Delayed Delivery**: Supported natively in Artemis via the `_AMQ_SCHED_DELIVERY` header property. The broker stores the message in its persistent journal but withholds it from consumers until the specified epoch timestamp.
 
-```java`
+```java
 @Service
 public class OrderReminderScheduler {
 
@@ -1981,7 +1981,7 @@ public class OrderReminderScheduler {
   3. Map the IBM MQ CipherSpec (e.g., `ECDHE_RSA_AES_256_GCM_SHA384`) to the corresponding Java CipherSuite.
   4. Ensure the client certificate label in the keystore follows IBM MQ conventions: `ibmwebspheremq<username_lowercase>`.
 
-```java`
+```java
 @Bean
 public ConnectionFactory secureIbmMqConnectionFactory() throws JMSException {
     MQQueueConnectionFactory factory = new MQQueueConnectionFactory();
@@ -1999,7 +1999,7 @@ public ConnectionFactory secureIbmMqConnectionFactory() throws JMSException {
     return factory;
 }
 ```
-```bash`
+```bash
 # JVM System Properties passed to container
 -Djavax.net.ssl.keyStore=/var/certs/client-keystore.p12
 -Djavax.net.ssl.keyStorePassword=secret
@@ -2019,7 +2019,7 @@ public ConnectionFactory secureIbmMqConnectionFactory() throws JMSException {
   * For producers, a `MessagePostProcessor` injects OpenTelemetry headers into JMS string properties (`traceparent`).
   * For consumers, `@JmsListener` extracts the `traceparent` header to reconstitute the distributed span context, linking upstream HTTP calls with asynchronous queue processing.
 
-```java`
+```java
 @Configuration
 public class JmsTracingConfig {
 
@@ -2067,7 +2067,7 @@ Distributed Trace Graph:
     3. **`FAIL`**: Immediately rejects messages with an exception to the producer.
     4. **`DROP`**: Silently discards messages (acceptable only for non-critical telemetry).
 
-```xml`
+```xml
 <!-- broker.xml address-setting for critical banking queues -->
 <address-setting match="banking.transactions.#">
    <max-size-bytes>200MB</max-size-bytes>
@@ -2125,7 +2125,7 @@ Distributed Trace Graph:
     3. If Queue Manager A has 20 connected consumer instances and Queue Manager B has 2 instances, Queue Manager A sends an MQ reconnect command to 9 of its clients.
     4. The Spring Boot IBM MQ client library automatically disconnects and reconnects to Queue Manager B without dropping transactions or application restarts.
 
-```java`
+```java
 // Spring Boot configuration for IBM MQ Uniform Cluster Balancing
 @Bean
 public ConnectionFactory uniformClusterConnectionFactory() throws JMSException {
@@ -2188,7 +2188,7 @@ public ConnectionFactory uniformClusterConnectionFactory() throws JMSException {
   * Message fields are encoded using fixed byte offsets with native hardware endianness.
   * No intermediate objects, Strings, or boxing wrappers are created during serialization or deserialization, resulting in **zero garbage collection pressure**.
 
-```java`
+```java
 @Service
 public class UltraLowLatencyTradePublisher {
 
@@ -2237,7 +2237,7 @@ public class UltraLowLatencyTradePublisher {
        * **Transient Downstream Defect**: Route to an exponential backoff delayed queue.
        * **Known Schema Patchable Defect**: Automatically apply JSON schema migration transforms and replay to the primary ingestion queue.
 
-```java`
+```java
 @Component
 public class AutomatedDlqRemediator {
 
@@ -2281,7 +2281,7 @@ public class AutomatedDlqRemediator {
     3. Decode packed decimal (`COMP-3`) bytes using bitmask arithmetic into `BigDecimal`.
     4. Serialize the normalized domain object into JSON and stream to destination systems.
 
-```java`
+```java
 @Component
 public class MainframeCobolGateway {
 
@@ -2337,7 +2337,7 @@ public class MainframeCobolGateway {
     * **Outbound Boundary**: Write to Apache Kafka with `acks=all`. The JMS session commits **only after** the Kafka producer future completes successfully.
     * **Failure Handling**: If Kafka throws a delivery timeout or network exception, the JMS transaction rolls back; the message remains on IBM MQ for redelivery.
 
-```java`
+```java
 @Component
 public class EnterpriseMessageBridgeRoute extends RouteBuilder {
 
@@ -2390,7 +2390,7 @@ JMS Session Commit <--- Kafka Producer Future.get() <--- [Kafka Partition]
      * Unacknowledged in-flight messages are safely redelivered to backup node (`JMSRedelivered = true`).
      * Idempotency layers correctly eliminate duplicate deliveries.
 
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 public class JmsFailoverChaosVerificationTest {
@@ -2437,13 +2437,13 @@ public class JmsFailoverChaosVerificationTest {
 - [ ] **Enforce TLS 1.3 / 1.2 Exclusively**: Disable SSLv3, TLS 1.0, and TLS 1.1 on all broker acceptors and client connection factories.
 - [ ] **Mutual TLS (mTLS)**: Mandate client certificate authentication on all external `SVRCONN` (IBM MQ) and Netty (Artemis) connectors.
 - [ ] **Disable Java Object Deserialization**: Explicitly ban `ObjectMessage` deserialization or whitelist authorized package prefixes:
-  ```java`
+  ```java
   // Artemis trusted packages whitelist
   ActiveMQConnectionFactory factory = new ActiveMQConnectionFactory();
   factory.setDeserializationWhiteList("com.enterprise.dto.*,java.lang.*");
   ```
 - [ ] **Role-Based Address Permissions (RBAC)**: Restrict produce, consume, and manage permissions on broker addresses in `broker.xml`:
-  ```xml`
+  ```xml
   <security-setting match="finance.#">
      <permission type="createAddress" roles="admin"/>
      <permission type="send" roles="payment_producers"/>
@@ -2540,7 +2540,7 @@ public class JmsFailoverChaosVerificationTest {
 
 The following enterprise engine demonstrates production-grade Spring JMS and enterprise messaging architecture, combining connection caching, message grouping, transacted listening, mainframe COMP-3 decoding, and dead-letter quarantine:
 
-```java`
+```java
 package com.cheatsheet.jms.clearinghouse;
 
 import jakarta.jms.*;
@@ -2942,7 +2942,7 @@ The following matrix contrasts operational success modes against real-world prod
 * **Outage Incident**: Production payment gateway collapsed during Black Friday traffic. The JVM threw `java.net.SocketException: No buffer space available (maximum connections reached?)`.
 * **Root Cause**: `JmsTemplate` was initialized with the raw `ActiveMQConnectionFactory`. Because `JmsTemplate` is stateless, every single `convertAndSend()` call created a brand-new physical TCP socket, completed TLS negotiation, opened a session, created a producer, sent the message, and closed the connection! Under 2,000 req/sec, the OS ran out of ephemeral ports (`TIME_WAIT` socket exhaustion).
 
-```java`
+```java
 // ❌ BUG: Raw ConnectionFactory creates a new physical TCP connection on every single send!
 @Configuration
 public class BadJmsConfig {
@@ -2972,7 +2972,7 @@ public class OptimizedJmsConfig {
 * **Outage Incident**: A batch clearing listener container lost 450 uncommitted financial transactions when a single thread crashed.
 * **Root Cause**: The engineering team configured `Session.CLIENT_ACKNOWLEDGE` on a multi-threaded listener pool sharing a JMS Session. According to the JMS specification, calling `message.acknowledge()` on *any* message acknowledges **all messages received by that session up to that moment**. When worker Thread A acknowledged its message, it accidentally acknowledged uncommitted messages being processed concurrently by Threads B, C, and D!
 
-```java`
+```java
 // ❌ BUG: Calling acknowledge() in shared session commits messages belonging to other concurrent threads!
 @JmsListener(destination = "clearing.queue", containerFactory = "clientAckContainerFactory")
 public void onMessage(Message message) throws Exception {
@@ -2997,7 +2997,7 @@ public DefaultJmsListenerContainerFactory safeContainerFactory(ConnectionFactory
 * **Outage Incident**: A z/OS Mainframe batch billing run crashed with `ABEND S0C7` (data exception on packed decimal calculation).
 * **Root Cause**: When Spring JMS sends messages to an IBM MQ queue, the default target client format is `WMQ_TARGET_CLIENT_JMS_COMPAT`. IBM MQ automatically prepends a 200-byte XML header (`MQRFH2`) containing JMS metadata to the message body. The COBOL copybook on the mainframe expected raw binary EBCDIC bytes at offset 0, reading the XML header as numeric data!
 
-```java`
+```java
 // ❌ BUG: Default IBM MQ JMS client inserts unwanted MQRFH2 XML header into mainframe queue
 public void sendToMainframe(JmsTemplate jmsTemplate, byte[] cobolBytes) {
     // 💥 Mainframe COBOL reads '<mcd><Msd>jms_bytes</Msd></mcd>' as binary numbers -> ABEND S0C7!
@@ -3027,7 +3027,7 @@ public void sendToMainframeRefactored(JmsTemplate jmsTemplate, byte[] cobolBytes
 * **Vulnerability Description**: An attacker publishes a crafted serialized Java object containing Apache Commons Collections gadget chains to an unauthenticated queue. When an application calls `((ObjectMessage) msg).getObject()`, the JVM deserializes the payload, granting the attacker arbitrary remote command execution on the host server.
 * **Mitigation**: Migrate completely away from Java serialization to typed JSON (`MappingJackson2MessageConverter`), Protobuf, or raw `BytesMessage`. If `ObjectMessage` must be supported for legacy systems, enforce a strict white-list using ActiveMQ Artemis `setDeserializationWhiteList` or Spring's ObjectMessage type validators.
 
-```java`
+```java
 // 🚨 VULNERABILITY: Blindly calling getObject() executes arbitrary code from malicious gadget chains
 @JmsListener(destination = "incoming.orders")
 public void onOrder(Message message) throws Exception {
@@ -3055,7 +3055,7 @@ public class SecureJmsSecurityConfig {
 * **Vulnerability Description**: Connecting to message brokers over unencrypted TCP (`tcp://broker:61616`) allows malicious internal actors on the corporate VPC to sniff account numbers, balances, and wire authorizations via Wireshark. Anonymous connections allow unauthorized microservices to inject fake clearing instructions.
 * **Mitigation**: Enforce TLS 1.3 encryption with Mutual TLS (mTLS) authentication using client certificates, disable anonymous broker access, and configure queue-level RBAC authorization rules in the broker security domain.
 
-```java`
+```java
 // 🚨 VULNERABILITY: Plaintext TCP connection with empty credentials enables eavesdropping
 ActiveMQConnectionFactory insecureFactory = new ActiveMQConnectionFactory("tcp://10.0.0.15:61616");
 
@@ -3088,7 +3088,7 @@ public ConnectionFactory secureMtlsConnectionFactory() {
 * **The Anti-Pattern**: Calling `jmsTemplate.receive("order.queue")` or `sendAndReceive()` directly inside an HTTP `@RestController` method. Because `receive()` blocks the thread until a message arrives or a timeout expires, slow broker responses quickly consume the entire Tomcat worker pool (200 threads), bringing down all customer-facing REST APIs.
 * **The Refactoring**: Decouple request ingestion from message consumption. The controller publishes the request and immediately returns HTTP 202 Accepted with a correlation token. A `@JmsListener` processes messages asynchronously and pushes results via WebSocket, Server-Sent Events, or a webhook callback.
 
-```java`
+```java
 // ⚠️ ANTI-PATTERN: Synchronous receive() blocks HTTP request threads, causing Tomcat starvation
 @RestController
 public class BadOrderController {
@@ -3124,7 +3124,7 @@ public class AsyncOrderController {
 * **The Anti-Pattern**: In request-reply implementations, developers create a new `session.createTemporaryQueue()` for every individual message. In high-throughput systems ($10^4\text{ req/sec}$), creating and deleting tens of thousands of temporary queues overwhelms broker internal metadata registries and Raft journals, causing memory leaks and eventual broker crashes.
 * **The Refactoring**: Use a single, pre-provisioned shared reply queue combined with `JMSCorrelationID` matching or Spring JMS's `JmsMessagingTemplate` request-reply cache.
 
-```java`
+```java
 // ⚠️ ANTI-PATTERN: Creating a temporary queue per message overwhelms broker metadata
 public String badRpcCall(JmsTemplate template, String payload) {
     return template.execute(session -> {

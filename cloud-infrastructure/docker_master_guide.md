@@ -200,7 +200,7 @@ Docker builds filesystems through stacked, content-addressable layers powered by
   - **`Upperdir` (Ephemeral Read-Write Container Layer)**: A single read-write directory allocated exclusively to this specific container. Any file created, modified, or written at runtime lives here.
   - **`Workdir` (Filesystem Scratch Space)**: An internal housekeeping directory required by the Linux kernel to stage file modifications and perform atomic rename operations before exposing them to user space.
   - **`Merged View` (Unified Mount Point)**: The virtual filesystem root mounted at the container's root directory:
-    ```bash`
+    ```bash
     mount -t overlay overlay \
       -o lowerdir=/var/lib/docker/overlay2/l3:/var/lib/docker/overlay2/l2:/var/lib/docker/overlay2/l1,\
     upperdir=/var/lib/docker/overlay2/c_rw/diff,\
@@ -235,7 +235,7 @@ Docker builds filesystems through stacked, content-addressable layers powered by
 Let us construct a production-ready, zero-vulnerability Dockerfile for a Go API service. This blueprint enforces multi-stage caching, distroless minimal runtime footprint, non-root user execution, and proper PID 1 signal handling.
 
 ### 1. The Multi-Stage Dockerfile (`Dockerfile`)
-```dockerfile`
+```dockerfile
 # ==============================================================================
 # STAGE 1: Dependency & Compilation Builder
 # ==============================================================================
@@ -435,7 +435,7 @@ A comprehensive systems engineering catalog of the core Docker and container run
   - Build stages cannot share in-memory state; only explicitly copied filesystem files (`COPY --from=builder`) are transferred.
   - Target stage must be declared after or at the stage being referenced.
 - **Production Multi-Stage Dockerfile (Go / Distroless)**:
-```dockerfile`
+```dockerfile
 # Stage 1: Build & Compilation Environment
 FROM golang:1.22-alpine AS builder
 WORKDIR /app
@@ -469,7 +469,7 @@ ENTRYPOINT ["/app/server"]
 - **Hard Limitations & Quotas**:
   - Cache mounts are local to the builder daemon; they are not automatically shared across multiple remote CI runner machines without a remote cache backend (e.g. `--cache-to=type=registry`).
 - **Production Dockerfile with Pip & Apt Cache Mounts**:
-```dockerfile`
+```dockerfile
 # syntax=docker/dockerfile:1.4
 FROM python:3.11-slim
 WORKDIR /app
@@ -503,7 +503,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
   - `tmpfs` mounts cannot be shared between multiple containers.
   - Bind mounts cannot utilize Docker volume drivers.
 - **Production CLI & Compose Storage Snippets**:
-```bash`
+```bash
 # High-security production run with tmpfs and named volume
 docker run -d \
   --name secure-worker \
@@ -532,7 +532,7 @@ docker run -d \
 - **Hard Limitations & Quotas**:
   - Default bridge network does **not** support automatic DNS resolution by container name (requires user-defined bridge).
 - **Production CLI Example**:
-```bash`
+```bash
 # Create user-defined bridge with custom subnet
 docker network create --driver bridge --subnet 172.28.0.0/16 prod-network
 
@@ -557,7 +557,7 @@ docker run -d --name web-api --network prod-network -e REDIS_HOST=redis-db my-we
   - Memory limit cannot exceed physical host RAM + swap.
   - JVM applications $< \text{Java 10}$ require explicit flags (`-XX:+UseCGroupMemoryLimitForHeap`) to detect container limits.
 - **Production CLI Resource Quota Enforcement**:
-```bash`
+```bash
 docker run -d \
   --name hardened-api \
   --cpus="2.0" \
@@ -582,13 +582,13 @@ docker run -d \
 - **Hard Limitations & Quotas**:
   - Healthcheck command exit codes: `0` = Healthy, `1` = Unhealthy, `2` = Reserved.
 - **Production Dockerfile & Compose Healthcheck**:
-```dockerfile`
+```dockerfile
 # Native lightweight healthcheck without heavy curl dependency
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
   CMD ["/app/healthcheck-binary"] || exit 1
 ```
 
-```yaml`
+```yaml
 # docker-compose.yml self-healing orchestration
 services:
   web:
@@ -615,7 +615,7 @@ services:
   - Applications writing temporary files (like `/tmp/cache` or PID files) crash unless temporary directories are explicitly mounted as `tmpfs`.
   - Software requiring elevated network binding (ports $<1024$) requires `CAP_NET_BIND_SERVICE`.
 - **Production Hardened Execution Command**:
-```bash`
+```bash
 docker run -d \
   --name zero-trust-app \
   --read-only \
@@ -640,7 +640,7 @@ docker run -d \
   - By default, Docker has **zero log rotation enabled**. A verbose app can write a 100 GB log file, exhausting all host disk inodes!
   - Excessive stdout logging introduces CPU overhead in high-throughput applications.
 - **Production `daemon.json` Log Rotation Configuration**:
-```json`
+```json
 {
   "log-driver": "json-file",
   "log-opts": {
@@ -663,7 +663,7 @@ docker run -d \
 - **Cons (Disadvantages & Costs)**:
   - Adds a tiny binary dependency (Tini is $<1\text{ MB}$).
 - **Production CLI & Compose Example**:
-```bash`
+```bash
 # Runs container with built-in Tini init process
 docker run -d --init --name node-worker my-nodejs-app:v1.0
 ```
@@ -680,7 +680,7 @@ docker run -d --init --name node-worker my-nodejs-app:v1.0
   - Requires maintaining and rotating private signing keys.
   - If keys expire or are lost, builds and deployments halt immediately.
 - **Production CLI Enforcement**:
-```bash`
+```bash
 # Enable Docker Content Trust in terminal or CI pipeline
 export DOCKER_CONTENT_TRUST=1
 
@@ -1001,7 +1001,7 @@ A high-frequency trading API written in Rust takes 18 minutes to compile in CI p
 ### Production Implementation: Hardened Dockerfile
 Create `Dockerfile.rust`:
 
-```dockerfile`
+```dockerfile
 # syntax=docker/dockerfile:1.6
 # Enable advanced BuildKit features
 
@@ -1071,7 +1071,7 @@ A banking web proxy handles external untrusted HTTP requests. Security policies 
 ### Production Implementation: Hardened Docker Compose Definition
 Create `docker-compose.security.yml`:
 
-```yaml`
+```yaml
 version: '3.8'
 
 services:
@@ -1134,7 +1134,7 @@ A financial transaction service deployed via Docker Swarm or standalone Docker e
 ### Production Implementation: Graceful Node.js Process & Health Engine
 Create `server.js`:
 
-```javascript`
+```javascript
 const http = require('http');
 
 let isShuttingDown = false;
@@ -1187,7 +1187,7 @@ server.listen(8080, () => {
 ```
 
 ### Production Dockerfile with Explicit Stop Timeout:
-```dockerfile`
+```dockerfile
 FROM node:20-alpine
 
 WORKDIR /app
@@ -1239,7 +1239,7 @@ A VoIP / SIP media gateway processes 100,000 UDP RTP audio packets per second. T
 ### Production Implementation: High-Throughput Macvlan Network Setup
 Execute on the Docker host:
 
-```bash`
+```bash
 # Step 1: Create an isolated 802.1q Macvlan network attached to physical NIC
 docker network create -d macvlan \
   --subnet=192.168.10.0/24 \
@@ -1284,7 +1284,7 @@ Enterprise security mandates that CI/CD build agents running on Kubernetes are f
 ### Production Implementation: Kubernetes Daemonless Build Pod Spec
 Create `kaniko-build-job.yaml`:
 
-```yaml`
+```yaml
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -1367,7 +1367,7 @@ pgtables:4192kB oom_score_adj:0
 
 ### Emergency Mitigation (War-Room Fix)
 Manually force the JVM maximum heap ceiling below the cgroup limit via environment variables:
-```bash`
+```bash
 # Update running containers dynamically without recreation:
 docker update --memory 4g --memory-swap 4g checkout_api_42
 
@@ -1393,7 +1393,7 @@ Docker CLI: "docker ps" failing with "fork/exec /usr/bin/docker-init: cannot all
 
 ### Forensic Inspection
 An engineer managed to run an unbuffered system inspection:
-```bash`
+```bash
 $ cat /proc/sys/kernel/pid_max
 32768
 
@@ -1405,7 +1405,7 @@ Over 32,000 zombie (`<defunct>`) processes were polluting the process table.
 ### Low-Level Systems Root Cause Analysis (RCA)
 1. A Node.js microservice processed media files by shelling out via `child_process.spawn('ffmpeg', ...)`.
 2. The Dockerfile had specified:
-   ```dockerfile`
+   ```dockerfile
    ENTRYPOINT ["node", "index.js"]
    ```
 1. Node.js ran as **PID 1** inside the container.
@@ -1416,7 +1416,7 @@ Over 32,000 zombie (`<defunct>`) processes were polluting the process table.
 6. Once the kernel PID table was saturated, no process on the **entire host** (including the root host SSH daemon or Docker engine) could spawn any new thread or process (`fork(2)` returned `EAGAIN`).
 
 ### Emergency Mitigation (War-Room Fix)
-```bash`
+```bash
 # Forcefully terminate the rogue container from the host by killing its root shim:
 pkill -9 -f "containerd-shim.*<rogue_container_id>"
 
@@ -1426,13 +1426,13 @@ echo 4194304 > /proc/sys/kernel/pid_max
 
 ### Permanent Architectural Fix
 1. Enable `tini` as the subreaper init process:
-   ```dockerfile`
+   ```dockerfile
    # Add tini to Alpine
    RUN apk add --no-cache tini
    ENTRYPOINT ["/sbin/tini", "--", "node", "index.js"]
    ```
 1. Impose a hard PID limit on the container via cgroups to prevent host exhaustion:
-   ```bash`
+   ```bash
    docker run --pids-limit 500 my-service:latest
    ```
 
@@ -1448,7 +1448,7 @@ Trigger: "No space left on device" errors reported across all containers, but "d
 ```
 
 ### Telemetry & Forensic Metrics
-```bash`
+```bash
 $ df -h /var/lib/docker
 Filesystem      Size  Used Avail Use% Mounted on
 /dev/nvme0n1p1  500G  100G  400G  20% /var/lib/docker
@@ -1467,7 +1467,7 @@ The disk had **400 GB of free space**, but **0 free inodes** (`IUse% 100%`).
 5. When inodes are exhausted, the kernel returns `ENOSPC` ("No space left on device") on any `creat(2)` or `mkdir(2)` syscall, freezing all databases, Docker daemon logging, and system operations across the entire host.
 
 ### Emergency Mitigation (War-Room Fix)
-```bash`
+```bash
 # 1. Identify the rogue container consuming inodes:
 find /var/lib/docker/overlay2 -maxdepth 3 -name "diff" -exec sh -c 'echo $(find "$1" | wc -l) "$1"' _ {} \; | sort -rn | head -n 5
 
@@ -1478,7 +1478,7 @@ docker system prune -a --volumes -f
 
 ### Permanent Architectural Fix
 1. Mount ephemeral scratchpaths as memory-backed `tmpfs`:
-   ```dockerfile`
+   ```dockerfile
    # In docker-compose:
    tmpfs:
      - /tmp:size=100M
@@ -1516,7 +1516,7 @@ A penetration test conducted against an enterprise payments platform resulted in
 
 ### Low-Level Systems Root Cause Analysis (RCA)
 1. A junior developer wanted their CI/CD monitoring container to view running container stats. They mounted the Docker daemon UNIX socket:
-   ```yaml`
+   ```yaml
    volumes:
      - /var/run/docker.sock:/var/run/docker.sock
    ```
@@ -1525,7 +1525,7 @@ A penetration test conducted against an enterprise payments platform resulted in
 3. The attacker exploited a command injection flaw in the web app, issued raw HTTP commands over the UNIX socket, spawned an unconfined Alpine container, and edited `/host/etc/shadow` and `/host/root/.ssh/authorized_keys`.
 
 ### Emergency Remediation & Forensics
-```bash`
+```bash
 # 1. Immediately isolate the compromised instance from the network
 aws ec2 stop-instances --instance-ids i-0abcdef1234567890
 
@@ -1567,13 +1567,13 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 
 ### Permanent Architectural Fix
 1. **Migrate from Alpine to Distroless Debian / Slim Debian**:
-   ```dockerfile`
+   ```dockerfile
    # Replace: FROM alpine:3.19
    # With:
    FROM gcr.io/distroless/static-debian12:nonroot
    ```
 1. **If Alpine Must Be Used**, configure DNS options inside `/etc/resolv.conf`:
-   ```dockerfile`
+   ```dockerfile
    # In docker-compose or Kubernetes:
    dns_opt:
      - single-request-reopen
@@ -1601,7 +1601,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 **Question**: Why does running `apt-get update` on a separate line from `apt-get install` in a Dockerfile cause severe production bugs?
 * **Evaluator Criteria**: Docker layer caching mechanics.
 * **Standout Technical Answer**:
-  ```dockerfile`
+  ```dockerfile
   # FATAL CACHE TRAP:
   RUN apt-get update
   RUN apt-get install -y nginx
@@ -1610,7 +1610,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 * **Follow-Up Trap & Winning Answer**:
   * *Trap*: "What is the correct production idiom?"
   * *Winning Answer*: Chain them into a single atomic instruction followed by index cleanup:
-    ```dockerfile`
+    ```dockerfile
     RUN apt-get update && apt-get install -y --no-install-recommends \
         nginx \
         curl \
@@ -1653,7 +1653,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 **Question**: What happens if you define both an `ENTRYPOINT` and a `CMD` in the same Dockerfile?
 * **Evaluator Criteria**: Understanding instruction composition rules.
 * **Standout Technical Answer**: They compose together. `ENTRYPOINT` defines the executable binary, and `CMD` supplies the default arguments passed to that binary:
-  ```dockerfile`
+  ```dockerfile
   ENTRYPOINT ["/usr/bin/python3"]
   CMD ["app.py"]
   ```
@@ -1705,7 +1705,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 * **Follow-Up Trap & Winning Answer**:
   * *Trap*: "How do you configure log rotation globally for all containers on a Docker host?"
   * *Winning Answer*: In `/etc/docker/daemon.json`, configure the logging options:
-    ```json`
+    ```json
     {
       "log-driver": "json-file",
       "log-opts": {
@@ -1802,11 +1802,11 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 * **Evaluator Criteria**: Linux IPC namespaces and POSIX shared memory.
 * **Standout Technical Answer**: By default, each container has an isolated IPC namespace (`CLONE_NEWIPC`), preventing them from seeing each other's POSIX shared memory segments (`/dev/shm`).
   1. Launch Container A with shared memory enabled:
-     ```bash`
+     ```bash
      docker run -d --name producer --ipc=shareable -v /dev/shm:/dev/shm app/producer
      ```
   1. Launch Container B joining Container A's IPC namespace:
-     ```bash`
+     ```bash
      docker run -d --name consumer --ipc=container:producer -v /dev/shm:/dev/shm app/consumer
      ```
   Both containers now share the exact same IPC namespace and `/dev/shm` virtual memory buffer, allowing zero-copy, lockless atomic memory access across processes with sub-microsecond latency.
@@ -1830,7 +1830,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 **Question**: Explain how Docker BuildKit's secret mount works under the hood, and why it is vastly superior to using environment variables or build args.
 * **Evaluator Criteria**: Secure CI/CD build pipelines and credential isolation.
 * **Standout Technical Answer**:
-  ```dockerfile`
+  ```dockerfile
   RUN --mount=type=secret,id=npm_token \
       NPM_TOKEN=$(cat /run/secrets/npm_token) npm publish
   ```
@@ -1891,7 +1891,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 **Question**: How do you enforce a strict memory limit with zero swap space for a container?
 * **Evaluator Criteria**: Linux kernel memory swap mechanics.
 * **Standout Technical Answer**: In Docker, the `--memory-swap` flag defines the **total** memory plus swap. To completely disable swap, you must set `--memory-swap` equal to `--memory`:
-  ```bash`
+  ```bash
   docker run -d --memory="1g" --memory-swap="1g" my-app
   ```
   If you omit `--memory-swap`, Docker defaults to allowing the container to consume an additional 1 GB of swap space on host disk, leading to massive disk I/O thrashing and severe performance degradation under memory pressure.
@@ -1958,11 +1958,11 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 * **Evaluator Criteria**: Modern container troubleshooting and debug workflows.
 * **Standout Technical Answer**:
   1. **Option 1: Ephemeral Debug Containers (Kubernetes)**: Attach an ephemeral debug container with busybox/alpine sharing the target pod's namespaces:
-     ```bash`
+     ```bash
      kubectl debug -it <pod> --image=busybox --target=<container_name>
      ```
   1. **Option 2: Docker Namespace Attachment**: Launch an administrative container on the host node sharing the distroless container's network and process namespaces:
-     ```bash`
+     ```bash
      docker run -it --rm --net=container:<target_id> --pid=container:<target_id> nicolaka/netshoot
      ```
      This launches a full suite of diagnostics tools (`tcpdump`, `curl`, `gdb`) directly inside the target container's namespaces without touching its filesystem!
@@ -2045,7 +2045,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
 * **Evaluator Criteria**: Linux kernel networking, netfilter conntrack mechanics, and high-performance container networking.
 * **Standout Technical Answer**:
   1. **Forensic Diagnosis**: Check kernel logs and limits:
-     ```bash`
+     ```bash
      sysctl net.netfilter.nf_conntrack_count
      sysctl net.netfilter.nf_conntrack_max
      # Check dmesg: "nf_conntrack: table full, dropping packet"
@@ -2053,7 +2053,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
   1. **Root Cause**: Every TCP and UDP connection passing through Docker's bridge network traverses `iptables`, creating a stateful connection entry in the host kernel's `conntrack` hash table. At 200,000 requests/sec, the table exhausts its allocation, causing the kernel to drop all incoming TCP SYN packets.
   2. **Architectural Solutions**:
      - **Tactic 1 (Bypass Conntrack with NOTRACK)**: Insert an iptables `raw` table rule to bypass tracking for high-volume stateless services:
-       ```bash`
+       ```bash
        iptables -t raw -A PREROUTING -p tcp --dport 80 -j NOTRACK
        ```
      - **Tactic 2 (Migrate to Host Networking or IPVLAN L2/L3)**: Replace the Docker bridge network with **`--net=host`**or an**IPVLAN L3** network driver. IPVLAN operates at the IP layer without using Linux software bridges or NAT, completely bypassing netfilter and the conntrack engine.
@@ -2158,7 +2158,7 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
   In traditional Unix, root was an all-or-nothing flag (`UID == 0`). Linux divided root powers into distinct, granular **Capabilities**:
   - `CAP_NET_BIND_SERVICE`: The specific privilege required to bind a network socket to ports lower than 1024.
   - When configuring the container, you set:
-    ```yaml`
+    ```yaml
     user: "10001:10001"
     cap_drop:
       - ALL
@@ -2254,12 +2254,12 @@ Every 50th DNS request stalled for **exactly 5,000 milliseconds**.
   Inside a container, open file descriptors (files, sockets, pipes) are constrained by the process's `RLIMIT_NOFILE` limit.
   - If an application leaks TCP sockets or file handles, it eventually reaches this limit and fails with `EMFILE: Too many open files`.
   - To inspect current file descriptor usage for a container:
-    ```bash`
+    ```bash
     PID=$(docker inspect -f '{{.State.Pid}}' <id>)
     ls /proc/$PID/fd | wc -l
     ```
   - To configure file descriptor limits safely:
-    ```bash`
+    ```bash
     docker run -d --ulimit nofile=65535:65535 my-service
     ```
 * **Follow-Up Trap & Winning Answer**:

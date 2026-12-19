@@ -66,7 +66,7 @@ WiredTiger Dual-Cache Architecture:
 - **The Subset Pattern Fix**:
   Keep only the most recent 10-20 comments embedded in the main document for ultra-fast single-document page rendering. Offload older comments to a separate `comments` collection linked by `post_id`.
 
-```javascript`
+```javascript
 // Polyglot Node.js (Mongoose) Schema with Subset Pattern:
 const PostSchema = new mongoose.Schema({
   title: String,
@@ -97,7 +97,7 @@ When designing compound indexes for queries combining filters and sorting, the c
 3. **R - Range**: Place fields tested with range operators (`$gt`, `$lt`, `$in`) last in the index.
    - Once a range condition is evaluated in an index, subsequent index keys cannot be used for sorting!
 
-```javascript`
+```javascript
 // Query:
 db.orders.find({ status: "PAID", total: { $gt: 100 } }).sort({ orderDate: -1 })
 
@@ -129,7 +129,7 @@ db.orders.createIndex({ status: 1, orderDate: -1, total: 1 })
    - Uses Snapshot Isolation.
    - Incurs significant overhead (locks dirty cache pages, increases WiredTiger transaction table pressure). Should be used only when business invariants span multiple collections (e.g., balance transfers).
 
-```java`
+```java
 // Spring Data MongoDB (Java) Multi-Document ACID Transaction:
 @Service
 public class BankService {

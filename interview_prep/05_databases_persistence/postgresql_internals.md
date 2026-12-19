@@ -117,7 +117,7 @@ PostgreSQL 8KB Page Layout:
   - If a database executes $> 2.1\text{ billion}$ transactions without freezing old tuples, **historical data suddenly appears to be in the future, rendering all tables instantly invisible!**
   - To prevent catastrophic data loss, when unvacuumed transactions hit 2 billion (`autovacuum_freeze_max_age`), PostgreSQL **refuses to accept any new write commands** and forces emergency single-user autovacuum maintenance!
 
-```sql`
+```sql
 -- Query to detect impending XID Wraparound Horizon across all databases:
 SELECT datname, age(datfrozenxid), 2147483648 - age(datfrozenxid) AS tx_until_shutdown
 FROM pg_database

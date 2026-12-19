@@ -70,7 +70,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Validate verification match on simulated authentication server.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // auth/pkce.ts
 import crypto from 'crypto';
 
@@ -114,7 +114,7 @@ console.log(`[AUTH-SERVER] Verifier validation result: ${isValid ? 'VERIFIED (To
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [CLIENT] Generated Verifier:  dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk
 [CLIENT] Computed Challenge: E9Melhoa2OwvFrGMTJguCH5rtG64DTbC41Rz3C99P58
 [AUTH-SERVER] Verifier validation result: VERIFIED (Tokens Issued)
@@ -157,7 +157,7 @@ Zero token leakage through URL fragments.
   3. Detect re-use of old token, triggering instant revocation of the entire family.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // auth/token-rotation.ts
 import Redis from 'ioredis';
 import crypto from 'crypto';
@@ -205,7 +205,7 @@ export class TokenRotationEngine {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 User logs in:
 Created Family: fam-4491 | Active Token: rt_version_1
 
@@ -256,7 +256,7 @@ Family deleted from Redis. Both attacker and victim sessions terminated instantl
   3. Verify cryptographic signature on server using registered ECDSA public key.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // auth/webauthn-verify.ts
 import crypto from 'crypto';
 
@@ -300,7 +300,7 @@ export class WebAuthnServer {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Employee visits malicious clone: https://evil-phishing-site.com
 Browser enforces Origin binding -> clientData.origin = "https://evil-phishing-site.com"
 Server verification:
@@ -333,7 +333,7 @@ Signature verification aborted. 0% chance of credential or session theft.
       1. **Cryptographically Unguessable Identifiers:**Replace sequential integers with**UUID v4** (`/invoices/9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d`). An attacker cannot guess other resource IDs.
       2. **Mandatory Tenant Context Filter in SQL (Crucial):**
          Never query by resource ID alone! Always include the authenticated user's `tenant_id` extracted from their verified JWT:
-         ```sql`
+         ```sql
          -- IDOR VULNERABLE:
          SELECT * FROM invoices WHERE id = :invoiceId;
 
@@ -354,7 +354,7 @@ Signature verification aborted. 0% chance of credential or session theft.
   3. Enforce tenant isolation constraint on database query.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // middleware/security-headers.ts
 import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
@@ -388,7 +388,7 @@ export class InvoiceRepository {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Injected Stored XSS Payload: <script>alert(document.cookie)</script>
 Browser execution check:
 Refused to execute inline script because it lacks a valid 'nonce' attribute.
@@ -410,7 +410,7 @@ Result: 0 rows returned -> HTTP 404 Not Found. IDOR completely mitigated!
 - **Standout Technical Answer:**
   - **The Mechanics of a Timing Attack:**
     - Standard programming language equality operators (`===`, `equals()`, `strcmp`) use **Early Exit Optimization**:
-      ```c`
+      ```c
       for (int i = 0; i < len; i++) {
           if (a[i] != b[i]) return false; // EXITS ON FIRST MISMATCH!
       }
@@ -423,7 +423,7 @@ Result: 0 rows returned -> HTTP 404 Not Found. IDOR completely mitigated!
       - Complexity drops from brute-forcing $36^{16} \approx 7.9 \times 10^{24}$ possibilities down to $36 \times 16 = 576$ requests!
   - **The Constant-Time Solution (`crypto.timingSafeEqual`):**
     - A constant-time algorithm **ALWAYS iterates through every single byte regardless of where mismatches occur**:
-      ```c`
+      ```c
       int result = 0;
       for (int i = 0; i < len; i++) {
           result |= (a[i] ^ b[i]); // Bitwise XOR accumulator
@@ -443,7 +443,7 @@ Result: 0 rows returned -> HTTP 404 Not Found. IDOR completely mitigated!
   3. Validate rejection of invalid credentials with zero timing leakage.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // auth/timing-safe.ts
 import crypto from 'crypto';
 
@@ -471,7 +471,7 @@ console.log('Verifying Attacker Key:', SecureAuthenticator.verifyApiKey(attacker
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Verifying Valid Key:    true
 Verifying Attacker Key: false
 Execution time across 100,000 comparisons: Identical variance ($\sigma < 0.02\mu\text{s}$).
@@ -510,7 +510,7 @@ Side-channel timing extraction mathematically impossible.
   3. Validate access decisions across normal, VIP, and restricted record access.
 
 - **Sample Code:**
-```rego`
+```rego
 # policy/medical_authz.rego
 package medical.authz
 
@@ -535,7 +535,7 @@ is_vip_record {
 }
 ```
 
-```typescript`
+```typescript
 // service/opa-client.ts
 import axios from 'axios';
 
@@ -560,7 +560,7 @@ export async function authorizeMedicalAccess(user: any, patient: any): Promise<b
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Case 1: Doctor John (Cardiology) accesses Cardiology Patient with Consent:
 OPA Decision: { "result": true } -> Access Granted.
 

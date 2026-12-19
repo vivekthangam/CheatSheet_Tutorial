@@ -50,7 +50,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   - **The Production Fix (The Children / Slot Pattern):**
     - You **CANNOT import a Server Component into a Client Component**, but you **CAN pass a Server Component as a `children` prop** to a Client Component!
     - In a parent Server Layout:
-      ```tsx`
+      ```tsx
       <NavBarClient>
         <UserProfileServer /> {/* Evaluated on server, passed as serialized JSX slot! */}
       </NavBarClient>
@@ -67,7 +67,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Compose Server Component as a child slot within Client Component.
 
 - **Sample Code:**
-```tsx`
+```tsx
 // components/ClientCollapsible.tsx ('use client' Boundary)
 'use client';
 import React, { useState, ReactNode } from 'react';
@@ -116,7 +116,7 @@ export default function HomePage() {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Build time compilation:
 Client bundle contains ONLY ClientCollapsible.tsx (1.1 KB).
 ServerSecretData.tsx and process.env remain 100% on the server.
@@ -161,7 +161,7 @@ Toggles open in 0ms without any server refetch. Zero secret leakage.
   3. Verify that navigating between sub-routes unmounts and remounts the template cleanly.
 
 - **Sample Code:**
-```tsx`
+```tsx
 // app/dashboard/template.tsx
 'use client';
 import React, { useEffect } from 'react';
@@ -184,7 +184,7 @@ export default function DashboardTemplate({ children }: { children: React.ReactN
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 User navigates from /dashboard/orders to /dashboard/reports:
 [Next.js Router] Sub-route changed.
 Layout.tsx: Preserved (Zero re-mount, sidebar scroll position maintained).
@@ -231,7 +231,7 @@ CSS animation 'fadeIn' triggered on reports page.
   3. Validate immediate cache invalidation across server and client.
 
 - **Sample Code:**
-```tsx`
+```tsx
 // app/actions/productActions.ts ('use server')
 'use server';
 import { revalidateTag } from 'next/cache';
@@ -267,7 +267,7 @@ export default async function ProductPage({ params }: { params: { id: string } }
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 User navigates to /products/101:
 Data Cache MISS -> Fetched from upstream API (Cached with tag 'product-101').
 Subsequent 5,000 visitors:
@@ -311,7 +311,7 @@ Cache invalidated -> Fresh DB read -> Cache populated with $149.
   3. Release lock upon completion and broadcast cache update.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // lib/cache-lock.ts
 import Redis from 'ioredis';
 const redis = new Redis(process.env.REDIS_URL || 'redis://localhost:6379');
@@ -340,7 +340,7 @@ export async function executeSingleFlightISR<T>(
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 10,000 requests hit /news/election at second 61 (Cache Expired):
 Pod #1: [ISR-EXECUTE] Lock acquired! Regenerating cache for news-election...
 Pods #2 through #10: [ISR-COALESCE] Worker bypassed: Another instance is already regenerating news-election.
@@ -381,7 +381,7 @@ Database queries executed across entire cluster: EXACTLY 1.
   3. Execute database mutation with tenant-scoped ownership guard.
 
 - **Sample Code:**
-```tsx`
+```tsx
 // app/actions/billingActions.ts
 'use server';
 import { z } from 'zod';
@@ -424,7 +424,7 @@ export async function deleteInvoiceAction(rawInput: { invoiceId: string }) {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Attacker sends POST with invoiceId = "e2b0a210-9999-4c12-8812-123456789abc" (Belonging to Tenant B):
 Session authenticated: Tenant A.
 deleteMany query executed: where id = '...' AND tenantId = 'Tenant A'.
@@ -463,7 +463,7 @@ Attacker cannot delete foreign records. IDOR completely mitigated.
   3. Inspect HTTP stream delivering instant static shell followed by streamed dynamic payload.
 
 - **Sample Code:**
-```tsx`
+```tsx
 // app/products/[id]/page.tsx
 import { Suspense } from 'react';
 
@@ -501,7 +501,7 @@ async function DynamicLiveInventory({ productId }: { productId: string }) {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Client requests GET /products/101:
 Time to First Byte (TTFB): 12ms!
 Static HTML shell received by browser: <h1>Enterprise Storage Server 4U</h1> + Skeleton.
@@ -544,7 +544,7 @@ Lighthouse Performance Score: 100/100.
   3. Validate CLS score is exactly `0.00` in Chrome DevTools Performance audit.
 
 - **Sample Code:**
-```javascript`
+```javascript
 // next.config.js (Domain Whitelist Security)
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -563,7 +563,7 @@ const nextConfig = {
 module.exports = nextConfig;
 ```
 
-```tsx`
+```tsx
 // components/HeroBanner.tsx
 import Image from 'next/image';
 
@@ -584,7 +584,7 @@ export function HeroBanner() {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Page loaded on iPhone 15 Pro (Viewport: 393px):
 Next.js server dynamically transcoded image to AVIF at 640px width (File size: 34 KB vs 1.8 MB original).
 Aspect ratio 400px reserved in initial DOM.
@@ -623,7 +623,7 @@ Core Web Vitals status: PASSED (LCP: 0.9s, CLS: 0.00).
   3. Inject verified identity headers for downstream Server Components.
 
 - **Sample Code:**
-```typescript`
+```typescript
 // middleware.ts
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
@@ -675,7 +675,7 @@ export const config = {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Incoming GET /dashboard/finance from unauthorized user:
 Edge Middleware executes in V8 Isolate at edge node (Latency: 0.8ms).
 JWT missing -> HTTP 307 Redirect to /login emitted immediately.

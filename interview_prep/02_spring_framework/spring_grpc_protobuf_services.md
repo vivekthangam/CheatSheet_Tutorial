@@ -199,7 +199,7 @@ To architect and operate enterprise-scale gRPC services on the JVM, an architect
 
 Protocol Buffers v3 (`proto3`) provides a clean, language-agnostic interface definition language. Unlike JSON or XML where field keys are repeated in every message payload, Protobuf replaces string keys on the wire with compact numeric **Field Tags**.
 
-```protobuf`
+```protobuf
 // src/main/proto/payment.proto
 syntax = "proto3";
 
@@ -255,7 +255,7 @@ service PaymentMeshService {
    If an engineer changes `transaction_id = 1` to `transaction_id = 2`, older clients will read field 1 as unknown data and leave `transaction_id` empty!
 2. **Field Numbers 1 to 15 Encode into a Single Byte**: Field numbers 1 through 15 require only 1 byte on the wire for both the field number and wire type. Assign numbers 1–15 to high-frequency, performance-critical fields. Field numbers 16 through 2047 require 2 bytes.
 3. **Never Reuse Deprecated Field Numbers**: When removing a field, mark its number and name as `reserved`:
-   ```protobuf`
+   ```protobuf
    message PaymentRequest {
      reserved 8, 12 to 15;
      reserved "legacy_cvv", "customer_tax_id";
@@ -315,7 +315,7 @@ Protobuf Wire Types:
 
 In Spring Boot architectures, Protobuf compilation is automated during the build lifecycle using Maven or Gradle.
 
-```xml`
+```xml
 <!-- Maven Configuration snippet: pom.xml -->
 <dependencies>
     <!-- gRPC Core & Netty Transport -->
@@ -382,7 +382,7 @@ The plugin generates three distinct client stub variants:
 
 For modern Gradle multi-project repositories, configure the Google Protobuf Gradle plugin:
 
-```kotlin`
+```kotlin
 plugins {
     java
     id("org.springframework.boot") version "3.3.4"
@@ -512,7 +512,7 @@ Every gRPC message on the wire is preceded by a mandatory 5-byte prefix:
 
 In Server-Streaming, the client sends one request, and the server returns a sequence of messages. The server terminates the stream by calling `responseObserver.onCompleted()`.
 
-```java`
+```java
 @GrpcService
 public class PaymentMeshServiceImpl extends PaymentMeshServiceGrpc.PaymentServiceImplBase {
 
@@ -558,7 +558,7 @@ public class PaymentMeshServiceImpl extends PaymentMeshServiceGrpc.PaymentServic
 
 In Client-Streaming, the client streams multiple messages (e.g., batch payment clearing), and the server replies with a single summary when the client calls `onCompleted()`.
 
-```java`
+```java
 @Override
 public StreamObserver<PaymentRequest> batchProcessPayments(
         StreamObserver<PaymentBatchSummary> responseObserver) {
@@ -603,7 +603,7 @@ public StreamObserver<PaymentRequest> batchProcessPayments(
 > **The Unbounded Flow Control Outage Trap**:
 > In bidirectional streaming, if a client streams 100,000 messages/sec while the server can only process 10,000/sec, Netty buffers the unconsumed frames in off-heap memory. Within seconds, the JVM crashes with `OutOfMemoryError: Direct buffer memory`. You MUST implement **manual backpressure** using `ServerCallStreamObserver`.
 
-```java`
+```java
 @Override
 public StreamObserver<FraudCheckRequest> realTimeFraudEvaluation(
         StreamObserver<FraudScore> responseObserver) {
@@ -663,7 +663,7 @@ Modern high-concurrency Spring Boot architectures choose between two primary par
 
 The `reactor-grpc` compiler plugin bridges gRPC-Java callbacks to Project Reactor's `Mono<T>` and `Flux<T>`. It enforces Reactive Streams Specification compliance, ensuring that consumer demand dictates publisher emissions across HTTP/2 frames.
 
-```java`
+```java
 @GrpcService
 public class ReactivePaymentMeshService extends ReactorPaymentMeshServiceGrpc.PaymentMeshServiceImplBase {
 
@@ -724,7 +724,7 @@ public class ReactivePaymentMeshService extends ReactorPaymentMeshServiceGrpc.Pa
 
 In Java 21 LTS with Spring Boot 3.2+, setting `spring.threads.virtual.enabled=true` enables Virtual Threads. Virtual threads represent lightweight user-mode threads scheduled by the JVM on carrier OS threads.
 
-```java`
+```java
 @Configuration
 public class GrpcServerVirtualThreadConfig {
 
@@ -776,7 +776,7 @@ A `ManagedChannel` is a heavy, thread-safe, long-lived resource that manages phy
 ```
 
 #### Production Channel Factory Pattern:
-```java`
+```java
 @Configuration
 public class GrpcClientConfiguration {
 
@@ -810,7 +810,7 @@ public class GrpcClientConfiguration {
 > **Always Use Deadlines Instead of Timeouts**:
 > A **Timeout**is relative (`wait 500ms`). In a distributed call chain ($A \rightarrow B \rightarrow C$), if Service B retries, the cumulative latency exceeds Service A's budget. A**Deadline** is absolute (`must complete by 12:00:00.500 GMT`). gRPC automatically propagates the remaining time budget across hops.
 
-```java`
+```java
 // Client Stub Invocation with 800ms Deadline
 PaymentResponse response = paymentBlockingStub
         .withDeadlineAfter(800, TimeUnit.MILLISECONDS)
@@ -818,7 +818,7 @@ PaymentResponse response = paymentBlockingStub
 ```
 
 #### Inside the Server Implementation:
-```java`
+```java
 // Check if the caller's deadline has expired
 if (Context.current().isCancelled()) {
     log.warn("[DEADLINE] Upstream client deadline expired; aborting database transaction!");
@@ -834,14 +834,14 @@ Cloud load balancers (AWS ALB, GCP Cloud Load Balancer) and stateful enterprise 
 
 #### Resolving Silent Socket Drops:
 - **Client Configuration**: Configure client to send HTTP/2 `PING` frames every 30 seconds:
-  ```java`
+  ```java
   channelBuilder.keepAliveTime(30, TimeUnit.SECONDS)
                 .keepAliveTimeout(10, TimeUnit.SECONDS)
                 .keepAliveWithoutCalls(true);
   ```
 - **Server Configuration (`ENHANCE_YOUR_CALM` Protection)**:
   Servers protect against client PING floods. If a client pings faster than the server's `permitKeepAliveTime`, the server terminates the connection with an HTTP/2 `GOAWAY` frame with error code `ENHANCE_YOUR_CALM`.
-  ```yaml`
+  ```yaml
   # application.yml
   grpc:
     server:
@@ -872,7 +872,7 @@ A standard Kubernetes Service uses `kube-proxy` (iptables or IPVS) operating at 
 
 * **Step 1: Deploy Headless Service in Kubernetes (`clusterIP: None`)**:
 
-```yaml`
+```yaml
 apiVersion: v1
 kind: Service
 metadata:
@@ -890,7 +890,7 @@ spec:
 
 * **Step 2: Configure Spring Boot Client Channel with `dns:///` Target**:
 
-```java`
+```java
 @Configuration
 public class KubernetesGrpcChannelConfig {
 
@@ -911,7 +911,7 @@ public class KubernetesGrpcChannelConfig {
 
 For environments operating without Kubernetes DNS, implement a custom `NameResolver` and `NameResolverProvider`:
 
-```java`
+```java
 public class DynamicRegistryNameResolver extends NameResolver {
     private final String serviceName;
     private final ServiceDiscoveryClient discoveryClient;
@@ -962,7 +962,7 @@ Envoy sidecars terminate HTTP/2 connections locally and perform stream-level L7 
 
 gRPC supports declarative retry and hedging policies configured via JSON Service Config:
 
-```json`
+```json
 {
   "methodConfig": [{
     "name": [{"service": "com.cheatsheet.grpc.payment.v1.PaymentMeshService"}],
@@ -991,7 +991,7 @@ gRPC supports declarative retry and hedging policies configured via JSON Service
 
 Interceptors wrap RPC execution to enforce authentication, inject distributed correlation IDs, and maintain SLF4J MDC logging contexts.
 
-```java`
+```java
 // Server-Side Correlation ID & MDC Interceptor
 @Component
 public class CorrelationServerInterceptor implements ServerInterceptor {
@@ -1031,7 +1031,7 @@ public class CorrelationServerInterceptor implements ServerInterceptor {
 
 #### Mutual TLS (mTLS):
 Hardware-accelerated transport security where server and client authenticate each other via X.509 certificates:
-```java`
+```java
 // Server mTLS Setup with Netty
 SslContext sslContext = GrpcSslContexts.forServer(certChainFile, privateKeyFile)
         .trustManager(clientCaFile)
@@ -1046,7 +1046,7 @@ Server server = NettyServerBuilder.forPort(9090)
 
 #### JWT Authentication via Custom `CallCredentials`:
 Clients pass OAuth2/JWT tokens in HTTP/2 metadata trailers:
-```java`
+```java
 public class JwtCallCredentials extends CallCredentials {
     private final String bearerToken;
 
@@ -1075,7 +1075,7 @@ gRPC does not use HTTP 404, 500, or 401. It defines **16 canonical Status codes*
 
 #### Rich Error Details Pattern:
 Using `com.google.rpc.Status` to attach error reason codes and field-level validation errors into response trailers:
-```java`
+```java
 @GrpcAdvice
 public class GlobalGrpcExceptionHandler {
 
@@ -1114,7 +1114,7 @@ Spring Boot Actuator integrates with gRPC to publish critical metrics to Prometh
 
 gRPC-Java includes `InProcessServerBuilder` and `InProcessChannelBuilder`. They bypass the TCP network stack entirely, executing calls via direct in-memory communication. Tests execute in milliseconds with zero port collisions in CI.
 
-```java`
+```java
 @SpringBootTest
 public class PaymentMeshInProcessTest {
 
@@ -1167,7 +1167,7 @@ public class PaymentMeshInProcessTest {
 ### 4B.2 Mocking gRPC Services & Stubs in Spring Boot Test
 
 When testing upstream services (e.g. Order Service), mock the gRPC stub using Mockito:
-```java`
+```java
 @MockBean
 private PaymentMeshServiceGrpc.PaymentServiceBlockingStub paymentStub;
 
@@ -1186,7 +1186,7 @@ void testCheckoutFailsWhenPaymentDeclined() {
 ### 4B.3 Asserting Asynchronous Streams & Error Status Trailers
 
 Testing asynchronous streaming RPCs requires counting latches:
-```java`
+```java
 @Test
 void testStreamSettlementHistory() throws InterruptedException {
     CountDownLatch latch = new CountDownLatch(1);
@@ -1218,7 +1218,7 @@ Web browsers cannot make raw HTTP/2 gRPC calls because JavaScript browser APIs (
 
 #### Envoy Gateway Configuration (`envoy.yaml`)
 
-```yaml`
+```yaml
 static_resources:
   listeners:
     - name: grpc_web_listener
@@ -1287,7 +1287,7 @@ static_resources:
 
 Allows defining a single `.proto` service that serves both high-performance internal gRPC and public external REST/JSON APIs:
 
-```protobuf`
+```protobuf
 import "google/api/annotations.proto";
 
 service PaymentMeshService {
@@ -1319,7 +1319,7 @@ Spring Boot 3.3+ supports compiling gRPC microservices into standalone GraalVM n
 
 #### Registering Native Reflection Hints
 
-```java`
+```java
 @Configuration
 public class GrpcGraalVmRuntimeHints implements RuntimeHintsRegistrar {
 
@@ -1672,7 +1672,7 @@ REMEDIATION: Integrated SPIFFE/SPIRE dynamic certificate reloading using custom 
 
 ### 1. Complete Runnable Topic Code Cheatsheet (Inter-Service Micro-Payment Mesh)
 
-```java`
+```java
 package com.cheatsheet.grpc.payment;
 
 import io.grpc.*;
@@ -1920,7 +1920,7 @@ public class MicroPaymentMeshApplication {
 * **Outage Incident**: Production gateway crashed with `java.lang.OutOfMemoryError: unable to create native thread` after 15 minutes of load.
 * **Root Cause**: A developer instantiated `ManagedChannelBuilder` inside an HTTP controller method for every incoming payment request.
 
-```java`
+```java
 // ❌ BUG: Instantiating heavy ManagedChannel on every request exhausts file descriptors & threads!
 @PostMapping("/pay")
 public ResponseEntity<String> pay(@RequestBody PayRequest req) {
@@ -1956,7 +1956,7 @@ public class GrpcClientConfig {
 * **Outage Incident**: High-throughput fraud detection streaming server crashed with `OutOfMemoryError: Direct buffer memory`.
 * **Root Cause**: Fast client streamed 50,000 checks/sec while server could only score 5,000/sec, overflowing Netty buffers.
 
-```java`
+```java
 // ❌ BUG: Unchecked emission without checking if consumer is ready
 @Override
 public StreamObserver<FraudCheck> streamFraud(StreamObserver<FraudScore> responseObserver) {
@@ -1997,7 +1997,7 @@ public StreamObserver<FraudCheck> streamFraud(StreamObserver<FraudScore> respons
 * **Outage Incident**: Bank account balances were updated with millisecond timestamps instead of currency amounts.
 * **Root Cause**: Developer modified field numbers in `.proto` file to "clean up" the structure.
 
-```protobuf`
+```protobuf
 // ❌ BUG: Changed field numbers in production .proto file!
 message BalanceUpdate {
   // Was: int64 amount_cents = 1; int64 timestamp_ms = 2;
@@ -2023,7 +2023,7 @@ message BalanceUpdate {
 * **Vulnerability Description**: An attacker crafts a 100MB gRPC message that exhausts JVM heap memory during deserialization.
 * **Mitigation**: Strictly configure `maxInboundMessageSize` on server and channel.
 
-```java`
+```java
 // 🛡️ MITIGATION: Enforce maximum payload size limit in Spring Configuration
 @Bean
 public GrpcServerConfigurer messageSizeConfigurer() {
@@ -2039,7 +2039,7 @@ public GrpcServerConfigurer messageSizeConfigurer() {
 * **Vulnerability Description**: A rogue pod in the Kubernetes cluster issues direct gRPC calls to the payment service, bypassing authentication.
 * **Mitigation**: Enforce mutual TLS (mTLS) with mandatory certificate chain verification.
 
-```java`
+```java
 // 🛡️ MITIGATION: Require Client Certificates in Netty SSL Context
 SslContext sslContext = GrpcSslContexts.forServer(serverCert, serverKey)
         .trustManager(trustedClientCaCert)

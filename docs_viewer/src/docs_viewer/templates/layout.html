@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ page_title }} — Docs Hub</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --bg-secondary: #161b22;
+      --bg-tertiary: #21262d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --border: #30363d;
+      --accent: #58a6ff;
+      --accent-soft: rgba(88, 166, 255, 0.14);
+      --code-bg: #161b22;
+    }
+    html[data-theme="light"] {
+      --bg: #ffffff;
+      --bg-secondary: #f6f8fa;
+      --bg-tertiary: #eaeef2;
+      --text: #1f2328;
+      --text-muted: #656d76;
+      --border: #d0d7de;
+      --accent: #0969da;
+      --accent-soft: rgba(9, 105, 218, 0.1);
+      --code-bg: #f6f8fa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: 58px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .brand-badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .search-form {
+      flex: 1;
+      max-width: 480px;
+      display: flex;
+      gap: 8px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-tertiary);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--accent); }
+
+    /* Layout Grid */
+    .layout {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr) 240px;
+      min-height: calc(100vh - 58px);
+    }
+    @media (max-width: 1180px) {
+      .layout { grid-template-columns: 270px minmax(0, 1fr); }
+      .toc-rail { display: none; }
+    }
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      border-right: 1px solid var(--border);
+      background: var(--bg-secondary);
+      padding: 14px 12px 28px;
+      height: calc(100vh - 58px);
+      position: sticky;
+      top: 58px;
+      overflow-y: auto;
+    }
+    .sidebar-controls {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .sidebar-filter {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.82rem;
+      outline: none;
+    }
+    .sidebar-filter:focus { border-color: var(--accent); }
+    .sidebar-toggle-btn {
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-tertiary);
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .sidebar-toggle-btn:hover { color: var(--text); border-color: var(--accent); }
+    .cat-group {
+      margin-bottom: 6px;
+      border-radius: 8px;
+    }
+    .cat-group summary {
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+      gap: 6px;
+    }
+    .cat-group summary:hover { background: var(--bg-tertiary); }
+    .cat-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cat-count {
+      font-size: 0.7rem;
+      background: var(--bg-tertiary);
+      color: var(--text-muted);
+      padding: 1px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .nav-list {
+      list-style: none;
+      padding: 2px 0 6px 8px;
+      margin: 2px 0 0 8px;
+      border-left: 1px solid var(--border);
+    }
+    .nav-link {
+      display: block;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      border-left: 2px solid transparent;
+    }
+    .nav-link:hover { background: var(--bg-tertiary); color: var(--text); text-decoration: none; }
+    .nav-link.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      border-left-color: var(--accent);
+    }
+
+    /* Main Content */
+    .content {
+      padding: 28px 40px 64px;
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .doc-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .pill {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+    }
+
+    /* Markdown Typography */
+    .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+      margin-top: 1.6em;
+      margin-bottom: 0.6em;
+      font-weight: 700;
+      line-height: 1.3;
+      scroll-margin-top: 72px;
+    }
+    .markdown-body h1 { font-size: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; margin-top: 0.2em; }
+    .markdown-body h2 { font-size: 1.45rem; border-bottom: 1px solid var(--border); padding-bottom: 0.25em; }
+    .markdown-body h3 { font-size: 1.18rem; }
+    .markdown-body p { margin: 0.85em 0; }
+    .markdown-body code {
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--bg-tertiary);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    .markdown-body pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+    .markdown-body pre code { background: transparent; padding: 0; font-size: inherit; }
+    .code-block-wrapper {
+      margin: 14px 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--code-bg);
+    }
+    .code-block-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 12px;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 5px;
+      padding: 2px 8px;
+      cursor: pointer;
+      font-size: 0.72rem;
+    }
+    .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+
+    .markdown-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      display: block;
+      overflow-x: auto;
+      font-size: 0.9rem;
+    }
+    .markdown-body th, .markdown-body td {
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      text-align: left;
+    }
+    .markdown-body th { background: var(--bg-secondary); font-weight: 600; }
+    .markdown-body blockquote {
+      margin: 14px 0;
+      padding: 8px 16px;
+      border-left: 4px solid var(--accent);
+      background: var(--bg-secondary);
+      border-radius: 0 8px 8px 0;
+      color: var(--text-muted);
+    }
+    .markdown-body img { max-width: 100%; border-radius: 8px; }
+    .diagram-card {
+      margin: 18px 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg) 100%);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+    .diagram-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 14px;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border);
+    }
+    .diagram-badge {
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+    .diagram-actions { display: flex; gap: 6px; }
+    .mermaid {
+      padding: 20px 16px;
+      display: block;
+      text-align: center;
+      overflow-x: auto;
+      background: transparent;
+    }
+    .mermaid svg {
+      display: inline-block;
+      max-width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+    .mermaid .nodeLabel, .mermaid text {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    }
+    .ascii-diagram {
+      margin: 0;
+      padding: 18px 20px;
+      font-family: "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.32;
+      color: var(--text);
+      background: transparent;
+      overflow-x: auto;
+      letter-spacing: 0;
+    }
+    .diagram-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(4px);
+      padding: 28px;
+      align-items: center;
+      justify-content: center;
+    }
+    .diagram-modal.open { display: flex; }
+    .diagram-modal-inner {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 94vw;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .diagram-modal-body {
+      padding: 24px;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+    }
+    .diagram-modal-body svg { min-width: 700px; max-width: 100%; height: auto; }
+
+    /* Right TOC */
+    .toc-rail {
+      border-left: 1px solid var(--border);
+      padding: 20px 16px;
+      height: calc(100vh - 58px);
+      position: sticky;
+      top: 58px;
+      overflow-y: auto;
+      font-size: 0.82rem;
+    }
+    .toc-title {
+      font-weight: 700;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .toc-list { list-style: none; padding: 0; margin: 0; }
+    .toc-item a {
+      display: block;
+      padding: 4px 0;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .toc-item a:hover { color: var(--accent); text-decoration: none; }
+    .toc-lvl-2 { padding-left: 10px; }
+    .toc-lvl-3 { padding-left: 20px; font-size: 0.78rem; }
+
+    /* Search results */
+    .search-card {
+      padding: 14px 18px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 12px;
+      background: var(--bg-secondary);
+    }
+    .search-card-title { font-weight: 700; font-size: 1.02rem; }
+    .search-card-path { font-size: 0.8rem; color: var(--text-muted); margin: 2px 0 6px; }
+    .search-card-snippet {
+      font-family: Consolas, monospace;
+      font-size: 0.82rem;
+      background: var(--bg);
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+  </style>
+  <style id="pygments-dark">{{ pygments_dark_css | safe }}</style>
+  <style id="pygments-light" disabled>{{ pygments_light_css | safe }}</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span>📚 Docs Hub</span>
+      <span class="brand-badge">{{ total_docs }} Guides</span>
+    </a>
+    <form class="search-form" action="/search" method="get">
+      <input
+        id="global-search"
+        class="search-input"
+        type="search"
+        name="q"
+        value="{{ search_query or '' }}"
+        placeholder="Search all {{ total_docs }} docs (press /)..."
+      />
+      <button class="btn" type="submit">Search</button>
+    </form>
+    <div style="display:flex; gap:6px; align-items:center;">
+      <a class="btn" href="/visualizer">🎬 DSA Animator</a>
+      <a class="btn" href="/view/python-mastery/00_README_learning_roadmap.md">🐍 Python</a>
+      <a class="btn" href="/view/golang-mastery/00_README_golang_roadmap.md">🐹 Go</a>
+      <a class="btn" href="/view/rust-mastery/00_README_rust_roadmap.md">🦀 Rust</a>
+      <a class="btn" href="/view/frontend-mastery/00_README_frontend_roadmap.md">⚛️ Frontend</a>
+      <a class="btn" href="/docs" target="_blank">⚡ API</a>
+      <button class="btn" type="button" onclick="toggleTheme()" id="theme-btn">☀️ Light</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-controls">
+        <input
+          type="text"
+          class="sidebar-filter"
+          placeholder="Filter {{ total_docs }} guides..."
+          oninput="filterSidebar(this.value)"
+        />
+        <button type="button" class="sidebar-toggle-btn" onclick="toggleAllGroups()" id="toggle-all-btn">Expand</button>
+      </div>
+      {% for category, items in sidebar_tree.items() %}
+      <details class="cat-group" {% if category == current_category or (not current_category and loop.index <= 2) %}open{% endif %}>
+        <summary>
+          <span class="cat-title">{{ category_label(category) }}</span>
+          <span class="cat-count">{{ items | length }}</span>
+        </summary>
+        <ul class="nav-list">
+          {% for item in items %}
+          <li>
+            <a
+              class="nav-link {% if item.rel_path == current_path %}active{% endif %}"
+              href="/view/{{ item.rel_path }}"
+              title="{{ item.title }} ({{ item.rel_path }})"
+              data-search="{{ (item.title ~ ' ' ~ item.rel_path) | lower }}"
+            >{{ item.title }}</a>
+          </li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endfor %}
+    </aside>
+
+    <main class="content">
+      {% block content %}
+      {% if mode == 'search' %}
+        <h1>🔍 Search Results for "{{ search_query }}"</h1>
+        <p style="color:var(--text-muted);">{{ search_results | length }} matching document(s)</p>
+        {% if not search_results %}
+          <div class="search-card">No documents matched <code>{{ search_query }}</code>. Try another keyword.</div>
+        {% endif %}
+        {% for hit in search_results %}
+          <div class="search-card">
+            <div class="search-card-title">
+              <a href="/view/{{ hit.rel_path }}">{{ hit.title }}</a>
+            </div>
+            <div class="search-card-path">
+              <span class="pill">{{ hit.category }}</span>
+              <span>{{ hit.rel_path }}</span> · Line {{ hit.line_number }}
+            </div>
+            <div class="search-card-snippet">{{ hit.snippet }}</div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="doc-meta">
+          <span class="pill">📁 {{ current_category }}</span>
+          <span>{{ current_path }}</span>
+          <span>·</span>
+          <a href="/api/raw/{{ current_path }}" target="_blank">Raw Markdown</a>
+        </div>
+        <article class="markdown-body" id="doc-article">
+          {{ doc_html | safe }}
+        </article>
+      {% endif %}
+      {% endblock %}
+    </main>
+
+    <aside class="toc-rail">
+      <div class="toc-title">On This Page</div>
+      {% if toc %}
+      <ul class="toc-list">
+        {% for item in toc %}
+        <li class="toc-item toc-lvl-{{ item.level }}">
+          <a href="#{{ item.slug }}">{{ item.text }}</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p style="color:var(--text-muted);">No headings on this page.</p>
+      {% endif %}
+    </aside>
+  </div>
+
+  <div class="diagram-modal" id="diagram-modal" onclick="if (event.target === this) closeDiagramModal()">
+    <div class="diagram-modal-inner">
+      <div class="diagram-header">
+        <span class="diagram-badge">◆ Architecture Diagram (Expanded View)</span>
+        <button type="button" class="copy-btn" onclick="closeDiagramModal()">✕ Close</button>
+      </div>
+      <div class="diagram-modal-body" id="diagram-modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    const currentTheme = localStorage.getItem('docs_theme') || 'dark';
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: currentTheme === 'dark' ? 'dark' : 'default',
+      themeVariables: currentTheme === 'dark' ? {
+        primaryColor: '#1e293b',
+        primaryTextColor: '#f8fafc',
+        primaryBorderColor: '#6366f1',
+        lineColor: '#38bdf8',
+        secondaryColor: '#0f172a',
+        tertiaryColor: '#1e1b4b',
+        fontFamily: 'Inter, Segoe UI, system-ui, sans-serif'
+      } : {},
+      flowchart: { htmlLabels: false, useMaxWidth: true, curve: 'basis', padding: 20, nodeSpacing: 40, rankSpacing: 55 }
+    });
+  </script>
+  <script>
+    function copyDiagram(btn) {
+      const m = btn.closest('.diagram-card').querySelector('.mermaid');
+      navigator.clipboard.writeText(m.dataset.source || m.textContent).then(() => {
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy Source', 1500);
+      });
+    }
+    function copyAsciiDiagram(btn) {
+      const pre = btn.closest('.diagram-card').querySelector('.ascii-diagram');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy', 1500);
+      });
+    }
+    function expandDiagram(btn) {
+      const svg = btn.closest('.diagram-card').querySelector('svg');
+      if (!svg) return;
+      const body = document.getElementById('diagram-modal-body');
+      body.innerHTML = svg.outerHTML;
+      document.getElementById('diagram-modal').classList.add('open');
+    }
+    function closeDiagramModal() {
+      document.getElementById('diagram-modal').classList.remove('open');
+    }
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('pygments-dark').disabled = (theme === 'light');
+      document.getElementById('pygments-light').disabled = (theme === 'dark');
+      document.getElementById('theme-btn').textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+      localStorage.setItem('docs_theme', theme);
+    }
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme') || 'dark';
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    }
+    applyTheme(localStorage.getItem('docs_theme') || 'dark');
+
+    function copyCode(btn) {
+      const pre = btn.closest('.code-block-wrapper').querySelector('pre');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy', 1500);
+      });
+    }
+
+    function filterSidebar(q) {
+      const needle = q.trim().toLowerCase();
+      document.querySelectorAll('.cat-group').forEach(group => {
+        let visibleInGroup = 0;
+        group.querySelectorAll('.nav-link').forEach(link => {
+          const match = !needle || link.dataset.search.includes(needle);
+          link.parentElement.style.display = match ? '' : 'none';
+          if (match) visibleInGroup++;
+        });
+        group.style.display = visibleInGroup > 0 ? '' : 'none';
+        if (needle && visibleInGroup > 0) group.open = true;
+      });
+    }
+
+    function toggleAllGroups() {
+      const groups = document.querySelectorAll('.cat-group');
+      const btn = document.getElementById('toggle-all-btn');
+      const anyClosed = Array.from(groups).some(g => !g.open);
+      groups.forEach(g => g.open = anyClosed);
+      btn.textContent = anyClosed ? 'Collapse' : 'Expand';
+    }
+
+    const activeNav = document.querySelector('.nav-link.active');
+    if (activeNav) {
+      activeNav.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+        e.preventDefault();
+        document.getElementById('global-search').focus();
+      }
+    });
+
+    // Rewrite relative .md links inside rendered article to /view/...
+    const currentPath = {{ current_path | tojson }};
+    const article = document.getElementById('doc-article');
+    if (article && currentPath) {
+      const baseDir = currentPath.includes('/') ? currentPath.slice(0, currentPath.lastIndexOf('/') + 1) : '';
+      article.querySelectorAll('a[href]').forEach(a => {
+        const href = a.getAttribute('href');
+        if (!href || href.startsWith('http') || href.startsWith('#') || href.startsWith('/view/')) return;
+        const [pathPart, hashPart] = href.split('#');
+        if (pathPart.endsWith('.md')) {
+          const resolved = new URL(pathPart, 'https://local/' + baseDir).pathname.slice(1);
+          a.setAttribute('href', '/view/' + resolved + (hashPart ? '#' + hashPart : ''));
+        }
+      });
+    }
+  </script>
+</body>
+</html>

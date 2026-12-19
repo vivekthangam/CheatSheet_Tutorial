@@ -1082,7 +1082,7 @@ BeyondCorp Identity-Aware Proxy:
 ### Scenario 97: Cloud Monitoring (Stackdriver): Custom Metrics & MQL
 **Question:** Write a Monitoring Query Language (MQL) query to detect when 99th percentile HTTP request latency exceeds 500ms for 5 minutes.
 - **Standout Technical Answer:**
-  ```mql`
+  ```mql
   fetch https_lb_rule
   | metric 'loadbalancing.googleapis.com/https/backend_latencies'
   | filter (resource.url_map_name == 'prod-api-lb')

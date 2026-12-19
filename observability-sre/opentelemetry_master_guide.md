@@ -101,7 +101,7 @@ Imagine ordering a custom laptop online:
 ## 4. Beginner Code Walkthrough
 
 ### 1. Manual Tracing in Node.js
-```typescript`
+```typescript
 import { trace, SpanStatusCode } from '@opentelemetry/api';
 
 const tracer = trace.getTracer('order-service', '1.0.0');
@@ -199,7 +199,7 @@ export async function processOrder(orderId: string, amount: number) {
 
 ## Blueprint 1: Hardened Enterprise OTel Collector Configuration
 
-```yaml`
+```yaml
 # /etc/otelcol/config.yaml
 receivers:
   otlp:
@@ -255,7 +255,7 @@ service:
 - **Symptom**: Prometheus server runs out of memory, crash-looping with OOMKilled; alerting dashboards go dark.
 - **RCA**: A developer added `http_requests_total{user_id="12345"}` where `user_id` had 10 million distinct active users. Each unique label combination created a distinct time-series in the TSDB, saturating memory.
 - **Remediation**:
-```yaml`
+```yaml
 # Drop high-cardinality metric labels in Collector transform processor:
 processors:
   transform:
@@ -319,7 +319,7 @@ processors:
 > 1. Application-level: Use an OpenTelemetry `SpanProcessor` filter to redact credit cards, SSNs, and Authorization tokens before span dispatch.
 > 2. Collector-level: Use the `transform` processor with regex masking:
 >
-```yaml`
+```yaml
 > processors:
 >   transform:
 >     trace_statements:

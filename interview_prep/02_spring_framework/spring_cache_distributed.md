@@ -58,7 +58,7 @@ When `@EnableCaching` is present, Spring registers `CacheInterceptor` as an advi
 
 #### Technical Deep Dive
 If a service bean calls its own `@Cacheable` method internally:
-```java`
+```java
 @Service
 public class OrderService {
     public OrderDto processOrder(Long orderId) {
@@ -76,12 +76,12 @@ Because `this.getOrderFromDb(orderId)` is invoked on the raw target object insta
 
 #### The 3 Architectural Remedies:
 1. **Self-Injection**: Inject the proxy into itself via `@Lazy`:
-   ```java`
+   ```java
    @Autowired @Lazy private OrderService self;
    // self.getOrderFromDb(orderId) -> Invoked via proxy!
    ```
 1. **AopContext**: Set `@EnableAspectJAutoProxy(exposeProxy = true)` and call:
-   ```java`
+   ```java
    ((OrderService) AopContext.currentProxy()).getOrderFromDb(orderId);
    ```
 1. **Refactor into Separate Beans (Best Practice)**: Move cached queries into a dedicated `OrderQueryService`.
@@ -95,7 +95,7 @@ Because `this.getOrderFromDb(orderId)` is invoked on the raw target object insta
 Under high concurrency (e.g. 5,000 req/sec), when a popular key expires:
 - **Without `sync = true`**: 5,000 threads simultaneously miss cache and query the database concurrently (**Cache Stampede**).
 - **With `sync = true`**: The underlying `Cache` provider synchronizes concurrent threads on the requested key:
-  ```java`
+  ```java
   @Cacheable(cacheNames = "catalog", key = "#id", sync = true)
   public CatalogDto getCatalog(String id) { ... }
   ```
@@ -114,7 +114,7 @@ Inside `CaffeineCache` or `RedisCache`, a mutex/lock is acquired for `#id`. Only
 Spring's default `SimpleKeyGenerator` hashes parameters. If two different methods in the same class (e.g. `getUserById(Long id)` and `deleteUser(Long id)`) both target the `"users"` cache with parameter `100L`, they generate the **identical key**!
 
 To guarantee isolation, construct namespaced SpEL keys:
-```java`
+```java
 @Cacheable(cacheNames = "users", key = "'user:' + #id")
 public UserDto getUserById(Long id) { ... }
 ```
@@ -133,7 +133,7 @@ public UserDto getUserById(Long id) { ... }
 **Interviewer Evaluation:** Assesses the two-phase lifecycle of caching evaluation.
 
 #### Technical Deep Dive
-```java`
+```java
 @Cacheable(
     cacheNames = "rates",
     key = "#currency",
@@ -151,7 +151,7 @@ public ExchangeRate getRate(String currency) { ... }
 **Interviewer Evaluation:** Evaluates dynamic cache dispatching at runtime without hardcoding cache names.
 
 #### Technical Deep Dive
-```java`
+```java
 @Component
 public class DynamicTenantCacheResolver extends SimpleCacheResolver {
 
@@ -169,7 +169,7 @@ public class DynamicTenantCacheResolver extends SimpleCacheResolver {
 }
 ```
 Usage on service:
-```java`
+```java
 @Cacheable(cacheResolver = "dynamicTenantCacheResolver", key = "#orderId")
 public OrderDto getOrder(Long orderId) { ... }
 ```
@@ -180,7 +180,7 @@ public OrderDto getOrder(Long orderId) { ... }
 **Interviewer Evaluation:** Tests handling manual invalidations, warm-ups, and metric gathering outside annotations.
 
 #### Technical Deep Dive
-```java`
+```java
 @Service
 public class CacheAdminService {
 
@@ -238,7 +238,7 @@ Traditional caches synchronize or lock on every read to update the LRU linked li
 **Interviewer Evaluation:** Evaluates memory bounds management and custom `Weigher` implementations.
 
 #### Technical Deep Dive
-```java`
+```java
 Caffeine.newBuilder()
     .maximumWeight(500 * 1024 * 1024) // 500 MB max memory allocated to cache
     .weigher((String key, byte[] payload) -> key.length() + payload.length)
@@ -256,7 +256,7 @@ Caffeine.newBuilder()
 1. `expireAfterWrite(Duration)`: Fixed TTL from entry creation or full replacement.
 2. `expireAfterAccess(Duration)`: Time-to-Idle (TTI); clock resets upon any read or write.
 3. **Variable `Expiry`**: Computes distinct expiration per entry dynamically:
-```java`
+```java
 Caffeine.newBuilder()
     .expireAfter(new Expiry<String, SessionToken>() {
         @Override
@@ -312,7 +312,7 @@ When caching 50GB to 200GB of objects in a single JVM, standard heap caching cau
 **Interviewer Evaluation:** Tests observability, hit-ratio tracking, and alerting.
 
 #### Technical Deep Dive
-```java`
+```java
 Caffeine.newBuilder()
     .maximumSize(50_000)
     .recordStats() // Enables Micrometer instrumentation!
@@ -350,7 +350,7 @@ $$\text{Slot} = \text{CRC16}(\text{Key}) \pmod{16384}$$
 
 #### Technical Deep Dive
 In Redis Cluster, commands operating on multiple keys (e.g. `MGET`, transactions, Lua scripts) require all keys to reside on the **exact same hash slot**.
-```bash`
+```bash
 # ❌ FAILS: CROSSSLOT Error!
 MGET user:100:name user:100:email
 
@@ -374,7 +374,7 @@ MGET {user:100}:name {user:100}:email
 **Interviewer Evaluation:** Evaluates distributed mutual exclusion, atomicity via Lua, and failure recovery.
 
 #### Technical Deep Dive
-```java`
+```java
 RLock lock = redissonClient.getLock("lock:inventory:sku-9921");
 try {
     // Acquire lock, wait up to 10s, lease for 30s
@@ -413,7 +413,7 @@ When `tryLock()` is called without an explicit lease time, Redisson starts the *
 **Interviewer Evaluation:** Evaluates performance, security (RCE), and cross-platform compatibility.
 
 #### Technical Deep Dive
-```java`
+```java
 // Production-safe JSON RedisSerializer without dangerous default typing
 @Bean
 public RedisSerializer<Object> springCacheJsonSerializer() {
@@ -440,7 +440,7 @@ public RedisSerializer<Object> springCacheJsonSerializer() {
 1. **Pipelining**: Bundles 500 commands into a single TCP socket write:
    $$\text{Latency} = 1 \times \text{RTT} \quad (\text{instead of } 500 \times \text{RTT})$$
 2. **Lua Scripting (`EVAL`)**: Redis executes Lua scripts **atomically** in its single thread. No other command can interleave between lines:
-```lua`
+```lua
 -- Atomic Check-And-Set Rate Limiter
 local current = redis.call('INCR', KEYS[1])
 if current == 1 then
@@ -513,7 +513,7 @@ When App Node 1 mutates an entity:
 
 #### Technical Deep Dive
 Enable in `redis.conf`: `notify-keyspace-events Ex`
-```java`
+```java
 @Configuration
 public class RedisExpirationListenerConfig {
 
@@ -539,7 +539,7 @@ Under concurrent read and write operations:
 2. Thread 1 evicts cache.
 3. Thread 2 reads DB (hits old replica due to replication lag) and writes stale value back into cache!
 - **Solution (Delayed Double Deletion)**:
-  ```java`
+  ```java
   public void updateEntity(Entity entity) {
       db.update(entity);
       cache.evict(entity.getId()); // First Eviction
@@ -596,7 +596,7 @@ A bulk batch load configured all 5,000,000 catalog keys with a fixed 24-hour TTL
 
 #### Resolution
 Introduced dynamic TTL jitter to spread expirations across a Gaussian curve:
-```java`
+```java
 public Duration getJitteredTtl(Duration baseTtl) {
     long jitterNanos = ThreadLocalRandom.current().nextLong(
         0, baseTtl.toNanos() / 5 // Adds up to 20% random jitter
@@ -649,7 +649,7 @@ Because random UUIDs did not exist, the application returned 404 without writing
 
 #### Resolution
 1. **Null Object Caching**: Cached empty placeholders for non-existent keys with a 30-second TTL:
-   ```java`
+   ```java
    @Cacheable(cacheNames = "orders", key = "#id") // Caches NullValue
    ```
 1. **Bloom Filter Verification**: Initialized a Guava Bloom Filter with all 10,000,000 valid order UUIDs. If `bloomFilter.mightContain(uuid) == false`, rejected immediately with 404 at the gateway!
@@ -667,7 +667,7 @@ After balance transfers, customer accounts periodically displayed stale balances
 
 #### Resolution
 Enforced post-commit cache eviction:
-```java`
+```java
 @Bean
 public RedisCacheManager redisCacheManager(RedisConnectionFactory factory) {
     return RedisCacheManager.builder(factory)
@@ -689,7 +689,7 @@ During a network partition between availability zones, two masters claimed owner
 
 #### Resolution
 Configured Redis safety quorum parameters:
-```text`
+```text
 min-replicas-to-write 1
 min-replicas-max-lag 10
 ```
@@ -719,14 +719,14 @@ Removed `commons-pool2` connection pooling. Reverted to Lettuce's default **sing
 **Interviewer Evaluation:** Identifies shared reference corruption in JVM heap caches.
 
 ### Anti-Pattern
-```java`
+```java
 UserDto user = userCacheService.getUser(101L);
 user.getRoles().add("ADMIN"); // ❌ Corrupts in-memory cache for all threads!
 ```
 
 #### Correct Architecture
 Return immutable records or defensive deep copies:
-```java`
+```java
 public record UserDto(Long id, String name, Set<String> roles) implements Serializable {
     public UserDto {
         roles = Set.copyOf(roles); // Unmodifiable defensive copy!
@@ -740,14 +740,14 @@ public record UserDto(Long id, String name, Set<String> roles) implements Serial
 **Interviewer Evaluation:** Detects memory leaks causing JVM `OutOfMemoryError: Java heap space`.
 
 #### Anti-Pattern
-```java`
+```java
 private final Map<String, Object> localCache = new ConcurrentHashMap<>();
 // Never cleans up old keys! Heap exhaustion in production!
 ```
 
 #### Correct Architecture
 Always use bounded caches with eviction policies:
-```java`
+```java
 Cache<String, Object> cache = Caffeine.newBuilder()
     .maximumSize(50_000)
     .expireAfterWrite(Duration.ofMinutes(10))
@@ -760,7 +760,7 @@ Cache<String, Object> cache = Caffeine.newBuilder()
 **Interviewer Evaluation:** Evaluates serialization errors when using JDK or binary serializers.
 
 #### Anti-Pattern
-```java`
+```java
 public class OrderDto { // ❌ Missing implements Serializable
     private Long id;
 }
@@ -774,7 +774,7 @@ public class OrderDto { // ❌ Missing implements Serializable
 
 #### Anti-Pattern
 Deploying an updated class without explicit `serialVersionUID`:
-```log`
+```log
 java.io.InvalidClassException: local class incompatible: stream classdesc serialVersionUID = -4819...
 ```
 Cache reads fail on 100% of requests after rolling deployment! Use Jackson JSON or Protobuf serializers instead.
@@ -785,13 +785,13 @@ Cache reads fail on 100% of requests after rolling deployment! Use Jackson JSON 
 **Interviewer Evaluation:** Prevents single-threaded event loop freezes.
 
 #### Anti-Pattern
-```java`
+```java
 redisTemplate.keys("user:*"); // ❌ Scans all millions of keys, locking Redis!
 ```
 
 #### Correct Architecture
 Use the non-blocking `SCAN` cursor:
-```java`
+```java
 ScanOptions options = ScanOptions.scanOptions().match("user:*").count(100).build();
 Cursor<byte[]> cursor = redisConnection.scan(options);
 ```
@@ -812,7 +812,7 @@ Encrypt sensitive fields with AES-256-GCM before caching.
 
 #### Anti-Pattern
 Default Redis connection and command timeouts are infinite or 60 seconds! If Redis pauses, all Tomcat threads block waiting for Redis responses.
-```yaml`
+```yaml
 spring:
   data:
     redis:

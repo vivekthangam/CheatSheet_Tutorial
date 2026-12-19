@@ -59,7 +59,7 @@ For modern engineering documentation, the **Hextra** theme provides a Nextra-ins
 
 Save this file as `hugo.yaml` in your project root:
 
-```yaml`
+```yaml
 baseURL: "https://vivekthangam.github.io/CheatSheet_Tutorial/"
 title: "CheatSheet Tutorial Hub"
 languageCode: "en-us"
@@ -131,7 +131,7 @@ menu:
 
 Create `.github/workflows/deploy-hugo.yml`:
 
-```yaml`
+```yaml
 name: Deploy Hugo Documentation to GitHub Pages
 
 on:

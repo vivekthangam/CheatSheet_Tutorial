@@ -94,7 +94,7 @@ Every single term in this guide strictly follows the **6-Part Zero-Ambiguity Bre
 - **Why It Exists & What It Solves:**
   Without proxies, cross-cutting concerns (like opening database transactions, checking JWT security tokens, or logging execution times) would have to be copy-pasted manually inside every single method of your business logic! Proxies keep your business code 100% clean by intercepting invocations transparently.
 - **Under-the-Hood Mechanics:**
-```mermaid`
+```mermaid
 flowchart TD
     subgraph ProxyInterceptionPipeline["Spring Enterprise Proxy Interception Pipeline"]
         direction TB
@@ -148,7 +148,7 @@ flowchart TD
   - *Checked Exception Rollback Trap*: By default, `@Transactional` only rolls back on `RuntimeException` and `Error`. If a method throws a checked `Exception` (e.g., `IOException`), Spring commits the transaction! Fix: `@Transactional(rollbackFor = Exception.class)`.
   - *Self-Invocation Proxy Bypass*: Calling `this.secondaryMethod()` inside the same bean jumps directly to the local memory address on the CPU without going through the proxy interceptor chain, causing `@Transactional` or `@Async` to fail silently.
   - *SRE Triage Logging*: Enable granular proxy and transaction logging:
-    ```properties`
+    ```properties
     logging.level.org.springframework.aop=TRACE
     logging.level.org.springframework.transaction=TRACE
     ```
@@ -183,7 +183,7 @@ Caller <--- [ Returns Result ]
   3. Class `$Proxy0 extends java.lang.reflect.Proxy implements YourInterface`.
   4. When you call `$Proxy0.saveOrder()`, it delegates directly to your `InvocationHandler.invoke(proxy, method, args)`.
 - **How To Use It in Plain Java:**
-```java`
+```java
 // 1. Interface is MANDATORY for JDK Dynamic Proxy!
 public interface PaymentService {
     void processPayment(double amount);
@@ -270,7 +270,7 @@ proxyInstance.processPayment(100.0);
 ### 1.5 AOP Anatomy: Aspect, Advice, JoinPoint, Pointcut
 Here is the definitive guide to memorizing the 4 fundamental AOP terms without confusion:
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph AOPAnatomy["Spring AOP Structural Anatomy & Execution Matrix"]
         direction TB
@@ -335,7 +335,7 @@ flowchart TD
   - *Pointcut Evaluation Latency*: Complex regular expressions or heavy use of `args()` and `@annotation()` over high-frequency loops (e.g., inside 100k msg/sec stream processors) degrade throughput by up to 25%. Ensure pointcuts rely on fast prefix package filters (`execution(* com.mycorp..*)`).
   - *Swallowed Exceptions in @Around Advice*: Forgetting to re-throw exceptions inside an `@Around` advice block suppresses database rollback logic in `@Transactional`, causing silent data corruption.
   - *SRE Inspection*: Verify active advisors on running beans via Spring Boot Actuator:
-    ```bash`
+    ```bash
     curl -s http://localhost:8080/actuator/beans | jq '.. | select(.aliases? and (.aliases | contains(["orderService"])))'
     ```
 
@@ -372,7 +372,7 @@ flowchart TD
 
 ### 1.6 Self-Invocation & Proxy Bypass Trap (`this.method()`)
 - **The Exact Scenario:**
-  ```java`
+  ```java
   @Service
   public class OrderService {
 
@@ -397,7 +397,7 @@ flowchart TD
 - **The Three Production Fixes:**
   1. **Architectural Separation (Recommended):** Move `saveToDatabase()` into a separate bean (`OrderPersistenceService`) so it is invoked through an injected proxy.
   2. **Self-Injection:** Inject `OrderService` into itself using `@Lazy`:
-     ```java`
+     ```java
      @Autowired @Lazy private OrderService self;
      public void processOrder() { self.saveToDatabase(); } // Calls via proxy!
      ```
@@ -417,7 +417,7 @@ flowchart TD
   - **Inversion of Control (IoC):** You surrender control. You say *"I need a database connection, give me one."* An external framework (the Spring IoC Container) instantiates it and injects it into you.
   * Real-World Analogy:* Traditional code is going to the forest, cutting down a tree, building a chair, and sitting on it. IoC is moving into a fully furnished apartment where the furniture is already provided for you.
 - **Dependency Injection (DI):**The specific design pattern used to implement IoC. Spring passes the dependency into your class via**Constructor Injection** (the enterprise gold standard):
-```java`
+```java
 @Service
 public class UserService {
     private final UserRepository userRepository; // Immutable, clean, unit-testable!
@@ -458,7 +458,7 @@ public class UserService {
 
 ### 2.4 `@Configuration(proxyBeanMethods = true)` (Full vs Lite Mode)
 - **The Trap:**
-  ```java`
+  ```java
   @Configuration
   public class AppConfig {
 
@@ -493,7 +493,7 @@ public class UserService {
 ### 3.1 Persistence Context & Entity Lifecycle States
 - **Persistence Context:** A first-level in-memory cache and staging area managed by Hibernate's `EntityManager`. Every database row read or written during a transaction lives here.
 - **The 4 Entity Lifecycle States:**
-```mermaid`
+```mermaid
 flowchart TD
     subgraph EntityStateEngine["Hibernate / JPA Entity Lifecycle & Persistence Context State Machine"]
         direction TB
@@ -622,13 +622,13 @@ flowchart TD
   This destroys database performance and saturates network connections.
 - **The Two Production Solutions:**
   1. **`JOIN FETCH` in JPQL:**
-     ```java`
+     ```java
      @Query("SELECT o FROM Order o JOIN FETCH o.customer WHERE o.status = :status")
      List<Order> findAllWithCustomer(@Param("status") String status);
      ```
      Executes a single SQL `INNER JOIN`, loading both Orders and Customers in **1 single network round-trip**!
   1. **`@EntityGraph`:** Declaratively instructs Hibernate to join the relationship without writing custom JPQL:
-     ```java`
+     ```java
      @EntityGraph(attributePaths = {"customer", "items"})
      List<Order> findByStatus(String status);
      ```
@@ -686,7 +686,7 @@ flowchart TD
   A thread borrows a physical JDBC connection from HikariCP, but due to an unhandled exception or missing `finally` block, the connection is never closed or returned to the pool. Over time, all connections are leaked, and the application freezes with `Connection is not available, request timed out after 30000ms`.
 - **The Fix (`leakDetectionThreshold`):**
   Configure in `application.yml`:
-  ```yaml`
+  ```yaml
   spring.datasource.hikari.leak-detection-threshold: 2000 # 2 seconds
   ```
   If any thread holds a connection longer than 2 seconds, HikariCP prints an actionable warning log with the **exact line of code and stack trace** where the connection was checked out!
@@ -699,7 +699,7 @@ flowchart TD
   If that method executes a slow 4-second external REST API call (e.g. Stripe payment), the thread holds a database connection **idle doing zero database work for 4 seconds**! Under moderate load, your database pool is exhausted instantly.
 - **The Fix: Programmatic `TransactionTemplate`:**
   Keep external calls completely outside the transaction; narrow database work to minimal milliseconds:
-  ```java`
+  ```java
   // 1. External call: ZERO database connection held!
   PaymentResponse res = stripeClient.charge(card, amount);
 
@@ -748,7 +748,7 @@ Jackson offers 3 completely different modes to process JSON:
 - **Why Jackson Fails:**
   If you call `objectMapper.readValue(json, List.class);`, Jackson has no idea what object is inside the list! It defaults to `List<LinkedHashMap>`, causing `ClassCastException` when you treat elements as `Order`.
 - **The Solution: Super Type Tokens (`TypeReference`):**
-  ```java`
+  ```java
   // Anonymous inner class captures generic type information at runtime!
   List<Order> orders = objectMapper.readValue(json, new TypeReference<List<Order>>() {});
   ```
@@ -897,7 +897,7 @@ Jackson offers 3 completely different modes to process JSON:
   Legacy assignors (Range, RoundRobin) revoke **ALL partitions from ALL consumers** (Stop-The-World pause). All data processing halts until the rebalance finishes.
 - **The Cooperative Sticky Assignor Solution:**
   Reassigns **ONLY the specific partitions** that moved. All consumers assigned to unchanged partitions continue processing messages with zero pause! Set in Spring Kafka:
-  ```yaml`
+  ```yaml
   spring.kafka.consumer.properties.partition.assignment.strategy: org.apache.kafka.clients.consumer.CooperativeStickyAssignor
   ```
 
@@ -921,7 +921,7 @@ Jackson offers 3 completely different modes to process JSON:
 
 ### 7.5 The Transactional Outbox Pattern & Debezium CDC
 - **The Dual-Write Vulnerability:**
-  ```java`
+  ```java
   orderRepository.save(order); // 1. Writes to PostgreSQL
   kafkaTemplate.send("orders", event); // 2. Writes to Kafka (NETWORK FAILS!)
   ```
@@ -1058,7 +1058,7 @@ Placing a Range field *before* a Sort field breaks index sort ordering and force
 - **`@MockBean`:** A dummy placeholder. All methods return default values (`null`, `0`, `false`) unless explicitly stubbed with `when()`.
 - **`@SpyBean`:**A wrapper around a**real instance**. Unmocked methods execute the real implementation.
 - **The Critical Spy Trap:**
-  ```java`
+  ```java
   // DANGEROUS: Executes the real method FIRST before Mockito stubs it!
   when(spyEmailService.sendEmail(any())).thenReturn(true);
 

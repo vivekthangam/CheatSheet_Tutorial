@@ -263,7 +263,7 @@ Connecting to RabbitMQ involves managing physical TCP connections and lightweigh
 
 #### Production Configuration Blueprint
 
-```java`
+```java
 package com.enterprise.messaging.config;
 
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
@@ -356,7 +356,7 @@ In high-reliability enterprise systems, publishing a message must provide mathem
 
 #### Production Reliable Producer Implementation
 
-```java`
+```java
 package com.enterprise.messaging.producer;
 
 import jakarta.annotation.PostConstruct;
@@ -549,7 +549,7 @@ SCENARIO DISTRIBUTION MATRIX:
   5. **Queue**: A disk or memory buffer that stores messages until consumed.
   6. **Binding**: A configuration link that binds a queue to an exchange, specifying a routing rule (Binding Key).
 
-```java`
+```java
 // Declarative Spring AMQP Bean Definitions
 @Configuration
 public class RabbitTopologyConfig {
@@ -595,7 +595,7 @@ Producer ---> (Channel) ---> [Exchange: orders.direct]
     * `#` (hash): Matches zero, one, or multiple dot-separated words (`eu.#` matches `eu.de.orders`, `eu.orders`, and `eu`).
   * **Headers Exchange**: Routes based on AMQP message header key-value pairs instead of routing keys. Uses an `x-match` argument (`all` = logical AND, `any` = logical OR).
 
-```java`
+```java
 @Configuration
 public class TopicExchangeTopology {
 
@@ -631,7 +631,7 @@ public class TopicExchangeTopology {
   * **Queue Exclusivity (`exclusive=true`)**: The queue can only be accessed by the connection that declared it and is automatically deleted when that connection closes.
   * **Auto-Delete (`autoDelete=true`)**: The queue is automatically deleted when all consumers finish and unsubscribe.
 
-```java`
+```java
 // Production-grade durable queue and persistent message
 public void sendPersistentMessage(RabbitTemplate rabbitTemplate, String exchange, String routingKey, Object payload) {
     rabbitTemplate.convertAndSend(exchange, routingKey, payload, message -> {
@@ -655,7 +655,7 @@ public void sendPersistentMessage(RabbitTemplate rabbitTemplate, String exchange
     3. `RabbitAdmin`: Scans the context and creates declared topology on the broker.
     4. `SimpleRabbitListenerContainerFactory`: Manages `@RabbitListener` endpoints.
 
-```yaml`
+```yaml
 spring:
   rabbitmq:
     addresses: amqp://artemis-user:secret@rmq-node1:5672,amqp://artemis-user:secret@rmq-node2:5672
@@ -688,7 +688,7 @@ spring:
   * `rabbitTemplate.convertAndSend(exchange, routingKey, Object)`: Passes the domain object to the configured `MessageConverter` (e.g., `Jackson2JsonMessageConverter`), which serializes it to JSON and injects `content_type="application/json"` and `__TypeId__` headers.
   * `MessagePostProcessor`: Allows enriching the converted message before transmission.
 
-```java`
+```java
 @Service
 public class OrderEventProducer {
 
@@ -720,7 +720,7 @@ public class OrderEventProducer {
     * `@Header(AmqpHeaders.DELIVERY_TAG)`: Unique delivery identifier on the channel (used for manual ack).
     * `Channel`: The underlying AMQP channel instance.
 
-```java`
+```java
 @Component
 public class OrderProcessingConsumer {
 
@@ -745,7 +745,7 @@ public class OrderProcessingConsumer {
 * **Production Solution**:
   Use `DefaultClassMapper` with explicit type ID mappings:
 
-```java`
+```java
 @Configuration
 public class RabbitConverterConfig {
 
@@ -799,7 +799,7 @@ public class RabbitConverterConfig {
     * If `requeue=true`, all affected messages are requeued.
     * Essential for high-performance batch rejection.
 
-```java`
+```java
 // Manual ACK / NACK Demonstration
 @RabbitListener(queues = "payments.queue", ackMode = "MANUAL")
 public void handlePayment(PaymentDto payment, Channel channel, 
@@ -831,7 +831,7 @@ public void handlePayment(PaymentDto payment, Channel channel,
     * Slower tasks (e.g., PDF generation, database batches): `prefetch = 1 to 10`.
     * Fast micro-tasks (sub-millisecond): `prefetch = 50 to 250`.
 
-```yaml`
+```yaml
 spring:
   rabbitmq:
     listener:
@@ -850,7 +850,7 @@ spring:
     2. Its TTL (Time-To-Live) expires (`x-message-ttl`).
     3. The queue reaches its maximum length limit (`x-max-length`).
 
-```java`
+```java
 @Configuration
 public class DeadLetterTopologyConfig {
 
@@ -896,7 +896,7 @@ public class DeadLetterTopologyConfig {
   * **The Head-of-Queue Trap**: The broker evaluates per-message TTL **only when the message reaches the head of the queue**. If a long-TTL message is blocked at the head, expired short-TTL messages behind it will not be discarded or dead-lettered until the head message moves!
   * **Conflict Rule**: If both are set, the **lower** TTL value takes precedence.
 
-```java`
+```java
 @Bean
 public Queue expiringQueue() {
     return QueueBuilder.durable("ephemeral.orders.queue")
@@ -916,7 +916,7 @@ public Queue expiringQueue() {
   * When a message published to the primary exchange cannot be routed to any bound queue, the primary exchange automatically forwards it to the Alternate Exchange instead of dropping it.
   * Typically, the AE is a **Fanout Exchange** bound to an unroutable audit queue.
 
-```java`
+```java
 @Configuration
 public class AlternateExchangeConfig {
 
@@ -954,7 +954,7 @@ public class AlternateExchangeConfig {
   * `RabbitAdmin.initialize()` is called by Spring during context bootstrap. It inspects all `Declarable` beans (`Queue`, `Exchange`, `Binding`) and issues AMQP `queueDeclare`, `exchangeDeclare`, and `queueBind` commands.
   * If the connecting RabbitMQ user lacks administrative privileges, set `rabbitAdmin.setIgnoreDeclarationExceptions(true)` or disable `auto-startup`.
 
-```java`
+```java
 @Service
 public class DynamicTenantQueueProvisioner {
 
@@ -989,7 +989,7 @@ public class DynamicTenantQueueProvisioner {
   * SMLC monitors the queue. If all active consumer channels are continuously busy processing messages without idle intervals, SMLC scales up threads until reaching `maxConcurrentConsumers`.
   * If threads encounter idle periods, SMLC scales them back down.
 
-```java`
+```java
 @Bean
 public SimpleRabbitListenerContainerFactory scalableListenerFactory(ConnectionFactory connectionFactory,
                                                                     MessageConverter messageConverter) {
@@ -1022,7 +1022,7 @@ public SimpleRabbitListenerContainerFactory scalableListenerFactory(ConnectionFa
     * If the timeout expires before a channel is freed, an `AmqpTimeoutException` is thrown.
   * **Rule of Thumb**: Set `channelCacheSize` to match your maximum concurrent publisher thread count (e.g., matching Tomcat or worker pool size), and set `channelCheckoutTimeout = 5000ms`.
 
-```java`
+```java
 @Bean
 public ConnectionFactory tunedChannelCacheConnectionFactory() {
     CachingConnectionFactory factory = new CachingConnectionFactory("rmq.internal");
@@ -1044,7 +1044,7 @@ public ConnectionFactory tunedChannelCacheConnectionFactory() {
   3. The `CorrelationData` holds a `CompletableFuture<Confirm>`.
   4. When the broker commits the message to disk / Raft log, it returns an AMQP `basic.ack` with the delivery tag. The Spring client matches the tag to `CorrelationData` and completes the future.
 
-```java`
+```java
 @Service
 public class ReliablePublisher {
 
@@ -1088,7 +1088,7 @@ public class ReliablePublisher {
     2. Enable `publisher-returns: true` on the connection factory.
     3. Register a `RabbitTemplate.ReturnsCallback`. The broker sends a `basic.return` before the `basic.ack`, delivering the unroutable message back to the client.
 
-```java`
+```java
 @Configuration
 public class ReturnsConfig {
 
@@ -1123,7 +1123,7 @@ public class ReturnsConfig {
     * Significantly higher raw throughput (up to 30% higher than SMLC).
     * Weakness: Does not support dynamic scaling as smoothly; changing concurrency requires recreating consumers.
 
-```java`
+```java
 @Bean
 public DirectRabbitListenerContainerFactory dmlcFactory(ConnectionFactory connectionFactory) {
     DirectRabbitListenerContainerFactory factory = new DirectRabbitListenerContainerFactory();
@@ -1163,7 +1163,7 @@ public DirectRabbitListenerContainerFactory dmlcFactory(ConnectionFactory connec
   * In **Quorum Queues**, RabbitMQ maintains a native integer header: `x-delivery-count`.
   * Set `x-delivery-limit` on the Quorum Queue (e.g., 5). When `x-delivery-count` exceeds 5, RabbitMQ **automatically** drops or dead-letters the message without client-side loops!
 
-```java`
+```java
 @Bean
 public Queue resilientQuorumQueue() {
     return QueueBuilder.durable("orders.quorum.queue")
@@ -1182,7 +1182,7 @@ public Queue resilientQuorumQueue() {
 * **Production Solution**:
   * When processing messages asynchronously on separate thread pools (e.g., CompletableFuture or Virtual Threads), you must retain the `Channel` and `deliveryTag` and issue `channel.basicAck()` only when the asynchronous computation completes:
 
-```java`
+```java
 @Component
 public class AsyncManualAckListener implements ChannelAwareMessageListener {
 
@@ -1225,7 +1225,7 @@ public class AsyncManualAckListener implements ChannelAwareMessageListener {
     * `x-original-exchange`: Original destination exchange.
     * `x-original-routingKey`: Original routing key.
 
-```java`
+```java
 @Configuration
 public class RecoveryConfig {
 
@@ -1256,7 +1256,7 @@ public class RecoveryConfig {
   * **Prefetch Rule**: To ensure high-priority messages preempt lower-priority messages immediately, set consumer `prefetchCount = 1`.
   * **Memory Overhead**: Each priority level creates an internal sub-queue in Erlang memory; avoid setting `x-max-priority > 10` (values up to 255 are supported, but degrade broker performance).
 
-```java`
+```java
 @Bean
 public Queue priorityOrdersQueue() {
     return QueueBuilder.durable("orders.priority.queue")
@@ -1278,7 +1278,7 @@ public Queue priorityOrdersQueue() {
     * Consumers read from disk via OS page cache.
     * **Benefit**: Predictable flatline throughput; handles backlogs of 50+ million messages without broker memory starvation.
 
-```java`
+```java
 @Bean
 public Queue backlogResilientQueue() {
     return QueueBuilder.durable("batch.backlog.queue")
@@ -1300,7 +1300,7 @@ public Queue backlogResilientQueue() {
   * The server reads the request and publishes the response to the default exchange with routing key `amq.rabbitmq.reply-to`.
   * RabbitMQ bypasses physical queue declaration and routes the response frame directly down the client's channel socket. Zero queue creation overhead!
 
-```java`
+```java
 @Service
 public class FastRpcGateway {
 
@@ -1325,7 +1325,7 @@ public class FastRpcGateway {
   * All messages sharing the same routing key (e.g., `accountId="ACC-9921"`) are deterministically routed to the **same queue**.
   * Consumers listening to that specific queue process that account's messages in strict FIFO order!
 
-```java`
+```java
 @Configuration
 public class PartitionedHashingTopology {
 
@@ -1367,7 +1367,7 @@ public class PartitionedHashingTopology {
     * Maintain a deduplication table in PostgreSQL or Redis with atomic `SETNX` / `INSERT ON CONFLICT DO NOTHING`.
     * Application checks key before processing.
 
-```java`
+```java
 @Component
 public class IdempotentAmqpConsumer {
 
@@ -1418,7 +1418,7 @@ public class IdempotentAmqpConsumer {
   * Configure `batchSize` and `receiveTimeout`.
   * The `@RabbitListener` method accepts `List<DomainObject>` or `List<Message>`.
 
-```java`
+```java
 @Configuration
 public class BatchListenerConfig {
 
@@ -1437,7 +1437,7 @@ public class BatchListenerConfig {
     }
 }
 ```
-```java`
+```java
 @Component
 public class BulkOrderConsumer {
 
@@ -1476,7 +1476,7 @@ public class BulkOrderConsumer {
     * Producers calling `rabbitTemplate.send()` block indefinitely until memory falls below threshold.
   * **Disk Alarm (`disk_free_limit`)**: Default is 50MB (often raised to 5GB+ in production). When free disk space drops below limit, all message ingress is blocked.
 
-```bash`
+```bash
 # Production rabbitmq.conf tuning
 vm_memory_high_watermark.relative = 0.6
 vm_memory_high_watermark_paging_ratio = 0.5
@@ -1493,7 +1493,7 @@ disk_free_limit.absolute = 10GB
   * **Protocols**: Can be accessed via standard AMQP 0-9-1 (port 5672) OR via the native high-performance Stream Protocol (port 5552).
   * **Zero-Copy**: Dispatches data directly from Linux page cache to network socket via `sendfile()`, achieving over 1,000,000 msg/sec per node.
 
-```java`
+```java
 // Spring AMQP RabbitMQ Stream Consumer
 @Bean
 public StreamListenerContainer streamListenerContainer(Environment environment) {
@@ -1541,7 +1541,7 @@ public StreamListenerContainer streamListenerContainer(Environment environment) 
     * Spring tracks delivery count across broker redeliveries using a `MessageKeyGenerator`.
     * Essential when participating in distributed or JTA transactions.
 
-```java`
+```java
 @Bean
 public RetryOperationsInterceptor statefulRetryInterceptor(MessageRecoverer recoverer) {
     return RetryInterceptorBuilder.stateful()
@@ -1564,7 +1564,7 @@ public RetryOperationsInterceptor statefulRetryInterceptor(MessageRecoverer reco
   * `RabbitTemplate` injects `traceparent` into AMQP message headers before publishing.
   * `@RabbitListener` extracts `traceparent` and creates a child span linked to the originating distributed trace.
 
-```java`
+```java
 @Configuration
 public class RabbitObservationConfig {
 
@@ -1599,7 +1599,7 @@ public class RabbitObservationConfig {
   2. Enable the `rabbitmq_auth_mechanism_ssl` plugin on the broker.
   3. Configure RabbitMQ to authenticate users via `EXTERNAL` SASL mechanism based on certificate Subject DN:
 
-```yaml`
+```yaml
 spring:
   rabbitmq:
     ssl:
@@ -1612,7 +1612,7 @@ spring:
       trust-store-type: PKCS12
       verify-hostname: true
 ```
-```bash`
+```bash
 # rabbitmq.conf
 ssl_options.cacertfile = /etc/rabbitmq/certs/ca.pem
 ssl_options.certfile   = /etc/rabbitmq/certs/server.pem
@@ -1632,7 +1632,7 @@ auth_mechanisms.1 = EXTERNAL
   2. Mark `MessageConversionException` as fatal.
   3. Spring automatically rejects fatal errors with `requeue=false`, pushing them directly to the Dead Letter Exchange without retry loops.
 
-```java`
+```java
 @Bean
 public ErrorHandler customRejectingErrorHandler() {
     ConditionalRejectingErrorHandler handler = new ConditionalRejectingErrorHandler();
@@ -1651,7 +1651,7 @@ public ErrorHandler customRejectingErrorHandler() {
   * Inject `RabbitListenerEndpointRegistry`.
   * Call `registry.getListenerContainer(id).stop()` and `start()`.
 
-```java`
+```java
 @Service
 public class IngestionLifecycleManager {
 
@@ -1763,7 +1763,7 @@ public class IngestionLifecycleManager {
 * **Production Solution**:
   * Implement a custom `MessageConverter` that serializes Protobuf `GeneratedMessageV3` directly to raw bytes:
 
-```java`
+```java
 @Component
 public class ProtobufAmqpMessageConverter implements MessageConverter {
 
@@ -1796,7 +1796,7 @@ public class ProtobufAmqpMessageConverter implements MessageConverter {
   * Define a `ScaledObject` pointing to the RabbitMQ queue and API endpoint.
   * Configure `queueLength: "50"`: KEDA scales pods so that each pod handles approximately 50 pending messages.
 
-```yaml`
+```yaml
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
 metadata:
@@ -1828,7 +1828,7 @@ spec:
   * **Erlang Process Flags**: Configure `+P 2097152` to allow up to 2 million concurrent Erlang processes.
   * **Socket Buffer Sizing**: Align OS `rmem_max` and `wmem_max` with Erlang `sndbuf` and `recbuf`.
 
-```erlang`
+```erlang
 %% advanced.config
 [
   {kernel, [
@@ -1966,7 +1966,7 @@ spec:
 
 The following enterprise engine demonstrates production-grade Spring AMQP and RabbitMQ architecture, combining topic exchange topology, Quorum Queues, correlated publisher confirms, mandatory return callbacks, manual channel acknowledgments, and dead-letter quarantine:
 
-```java`
+```java
 package com.cheatsheet.amqp.orderbus;
 
 import com.rabbitmq.client.Channel;
@@ -2340,7 +2340,7 @@ The following matrix contrasts operational success modes against real-world prod
 * **Outage Incident**: Production order fulfillment microservice crashed with `java.lang.OutOfMemoryError: Java heap space` within 45 seconds of a marketing campaign launch.
 * **Root Cause**: The engineering team left consumer prefetch at the default unbounded setting (prefetch = 0 or 250 in older versions). When 80,000 orders hit the queue, RabbitMQ pushed all 80,000 heavy JSON payloads into consumer JVM memory at once, overwhelming the heap before worker threads could process them.
 
-```java`
+```java
 // ❌ BUG: Prefetch unset or 0 causes RabbitMQ to push ALL available queue messages into memory!
 @Bean
 public SimpleRabbitListenerContainerFactory badListenerFactory(ConnectionFactory cf) {
@@ -2366,7 +2366,7 @@ public SimpleRabbitListenerContainerFactory optimizedListenerFactory(ConnectionF
 * **Outage Incident**: RabbitMQ cluster and consumer CPU spiked to 100%, processing zero business orders while logging millions of identical exceptions per minute.
 * **Root Cause**: An unhandled `NullPointerException` inside a listener caught all exceptions and called `basicReject(requeue = true)` or let default Spring auto-requeue trigger. The broker immediately re-delivered the identical poison message to the same consumer thousands of times per second.
 
-```java`
+```java
 // ❌ BUG: Blindly requeuing fatal unparseable messages creates an infinite 100% CPU crash loop
 @RabbitListener(queues = "orders.queue")
 public void badProcessOrder(OrderEvent order, Channel channel, @Header(AmqpHeaders.DELIVERY_TAG) long tag) throws Exception {
@@ -2407,7 +2407,7 @@ public void safeProcessOrder(
 * **Outage Incident**: During an infrastructure migration, 12,000 customer payment events vanished without any application errors or broker logs.
 * **Root Cause**: `RabbitTemplate` was invoked with `convertAndSend()` without enabling publisher confirms or the `mandatory` flag. When the target exchange name was misspelled in configuration, RabbitMQ silently discarded the messages because fire-and-forget publishing assumes delivery success unless explicit confirmation is requested.
 
-```java`
+```java
 // ❌ BUG: Fire-and-forget send silently swallows missing exchange or unroutable key errors
 public void badPublish(RabbitTemplate template, OrderEvent order) {
     // 💥 Silent data loss! If exchange or routing key does not exist, message evaporates silently!
@@ -2436,7 +2436,7 @@ public CompletableFuture<Boolean> safePublish(RabbitTemplate template, OrderEven
 * **Vulnerability Description**: RabbitMQ ships with default credentials (`guest` / `guest`). While modern versions restrict `guest` to localhost, misconfigured Docker containers or reverse proxies expose the management API and AMQP port publicly, allowing attackers to purge queues, delete exchanges, or intercept sensitive customer data.
 * **Mitigation**: Delete the default `guest` account immediately upon broker provisioning. Create least-privilege service accounts with explicit regex permissions for configure, write, and read operations on designated virtual hosts.
 
-```bash`
+```bash
 # 🚨 VULNERABILITY: Default guest user left active on production broker
 # rabbitmqctl authenticate_user guest guest -> SUCCESS!
 
@@ -2446,7 +2446,7 @@ rabbitmqctl add_user order_service "VaultSecuredPass_9871!"
 rabbitmqctl set_permissions -p /ecommerce order_service "^order\..*" "^order\..*" "^order\..*"
 ```
 
-```java`
+```java
 // 🛡️ MITIGATION: Spring Boot Configuration enforcing dedicated service user and vhost
 @Bean
 public ConnectionFactory secureRabbitConnectionFactory() {
@@ -2462,7 +2462,7 @@ public ConnectionFactory secureRabbitConnectionFactory() {
 * **Vulnerability Description**: Transmitting messages over unencrypted AMQP (port 5672) allows attackers with access to the cloud VPC or Kubernetes node network to inspect unencrypted credit cards, addresses, and bearer tokens.
 * **Mitigation**: Terminate TLS 1.3 on port 5671 with mutual certificate verification (mTLS), requiring the Spring Boot client to present a trusted X.509 certificate.
 
-```java`
+```java
 // 🚨 VULNERABILITY: Unencrypted plaintext AMQP on port 5672
 ConnectionFactory insecureFactory = new CachingConnectionFactory("localhost", 5672);
 
@@ -2493,7 +2493,7 @@ public ConnectionFactory secureTlsConnectionFactory() throws Exception {
 * **The Anti-Pattern**: Opening and closing an AMQP `Channel` for every published message. In RabbitMQ, each channel is a lightweight Erlang actor process. Creating 5,000 channels/sec exhausts Erlang BEAM process limits (`+P 1048576`), crashing the entire broker.
 * **The Refactoring**: Leverage Spring AMQP's `CachingConnectionFactory` with an appropriately sized `channelCacheSize` (e.g. 50–100), multiplexing traffic across reused channels.
 
-```java`
+```java
 // ⚠️ ANTI-PATTERN: Manually opening and closing raw channels per message exhausts Erlang processes
 public void badPublish(Connection connection, byte[] payload) throws Exception {
     Channel channel = connection.createChannel(); // 💥 Creates new Erlang actor process!
@@ -2517,7 +2517,7 @@ public class OptimizedPublisher {
 * **The Anti-Pattern**: Using RabbitMQ for synchronous request-reply RPC via `rabbitTemplate.sendAndReceive()` in REST controllers. If downstream worker queues back up, the HTTP request thread blocks until timeout (typically 5 seconds), causing Tomcat worker exhaustion and HTTP 504 gateway timeouts.
 * **The Refactoring**: Asynchronous event publishing with immediate HTTP 202 Accepted, streaming execution updates back via WebSocket or polling endpoints.
 
-```java`
+```java
 // ⚠️ ANTI-PATTERN: Synchronous RPC blocks web server thread waiting for AMQP response
 @RestController
 public class BadRpcOrderController {
@@ -2548,7 +2548,7 @@ public class AsyncOrderController {
 * **The Anti-Pattern**: Configuring high availability using classic mirrored queues (`x-ha-policy: all`). Classic mirrored queues use synchronization rings that stall message flow during node restarts and suffer from catastrophic split-brain state under network partitions.
 * **The Refactoring**: Use RabbitMQ **Quorum Queues** (`x-queue-type: quorum`). Quorum Queues are based on the Raft consensus algorithm, guaranteeing linearizable reads and zero split-brain data loss across cluster nodes.
 
-```java`
+```java
 // ⚠️ ANTI-PATTERN: Legacy classic mirrored queues are deprecated and prone to split-brain data loss
 @Bean
 public Queue badMirroredQueue() {

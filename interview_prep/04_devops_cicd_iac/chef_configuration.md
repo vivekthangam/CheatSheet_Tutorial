@@ -98,7 +98,7 @@ Recipe File:
 - **Test Kitchen**: An automation harness that boots temporary virtual environments (Docker, Vagrant, AWS EC2), converges Chef cookbooks, runs automated verification suites, and destroys the sandbox.
 - **InSpec (Compliance as Code)**: A human-readable testing language validating real system state:
 
-```ruby`
+```ruby
 # InSpec Test (test/integration/default/nginx_test.rb):
 describe package('nginx') do
   it { should be_installed }

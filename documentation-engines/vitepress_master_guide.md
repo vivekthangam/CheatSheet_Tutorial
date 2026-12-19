@@ -94,7 +94,7 @@ CheatSheet_Tutorial/
 
 Here is the complete, copy-pasteable configuration tailored specifically for this technical repository:
 
-```typescript`
+```typescript
 import { defineConfig } from 'vitepress'
 
 export default defineConfig({
@@ -248,7 +248,7 @@ VitePress includes a native local search provider built on **MiniSearch**:
 VitePress extends standard GitHub Flavored Markdown with rich formatting:
 ## 1. Custom Admonitions / Callouts:
 ### 1. Custom Admonitions / Callouts:
-```markdown`
+```markdown
 ::: tip TIP
 Use `sync.Pool` to eliminate Garbage Collection allocations in hot paths.
 :::
@@ -263,7 +263,7 @@ Never execute nested `block_on()` inside an active Tokio worker thread.
 ```
 
 ### 2. Line Highlighting & Focus in Code Blocks:
-```markdown`
+```markdown
 ```rust {2,5-6}`
 fn main() {
     let mut data = vec![1, 2, 3]; // Line 2 highlighted!
@@ -283,7 +283,7 @@ fn main() {
 
 Create `.github/workflows/deploy-docs.yml` to automatically build and publish your docs to GitHub Pages whenever you push to `main`:
 
-```yaml`
+```yaml
 name: Deploy Documentation to GitHub Pages
 
 on:

@@ -66,7 +66,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Validate performance difference across 1,000,000 iterations.
 
 - **Sample Code:**
-```javascript`
+```javascript
 // Canonical Class: Guarantees 100% stable Map M0 -> M1 -> M2 -> M3
 class OrderPayload {
   constructor(id, price, quantity) {
@@ -117,7 +117,7 @@ console.timeEnd('Megamorphic Execution');
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Monomorphic Execution: 1.42ms (TurboFan inlined assembly, single clock cycle)
 Megamorphic Execution: 31.85ms (22x slower! Deoptimized to generic stub dictionary lookup)
 Result Verification: sum1 == sum2 == 21000000
@@ -148,7 +148,7 @@ Result Verification: sum1 == sum2 == 21000000
   2. Demonstrate how unboxed typed arrays eliminate GC pressure entirely.
 
 - **Sample Code:**
-```javascript`
+```javascript
 // High-Performance Off-Heap / Contiguous Numeric Vector
 export class FastAnalyticsStore {
   constructor(capacity = 10_000_000) {
@@ -172,7 +172,7 @@ console.log('Value at index 42:', store.get(42));
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Standard Array with 5M Floats: Heap used = 210MB, GC cycle count = 18
 FastAnalyticsStore Float64Array: Heap used = 40MB (Flat buffer), GC cycle count = 0
 ```
@@ -211,7 +211,7 @@ FastAnalyticsStore Float64Array: Heap used = 40MB (Flat buffer), GC cycle count 
   3. Validate that 60 FPS is maintained without dropping user clicks.
 
 - **Sample Code:**
-```javascript`
+```javascript
 export async function processBatchesCooperatively(items, processItem) {
   let lastYieldTime = performance.now();
   const CHUNK_BUDGET_MS = 8; // Yield before exceeding 16.6ms frame deadline
@@ -242,7 +242,7 @@ function yieldToMainThread() {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Processing 100,000 items with recursive queueMicrotask:
 -> Result: Browser UI completely freezes for 3,400ms. Long task violation. Dropped 204 frames.
 
@@ -286,7 +286,7 @@ Processing 100,000 items with processBatchesCooperatively:
   3. Validate using `FinalizationRegistry` that the detached element is successfully reclaimed by GC.
 
 - **Sample Code:**
-```javascript`
+```javascript
 export class CleanWidgetManager {
   #abortController;
   #elementRef;
@@ -328,7 +328,7 @@ export class CleanWidgetManager {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Mounting 1,000 widgets and unmounting without destroy():
 -> Heap Snapshot: 1,000 Detached HTMLDivElement instances. Retained size: 45MB.
 
@@ -373,7 +373,7 @@ Mounting 1,000 widgets and calling widget.destroy():
   3. Safely partition fulfilled data from non-critical errors.
 
 - **Sample Code:**
-```javascript`
+```javascript
 export async function aggregateDashboardData(userId, userSignal) {
   // Composite timeout: 5-second maximum ceiling
   const timeoutSignal = AbortSignal.timeout(5000);
@@ -418,7 +418,7 @@ export async function aggregateDashboardData(userId, userSignal) {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Scenario A: User API (200 OK), Inventory (200 OK), Audit Log (500 Server Error).
 -> Result: Dashboard renders successfully! Payload: { user: {...}, inventory: {...}, audit: null }
 
@@ -463,7 +463,7 @@ Scenario B: User clicks 'Switch Customer' after 200ms:
   3. Validate concurrent data synchronization with zero locks.
 
 - **Sample Code:**
-```javascript`
+```javascript
 export class AtomicRingBuffer {
   static HEAD = 0;
   static TAIL = 1;
@@ -514,7 +514,7 @@ export class AtomicRingBuffer {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Producer Thread: Enqueues 1,000,000 integers into AtomicRingBuffer.
 Consumer Thread: Simultaneously dequeues 1,000,000 integers.
 Result: 0 dropped packets. 0 race conditions. Execution time: 4.8ms (Zero serialization overhead!).
@@ -532,7 +532,7 @@ Result: 0 dropped packets. 0 race conditions. Execution time: 4.8ms (Zero serial
   - **Prototype Pollution Mechanics:**
     - In JavaScript, objects inherit properties from `Object.prototype`.
     - If a recursive object merge utility naively copies keys without validation:
-      ```javascript`
+      ```javascript
       function merge(target, source) {
         for (const key in source) {
           if (typeof source[key] === 'object') {
@@ -561,7 +561,7 @@ Result: 0 dropped packets. 0 race conditions. Execution time: 4.8ms (Zero serial
   3. Validate that polluted keys are rejected.
 
 - **Sample Code:**
-```javascript`
+```javascript
 export function safeDeepMerge(target, source) {
   if (!source || typeof source !== 'object') return target;
 
@@ -600,7 +600,7 @@ console.log('Is random user admin?', randomUser.isAdmin); // undefined (ATTACK B
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [SECURITY ALERT] Rejected prototype pollution attempt on key: __proto__
 Is random user admin? undefined
 Prototype chain remains clean and secure.

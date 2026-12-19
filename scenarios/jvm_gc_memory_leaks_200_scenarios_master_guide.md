@@ -27,7 +27,7 @@
 
 ## 🏛️ Architectural Blueprint: JVM Memory Hierarchy, Garbage Collectors & The 7 OOM Types
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph ProcessMemory["Total OS Process Resident Memory (RSS)"]
         subgraph NativeMemory["OS Native Memory (Off-Heap)"]
@@ -95,7 +95,7 @@ flowchart TD
   - *Winning Answer:* "If the object exceeds the remaining TLAB space and the refill waste limit, or exceeds the maximum TLAB size, it completely bypasses TLAB allocation and is allocated directly in Eden using a global CAS lock on the shared heap, or directly into the Old generation as a Humongous Object if using G1 GC."
 
 #### Production Code Example - Q1: Verifying TLAB Allocation and Sizing via JFR / JVM Flags
-```java`
+```java
 // Run with: -XX:+PrintFlagsFinal -XX:+UseTLAB
 public class TlabInspection {
     public static void main(String[] args) {
@@ -151,7 +151,7 @@ public class TlabInspection {
     - The JVM divides the entire heap into fixed-size memory blocks called **Cards**(typically**512 bytes** each).
     - The Card Table is a contiguous byte array where each byte corresponds to one 512-byte Card.
     - **Card Marking (Write Barrier)**: Whenever an application thread executes a pointer store writing an Old-gen reference to a Young-gen object (`oldObj.field = youngObj`), the JIT compiler inserts a post-write barrier:
-      ```c`
+      ```c
       CardTable[address >> 9] = 0; // Dirty the 512-byte card
       ```
     - During Minor GC, the collector scans **only the dirty cards** in the Card Table instead of scanning the entire Old generation!
@@ -256,7 +256,7 @@ public class TlabInspection {
   - On subsequent calls (`get()`, `put()`, `size()`), `WeakHashMap` calls `expungeStaleEntries()` to poll the queue and remove dead entries from the internal table.
   - **The Fatal Trap (Strong Value Reference)**:
     - If the **Value**stored in the map holds a strong reference back to the**Key** (either directly or transitively through an object graph):
-      ```java`
+      ```java
       class ValueWrapper { Key key; } // Strong reference to Key!
       weakMap.put(key, new ValueWrapper(key));
       ```
@@ -412,7 +412,7 @@ public class TlabInspection {
   - **SATB Pre-Write Barrier**:
     - G1 enforces the invariant: any object that was live at the moment concurrent marking started (or allocated during marking) is considered live for this cycle.
     - Whenever an application thread executes a field overwrite (`x.f = y`), the JIT inserts a SATB pre-write barrier:
-      ```c`
+      ```c
       if (marking_active) {
           enqueue_in_satb_buffer(x.f); // Preserve previous reference before overwriting!
       }
@@ -611,7 +611,7 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - Legacy flags (`-XX:+PrintGCDetails`, `-XX:+PrintGCDateStamps`) were completely replaced in Java 9+ by the Unified JVM Logging framework (`-Xlog`).
   - **Gold-Standard Production Syntax**:
-    ```bash`
+    ```bash
     -Xlog:gc*,gc+phases=debug,gc+age=trace,safepoint=info:file=/var/log/jvm/gc.log:time,uptime,pid:filecount=10,filesize=100M
     ```
   - **Breakdown**:
@@ -703,7 +703,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Object header array length limits and HotSpot implementation constraints.
 - **Standout Technical Answer:**
   - Occurs when an application attempts to allocate an array whose size exceeds the JVM's architectural array limit:
-    ```java`
+    ```java
     byte[] array = new byte[Integer.MAX_VALUE]; // 💥 Throws OOM: Requested array size exceeds VM limit
     ```
   - **Why?**
@@ -739,7 +739,7 @@ public class TlabInspection {
     - The JVM dies **instantly** without executing shutdown hooks, without generating a heap dump, and without writing a Java stack trace!
     - Exit code is **137** ($128 + 9$).
   - **Verification**: Inspect system logs:
-    ```bash`
+    ```bash
     dmesg -T | grep -E -i "oom_reaper|killed process"
     ```
     Shows: `Memory cgroup out of memory: Killed process 1234 (java) total-vm:8456MB, anon-rss:4096MB`.
@@ -766,7 +766,7 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - An `OutOfMemoryError` is a subclass of `java.lang.VirtualMachineError`, indicating that the runtime has run out of resources necessary to continue execution reliably.
   - **What happens if you catch it**:
-    ```java`
+    ```java
     try {
         processOrder();
     } catch (Throwable t) { // 💥 ANTI-PATTERN!
@@ -819,7 +819,7 @@ public class TlabInspection {
   - **Production Use Cases**:
     1. Send high-priority PagerDuty / Slack alerts.
     2. Collect system diagnostics before termination:
-       ```bash`
+       ```bash
        -XX:OnOutOfMemoryError="jcmd %p Thread.print > /var/log/threads_%p.tdump; kill -9 %p"
        ```
     1. Take the pod out of the Kubernetes load balancer rotation.
@@ -883,7 +883,7 @@ public class TlabInspection {
 ### Q60: How do you configure a JVM to automatically generate a Heap Dump on OOM without performance penalty during normal operation?
 - **What the Interviewer Evaluates:** Standard production JVM flags for post-mortem forensics.
 - **Standout Technical Answer:**
-  ```bash`
+  ```bash
   -XX:+HeapDumpOnOutOfMemoryError \
   -XX:HeapDumpPath=/var/log/jvm/heapdumps/dump_%p.hprof
   ```
@@ -900,7 +900,7 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - In Java, any object referenced by a `static` field remains reachable as long as its declaring `Class` is loaded by its ClassLoader (typically for the entire application lifetime).
   - **The Leak Pattern**:
-    ```java`
+    ```java
     public class CacheManager {
         // 💥 Memory Leak: Never evicted, grows infinitely!
         private static final Map<String, UserSession> sessionCache = new HashMap<>();
@@ -914,7 +914,7 @@ public class TlabInspection {
   - **Prevention**:
     1. Never use raw `HashMap` or `ConcurrentHashMap` as long-lived caches.
     2. Use an eviction-capable cache (Caffeine or Guava) with strict bounds:
-       ```java`
+       ```java
        Cache<String, UserSession> cache = Caffeine.newBuilder()
            .maximumSize(50_000)
            .expireAfterWrite(Duration.ofMinutes(30))
@@ -933,7 +933,7 @@ public class TlabInspection {
     2. The `UserContext` remains in memory forever (or until that specific thread overwrites it).
     3. Even worse: `UserContext.class` holds a reference to its `ClassLoader`. This pins the entire application classloader, preventing all application classes and static metadata from being unloaded during rolling deployments!
   - **Mandatory Idiom**:
-    ```java`
+    ```java
     try {
         userContextThreadLocal.set(context);
         processRequest();
@@ -948,7 +948,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Hash code consistency and unreachable bucket memory retention.
 - **Standout Technical Answer:**
   - A `HashSet` stores elements inside a hash table based on the key's `hashCode()` calculated at the time of insertion:
-    ```java`
+    ```java
     Set<Employee> employees = new HashSet<>();
     Employee emp = new Employee("Alice", 1001);
     employees.add(emp); // Placed in bucket corresponding to hashCode(1001)
@@ -969,7 +969,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** The "Lapsed Listener" problem in event-driven architecture.
 - **Standout Technical Answer:**
   - When a short-lived component (e.g., a temporary UI dialog or short-lived request processor) registers itself as a listener with a long-lived publisher (e.g., a singleton `OrderService`):
-    ```java`
+    ```java
     orderService.registerListener(this); // Publisher holds strong reference to Subscriber!
     ```
   - The publisher's `List<OrderListener>` maintains a **strong reference** to the subscriber.
@@ -984,7 +984,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Implicit `this$0` outer class reference retention in bytecode.
 - **Standout Technical Answer:**
   - In Java, every **non-static inner class**or**anonymous class** maintains an implicit, hidden reference to its enclosing outer class instance (`OuterClass.this`, represented in bytecode as `this$0`):
-    ```java`
+    ```java
     public class MassiveController {
         private byte[] heavyData = new byte[100 * 1024 * 1024]; // 100 MB
 
@@ -1031,7 +1031,7 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - When libraries generate dynamic proxies, they should cache generated `Class<?>` instances keyed by interfaces and interceptor types.
   - If a custom library generates a new class definition on every request:
-    ```java`
+    ```java
     Enhancer enhancer = new Enhancer();
     enhancer.setSuperclass(OrderService.class);
     enhancer.setCallback(new CustomInterceptor()); // Unique callback per request!
@@ -1059,7 +1059,7 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - A `CompletableFuture` maintains a linked list of completion callbacks (`Completion` stages attached via `thenApply`, `whenComplete`).
   - If a long-running or never-completing `CompletableFuture` has callbacks attached to it in a loop:
-    ```java`
+    ```java
     CompletableFuture<Void> neverEndingPromise = new CompletableFuture<>();
 
     void onEvent(HeavyPayload event) {
@@ -1185,13 +1185,13 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Production diagnostics CLI tooling (`jcmd`, `jmap`).
 - **Standout Technical Answer:**
   - **Recommended Tool: `jcmd`** (Standard since Java 8, minimal overhead):
-    ```bash`
+    ```bash
     jcmd <PID> GC.heap_dump /var/log/jvm/heapdump.hprof
     ```
   - **Options**:
     - Add `-all` to include unreachable objects: `jcmd <PID> GC.heap_dump -all ...` (default is live objects only, which triggers a pre-dump GC).
   - **Alternative (Legacy): `jmap`**:
-    ```bash`
+    ```bash
     jmap -dump:live,format=b,file=/var/log/jvm/heapdump.hprof <PID>
     ```
   - **Production Warning**: Dumping a 32GB heap can pause the JVM for **5 to 30 seconds** while writing to disk! In Kubernetes, remove the pod from the service load balancer before dumping to prevent request timeouts.
@@ -1240,16 +1240,16 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - NMT is a built-in HotSpot feature tracking native memory allocated by internal JVM subsystems.
   - **Step 1: Enable NMT at startup**:
-    ```bash`
+    ```bash
     -XX:NativeMemoryTracking=detail
     ```
     (Note: Imposes 5–10% performance overhead; use `=summary` for production).
   - **Step 2: Establish a baseline in the running JVM**:
-    ```bash`
+    ```bash
     jcmd <PID> VM.native_memory baseline
     ```
   - **Step 3: After memory increases, capture the diff**:
-    ```bash`
+    ```bash
     jcmd <PID> VM.native_memory detail.diff
     ```
   - **Output**: Breaks down memory deltas across: `Java Heap`, `Class (Metaspace)`, `Thread`, `Code`, `GC (Card tables)`, `Compiler`, `Internal (malloc)`, and `Symbol`. Pinpoints exactly which subsystem is consuming native RAM!
@@ -1318,7 +1318,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Advanced heap dump forensics using SQL-like syntax.
 - **Standout Technical Answer:**
   - OQL allows querying objects in a heap dump using SQL-like syntax:
-    ```sql`
+    ```sql
     -- Find all byte arrays larger than 5 MB:
     SELECT * FROM byte[] b WHERE b.@length > 5242880
 
@@ -1370,7 +1370,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Modern JDK 11+ heap dump enhancements and disk I/O optimization.
 - **Standout Technical Answer:**
   - Starting in JDK 11, `jcmd` supports on-the-fly gzip compression for heap dumps via `-gz=<level>` (1 to 9):
-    ```bash`
+    ```bash
     jcmd <PID> GC.heap_dump -gz=1 /var/log/jvm/heapdump.hprof.gz
     ```
   - **Benefits**:
@@ -1446,7 +1446,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Chaos engineering and automated resiliency testing.
 - **Standout Technical Answer:**
   - Isolate the test in a dedicated, forked JVM with a tiny heap (`-Xmx16m`):
-  ```java`
+  ```java
   @Test
   void shouldTriggerOomAndGenerateDump() {
       assertThrows(OutOfMemoryError.class, () -> {
@@ -1637,7 +1637,7 @@ public class TlabInspection {
 ### Q117: How do you format modern JVM GC log rotation to prevent filling up disk space?
 - **What the Interviewer Evaluates:** Production disk hygiene and log rotation best practices.
 - **Standout Technical Answer:**
-  ```bash`
+  ```bash
   -Xlog:gc*:file=/var/log/jvm/gc.log:time,uptime,pid:filecount=5,filesize=100M
   ```
   - `filesize=100M`: Each file caps at 100 MB.
@@ -1708,7 +1708,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Modern percentage-based container memory sizing.
 - **Standout Technical Answer:**
   - Replaces hardcoded megabyte values (`-Xms`, `-Xmx`) with dynamic percentages based on container cgroup limits:
-    ```bash`
+    ```bash
     -XX:InitialRAMPercentage=75.0 \
     -XX:MaxRAMPercentage=75.0
     ```
@@ -1808,7 +1808,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** CLI diagnostic verification of container detection.
 - **Standout Technical Answer:**
   - Run:
-    ```bash`
+    ```bash
     java -XshowSettings:system -version
     ```
   - **Output shows**:
@@ -1843,7 +1843,7 @@ public class TlabInspection {
     $$128 \times 64\text{ MB} = 8,192\text{ MB } (\mathbf{8\text{ GB of virtual RAM}})$$
   - As native threads make minor allocations, these arenas fragment, inflating native RSS by gigabytes until the container is `OOMKilled`!
   - **The Fix**: Add to container environment:
-    ```bash`
+    ```bash
     ENV MALLOC_ARENA_MAX=2
     ```
     Dramatically slashes native memory consumption with zero performance degradation.
@@ -1868,7 +1868,7 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   1. Mount a Kubernetes **PersistentVolumeClaim (PVC)** or cloud storage volume to `/dumps`.
   2. Configure JVM flags:
-     ```bash`
+     ```bash
      -XX:+HeapDumpOnOutOfMemoryError \
      -XX:HeapDumpPath=/dumps/heapdump-${HOSTNAME}-%p.hprof
      ```
@@ -1890,12 +1890,12 @@ public class TlabInspection {
 - **Standout Technical Answer:**
   - When Kubernetes terminates a pod, it sends **`SIGTERM`**, waits for `terminationGracePeriodSeconds` (default 30s), and then sends **`SIGKILL`**.
   - Configure:
-    ```yaml`
+    ```yaml
     spec:
       terminationGracePeriodSeconds: 60
     ```
   - In Spring Boot:
-    ```properties`
+    ```properties
     server.shutdown=graceful
     spring.lifecycle.timeout-per-shutdown-phase=30s
     ```
@@ -1926,7 +1926,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Debugging ephemeral container crashes.
 - **Standout Technical Answer:**
   - Use Kubernetes `preStop` hook or a wrapper entrypoint script:
-    ```bash`
+    ```bash
     trap 'echo "SIGTERM received, dumping threads..."; jcmd 1 Thread.print > /dumps/thread_dump.txt' SIGTERM
     ```
   - Alternatively, use an ephemeral debug container:
@@ -1966,7 +1966,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** PhantomReference mechanics and safe native memory reclamation.
 - **Standout Technical Answer:**
   - When a `DirectByteBuffer` is created, it registers a `Cleaner` (a lightweight subclass of `PhantomReference`):
-    ```java`
+    ```java
     cleaner = Cleaner.create(this, new Deallocator(base, size, cap));
     ```
   - When the `DirectByteBuffer` becomes unreachable on the heap:
@@ -2017,7 +2017,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Netty diagnostic flags and leak reporting.
 - **Standout Technical Answer:**
   - Configure via system property:
-    ```bash`
+    ```bash
     -Dio.netty.leakDetection.level=PARANOID
     ```
   - **Levels**:
@@ -2047,7 +2047,7 @@ public class TlabInspection {
 - **What the Interviewer Evaluates:** Modern off-heap memory management (JEP 454).
 - **Standout Technical Answer:**
   - Replaces error-prone `sun.misc.Unsafe` and unpredictable DirectByteBuffers with safe, structured off-heap abstractions:
-  ```java`
+  ```java
   // Deterministic, zero-leak off-heap allocation:
   try (Arena arena = Arena.ofConfined()) {
       MemorySegment segment = arena.allocate(1024 * 1024); // 1 MB off-heap
@@ -2224,7 +2224,7 @@ public class TlabInspection {
 ### Q165: How do you design a reusable `ThreadLocal<StringBuilder>` without causing a memory leak?
 - **What the Interviewer Evaluates:** Safe buffer reuse patterns in high-throughput formatting loops.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   public class ThreadLocalBuffer {
       private static final int MAX_RETAINED_SIZE = 64 * 1024; // 64 KB cap
       private static final ThreadLocal<StringBuilder> BUFFER =
@@ -2296,7 +2296,7 @@ public class TlabInspection {
 ### Q170: What JVM flags constitute the "Ultra-Low-Latency Checklist" for $<1$ms SLA services?
 - **What the Interviewer Evaluates:** Production-tested low-latency JVM flag recipes.
 - **Standout Technical Answer:**
-  ```bash`
+  ```bash
   # Collector: Generational ZGC (Java 21+)
   -XX:+UseZGC -XX:+ZGenerational
 
@@ -2540,7 +2540,7 @@ public class TlabInspection {
 ```
 
 #### Step-by-Step Triage Commands:
-```bash`
+```bash
 # 1. Check if Linux Kernel killed the process:
 dmesg -T | grep -E -i "oom_reaper|killed process"
 

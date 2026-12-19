@@ -67,7 +67,7 @@ Imagine a modern aircraft assembly factory. To build a commercial jet, you do no
 - When the aircraft attempts flight, structural resonance fractures the mismatched bolts, causing catastrophic failure.
 - If someone asks "What exact blueprints and components went into building tail number N742AX?", nobody knows.
 
-```mermaid`
+```mermaid
 flowchart LR
     subgraph Manual_Chaos ["Manual Build Chaos (Ant / Shell Scripts)"]
         A1[Developer Workstation] -->|Manual Download| B1[Random JARs in /lib]
@@ -110,7 +110,7 @@ Maven solved this by introducing:
 
 Let us examine the anatomy of a real, production-ready single-module Maven POM for Java 21:
 
-```xml`
+```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -276,7 +276,7 @@ Let us examine the anatomy of a real, production-ready single-module Maven POM f
 
 A Maven lifecycle is a deterministic state machine. Calling a phase invokes every single preceding phase in that specific lifecycle in strict sequential order. However, phases in different lifecycles are completely decoupled.
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph CLEAN_LIFECYCLE ["1. Clean Lifecycle"]
         C1[pre-clean] --> C2[clean: delete target/]
@@ -380,7 +380,7 @@ When Module A depends on Module B, and Module B depends on Library C, what is th
 
 A common enterprise design mistake is confusing **POM Inheritance**with**POM Aggregation (Multi-Module)**.
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph AGGREGATION ["Aggregation: Master Root Reactor POM"]
         RootPOM["root/pom.xml<br/>packaging: pom<br/>modules: core, service, web"]
@@ -420,7 +420,7 @@ When building the dependency graph, Maven's resolver engine traverses the tree u
 
 Consider the following dependency tree for an application `PaymentService`:
 
-```mermaid`
+```mermaid
 graph TD
     Root["PaymentService (Depth 0)"]
 
@@ -448,7 +448,7 @@ com.fasterxml.jackson.databind.json.JsonMapper.builder()'
 
 #### Tie-Breaking: First Declaration Wins
 If both dependencies reside at the exact same depth:
-```mermaid`
+```mermaid
 graph TD
     Root["App (Depth 0)"]
     Root -->|"Declared Line 45"| DepA["module-a:1.0 (Depth 1)"]
@@ -460,7 +460,7 @@ Because both Guava versions reside at Depth 2, Maven evaluates the lexical order
 
 #### How Staff Engineers Fix It:
 Force the depth to **0** by explicitly declaring the required version directly in the root POM's `<dependencies>` or `<dependencyManagement>`:
-```xml`
+```xml
 <dependencies>
     <!-- Overrides transitive resolution because Depth 0 < Depth 2 -->
     <dependency>
@@ -479,7 +479,7 @@ When authoring shared SDKs or distributed worker agents (e.g., Flink, Spark, cus
 
 The **Maven Shade Plugin**solves this via**bytecode relocation**: it parses compiled `.class` files, updates the constant pool, and rewrites bytecode opcodes to reference a newly namespaced package.
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     participant Dev as Maven Compiler
@@ -497,7 +497,7 @@ sequenceDiagram
 ```
 
 #### Production Configuration:
-```xml`
+```xml
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-shade-plugin</artifactId>
@@ -560,7 +560,7 @@ Traditional `mvn` execution suffers from substantial performance overhead:
 2. **JIT Compilation Loss**: The HotSpot C1 and C2 JIT compilers recompile plugin bytecode (e.g., Maven Compiler, Surefire, Resources) from scratch on every run, throwing away optimized native machine code upon process exit.
 3. **Repeated Model Parsing**: Multi-module POM resolution reparses thousands of XML files from disk into memory.
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph MVND_CLIENT ["Native Client: mvnd (GraalVM SubstrateVM)"]
         CLI[Terminal CLI / IDE] -->|Sub-millisecond launch| Socket[Local UNIX Domain Socket / Named Pipe]
@@ -630,7 +630,7 @@ flowchart TD
 * **Answer:** `maven-resources-plugin` copies files from `src/main/resources` to `target/classes`. When `<filtering>true</filtering>` is enabled, Maven parses text files and replaces `${property.name}` tokens with values from the POM or CLI.
   * **The Disaster:** If filtering is applied globally across all resources, Maven attempts to parse binary files (e.g., `.p12`, `.jks`, `.png`, `.zip`) as UTF-8 text. As it encounters binary bytes that match delimiter sequences or cannot be parsed as UTF-8 characters, it replaces them with Unicode replacement characters (`\uFFFD`), corrupting the binary files!
   * **The Fix:** Separate resource directories or explicitly configure `<nonFilteredExtensions>`:
-```xml`
+```xml
 <configuration>
     <nonFilteredFileExtensions>
         <nonFilteredFileExtension>p12</nonFilteredFileExtension>
@@ -712,7 +712,7 @@ flowchart TD
 * **Question:** How does Maven allow importing external dependency configurations (e.g., Spring Boot BOM, AWS SDK BOM) without inheriting from their POM via `<parent>`?
 * **Answer:**Java and Maven both enforce**single inheritance**: a `pom.xml` can only have one `<parent>`. If a corporate project must inherit from an internal `corp-parent-pom`, it cannot inherit from `spring-boot-starter-parent`.
   * To solve this, Maven introduced the BOM pattern using `<scope>import</scope>` and `<type>pom</type>` inside `<dependencyManagement>`:
-```xml`
+```xml
 <dependencyManagement>
     <dependencies>
         <dependency>
@@ -741,7 +741,7 @@ flowchart TD
 
 #### Scenario 19: Depth Tie-Breaking: First Declaration Wins
 * **Question:** In the scenario below where both libraries are at depth 2, which version wins, and how can changing the order of dependencies in `pom.xml` break a production release?
-  ```xml`
+  ```xml
   <dependencies>
       <dependency>
           <groupId>com.enterprise</groupId>
@@ -773,7 +773,7 @@ flowchart TD
 #### Scenario 22: Targeted Reactor Builds: `-pl`, `-am`, and `-amd`
 * **Question:** In a 50-module monorepo, how do you rebuild only `order-service` and all internal libraries it depends on, without rebuilding the rest of the monorepo?
 * **Answer:** Use the Maven Reactor project list flags:
-  ```bash`
+  ```bash
   mvn clean install -pl :order-service -am
   ```
   - `-pl` (`--projects`): Specifies target module(s) by artifactId (`:order-service`) or relative directory path (`services/order-service`).
@@ -790,7 +790,7 @@ flowchart TD
 #### Scenario 24: Pruning Transitive Bloat via `<exclusions>`
 * **Question:** How do you completely remove a vulnerable or conflicting transitive library from a third-party dependency?
 * **Answer:** Use the `<exclusions>` block inside the `<dependency>` declaration:
-```xml`
+```xml
 <dependency>
     <groupId>org.apache.activemq</groupId>
     <artifactId>activemq-broker</artifactId>
@@ -825,7 +825,7 @@ flowchart TD
 #### Scenario 27: Environment Profiles (`<profiles>`) & Dynamic Activation
 * **Question:** How do Maven profiles work, and how can they be activated dynamically based on environment conditions?
 * **Answer:** Profiles allow conditionally modifying dependencies, plugins, properties, and resources based on environment triggers:
-```xml`
+```xml
 <profiles>
     <profile>
         <id>coverage</id>
@@ -854,7 +854,7 @@ flowchart TD
 * **Question:** How does Maven achieve bit-for-bit identical byte output across different build machines and timestamps?
 * **Answer:** Traditionally, JAR files generated from the same source code produced different SHA-256 hashes because ZIP file entries contain file creation timestamps and filesystem ordering.
   * Maven introduced **Reproducible Builds** governed by the `project.build.outputTimestamp` property:
-```xml`
+```xml
 <properties>
     <!-- ISO-8601 timestamp or Git commit Unix epoch -->
     <project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
@@ -866,22 +866,22 @@ flowchart TD
 * **Question:** How do you detect and update outdated dependencies and plugins across a 50-module project programmatically?
 * **Answer:** Use the `versions-maven-plugin`:
   - Display all dependencies with newer releases:
-    ```bash`
+    ```bash
     mvn versions:display-dependency-updates
     ```
   - Display all plugins with newer releases:
-    ```bash`
+    ```bash
     mvn versions:display-plugin-updates
     ```
   - Update all properties to the latest minor/patch versions:
-    ```bash`
+    ```bash
     mvn versions:update-properties -DallowMajorUpdates=false
     ```
 
 #### Scenario 30: Configuring Enterprise Repository Mirrors in `settings.xml`
 * **Question:** How do you configure Maven to route ALL remote repository requests through a secure internal corporate Artifactory instance?
 * **Answer:**In `~/.m2/settings.xml`, declare a**mirror** matching `*`:
-```xml`
+```xml
 <settings>
     <mirrors>
         <mirror>
@@ -918,7 +918,7 @@ flowchart TD
 * **Question:** When merging multiple JARs into an Uber-JAR with Shade, why do `java.util.ServiceLoader` SPI registrations fail, and how do you fix it?
 * **Answer:**Many Java frameworks (SLF4J, JDBC drivers, Jackson modules) register plugins via `META-INF/services/com.example.ServiceProvider`. By default, when Shade unzips dependencies into the uber-jar directory, each successive JAR**overwrites** identical files in `META-INF/services/`, wiping out all service registrations except the last one!
   * **The Fix:** Attach `ServicesResourceTransformer`:
-```xml`
+```xml
 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
 ```
   This transformer parses text files in `META-INF/services/` and concatenates provider class names together, preserving all SPI registrations.
@@ -928,7 +928,7 @@ flowchart TD
 * **Answer:** Some upstream JARs (e.g., BouncyCastle) are cryptographically signed. Their JARs contain signature files in `META-INF/*.SF`, `META-INF/*.DSA`, and `META-INF/*.RSA`.
   * When Shade unzips all classes and repackages them into a single JAR, the digests in those signature files no longer match the altered archive. When the JVM loads the fat JAR, `JarVerifier` verifies the signature and throws `SecurityException`.
   * **The Fix:** Add an artifact filter stripping all signature files:
-```xml`
+```xml
 <filters>
     <filter>
         <artifact>*:*</artifact>
@@ -944,7 +944,7 @@ flowchart TD
 #### Scenario 34: Maven Enforcer Plugin: Banning Duplicate Classes
 * **Question:** How do you configure `maven-enforcer-plugin` to break CI builds if two dependencies supply the exact same fully qualified class name?
 * **Answer:** Use the `extra-enforcer-rules` extension with `banDuplicateClasses`:
-```xml`
+```xml
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-enforcer-plugin</artifactId>
@@ -992,7 +992,7 @@ flowchart TD
 #### Scenario 37: Multi-Phase JaCoCo Code Coverage Pipeline
 * **Question:** How do you configure JaCoCo to capture combined test coverage across both unit tests (Surefire) and integration tests (Failsafe)?
 * **Answer:** Bind JaCoCo goals across the build lifecycle:
-```xml`
+```xml
 <plugin>
     <groupId>org.jacoco</groupId>
     <artifactId>jacoco-maven-plugin</artifactId>
@@ -1036,7 +1036,7 @@ The following loop was detected: submodule-a -> submodule-b -> submodule-a
   2. Implement `org.apache.maven.plugin.AbstractMojo`.
   3. Annotate class with `@Mojo(name = "audit-licenses", defaultPhase = LifecyclePhase.VERIFY)`.
   4. Inject Maven state using `@Parameter`:
-```java`
+```java
 @Mojo(name = "audit-licenses", defaultPhase = LifecyclePhase.VERIFY)
 public class LicenseAuditMojo extends AbstractMojo {
 
@@ -1077,7 +1077,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 * **Answer:** By default, `mvnd` spawns persistent daemon processes. In ephemeral CI containers (e.g., GitLab Runner, GitHub Actions):
   - Daemon processes can leak memory if containers are reused without process teardown.
   - Configure `~/.m2/mvnd.properties` or CLI flags:
-    ```properties`
+    ```properties
     mvnd.idleTimeout=10s
     mvnd.maxHeapSize=4G
     mvnd.threads=1C
@@ -1130,7 +1130,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 #### Scenario 47: Generating CycloneDX / SPDX Software Bill of Materials (SBOM)
 * **Question:** How do you automate the generation of cryptographically verifiable Software Bill of Materials (SBOM) in Maven CI pipelines?
 * **Answer:** Bind `cyclonedx-maven-plugin` to the `package` phase:
-```xml`
+```xml
 <plugin>
     <groupId>org.cyclonedx</groupId>
     <artifactId>cyclonedx-maven-plugin</artifactId>
@@ -1163,13 +1163,13 @@ public class LicenseAuditMojo extends AbstractMojo {
 * **Question:** In a monorepo with 300 modules where full builds take 40 minutes, how do you execute CI builds in under 2 minutes for pull requests?
 * **Answer:** Use Git commit analysis combined with Maven Reactor flags:
   1. Execute a lightweight shell step in CI:
-     ```bash`
+     ```bash
      CHANGED_MODULES=$(git diff --name-only origin/main...HEAD | xargs -n1 dirname | sort -u)
      # Map modified directories to Maven module paths
      TARGET_PROJECTS=$(python3 tools/map_to_modules.py $CHANGED_MODULES)
      ```
   1. Execute Maven only on modified modules and their downstream dependents:
-     ```bash`
+     ```bash
      mvn clean verify -pl "$TARGET_PROJECTS" -amd -T 1C
      ```
   1. Dependencies upstream of the changes are resolved from the remote CI artifact cache, avoiding redundant compilation of 250 unaffected modules.
@@ -1201,7 +1201,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 #### Scenario 52: Automated Breaking API Detection with Revapi
 * **Question:** How do you automatically prevent developers from merging binary-incompatible changes into shared enterprise libraries?
 * **Answer:** Integrate `revapi-maven-plugin` into the `verify` phase:
-```xml`
+```xml
 <plugin>
     <groupId>org.revapi</groupId>
     <artifactId>revapi-maven-plugin</artifactId>
@@ -1238,7 +1238,7 @@ public class LicenseAuditMojo extends AbstractMojo {
   1. Mount a persistent volume claim (PVC) to `/root/.m2/repository` with `ReadWriteMany` (NFS) or cache-bucket sync (AWS S3 via MinIO).
   2. Configure rootless container execution (`USER 10001`) with explicit permissions on the cache directory.
   3. Clean up partial files and snapshot locks before caching:
-     ```bash`
+     ```bash
      find ~/.m2/repository -name "*.lock" -delete
      find ~/.m2/repository -name "_remote.repositories" -delete
      ```
@@ -1267,7 +1267,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 * **Symptoms:** Static container vulnerability scanners (Trivy, Snyk) flagged CRITICAL CVE-2021-44228 in the deployed Kubernetes deployment. SecOps mandated immediate cluster teardown.
 * **Root Cause:** A legacy third-party report generation library (`report-generator:1.2.0`) had a compile-scope transitive dependency on `org.apache.logging.log4j:log4j-core:2.14.1`. Because Maven uses "Nearest Definition Wins", and the project did not manage `log4j-core` in `<dependencyManagement>`, the vulnerable JAR was packaged into the production artifact by `maven-shade-plugin`.
 
-```xml`
+```xml
 <!-- ❌ FLAWED POM: Transitive dependency leaks vulnerable Log4j core -->
 <dependencies>
     <dependency>
@@ -1283,7 +1283,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 </dependencies>
 ```
 
-```xml`
+```xml
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: Banning and overriding transitive vulnerable versions -->
 <dependencyManagement>
     <dependencies>
@@ -1325,7 +1325,7 @@ public class LicenseAuditMojo extends AbstractMojo {
   - Because `corp-auth-client` was declared *first* in `pom.xml`, Maven's "First Declaration Wins" tie-breaker chose `guava:19.0`.
   - At runtime, `aws-java-sdk-s3` called a two-argument overload of `Preconditions.checkNotNull()` introduced in Guava 20.0. The JVM ClassLoader loaded Guava 19.0, which lacked that method, throwing `NoSuchMethodError`.
 
-```xml`
+```xml
 <!-- ❌ FLAWED POM: First declaration wins picks ancient Guava 19.0 -->
 <dependencies>
     <dependency>
@@ -1341,7 +1341,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 </dependencies>
 ```
 
-```xml`
+```xml
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: Force Depth 0 resolution via dependencyManagement -->
 <dependencyManagement>
     <dependencies>
@@ -1366,7 +1366,7 @@ public class LicenseAuditMojo extends AbstractMojo {
   - While Developer A was preparing the hotfix release, Developer B ran `mvn deploy` on their experimental branch, publishing a new `4.2.0-SNAPSHOT` artifact to Artifactory.
   - The CI production release pipeline ran `mvn clean package -U`. The `-U` flag forced Maven to download Developer B's experimental snapshot JAR, baking unverified code into the production artifact.
 
-```xml`
+```xml
 <!-- ❌ FLAWED POM: Production project referencing mutable SNAPSHOT -->
 <dependencies>
     <dependency>
@@ -1377,7 +1377,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 </dependencies>
 ```
 
-```xml`
+```xml
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: Strict immutable semantic versioning -->
 <dependencies>
     <dependency>
@@ -1422,7 +1422,7 @@ public class LicenseAuditMojo extends AbstractMojo {
   - The POM used `maven-surefire-plugin` with default settings (`**/*Test.java`). Surefire completely ignored `*IT.java` files.**
   - The build was configured with `mvn clean package`. Because `verify` was never executed and `maven-failsafe-plugin` was not bound, the integration tests **never executed at all**. The pull request merged with zero database validation.
 
-```xml`
+```xml
 <!-- ❌ FLAWED POM: Integration tests never bound to lifecycle -->
 <build>
     <plugins>
@@ -1435,7 +1435,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 </build>
 ```
 
-```xml`
+```xml
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: Binding Failsafe to integration-test and verify -->
 <build>
     <plugins>
@@ -1484,7 +1484,7 @@ public class LicenseAuditMojo extends AbstractMojo {
   - Both JARs declared their SPI drivers via `META-INF/services/java.sql.Driver`.
   - When `maven-shade-plugin` unpacked dependencies, H2's `java.sql.Driver` file was processed last, **overwriting** PostgreSQL's registration file. The fat JAR's `META-INF/services/java.sql.Driver` contained only `org.h2.Driver`!
 
-```xml`
+```xml
 <!-- ❌ FLAWED POM: Default Shade execution overwrites SPI service descriptors -->
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
@@ -1499,7 +1499,7 @@ public class LicenseAuditMojo extends AbstractMojo {
 </plugin>
 ```
 
-```xml`
+```xml
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: Appending transformer merges all SPI files -->
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
@@ -1532,12 +1532,12 @@ public class LicenseAuditMojo extends AbstractMojo {
   - Each worker thread loaded dozens of Maven plugins and annotation processors into memory.
   - Maven's default `MAVEN_OPTS` allocated only 128MB of Metaspace. With 64 threads loading class metadata simultaneously, Metaspace was exhausted instantly, triggering fatal JVM GC thrashing and OOM.
 
-```properties`
+```properties
 # ❌ FLAWED CONFIGURATION: Unset or default JVM options on 64-core runner
 # MAVEN_OPTS was empty, leaving default JVM ergonomics
 ```
 
-```properties`
+```properties
 # ✅ REFACTORED / PRODUCTION HOTFIX: .mvn/jvm.config checked into repository root
 -Xms4g
 -Xmx16g
@@ -1562,12 +1562,12 @@ public class LicenseAuditMojo extends AbstractMojo {
   - Maven left behind a partial 0-byte file and a `_remote.repositories` entry marking the artifact as resolved.
   - Subsequent builds saw the local file, attempted checksum verification, failed, and threw resolution errors because the cache entry was permanently corrupt.
 
-```bash`
+```bash
 # ❌ FLAWED CI CACHING: Unsanitized caching of internal lock and state files
 # Docker runner simply mapped host ~/.m2 without pre-clearing locks
 ```
 
-```bash`
+```bash
 # ✅ REFACTORED / PRODUCTION HOTFIX: CI sanitization pre-build script
 # 1. Clean up stale lock and resolver tracking files before starting build
 find ~/.m2/repository -name "*.lock" -type f -delete
@@ -1590,7 +1590,7 @@ mvn clean verify -U --batch-mode
   - A developer imported an unreleased proprietary encryption library using `<scope>system</scope>` with a hardcoded Windows file path `<systemPath>D:\libs\vendor-crypto-1.0.jar</systemPath>`.
   - The developer tested locally on Windows, where the file existed. When pushed to GitLab CI running Alpine Linux, the path was invalid.
 
-```xml`
+```xml
 <!-- ❌ FLAWED POM: Hardcoded Windows system path in pom.xml -->
 <dependency>
     <groupId>com.vendor.crypto</groupId>
@@ -1601,7 +1601,7 @@ mvn clean verify -U --batch-mode
 </dependency>
 ```
 
-```xml`
+```xml
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: Install to internal repository and use standard GAV -->
 <!-- Step 1: Deploy library to internal Artifactory via CLI:
      mvn deploy:deploy-file -Dfile=vendor-crypto-1.0.jar \
@@ -1637,7 +1637,7 @@ mvn clean verify -U --batch-mode
   - A transient code-coverage reporting plugin (`jacoco-maven-plugin`) was configured without an explicit version in a reporting profile.
   - During the emergency hotfix, the CI build halted, delaying the rollout by 90 minutes while developers debugged unrelated plugin versions.
 
-```xml`
+```xml
 <!-- ❌ FLAWED POM: Missing explicit plugin version in reporting profile -->
 <reporting>
     <plugins>
@@ -1649,7 +1649,7 @@ mvn clean verify -U --batch-mode
 </reporting>
 ```
 
-```xml`
+```xml
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: Pin all plugin versions in pluginManagement -->
 <build>
     <pluginManagement>
@@ -1675,7 +1675,7 @@ mvn clean verify -U --batch-mode
   - Developer machines and CI pipelines had `~/.m2/settings.xml` configured with `<mirrorOf>*</mirrorOf>` pointing exclusively to the internal Artifactory.
   - Because `<mirrorOf>*</mirrorOf>` intercepted all requests (even public dependencies like `org.springframework:spring-core`), when Artifactory went down, no developer could build any service, even if they already had internet access to Maven Central.
 
-```xml`
+```xml
 <!-- ❌ FLAWED SETTINGS.XML: Single point of failure mirror without fallback -->
 <mirror>
     <id>corp-artifactory</id>
@@ -1684,7 +1684,7 @@ mvn clean verify -U --batch-mode
 </mirror>
 ```
 
-```xml`
+```xml
 <!-- ✅ REFACTORED / PRODUCTION HOTFIX: High-availability fallback & offline build capability -->
 <!-- 1. Enable Maven Offline mode for emergency local compilation: -->
 <!-- mvn clean package -o (uses existing ~/.m2/repository cache without network) -->
@@ -1812,7 +1812,7 @@ mvn clean verify -U --batch-mode
 
 When a build fails in local development or CI, follow this structured diagnostic protocol:
 
-```mermaid`
+```mermaid
 flowchart TD
     A[Build Failure Detected] --> B{Failure Classification}
     B -->|Dependency Conflict / NoSuchMethodError| C[Run Dependency Tree Inspection]
@@ -1828,20 +1828,20 @@ flowchart TD
 
 #### Step 1: Detailed Dependency Conflict Investigation
 To reveal which hidden transitive dependency causes a collision:
-```bash`
+```bash
 mvn dependency:tree -Dverbose -Dincludes=com.fasterxml.jackson.core:*
 ```
 The `-Dverbose` flag shows versions that were omitted because of conflict or duplicate definitions.
 
 #### Step 2: Debugging Plugin Mojo Execution
 Run with debug output and full exception stack traces in non-interactive batch mode:
-```bash`
+```bash
 mvn clean compile -X -e --batch-mode > build-debug.log
 ```
 
 #### Step 3: Purging Corrupted Local Artifacts
 If an artifact download was interrupted, purge and re-fetch it cleanly:
-```bash`
+```bash
 mvn dependency:purge-local-repository -DmanualIncludes=org.springframework:spring-core
 ```
 
@@ -1953,7 +1953,7 @@ The table below catalogs the most critical Maven CLI execution patterns utilized
 
 Below is an authoritative, complete, production-grade root parent POM XML template illustrating centralized `dependencyManagement`, `pluginManagement`, `maven-enforcer-plugin` guardrails, reproducible builds, and multi-module aggregation:
 
-```xml`
+```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"

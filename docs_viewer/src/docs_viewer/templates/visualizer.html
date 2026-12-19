@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive DSA & Sorting Animator — Docs Hub</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --bg-secondary: #161b22;
+      --bg-tertiary: #21262d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --border: #30363d;
+      --accent: #58a6ff;
+      --compare: #f59e0b;
+      --swap: #ef4444;
+      --sorted: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 58px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 12px;
+    }
+    .btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-tertiary);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: #1f6feb; border-color: #388bfd; color: #fff; }
+    .container { max-width: 1140px; margin: 24px auto 60px; padding: 0 20px; }
+    .controls-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    select, input[type="range"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+    }
+    .stage {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .bars {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 8px;
+      height: 250px;
+      padding: 12px 0;
+    }
+    .bar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      max-width: 56px;
+    }
+    .bar {
+      width: 100%;
+      background: var(--accent);
+      border-radius: 6px 6px 0 0;
+      transition: height 0.18s ease, background-color 0.15s ease;
+    }
+    .bar.compare { background: var(--compare); }
+    .bar.swap { background: var(--swap); }
+    .bar.sorted { background: var(--sorted); }
+    .bar-val { font-size: 0.8rem; margin-top: 6px; font-weight: 700; }
+    .legend {
+      display: flex;
+      gap: 18px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+    .status-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-family: Consolas, monospace;
+      font-size: 0.88rem;
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .info-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 0.86rem;
+    }
+    .doc-panel {
+      margin-top: 20px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 26px;
+    }
+    .doc-panel h2 { margin-top: 0; font-size: 1.3rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .doc-panel h3 { font-size: 1.02rem; margin: 16px 0 6px; color: var(--accent); }
+    .doc-panel ul { margin: 6px 0 12px 20px; }
+    .doc-panel pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+    .tree-svg { width: 100%; height: 260px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div style="display:flex; gap:10px; align-items:center;">
+      <a class="btn" href="/">← Docs Hub</a>
+      <strong>🎬 Interactive DSA & Sorting Animator</strong>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <a class="btn" href="/view/java-core/java_dsa_from_scratch_and_visual_animations.md">☕ Java DSA Guide (3,000+ lines)</a>
+      <a class="btn" href="/view/python-mastery/25_dsa_in_python_complete_guide.md">🐍 Python DSA</a>
+      <a class="btn" href="/view/ai-algorithms/dsa_master_guide.md">🧠 DSA Master</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="controls-card">
+      <label>Algorithm:
+        <select id="algo" onchange="resetViz()">
+          <option value="bubble">Bubble Sort — O(n²)</option>
+          <option value="selection">Selection Sort — O(n²)</option>
+          <option value="insertion">Insertion Sort — O(n²)</option>
+          <option value="merge">Merge Sort — O(n log n)</option>
+          <option value="quick">Quick Sort — O(n log n) avg</option>
+          <option value="heap">Heap Sort — O(n log n)</option>
+          <option value="bsearch">Binary Search — O(log n)</option>
+          <option value="bfs">Graph BFS Traversal — O(V + E)</option>
+          <option value="dfs">Graph DFS Traversal — O(V + E)</option>
+          <option value="bst">Binary Search Tree (BST) Search — O(log n)</option>
+        </select>
+      </label>
+      <label>Speed:
+        <input id="speed" type="range" min="40" max="700" value="260" />
+      </label>
+      <button class="btn btn-primary" onclick="playPause()" id="play-btn">▶ Play</button>
+      <button class="btn" onclick="stepOnce()">⏭ Step</button>
+      <button class="btn" onclick="resetViz(true)">🔀 New Array</button>
+    </div>
+
+    <div class="stage">
+      <div id="bars-view" class="bars"></div>
+      <svg id="graph-view" class="tree-svg" style="display:none;" viewBox="0 0 760 260"></svg>
+      <div>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--accent)"></span>Default / Unvisited</span>
+          <span><span class="dot" style="background:var(--compare)"></span>Comparing / Active</span>
+          <span><span class="dot" style="background:var(--swap)"></span>Swapping / Pivot / Target</span>
+          <span><span class="dot" style="background:var(--sorted)"></span>Sorted / Visited / Found</span>
+        </div>
+        <div class="status-box" id="status-text">Ready. Press Play or Step to animate!</div>
+      </div>
+    </div>
+
+    <div class="info-grid" id="meta-grid"></div>
+    <section class="doc-panel" id="algo-doc-panel"></section>
+  </main>
+
+  <script>
+    const META = {
+      bubble: {
+        title: "Bubble Sort — Adjacent Swap Pass-by-Pass",
+        time: "Best O(n) (with swapped flag), Avg/Worst O(n²)",
+        space: "O(1) In-Place",
+        stable: "Yes (equal elements keep relative order)",
+        desc: "Repeatedly walks left-to-right comparing adjacent pairs; the largest element 'bubbles' to the end after each pass.",
+        steps: [
+          "Pass i compares a[j] and a[j+1] for j = 0 .. n-i-2.",
+          "If a[j] > a[j+1], swap them immediately.",
+          "After Pass i completes, the last i+1 elements are in their final sorted positions.",
+          "Optimization: if an entire pass makes 0 swaps, the array is already sorted — break early in O(n)."
+        ],
+        when: "Educational intuition and tiny/nearly-sorted arrays (< 20 items). Avoid in production for large arrays.",
+        java: `public static void bubbleSort(int[] a) {\n    int n = a.length;\n    for (int i = 0; i < n - 1; i++) {\n        boolean swapped = false;\n        for (int j = 0; j < n - i - 1; j++) {\n            if (a[j] > a[j + 1]) {\n                int tmp = a[j]; a[j] = a[j + 1]; a[j + 1] = tmp;\n                swapped = true;\n            }\n        }\n        if (!swapped) break; // Already sorted!\n    }\n}`
+      },
+      selection: {
+        title: "Selection Sort — Minimum-Selection Per Slot",
+        time: "O(n²) Best, Avg, and Worst",
+        space: "O(1) In-Place",
+        stable: "No (long-distance swap can reorder equal keys)",
+        desc: "Divides the array into a sorted prefix [0..i-1] and unsorted suffix [i..n-1], picks the minimum in the suffix, and swaps it once into slot i.",
+        steps: [
+          "Assume minIdx = i.",
+          "Scan j = i+1 .. n-1; whenever a[j] < a[minIdx], update minIdx = j.",
+          "Perform at most 1 swap per outer iteration: swap(a[i], a[minIdx])."
+        ],
+        when: "Useful only when writes/swaps are extremely expensive (e.g., EEPROM/flash memory) because it does at most N swaps total.",
+        java: `public static void selectionSort(int[] a) {\n    for (int i = 0; i < a.length - 1; i++) {\n        int minIdx = i;\n        for (int j = i + 1; j < a.length; j++) {\n            if (a[j] < a[minIdx]) minIdx = j;\n        }\n        int tmp = a[i]; a[i] = a[minIdx]; a[minIdx] = tmp;\n    }\n}`
+      },
+      insertion: {
+        title: "Insertion Sort — Card-Hand Sorting",
+        time: "Best O(n), Avg/Worst O(n²)",
+        space: "O(1) In-Place",
+        stable: "Yes",
+        desc: "Takes each new element (key) and shifts larger elements in the sorted left prefix one step right until key fits in its exact sorted slot.",
+        steps: [
+          "Start at i = 1 (a[0] alone is trivially sorted).",
+          "Save key = a[i] and walk j = i-1 down while j >= 0 and a[j] > key.",
+          "Shift a[j+1] = a[j], then drop key at a[j+1]."
+        ],
+        when: "Best algorithm for small subarrays (n <= 32) and nearly-sorted data. Both Java's TimSort (Objects) and Dual-Pivot Quicksort fall back to Insertion Sort on small runs!",
+        java: `public static void insertionSort(int[] a) {\n    for (int i = 1; i < a.length; i++) {\n        int key = a[i], j = i - 1;\n        while (j >= 0 && a[j] > key) {\n            a[j + 1] = a[j];\n            j--;\n        }\n        a[j + 1] = key;\n    }\n}`
+      },
+      merge: {
+        title: "Merge Sort — Divide, Conquer & Linear Merge",
+        time: "O(n log n) Guaranteed (Best, Avg, Worst)",
+        space: "O(n) Auxiliary Buffer",
+        stable: "Yes",
+        desc: "Splits the array in half recursively until size 1, then merges two sorted halves in O(n) using two pointers.",
+        steps: [
+          "Divide: mid = l + (r - l) / 2; recursively sort [l..mid] and [mid+1..r].",
+          "Conquer: copy halves and pick the smaller front element (<= preserves stability!).",
+          "Total recursion depth is log2(n), each level does O(n) merge work -> O(n log n)."
+        ],
+        when: "Java's Arrays.sort(Object[]) (TimSort) uses Merge Sort + Insertion Sort because Object sorting in Java MUST be stable! Also ideal for Linked Lists and external disk sorting.",
+        java: `public static void mergeSort(int[] a, int l, int r) {\n    if (l >= r) return;\n    int m = l + (r - l) / 2;\n    mergeSort(a, l, m);\n    mergeSort(a, m + 1, r);\n    int[] tmp = new int[r - l + 1];\n    int i = l, j = m + 1, k = 0;\n    while (i <= m && j <= r) tmp[k++] = (a[i] <= a[j]) ? a[i++] : a[j++];\n    while (i <= m) tmp[k++] = a[i++];\n    while (j <= r) tmp[k++] = a[j++];\n    System.arraycopy(tmp, 0, a, l, tmp.length);\n}`
+      },
+      quick: {
+        title: "Quick Sort — In-Place Pivot Partitioning",
+        time: "Avg O(n log n), Worst O(n²) on bad pivot",
+        space: "O(log n) Recursion Stack",
+        stable: "No",
+        desc: "Picks a pivot, rearranges elements so all < pivot move left and all >= pivot move right, locking the pivot in its final index, then recurses.",
+        steps: [
+          "Choose pivot (randomized or median-of-3 in production to avoid O(n²) on sorted input!).",
+          "Partition: pointer i tracks boundary of elements < pivot; scan j from l to r-1.",
+          "Swap pivot into index i; now a[i] never moves again."
+        ],
+        when: "Fastest general-purpose in-memory sort due to CPU cache locality and O(1) extra heap. Java's Arrays.sort(int[]) uses Dual-Pivot Quicksort for primitives.",
+        java: `public static void quickSort(int[] a, int l, int r) {\n    if (l >= r) return;\n    int pivot = a[r], i = l;\n    for (int j = l; j < r; j++) {\n        if (a[j] < pivot) { int t = a[i]; a[i++] = a[j]; a[j] = t; }\n    }\n    int t = a[i]; a[i] = a[r]; a[r] = t;\n    quickSort(a, l, i - 1);\n    quickSort(a, i + 1, r);\n}`
+      },
+      heap: {
+        title: "Heap Sort — Max-Heap In-Place Extraction",
+        time: "O(n log n) Guaranteed",
+        space: "O(1) In-Place",
+        stable: "No",
+        desc: "Converts the array into a Max-Heap in O(n) bottom-up, then repeatedly swaps the root (maximum) to the end and shrinks the heap.",
+        steps: [
+          "Build Max-Heap: siftDown from i = n/2 - 1 down to 0 in O(n) total.",
+          "Extract: swap a[0] (max) with a[i], reduce heap size to i, and siftDown(0) in O(log n).",
+          "Repeat until i = 1."
+        ],
+        when: "Used as the fallback in Introsort (C++ std::sort) when Quicksort recursion depth exceeds 2*log2(n), guaranteeing O(n log n) worst-case with O(1) memory.",
+        java: `public static void heapSort(int[] a) {\n    int n = a.length;\n    for (int i = n / 2 - 1; i >= 0; i--) siftDown(a, n, i);\n    for (int i = n - 1; i > 0; i--) {\n        int t = a[0]; a[0] = a[i]; a[i] = t;\n        siftDown(a, i, 0);\n    }\n}`
+      },
+      bsearch: {
+        title: "Binary Search — Halving the Search Space",
+        time: "O(log n)",
+        space: "O(1)",
+        stable: "N/A",
+        desc: "On a monotonic/sorted array, compares the middle element to target and discards half the remaining elements every single step.",
+        steps: [
+          "Set lo = 0, hi = n - 1.",
+          "Compute mid = lo + (hi - lo) / 2 (prevents Java int overflow vs (lo+hi)/2!).",
+          "If a[mid] == target return mid; if a[mid] < target set lo = mid + 1; else hi = mid - 1."
+        ],
+        when: "Any sorted array, rotated sorted array, or 'Binary Search on Answer' optimization problems (min capacity, min speed, peak finding).",
+        java: `public static int binarySearch(int[] a, int target) {\n    int lo = 0, hi = a.length - 1;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (a[mid] == target) return mid;\n        if (a[mid] < target) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return -1;\n}`
+      },
+      bfs: {
+        title: "Breadth-First Search (BFS) — Level-Order Queue",
+        time: "O(V + E)",
+        space: "O(V) Queue",
+        stable: "N/A",
+        desc: "Explores all neighbors at distance d before moving to distance d+1 using a FIFO Queue (ArrayDeque in Java).",
+        steps: [
+          "Mark start visited immediately when enqueueing (prevents duplicate queue entries!).",
+          "Poll u from queue, process u, and enqueue all unvisited neighbors v."
+        ],
+        when: "Shortest path in unweighted graphs, level-order tree traversal, Word Ladder, Rotten Oranges multi-source spreading.",
+        java: `Queue<Integer> q = new ArrayDeque<>();\nSet<Integer> seen = new HashSet<>();\nq.offer(start); seen.add(start);\nwhile (!q.isEmpty()) {\n    int u = q.poll();\n    for (int v : adj.get(u)) {\n        if (seen.add(v)) q.offer(v);\n    }\n}`
+      },
+      dfs: {
+        title: "Depth-First Search (DFS) — Backtracking Stack",
+        time: "O(V + E)",
+        space: "O(V) Recursion / Stack",
+        stable: "N/A",
+        desc: "Plunges as deep as possible down one path before backtracking to explore siblings.",
+        steps: [
+          "Mark u visited, process u.",
+          "Recursively visit each unvisited neighbor v."
+        ],
+        when: "Cycle detection, Topological Sort, Connected Components (Number of Islands), Tree height/LCA, Backtracking.",
+        java: `void dfs(int u, Map<Integer, List<Integer>> adj, Set<Integer> seen) {\n    seen.add(u);\n    for (int v : adj.get(u)) {\n        if (!seen.contains(v)) dfs(v, adj, seen);\n    }\n}`
+      },
+      bst: {
+        title: "Binary Search Tree (BST) Search — Ordered Tree Navigation",
+        time: "Avg O(log n), Worst O(n) if skewed",
+        space: "O(1) iterative",
+        stable: "N/A",
+        desc: "Every node satisfies left.val < node.val < right.val, letting you eliminate half the tree at each comparison.",
+        steps: [
+          "Start at root (50). Compare target against current node.",
+          "If target < node.val go left; if target > node.val go right; if equal, found!"
+        ],
+        when: "In-memory ordered indexes, range queries, TreeMap/TreeSet (Java uses Red-Black self-balancing BSTs to guarantee O(log n) worst case).",
+        java: `TreeNode searchBST(TreeNode root, int target) {\n    while (root != null && root.val != target) {\n        root = (target < root.val) ? root.left : root.right;\n    }\n    return root;\n}`
+      }
+    };
+
+    let baseArr = [42, 18, 75, 29, 63, 12, 88, 51, 34, 67, 23, 56];
+    let steps = [];
+    let stepIdx = 0;
+    let timer = null;
+
+    function buildSortSteps(algo, input) {
+      const a = [...input];
+      const out = [];
+      const snap = (comp = [], swp = [], srt = [], msg = "") =>
+        out.push({ arr: [...a], comp, swp, srt, msg });
+
+      if (algo === "bubble") {
+        const sorted = [];
+        for (let i = 0; i < a.length; i++) {
+          let swapped = false;
+          for (let j = 0; j < a.length - i - 1; j++) {
+            snap([j, j + 1], [], [...sorted], `Pass ${i + 1}: compare a[${j}]=${a[j]} and a[${j + 1}]=${a[j + 1]}`);
+            if (a[j] > a[j + 1]) {
+              [a[j], a[j + 1]] = [a[j + 1], a[j]];
+              swapped = true;
+              snap([], [j, j + 1], [...sorted], `Swap ${a[j + 1]} and ${a[j]}`);
+            }
+          }
+          sorted.push(a.length - i - 1);
+          if (!swapped) break;
+        }
+        snap([], [], a.map((_, i) => i), "Bubble Sort complete!");
+      } else if (algo === "selection") {
+        const sorted = [];
+        for (let i = 0; i < a.length; i++) {
+          let minIdx = i;
+          for (let j = i + 1; j < a.length; j++) {
+            snap([minIdx, j], [], [...sorted], `Scan min=${a[minIdx]} vs a[${j}]=${a[j]}`);
+            if (a[j] < a[minIdx]) minIdx = j;
+          }
+          if (minIdx !== i) {
+            [a[i], a[minIdx]] = [a[minIdx], a[i]];
+            snap([], [i, minIdx], [...sorted], `Swap min ${a[i]} into slot ${i}`);
+          }
+          sorted.push(i);
+        }
+        snap([], [], a.map((_, i) => i), "Selection Sort complete!");
+      } else if (algo === "insertion") {
+        for (let i = 1; i < a.length; i++) {
+          const key = a[i];
+          let j = i - 1;
+          snap([i], [], Array.from({ length: i }, (_, k) => k), `Pick key=${key} at index ${i}`);
+          while (j >= 0 && a[j] > key) {
+            a[j + 1] = a[j];
+            snap([j], [j + 1], [], `Shift ${a[j]} right to index ${j + 1}`);
+            j--;
+          }
+          a[j + 1] = key;
+          snap([], [j + 1], Array.from({ length: i + 1 }, (_, k) => k), `Insert ${key} at index ${j + 1}`);
+        }
+        snap([], [], a.map((_, i) => i), "Insertion Sort complete!");
+      } else if (algo === "merge") {
+        function mergeSort(l, r) {
+          if (l >= r) return;
+          const m = Math.floor((l + r) / 2);
+          mergeSort(l, m);
+          mergeSort(m + 1, r);
+          const left = a.slice(l, m + 1), right = a.slice(m + 1, r + 1);
+          let i = 0, j = 0, k = l;
+          while (i < left.length && j < right.length) {
+            snap([l + i, m + 1 + j], [], [], `Merge [${l}..${r}]: compare ${left[i]} vs ${right[j]}`);
+            a[k++] = left[i] <= right[j] ? left[i++] : right[j++];
+            snap([], [k - 1], [], `Write ${a[k - 1]} at index ${k - 1}`);
+          }
+          while (i < left.length) { a[k++] = left[i++]; snap([], [k - 1], [], `Copy remaining ${a[k - 1]}`); }
+          while (j < right.length) { a[k++] = right[j++]; snap([], [k - 1], [], `Copy remaining ${a[k - 1]}`); }
+        }
+        mergeSort(0, a.length - 1);
+        snap([], [], a.map((_, i) => i), "Merge Sort complete!");
+      } else if (algo === "quick") {
+        const sorted = new Set();
+        function qs(l, r) {
+          if (l > r) return;
+          if (l === r) { sorted.add(l); return; }
+          const pivot = a[r];
+          let i = l;
+          for (let j = l; j < r; j++) {
+            snap([j, r], [], [...sorted], `Pivot=${pivot}: compare a[${j}]=${a[j]}`);
+            if (a[j] < pivot) {
+              [a[i], a[j]] = [a[j], a[i]];
+              snap([], [i, j], [...sorted], `Swap ${a[j]} and ${a[i]}`);
+              i++;
+            }
+          }
+          [a[i], a[r]] = [a[r], a[i]];
+          sorted.add(i);
+          snap([], [i, r], [...sorted], `Place pivot ${pivot} at final index ${i}`);
+          qs(l, i - 1);
+          qs(i + 1, r);
+        }
+        qs(0, a.length - 1);
+        snap([], [], a.map((_, i) => i), "Quick Sort complete!");
+      } else if (algo === "heap") {
+        const sorted = [];
+        function sift(n, i) {
+          let largest = i, l = 2 * i + 1, r = 2 * i + 2;
+          if (l < n && a[l] > a[largest]) largest = l;
+          if (r < n && a[r] > a[largest]) largest = r;
+          if (largest !== i) {
+            snap([i, largest], [], [...sorted], `Heapify: ${a[largest]} > ${a[i]}`);
+            [a[i], a[largest]] = [a[largest], a[i]];
+            snap([], [i, largest], [...sorted], `Swap heap nodes ${a[largest]} and ${a[i]}`);
+            sift(n, largest);
+          }
+        }
+        for (let i = Math.floor(a.length / 2) - 1; i >= 0; i--) sift(a.length, i);
+        for (let i = a.length - 1; i > 0; i--) {
+          [a[0], a[i]] = [a[i], a[0]];
+          sorted.push(i);
+          snap([], [0, i], [...sorted], `Extract max ${a[i]} to index ${i}`);
+          sift(i, 0);
+        }
+        sorted.push(0);
+        snap([], [], a.map((_, i) => i), "Heap Sort complete!");
+      } else if (algo === "bsearch") {
+        a.sort((x, y) => x - y);
+        const target = a[Math.floor(a.length * 0.7)];
+        let lo = 0, hi = a.length - 1;
+        snap([], [], [], `Sorted array. Searching for target=${target}`);
+        while (lo <= hi) {
+          const mid = Math.floor((lo + hi) / 2);
+          snap([lo, hi], [mid], [], `lo=${lo}, hi=${hi}, mid=${mid} (a[mid]=${a[mid]}) vs target=${target}`);
+          if (a[mid] === target) {
+            snap([], [], [mid], `FOUND target=${target} at index ${mid}!`);
+            break;
+          }
+          if (a[mid] < target) lo = mid + 1;
+          else hi = mid - 1;
+        }
+      }
+      return out;
+    }
+
+    const GRAPH_NODES = [
+      { id: 0, x: 380, y: 36, label: "0", bst: "50" },
+      { id: 1, x: 220, y: 110, label: "1", bst: "30" },
+      { id: 2, x: 540, y: 110, label: "2", bst: "70" },
+      { id: 3, x: 130, y: 205, label: "3", bst: "20" },
+      { id: 4, x: 310, y: 205, label: "4", bst: "40" },
+      { id: 5, x: 460, y: 205, label: "5", bst: "60" },
+      { id: 6, x: 630, y: 205, label: "6", bst: "80" },
+    ];
+    const GRAPH_ADJ = { 0: [1, 2], 1: [3, 4], 2: [5, 6], 3: [], 4: [], 5: [], 6: [] };
+
+    function buildGraphSteps(algo) {
+      const out = [];
+      const visited = [];
+      if (algo === "bfs") {
+        const q = [0];
+        const seen = new Set([0]);
+        while (q.length) {
+          const cur = q.shift();
+          visited.push(cur);
+          out.push({ active: cur, visited: [...visited], msg: `BFS pop ${cur} | Queue: [${q.join(", ")}]` });
+          for (const nxt of GRAPH_ADJ[cur]) {
+            if (!seen.has(nxt)) { seen.add(nxt); q.push(nxt); }
+          }
+        }
+        out.push({ active: -1, visited: [...visited], msg: `BFS complete: [${visited.join(" → ")}]` });
+      } else if (algo === "dfs") {
+        function dfs(u) {
+          visited.push(u);
+          out.push({ active: u, visited: [...visited], msg: `DFS visit node ${u}` });
+          for (const nxt of GRAPH_ADJ[u]) dfs(nxt);
+        }
+        dfs(0);
+        out.push({ active: -1, visited: [...visited], msg: `DFS complete: [${visited.join(" → ")}]` });
+      } else if (algo === "bst") {
+        // Search for 40 in BST: 50 -> 30 -> 40
+        out.push({ active: 0, visited: [0], msg: "Start at root 50. Target=40 < 50 → go LEFT" });
+        out.push({ active: 1, visited: [0, 1], msg: "At node 30. Target=40 > 30 → go RIGHT" });
+        out.push({ active: 4, visited: [0, 1, 4], msg: "At node 40. 40 == 40 → FOUND in 3 comparisons!" });
+      }
+      return out;
+    }
+
+    function renderStep() {
+      const algo = document.getElementById("algo").value;
+      const isGraph = algo === "bfs" || algo === "dfs" || algo === "bst";
+      document.getElementById("bars-view").style.display = isGraph ? "none" : "flex";
+      document.getElementById("graph-view").style.display = isGraph ? "block" : "none";
+      const s = steps[Math.min(stepIdx, steps.length - 1)];
+      document.getElementById("status-text").textContent = s.msg;
+
+      if (!isGraph) {
+        const maxV = Math.max(...s.arr, 1);
+        document.getElementById("bars-view").innerHTML = s.arr.map((v, idx) => {
+          let cls = "bar";
+          if (s.srt.includes(idx)) cls += " sorted";
+          else if (s.swp.includes(idx)) cls += " swap";
+          else if (s.comp.includes(idx)) cls += " compare";
+          const h = Math.max(18, Math.round((v / maxV) * 210));
+          return `<div class="bar-wrap"><div class="${cls}" style="height:${h}px"></div><div class="bar-val">${v}</div></div>`;
+        }).join("");
+      } else {
+        const svg = document.getElementById("graph-view");
+        let html = "";
+        for (const [u, nbrs] of Object.entries(GRAPH_ADJ)) {
+          const nu = GRAPH_NODES[u];
+          for (const v of nbrs) {
+            const nv = GRAPH_NODES[v];
+            html += `<line x1="${nu.x}" y1="${nu.y}" x2="${nv.x}" y2="${nv.y}" stroke="#30363d" stroke-width="2.5" />`;
+          }
+        }
+        for (const n of GRAPH_NODES) {
+          let fill = "#58a6ff";
+          if (n.id === s.active) fill = "#f59e0b";
+          else if (s.visited.includes(n.id)) fill = "#10b981";
+          const txt = algo === "bst" ? n.bst : n.label;
+          html += `<circle cx="${n.x}" cy="${n.y}" r="22" fill="${fill}" stroke="#0d1117" stroke-width="3" />`;
+          html += `<text x="${n.x}" y="${n.y + 5}" text-anchor="middle" fill="#0d1117" font-weight="700">${txt}</text>`;
+        }
+        svg.innerHTML = html;
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function resetViz(randomize = false) {
+      stopPlay();
+      if (randomize) {
+        baseArr = Array.from({ length: 12 }, () => Math.floor(Math.random() * 85) + 10);
+      }
+      const algo = document.getElementById("algo").value;
+      const m = META[algo];
+      document.getElementById("meta-grid").innerHTML = `
+        <div class="info-card"><strong>⏱ Time Complexity</strong><br/>${m.time}</div>
+        <div class="info-card"><strong>💾 Space Complexity</strong><br/>${m.space}</div>
+        <div class="info-card"><strong>⚖️ Stable</strong><br/>${m.stable}</div>
+        <div class="info-card"><strong>💡 Quick Summary</strong><br/>${m.desc}</div>
+      `;
+      document.getElementById("algo-doc-panel").innerHTML = `
+        <h2>📘 ${m.title}</h2>
+        <h3>Step-by-Step How It Works</h3>
+        <ul>${m.steps.map(st => `<li>${escapeHtml(st)}</li>`).join("")}</ul>
+        <h3>When to Use in Production & Interviews</h3>
+        <p>${escapeHtml(m.when)}</p>
+        <h3>Java Implementation</h3>
+        <pre><code>${escapeHtml(m.java)}</code></pre>
+      `;
+      steps = (algo === "bfs" || algo === "dfs" || algo === "bst") ? buildGraphSteps(algo) : buildSortSteps(algo, baseArr);
+      stepIdx = 0;
+      renderStep();
+    }
+
+    function stepOnce() {
+      if (stepIdx < steps.length - 1) { stepIdx++; renderStep(); }
+      else stopPlay();
+    }
+
+    function stopPlay() {
+      if (timer) { clearInterval(timer); timer = null; }
+      document.getElementById("play-btn").textContent = "▶ Play";
+    }
+
+    function playPause() {
+      if (timer) { stopPlay(); return; }
+      if (stepIdx >= steps.length - 1) stepIdx = 0;
+      document.getElementById("play-btn").textContent = "⏸ Pause";
+      const delay = 740 - Number(document.getElementById("speed").value);
+      timer = setInterval(stepOnce, delay);
+    }
+
+    resetViz(false);
+  </script>
+</body>
+</html>

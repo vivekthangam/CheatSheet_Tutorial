@@ -91,7 +91,7 @@ Imagine going to an international airport for a flight:
 
 In Spring Security 6 (Spring Boot 3), the legacy `WebSecurityConfigurerAdapter` is completely removed. Security is configured declaratively using `@Bean SecurityFilterChain` and Lambda DSL:
 
-```java`
+```java
 package com.example.security.config;
 
 import org.springframework.context.annotation.Bean;
@@ -191,7 +191,7 @@ public class SecurityConfig {
 
 Spring Security 6 enforces functional lambda configuration to avoid chaining confusion:
 
-```java`
+```java
 package com.example.security.config;
 
 import com.example.security.filter.JwtAuthenticationFilter;
@@ -239,13 +239,13 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
      4. If an unauthenticated request reaches an authorization filter, an `AccessDeniedException` or `AuthenticationException` is thrown, caught by `ExceptionTranslationFilter`.
 
 3. **Full Syntax & Method Signatures**:
-   ```java`
+   ```java
    @Bean
    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception;
    ```
 
 4. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java`
+   ```java
    @Configuration
    @EnableWebSecurity
    public class SecurityConfig {
@@ -266,7 +266,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
    }
    ```
    - **Sample HTTP Response**:
-     ```http`
+     ```http
      HTTP/1.1 401 Unauthorized
      WWW-Authenticate: Bearer
      Content-Type: application/json
@@ -288,7 +288,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
    - Extends `OncePerRequestFilter` to guarantee single execution per request dispatch (preventing duplicate execution across internal MVC forwards or asynchronous dispatches).
 
 3. **Production Implementation Blueprint**:
-   ```java`
+   ```java
    @Component
    public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
@@ -350,7 +350,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
    - `@PreFilter` / `@PostFilter`: Filters collection arguments or returned collections based on user ownership.
 
 3. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java`
+   ```java
    @Configuration
    @EnableMethodSecurity(prePostEnabled = true)
    public class MethodSecurityConfig {}
@@ -385,7 +385,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
    - Spring Security queries the JWKS endpoint, retrieves the public RSA/EC key corresponding to `kid`, and verifies the signature off-line without making network calls for every request. Public keys are cached and refreshed automatically on key rotation!
 
 3. **Production `application.yml` & Configuration**:
-   ```yaml`
+   ```yaml
    spring:
      security:
        oauth2:
@@ -394,7 +394,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
              issuer-uri: https://auth.company.com/realms/enterprise
              jwk-set-uri: https://auth.company.com/realms/enterprise/protocol/openid-connect/certs
    ```
-   ```java`
+   ```java
    @Bean
    public SecurityFilterChain resourceServerFilterChain(HttpSecurity http) throws Exception {
        return http
@@ -415,7 +415,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 1. **CORS (Cross-Origin Resource Sharing)**:
    - Must be configured at the security filter level (`CorsFilter`), because preflight HTTP `OPTIONS` requests omit authentication headers and must pass through without 401 rejections.
-   ```java`
+   ```java
    @Bean
    public CorsConfigurationSource corsConfigurationSource() {
        CorsConfiguration config = new CorsConfiguration();
@@ -434,7 +434,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 2. **CSRF (Cross-Site Request Forgery)**:
    - For stateless REST APIs with JWT in headers, disable CSRF: `csrf -> csrf.disable()`.
    - For session cookie apps, use the **CookieCsrfTokenRepository**:
-     ```java`
+     ```java
      .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
      ```
 
@@ -446,7 +446,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
    - In B2B SaaS, each corporate customer has their own dedicated IdP (e.g. Tenant A uses Okta, Tenant B uses Microsoft Azure Entra ID).
 
 2. **Dynamic JWT Decoder Routing**:
-   ```java`
+   ```java
    @Bean
    public AuthenticationManagerResolver<HttpServletRequest> tenantAuthManagerResolver() {
        return request -> {
@@ -481,7 +481,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 ## 2.9 Custom AuthenticationEntryPoint & AccessDeniedHandler
 
 1. **Uniform RFC 7807 Problem Details Response**:
-   ```java`
+   ```java
    @Bean
    public AuthenticationEntryPoint customAuthEntryPoint() {
        return (request, response, authException) -> {
@@ -506,12 +506,12 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 1. **Eliminating Deprecated Chaining**:
    - Old Spring Security used `.and()` chaining:
-     ```java`
+     ```java
      // ❌ DEPRECATED OLD SYNTAX
      http.csrf().disable().and().authorizeRequests().antMatchers("/api/**").authenticated();**
      ```
    - Modern Spring Security 6 enforces **Lambda DSL**:
-     ```java`
+     ```java
      // ✅ MODERN SPRING SECURITY 6 SYNTAX
      http
          .csrf(AbstractHttpConfigurer::disable)
@@ -576,7 +576,7 @@ Storing JWT access tokens in browser `localStorage` exposes them to complete the
 2. **Refresh Token (Long-Lived: 7 days)**:
    - Stored in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie bound to `/api/v1/auth/refresh`. JavaScript has zero access to this cookie, completely neutralizing XSS token harvesting.
 
-```java`
+```java
 ResponseCookie refreshCookie = ResponseCookie.from("refreshToken", refreshToken)
     .httpOnly(true)
     .secure(true) // HTTPS only in production
@@ -595,7 +595,7 @@ response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.toString());
 In cloud-native zero-trust architectures, identity providers (Keycloak, Okta, Entra ID) periodically rotate their RSA/EC private keys.
 - **The Key ID (`kid`) Header**:
   Each issued JWT includes the `kid` in its header:
-  ```json`
+  ```json
   { "alg": "RS256", "typ": "JWT", "kid": "key-2026-q3" }
   ```
 - **Caching & Eviction**:
@@ -610,7 +610,7 @@ For internal microservice-to-microservice traffic, perimeter firewalls are insuf
 2. The server verifies the certificate against an internal corporate Certificate Authority (CA).
 3. Spring Security extracts the client identity via `X509AuthenticationFilter`:
 
-```java`
+```java
 @Bean
 public SecurityFilterChain mTLSSecurityFilterChain(HttpSecurity http) throws Exception {
     return http
@@ -629,7 +629,7 @@ public SecurityFilterChain mTLSSecurityFilterChain(HttpSecurity http) throws Exc
 ## 4.4 Brute-Force Defense & Rate Limiting with Redis & Bucket4j
 
 To defend login endpoints (`/api/v1/auth/login`) against credential stuffing and brute-force attacks:
-```java`
+```java
 @Component
 public class RateLimitingFilter extends OncePerRequestFilter {
 
@@ -675,7 +675,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 - **The Permanent Fix:**
   1. Enforce `finally { SecurityContextHolder.clearContext(); }` in all custom security filters.
   2. Register `DelegatingSecurityContextAsyncTaskExecutor` as the default asynchronous task executor:
-     ```java`
+     ```java
      @Bean
      public AsyncTaskExecutor applicationTaskExecutor() {
          ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -691,7 +691,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 - **Severity:** P1 Outage (Complete frontend API failure)
 - **Symptoms:** All `POST`, `PUT`, and `DELETE` requests failed from the React web client with `CORS policy: Response to preflight request doesn't pass access control check: It does not have HTTP ok status (403 Forbidden)`.
 - **Root Cause:** The developer declared URL patterns using:
-  ```java`
+  ```java
   .authorizeHttpRequests(auth -> auth
       .requestMatchers("/api/**").authenticated()**
   )
@@ -700,7 +700,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 - **The Permanent Fix:**
   1. Insert `http.cors(Customizer.withDefaults())` at the top of the security chain.
   2. Explicitly permit HTTP `OPTIONS` requests across all paths:
-     ```java`
+     ```java
      .authorizeHttpRequests(auth -> auth
          .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()**
          .requestMatchers("/api/**").authenticated()**
@@ -716,7 +716,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 - **Root Cause:** The backend configured `CookieCsrfTokenRepository.withHttpOnlyFalse()`, expecting the frontend to read the `XSRF-TOKEN` cookie and send it back as an `X-XSRF-TOKEN` header. However, Spring Security 6 introduced deferred CSRF tokens: the token is not written into the cookie until the token is explicitly accessed in the request.
 - **The Permanent Fix:**
   Implement a `CsrfCookieFilter` ensuring the token is resolved on every request:
-  ```java`
+  ```java
   public class CsrfCookieFilter extends OncePerRequestFilter {
       @Override
       protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -751,7 +751,7 @@ Method security is enforced via Spring AOP proxies (CGLIB or JDK dynamic proxies
 
 ### 6. How do you protect Spring Boot Actuator endpoints from unauthorized exposure?
 Configure a dedicated, prioritized `SecurityFilterChain` bean marked with `@Order(1)`:
-```java`
+```java
 @Bean
 @Order(1)
 public SecurityFilterChain actuatorSecurity(HttpSecurity http) throws Exception {

@@ -51,7 +51,7 @@ Docusaurus is the industry standard for large enterprise open-source projects (R
 
 Save this file as `docusaurus.config.js`:
 
-```javascript`
+```javascript
 // @ts-check
 const config = {
   title: 'CheatSheet Tutorial Hub',
@@ -143,7 +143,7 @@ module.exports = config;
 
 Save this file as `sidebars.js`:
 
-```javascript`
+```javascript
 /** @type {import('@docusaurus/plugin-content-docs').SidebarsConfig} */
 const sidebars = {
   systemsSidebar: [
@@ -196,7 +196,7 @@ module.exports = sidebars;
 
 With Docusaurus, you can embed live interactive React state inside Markdown:
 
-```mdx`
+```mdx
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
@@ -204,12 +204,12 @@ import TabItem from '@theme/TabItem';
 
 <Tabs>
   <TabItem value="rust" label="Rust" default>
-    ```rust`
+    ```rust
     println!("Hello from Rust!");
     ```
   </TabItem>
   <TabItem value="go" label="Golang">
-    ```go`
+    ```go
     fmt.Println("Hello from Go!")
     ```
   </TabItem>
@@ -222,7 +222,7 @@ import TabItem from '@theme/TabItem';
 
 Create `.github/workflows/deploy-docusaurus.yml`:
 
-```yaml`
+```yaml
 name: Deploy Docusaurus to GitHub Pages
 
 on:

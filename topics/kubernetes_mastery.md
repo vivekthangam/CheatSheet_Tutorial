@@ -56,7 +56,7 @@ Master the orchestration logic, internal mechanics, and "Search & Destroy" troub
 > *   **Root Cause:** **Resource Starvation.** You requested more CPU/RAM than any node has available.
 > *   **The Fix:** Lower `requests` or add larger nodes.
 >
-```bash`
+```bash
 > kubectl describe pod <name> # Look for: "Insufficient cpu"
 > ```
 
@@ -66,7 +66,7 @@ Master the orchestration logic, internal mechanics, and "Search & Destroy" troub
 > *   **Root Cause:** Missing `imagePullSecrets`.
 > *   **The Fix:** Create a docker-registry secret and link it in the YAML.
 >
-```bash`
+```bash
 > kubectl create secret docker-registry regcred --docker-server=<url> --docker-username=<user> --docker-password=<pass>
 > ```
 
@@ -78,7 +78,7 @@ Master the orchestration logic, internal mechanics, and "Search & Destroy" troub
 > *   **Root Cause:** **Label Selector Mismatch.** Service is looking for `app: pay`, but pods are labeled `app: fintech-api`.
 > *   **The Fix:** Ensure Service `selector` matches Pod `labels`.
 >
-```bash`
+```bash
 > kubectl get endpoints <svc> # If <none>, labels are wrong.
 > ```
 
@@ -90,7 +90,7 @@ Master the orchestration logic, internal mechanics, and "Search & Destroy" troub
 > *   **Root Cause:** **Volume Locking.** RWO disks (AWS EBS) can only be on one node. If the old node hasn't released it, the new one is blocked.
 > *   **The Fix:** Force-delete the old Pod.
 >
-```bash`
+```bash
 > kubectl delete pod <old-pod> --grace-period=0 --force
 > ```
 
@@ -119,7 +119,7 @@ Master the orchestration logic, internal mechanics, and "Search & Destroy" troub
 
 ### Network Policies (The Internal Firewall)
 By default, all pods can talk to all pods. **Zero Trust** requires NetworkPolicies.
-```yaml`
+```yaml
 # Only allow Backend pods to talk to the Database
 spec:
   podSelector:

@@ -43,7 +43,7 @@ Before Java 8 introduced `CompletableFuture`, asynchronous programming in Java w
 3. **No Parallel Fan-In / Fan-Out:** There was no native mechanism to combine multiple futures (e.g., *"wait for Flight API and Hotel API to finish, then combine results"*). Teams had to write custom `CountDownLatch` or `CyclicBarrier` plumbing for every single parallel workflow.
 4. **Silent Exception Swallowing:** If a background task threw an unhandled exception, it remained hidden inside the future until someone remembered to block on `.get()`. Unhandled errors silently disappeared into the void.
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph LegacyModel ["1. Legacy Synchronous Blocking (Java 5 Future) - Thread Starvation"]
         direction TB
@@ -97,7 +97,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Model Diagram</summary>
 
-```text`
+```text
 LEGACY SYNCHRONOUS BLOCKING (Java 5 Future):
 [ Web Request ] ──► [ Worker Thread ] ──► Submits Task
                            │
@@ -219,7 +219,7 @@ MODERN ASYNCHRONOUS PIPELINE (Java 8+ CompletableFuture):
 
 ## 3. The Fundamental Contrast Matrix
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph SyncExecution ["1. Synchronous Sequential Execution - Total: 1000ms Latency"]
         direction TB
@@ -269,7 +269,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Paradigm Comparison</summary>
 
-```text`
+```text
 ASYNC EXECUTION PARADIGM COMPARISON:
 
 1. SYNCHRONOUS BLOCKING:
@@ -299,7 +299,7 @@ ASYNC EXECUTION PARADIGM COMPARISON:
 ## 4. Beginner Hands-On Code Walkthrough (Step-by-Step "Hello World")
 
 ### Step 1: Project Setup & Dependency Declaration (`pom.xml`)
-```xml`
+```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -322,7 +322,7 @@ ASYNC EXECUTION PARADIGM COMPARISON:
 ### Step 2: Minimal Implementation Code with Production Annotations
 This program demonstrates parallel scatter-gather, transformation, error recovery, and timeout protection using a custom thread pool:
 
-```java`
+```java
 package com.enterprise.async;
 
 import java.util.concurrent.*;
@@ -401,14 +401,14 @@ public final class AsyncPipelineMasterclass {
 ```
 
 ### Step 3: Exact Terminal Commands to Run
-```powershell`
+```powershell
 javac -d target/classes src/main/java/com/enterprise/async/AsyncPipelineMasterclass.java
 java -cp target/classes com.enterprise.async.AsyncPipelineMasterclass
 ```
 
 ### Step 4: Verification Step
 Observe the clean output:
-```text`
+```text
 Final Decision for USR-9982: Approved=true, Amount=$50000.00
 ```
 Verify that the tasks ran on `io-worker-1` and `io-worker-2` without touching the JVM's default `ForkJoinPool.commonPool`.
@@ -447,7 +447,7 @@ COMPLETABLEFUTURE FAILURE LIFECYCLE & POISON PILLS:
 
 ### Mistake 1: Blocking Inside Async Pipelines via `.get()` or `.join()`
 - **Anti-Pattern:**
-  ```java`
+  ```java
   // INCORRECT: Blocking the calling thread inside an async workflow!
   CompletableFuture<String> future = CompletableFuture.supplyAsync(() -> fetchToken());
   String token = future.join(); // 💥 BLOCKS THE THREAD! Defeats async!
@@ -455,7 +455,7 @@ COMPLETABLEFUTURE FAILURE LIFECYCLE & POISON PILLS:
   ```
 - **Why It Crashes Production:** Calling `.join()` synchronously blocks the thread, consuming thread pool slots and preventing other incoming requests from being processed.
 - **Corrected Baseline:**
-  ```java`
+  ```java
   // CORRECT: Chain transformations non-blockingly using thenCompose
   CompletableFuture<User> userFuture = CompletableFuture.supplyAsync(() -> fetchToken(), ioExecutor)
           .thenCompose(token -> CompletableFuture.supplyAsync(() -> fetchUser(token), ioExecutor));
@@ -466,14 +466,14 @@ COMPLETABLEFUTURE FAILURE LIFECYCLE & POISON PILLS:
 
 ### Mistake 2: Using `thenApply` Instead of `thenCompose` for Async Operations
 - **Anti-Pattern:**
-  ```java`
+  ```java
   // INCORRECT: Produces a nested CompletableFuture<CompletableFuture<Profile>>
   CompletableFuture<CompletableFuture<Profile>> nestedFuture = 
       fetchUserAsync().thenApply(user -> fetchProfileAsync(user));
   ```
 - **Why It Crashes Production:** To get the final result, developers are forced to write `nestedFuture.join().join()`, introducing blocking synchronization and race condition hazards.
 - **Corrected Baseline:**
-  ```java`
+  ```java
   // CORRECT: thenCompose flattens the nested future into CompletableFuture<Profile>
   CompletableFuture<Profile> flatFuture = 
       fetchUserAsync().thenCompose(user -> fetchProfileAsync(user));
@@ -484,13 +484,13 @@ COMPLETABLEFUTURE FAILURE LIFECYCLE & POISON PILLS:
 
 ### Mistake 3: Missing Timeout Guards Leading to Resource Leaks
 - **Anti-Pattern:**
-  ```java`
+  ```java
   // INCORRECT: Infinite timeout on network call
   CompletableFuture<PaymentResponse> payment = CompletableFuture.supplyAsync(() -> callBank(), ioExecutor);
   ```
 - **Why It Crashes Production:** If the remote bank suffers a network partition, the HTTP connection hangs indefinitely. The thread pool queues accumulate thousands of stalled tasks, leading to memory leaks and system exhaustion.
 - **Corrected Baseline:**
-  ```java`
+  ```java
   // CORRECT: Always enforce explicit timeouts with fallback handling
   CompletableFuture<PaymentResponse> payment = CompletableFuture.supplyAsync(() -> callBank(), ioExecutor)
           .orTimeout(3, TimeUnit.SECONDS)
@@ -516,7 +516,7 @@ COMPLETABLEFUTURE FAILURE LIFECYCLE & POISON PILLS:
 
 ## 1. The Core Architectural Archetypes
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph Arch1 ["1. Promise / Future Callback DAGs (CompletableFuture)"]
         direction TB
@@ -566,7 +566,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Archetypes Diagram</summary>
 
-```text`
+```text
 ASYNCHRONOUS ENGINE ARCHETYPES:
 
 1. Promise / Future Callback Pipelines (CompletableFuture, JavaScript Promises)
@@ -724,7 +724,7 @@ SCATTER-GATHER TOPOLOGY:
 ```
 
 ### Production-Ready Implementation
-```java`
+```java
 package com.enterprise.async.blueprints;
 
 import java.util.concurrent.*;
@@ -792,7 +792,7 @@ DYNAMIC BACKPRESSURE TOPOLOGY:
 ```
 
 ### Production-Ready Implementation
-```java`
+```java
 package com.enterprise.async.blueprints;
 
 import java.util.concurrent.*;
@@ -833,7 +833,7 @@ public final class ThrottledAsyncExecutor<T, R> {
 - **PagerDuty Severity:** P1 (Critical Outage)
 - **Symptoms:** Checkout service latency spikes from 20ms to 60,000ms. All parallel streams, async jobs, and background workers freeze simultaneously.
 - **Log Excerpt:**
-  ```text`
+  ```text
   [WARN] [2026-09-07T10:15:33Z] Thread dump:
   "ForkJoinPool.commonPool-worker-1" #42 daemon prio=5 os_prio=0 cpu=12.4ms elapsed=420s
      java.lang.Thread.State: TIMED_WAITING (parking)
@@ -850,14 +850,14 @@ A junior developer called `CompletableFuture.supplyAsync(() -> callFraudVerifica
 
 ### 3. Emergency Mitigation Runbook (<15 Minutes)
 1. Increase default common pool parallelism temporarily via JVM flag override:
-   ```bash`
+   ```bash
    -Djava.util.concurrent.ForkJoinPool.common.parallelism=64
    ```
 1. Restart application pods to drain blocked threads.
 
 ### 4. Permanent Architectural Fix
 1. Enforce ArchUnit architectural linting test to fail builds if `supplyAsync` or `runAsync` is called without an explicit `Executor`:
-   ```java`
+   ```java
    noClasses().should().callMethod(CompletableFuture.class, "supplyAsync", Supplier.class);
    ```
 1. Configure isolated, bounded `ThreadPoolExecutor` instances for every external downstream dependency.
@@ -888,7 +888,7 @@ An order fulfillment pipeline was constructed using `CompletableFuture.supplyAsy
 
 ### Scenario 1.1: The Chained Callback Execution Thread Trap
 1. **Exact Scenario & Question:** Consider the code:
-   ```java`
+   ```java
    CompletableFuture<String> f = CompletableFuture.supplyAsync(() -> "Hello", customExecutor);
    f.thenApply(s -> s + " World");
    ```
@@ -907,7 +907,7 @@ An order fulfillment pipeline was constructed using `CompletableFuture.supplyAsy
 
 ### Scenario 2.1: Managing Memory and Backpressure in `CompletableFuture.allOf`
 1. **Exact Scenario & Question:** You need to process 1,000,000 records asynchronously. A developer writes:
-   ```java`
+   ```java
    List<CompletableFuture<Void>> futures = records.stream()
        .map(r -> CompletableFuture.runAsync(() -> process(r), executor))
        .toList();

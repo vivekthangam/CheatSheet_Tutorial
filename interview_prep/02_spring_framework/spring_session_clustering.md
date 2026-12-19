@@ -107,7 +107,7 @@ Imagine you check into a grand hotel with 5 towers (5 server pods):
 ### 3.2 Step 1: The Monolithic Tomcat `HttpSession` Trap
 Here is how legacy applications store session data in native Tomcat memory. Notice how this code breaks under clustering, container restarts, and microservice horizontal scaling:
 
-```java`
+```java
 package com.enterprise.session.legacy;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -167,7 +167,7 @@ public class LegacyTomcatCartController {
 ### 3.3 Step 2: Spring Session with Redis (`@EnableRedisHttpSession`)
 Adding Spring Session Redis transforms the application with zero changes to controller business logic. The `HttpSession` is transparently backed by Redis:
 
-```java`
+```java
 package com.enterprise.session.config;
 
 import org.springframework.context.annotation.Bean;
@@ -232,7 +232,7 @@ public class SpringSessionRedisConfig {
 ### 3.4 Step 3: Enterprise Spring Security Integration (Fixation & Concurrency Control)
 Coupling Spring Session with Spring Security 6 provides automated session fixation defense and cluster-wide concurrent session limitations:
 
-```java`
+```java
 package com.enterprise.session.security;
 
 import org.springframework.context.annotation.Bean;
@@ -303,7 +303,7 @@ public class EnterpriseSecuritySessionConfig {
 ### 4.1 Request Interception & Session Wrapping Pipeline
 The following sequence diagram details how `SessionRepositoryFilter` intercepts incoming HTTP requests, wraps the `HttpServletRequest`, retrieves distributed state from Redis, executes downstream controllers, and flushes modifications back to the store:
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client as Web Browser / Mobile Client
@@ -340,7 +340,7 @@ sequenceDiagram
 ### 4.2 Redis Data Structure & 3-Key Expiration Architecture
 Spring Session Redis uses **3 distinct keys** for every session to guarantee clean expiration without race conditions:
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph ClientSession ["User Session (ID: 98a7-4c3e)"]
         S_ID["Session ID: 98a7-4c3e<br/>TTL: 1800 Seconds (30 Mins)"]
@@ -384,7 +384,7 @@ flowchart TD
 ### 4.3 Cluster-Wide Principal Indexing & Revocation Architecture
 How `FindByIndexNameSessionRepository` tracks and invalidates all active sessions for a specific employee across the entire server farm:
 
-```mermaid`
+```mermaid
 flowchart LR
     Admin["IT Security Admin / IdP Webhook<br/>(Revoke User 'john.doe')"] --> Controller["AdminRevocationController"]
     Controller --> Repo["FindByIndexNameSessionRepository"]
@@ -405,7 +405,7 @@ flowchart LR
 ### 4.4 Multi-Region Cross-Data-Center Active-Active Session Topology
 How global enterprises synchronize session state across continents without incurring synchronous cross-ocean blocking latency:
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph ClientLayer ["Global User Traffic"]
         UserUS["North America Users"]
@@ -453,7 +453,7 @@ flowchart TD
 ### 4.5 Session Fixation Attack Mitigation State Machine
 The lifecycle transitions executed by Spring Security and Spring Session when converting an unauthenticated session into an authenticated session:
 
-```mermaid`
+```mermaid
 stateDiagram-v2
     [*] --> AnonymousSession: User visits homepage (GET /)
     AnonymousSession --> SessionPreSeeded: Spring Session generates Session ID: ANON-111
@@ -496,7 +496,7 @@ stateDiagram-v2
 ### 5.1 `SessionRepositoryFilter.doFilterInternal()` Execution Analysis
 `SessionRepositoryFilter` is the architectural engine that intercepts requests. Let us trace its execution line-by-line:
 
-```java`
+```java
 @Override
 protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
         throws ServletException, IOException {
@@ -652,7 +652,7 @@ Spring Session provides two Redis repository implementations with critical perfo
 ### Engine 1: Enterprise Spring Session Redis Engine with Custom Jackson Serialization & Failover
 This engine configures clustered Redis session persistence with bulletproof Jackson serialization, avoiding Java serialization traps during rolling updates:
 
-```java`
+```java
 package com.enterprise.session.engines;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
@@ -725,7 +725,7 @@ public class ResilientRedisSessionEngine {
 ### Engine 2: Dual Header & Cookie `SmartHttpSessionIdResolver` for Hybrid Web/Mobile
 Allows a single Spring Boot application to seamlessly authenticate web browsers via cookies while supporting mobile native apps and SPAs via custom HTTP headers (`X-Auth-Token`):
 
-```java`
+```java
 package com.enterprise.session.engines;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -803,7 +803,7 @@ public class HybridSessionIdResolverEngine {
 ### Engine 3: Distributed Concurrent Session Control & Forced Admin Revocation Engine
 Allows real-time querying and cluster-wide revocation of user sessions by user ID, enabling automated security response workflows:
 
-```java`
+```java
 package com.enterprise.session.engines;
 
 import org.slf4j.Logger;
@@ -875,7 +875,7 @@ public class AdminSessionRevocationEngine {
 ### Engine 4: Reactive `WebSession` Engine with Redis for Spring WebFlux
 Enables non-blocking distributed session management for high-throughput reactive microservices:
 
-```java`
+```java
 package com.enterprise.session.engines;
 
 import org.slf4j.Logger;
@@ -925,7 +925,7 @@ public class ReactiveWebSessionEngine {
 ### Engine 5: Spring Session JDBC Resilience Engine for Zero-Redis Enterprise Data Centers
 For regulated banking environments where Redis is not approved, this engine provides distributed session clustering backed by relational databases (PostgreSQL/Oracle) with row locking:
 
-```java`
+```java
 package com.enterprise.session.engines;
 
 import org.slf4j.Logger;
@@ -986,7 +986,7 @@ public class ResilientJdbcSessionEngine {
 ### Engine 6: Distributed Session Security Audit & Anomaly Detection Watchdog
 Detects session hijacking by verifying that client IP subnet and User-Agent signatures remain consistent across requests:
 
-```java`
+```java
 package com.enterprise.session.engines;
 
 import jakarta.servlet.FilterChain;
@@ -1075,7 +1075,7 @@ public class SessionSecurityAuditWatchdog extends OncePerRequestFilter {
 ### Engine 7: High-Throughput Hazelcast Clustered Session Engine with Near-Cache
 For ultra-low latency (<0.5ms) microservices, this engine uses Hazelcast In-Memory Data Grid with local near-caching to eliminate network round-trips on read-heavy sessions:
 
-```java`
+```java
 package com.enterprise.session.engines;
 
 import com.hazelcast.config.Config;
@@ -1129,7 +1129,7 @@ public class HazelcastClusteredSessionEngine {
 ### Engine 8: Rolling Deployment Version Migration & Safe Deserialization Engine
 Prevents `InvalidClassException` crashes during rolling deployments by providing fallback deserialization and schema version migration:
 
-```java`
+```java
 package com.enterprise.session.engines;
 
 import com.fasterxml.jackson.core.JsonParser;
@@ -1338,7 +1338,7 @@ public class SessionMigrationEngine {
 #### Scenario 35: Reactive WebSession Invalidation in Spring WebFlux
 * **Question**: How do you programmatically invalidate a reactive `WebSession` in Spring WebFlux?
 * **Answer**: By invoking `webSession.invalidate()` within the reactive pipeline:
-  ```java`
+  ```java
   @PostMapping("/logout")
   public Mono<Void> logout(WebSession session) {
       return session.invalidate();
@@ -1427,7 +1427,7 @@ public class SessionMigrationEngine {
 * **Incident Summary**: During a routine Kubernetes rolling deployment, 25,000 active users were hit with HTTP 500 errors and immediately logged out.
 * **💥 Root Cause**: The application relied on default Java native serialization (`JdkSerializationRedisSerializer`). A developer added a `phoneNumber` field to `UserPrincipal` and updated `serialVersionUID` from 1 to 2. Pods running Version 1.0 could not deserialize sessions written by Version 1.1 pods, throwing `InvalidClassException`.
 
-```java`
+```java
 // ❌ BUG: Java native serialization breaks on class schema changes!
 @Configuration
 @EnableRedisIndexedHttpSession
@@ -1461,7 +1461,7 @@ public class ResilientSessionConfig {
 * **Incident Summary**: Redis Cluster CPU hit 100%, and application nodes crashed with Out-Of-Memory errors during peak morning traffic.
 * **💥 Root Cause**: Black Friday traffic generated 10 million anonymous sessions. When the 30-minute expiration triggered, Redis flooded pub/sub channels with 10 million expiration events simultaneously. Application pods attempted to allocate millions of `SessionExpiredEvent` objects, triggering GC pauses and OOM crashes.
 
-```java`
+```java
 // ❌ BUG: Using indexed session repository for high-volume anonymous traffic!
 @EnableRedisIndexedHttpSession // Listens to all expiration pub/sub events!
 
@@ -1483,7 +1483,7 @@ public class HighThroughputSessionConfig {
 * **Incident Summary**: An attacker stole user sessions by injecting a malicious script into a third-party partner blog hosted on a company subdomain (`blog.company.com`).
 * **💥 Root Cause**: The session cookie serializer configured `domainName = "company.com"` without `SameSite` or `HttpOnly` attributes. The script on the blog subdomain read the cookie via `document.cookie` and exfiltrated it.
 
-```java`
+```java
 // ❌ BUG: Overly permissive cookie configuration!
 DefaultCookieSerializer serializer = new DefaultCookieSerializer();
 serializer.setDomainName("company.com"); // Leaks to all subdomains!
@@ -1504,7 +1504,7 @@ serializer.setSameSite("Strict");            // Block cross-site transmission!
 * **Incident Summary**: During a routine Redis master failover, 12,000 customers lost their shopping carts and active checkout flows.
 * **💥 Root Cause**: The Redis connection pool had `timeout = 1000ms` with zero retries. When Sentinel took 2.5 seconds to promote the replica, Spring Session failed to acquire connections, threw exceptions, and created brand-new blank sessions for incoming requests.
 
-```java`
+```java
 // ❌ BUG: Zero retry policy on Redis connection factory!
 RedisStandaloneConfiguration config = new RedisStandaloneConfiguration("redis-host", 6379);
 
@@ -1538,7 +1538,7 @@ public LettuceConnectionFactory redisConnectionFactory() {
 * **Incident Summary**: In a single-page dashboard, user profile updates were intermittently reverted to older states.
 * **💥 Root Cause**: The frontend fired parallel requests on save. Request 1 updated email, Request 2 updated phone. Under `FlushMode.ON_SAVE`, Request 2 finished 5ms after Request 1 and wrote its older snapshot of the session attributes back to Redis, overwriting the email update.
 
-```java`
+```java
 // ❌ BUG: FlushMode.ON_SAVE allows last-write-wins collisions across parallel requests!
 @EnableRedisIndexedHttpSession(flushMode = FlushMode.ON_SAVE)
 
@@ -1553,7 +1553,7 @@ public LettuceConnectionFactory redisConnectionFactory() {
 * **Incident Summary**: Users attempting to log in were trapped in an infinite redirect loop between `/login` and `/dashboard`.
 * **💥 Root Cause**: `ConcurrentSessionControlAuthenticationStrategy` was configured with `maximumSessions(1)`, but the application had two different `SessionRegistry` beans defined in the context. Spring Security checked Registry A while Spring Session wrote to Registry B. The user was perpetually detected as exceeding maximum sessions.
 
-```java`
+```java
 // ❌ BUG: Multiple conflicting SessionRegistry beans!
 @Bean
 public SessionRegistry defaultRegistry() {
@@ -1574,7 +1574,7 @@ public SessionRegistry sessionRegistry(FindByIndexNameSessionRepository<? extend
 * **Incident Summary**: A user was terminated for fraud, and their HTTP session was revoked. However, their active WebSocket stock trading terminal continued executing trades for 3 hours!
 * **💥 Root Cause**: Revoking the `HttpSession` in Redis did not close the active full-duplex TCP WebSocket connection. The WebSocket handler never verified session validity post-handshake.
 
-```java`
+```java
 // ❌ BUG: WebSockets remain open after HTTP session invalidation!
 
 // ✅ REFACTORED: Listen to SessionDestroyedEvent and forcefully terminate WebSockets
@@ -1609,7 +1609,7 @@ public class WebSocketSessionTerminationListener {
 * **Incident Summary**: In an enterprise portal using Spring Session JDBC, database CPU spiked to 100% with thousands of blocked transactions during an all-hands meeting.
 * **💥 Root Cause**: 15,000 users accessed the portal simultaneously. Every request updated `LAST_ACCESS_TIME` in `SPRING_SESSION`. The PostgreSQL index on `EXPIRY_TIME` suffered severe page-level locking and deadlock cycles.
 
-```java`
+```java
 // ❌ BUG: Updating last accessed time on every single static asset request!
 
 // ✅ REFACTORED: Exclude static resources from session filtering and tune cleanup
@@ -1633,7 +1633,7 @@ public class WebFilterConfig {
 * **Incident Summary**: In a reactive WebFlux gateway, user session attributes were intermittently returned as `null`.
 * **💥 Root Cause**: A developer attempted to access session data using `SecurityContextHolder.getContext()` (which relies on `ThreadLocal`). In WebFlux, execution hops across Netty event loop threads, leaving `ThreadLocal` empty.
 
-```java`
+```java
 // ❌ BUG: Using imperative ThreadLocal inside WebFlux!
 SecurityContext context = SecurityContextHolder.getContext(); // NULL on Netty!
 
@@ -1662,7 +1662,7 @@ public Mono<UserProfile> getProfile() {
 * **Why it's fatal**: Increases Redis memory consumption, multiplies network serialization latency, and leads to cookie header overflow if misconfigured.
 * **Architectural Fix**: Store only lightweight primary keys and identity strings (e.g., `userId`, `tenantId`). Query domain entities from the database or L2 cache per request.
 
-```diff`
+```diff
  @PostMapping("/select-account")
  public String selectAccount(@RequestParam Long accountId, HttpSession session) {
 -    Account account = accountRepository.findById(accountId).orElseThrow();
@@ -1678,7 +1678,7 @@ public Mono<UserProfile> getProfile() {
 * **Why it's fatal**: Triggers `InvalidClassException` and immediate session loss during rolling deployments whenever class byte layouts change.
 * **Architectural Fix**: Configure `GenericJackson2JsonRedisSerializer`.
 
-```diff`
+```diff
 -@EnableRedisIndexedHttpSession // ❌ DEFAULTS TO JdkSerializationRedisSerializer!
 +@EnableRedisIndexedHttpSession
 +public class SessionConfig {
@@ -1719,7 +1719,7 @@ public Mono<UserProfile> getProfile() {
 * **Why it's fatal**: Compromised sessions remain active on attacker devices even after the victim changes their password.
 * **Architectural Fix**: Use `FindByIndexNameSessionRepository` to revoke all active sessions when a password is reset.
 
-```diff`
+```diff
  public void resetPassword(String username, String newPassword) {
      userService.updatePassword(username, newPassword);
 +    adminSessionRevocationEngine.revokeAllUserSessions(username, "Password reset triggered");
@@ -1732,7 +1732,7 @@ public Mono<UserProfile> getProfile() {
 * **Why it's fatal**: Under `SaveMode.ON_SET_ATTRIBUTE`, Spring Session will not detect the modification, and changes are lost on request completion.
 * **Architectural Fix**: Always call `session.setAttribute()` after modifying mutable objects.
 
-```diff`
+```diff
  UserSettings settings = (UserSettings) session.getAttribute("SETTINGS");
  settings.setTheme("DARK");
 +// MANDATORY: Informs Spring Session to transmit the delta to Redis!
@@ -1862,7 +1862,7 @@ public Mono<UserProfile> getProfile() {
     - **First-Party CNAME Delegation**: Route partner endpoints through subdomains of the primary site (e.g., `auth.partner.com` CNAME to `gateway.company.com`), ensuring the session cookie is treated as first-party.
     - **CHIPS (Cookies Having Independent Partitioned State)**:
       Configure `DefaultCookieSerializer` to add the `Partitioned` attribute:
-      ```java`
+      ```java
       serializer.setSameSite("None");
       serializer.setUseSecureCookie(true);
       // Adds '; Partitioned' to Set-Cookie header
@@ -1955,7 +1955,7 @@ public Mono<UserProfile> getProfile() {
 ### Engine 9: Distributed Session Mutex & Fair Lock Engine with Redisson (`RLock`)
 Prevents concurrent request race conditions and lost updates by acquiring a distributed lock on the session ID during write-heavy operations:
 
-```java`
+```java
 package com.enterprise.session.engines;
 
 import org.redisson.api.RLock;
@@ -2020,7 +2020,7 @@ public class DistributedSessionLockEngine {
 ### Engine 10: Multi-Region Active-Active Session Replicator with Vector Clocks
 Coordinates bidirectional session synchronization across two geographic regions (e.g., US-East and US-West) using vector clocks to detect and resolve concurrent write conflicts:
 
-```java`
+```java
 package com.enterprise.session.engines;
 
 import org.slf4j.Logger;

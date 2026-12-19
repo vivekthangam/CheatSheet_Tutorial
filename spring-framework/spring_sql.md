@@ -75,7 +75,7 @@ Before writing custom SQL in Spring, developers must understand the foundational
 
 ## 3. Beginner Code Walkthrough: Safe Parameterized Queries
 
-```java`
+```java
 package com.example.sql.repository;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -185,7 +185,7 @@ public class AccountJdbcRepository {
    - When executed, it extracts named parameters from `SqlParameterSource` (e.g., `MapSqlParameterSource` or `BeanPropertySqlParameterSource`), rewrites the SQL to standard JDBC positional `?` markers, and binds parameters using exact JDBC data types (`Types.BIGINT`, `Types.VARCHAR`).
 
 3. **Concrete Code Examples with Sample Values & Expected Results**:
-   ```java`
+   ```java
    @Repository
    public class AccountJdbcRepository {
        private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -214,7 +214,7 @@ public class AccountJdbcRepository {
    }
    ```
    - **Sample Output**:
-     ```text`
+     ```text
      Account[id=101, accountNumber="ACC-8921", balance=15450.50, status="ACTIVE"]
      ```
 
@@ -236,7 +236,7 @@ public class AccountJdbcRepository {
    - *Why smaller pools are faster:* An oversized pool (e.g. 200 connections) causes the database CPU to thrash on context switching, disk I/O lock queues, and memory buffer contention.
 
 3. **Production `application.yml` Setup with Leak Detection**:
-   ```yaml`
+   ```yaml
    spring:
      datasource:
        hikari:
@@ -261,7 +261,7 @@ public class AccountJdbcRepository {
    - Without these driver flags, standard JDBC drivers still send individual insert statements over the socket!
 
 3. **Production Batch Insert Blueprint**:
-   ```java`
+   ```java
    @Service
    public class BulkPaymentIngestionService {
        private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -291,7 +291,7 @@ public class AccountJdbcRepository {
    - Using `RowCallbackHandler` with cursor streaming guarantees constant $O(1)$ heap memory.
 
 2. **Production Streaming Blueprint**:
-   ```java`
+   ```java
    @Service
    public class AuditReportExportService {
        private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -329,7 +329,7 @@ public class AccountJdbcRepository {
 
 1. **Architectural Overview**:
    - Avoids the N+1 problem by joining parent and child tables in a single SQL query and grouping the hierarchical graph in Java memory:
-   ```java`
+   ```java
    public record CustomerWithOrders(Long id, String name, List<String> orders) {}
 
    @Component
@@ -366,7 +366,7 @@ public class AccountJdbcRepository {
    - `TransactionTemplate` provides programmatic, fine-grained demarcation without proxy traps.
 
 2. **Production Blueprint**:
-   ```java`
+   ```java
    @Service
    public class WalletTransferService {
        private final TransactionTemplate txTemplate;
@@ -407,7 +407,7 @@ public class AccountJdbcRepository {
 ## 2.8 Database Generated Keys & Sequences (`KeyHolder`)
 
 1. **Retrieving Auto-Increment / Identity IDs**:
-   ```java`
+   ```java
    public Long insertAccount(String name) {
        String sql = "INSERT INTO accounts (name) VALUES (:name)";
        KeyHolder keyHolder = new GeneratedKeyHolder();
@@ -425,7 +425,7 @@ public class AccountJdbcRepository {
 
 1. **Architectural Overview**:
    - `SimpleJdbcCall` reads database catalog metadata on initialization, auto-detecting parameters and return types:
-   ```java`
+   ```java
    @Service
    public class StoredProcService {
        private final SimpleJdbcCall procReadUserBalance;
@@ -453,7 +453,7 @@ public class AccountJdbcRepository {
 1. **Architectural Overview**:
    - Modern microservices store unstructured metadata in PostgreSQL `JSONB` columns.
    - JDBC handles JSON via `PGobject`:
-   ```java`
+   ```java
    public record UserPreferences(String theme, boolean emailNotifications) {}
 
    // Mapping to PGobject for insert
@@ -508,7 +508,7 @@ $$\text{Pool Size} = (\text{CPU Cores} \times 2) + \text{Effective Spindle Count
 $$\text{Pool Size} = (8 \times 2) + 1 = 17\text{ connections}$$
 
 ### Production `application.yml` Tuning
-```yaml`
+```yaml
 spring:
   datasource:
     hikari:
@@ -559,7 +559,7 @@ spring:
 
 ### 2. How do you handle deadlocks gracefully in Spring SQL?
 Catch Spring's `CannotAcquireLockException` or `DeadlockLoserDataAccessException` and apply Spring Retry:
-```java`
+```java
 @Retryable(retryFor = {CannotAcquireLockException.class}, maxAttempts = 3, backoff = @Backoff(delay = 100))
 public void updateBalanceWithRetry(Long accountId, BigDecimal amount) { ... }
 ```

@@ -60,7 +60,7 @@ Use this "Broken" Java program to practice diagnosing the three classic performa
 ### 1. The Broken Code
 Save as `ProfilingDemo.java`.
 
-```java`
+```java
 import java.util.*;
 
 public class ProfilingDemo {
@@ -101,7 +101,7 @@ public class ProfilingDemo {
 ### 2. The Optimized Fix
 Apply these fixes and watch the profiler graphs "calm down."
 
-```java`
+```java
 // FIX 1: CPU (Sieve of Eratosthenes)
 private static void computePrimesOptimized(int n) {
     boolean[] prime = new boolean[n + 1];
@@ -143,20 +143,20 @@ Profiling a remote server (e.g., K8s or Prod Linux) requires secure patterns.
 
 ### 1. Secure SSH Tunneling
 Don't open JMX ports to the internet. Create an encrypted "pipe."
-```bash`
+```bash
 ssh -L 9010:localhost:9010 -L 9011:localhost:9011 user@production-server-ip
 ```
 In VisualVM, connect to `localhost:9010`.
 
 ### 2. Kubernetes Port-Forwarding
 If your app is in a Pod:
-```bash`
+```bash
 kubectl port-forward <pod-name> 9010:9010
 ```
 
 ### 3. async-profiler (Command Line)
 The pro's choice for Linux servers:
-```bash`
+```bash
 ./profiler.sh -d 30 -f /tmp/flamegraph.html <PID>
 ```
 Download the `.html` and open it locally for an interactive diagnostic map.

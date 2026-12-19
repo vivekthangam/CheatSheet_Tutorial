@@ -437,7 +437,7 @@ Low Temperature (0.1)    ──> Sharpens probability curve ──> Deterministi
 ## 7.1 Anatomy of a Production-Grade Prompt
 Amateur prompting produces mediocre, inconsistent results. Production-grade prompt engineering follows a structured, modular schema:
 
-```markdown`
+```markdown
 ### 1. ROLE / PERSONA
 You are a Principal Staff Distributed Systems Engineer at Netflix specializing in high-throughput Java concurrency.
 
@@ -448,7 +448,7 @@ Refactor the provided Java order processing method to be 100% thread-safe under 
 The current system suffers from race conditions and thread pool starvation under flash-sale traffic spikes.
 
 ### 4. INPUT DATA
-```java`
+```java
 // [User code provided here]
 ```
 
@@ -588,7 +588,7 @@ An **AI Agent** is an autonomous system that uses an LLM as its central reasonin
 ### 8.2 Tool Use & Function Calling Under the Hood
 How does an AI call a real Java compiler, query a database, or search the web?
 1. The developer passes a list of available tools defined as **JSON Schemas** to the LLM:
-   ```json`
+   ```json
    {
      "name": "get_stock_price",
      "description": "Fetches current stock ticker price",
@@ -602,7 +602,7 @@ How does an AI call a real Java compiler, query a database, or search the web?
    }
    ```
 1. When the user asks: *"What is Apple's stock price?"*, the LLM does NOT guess. It stops generating text and outputs a structured **Tool Call JSON**:
-   ```json`
+   ```json
    {"tool_call": "get_stock_price", "args": {"symbol": "AAPL"}}
    ```
 1. Your application executes the real Python/Java API call, gets `{"price": 224.50}`, and feeds it back to the LLM.

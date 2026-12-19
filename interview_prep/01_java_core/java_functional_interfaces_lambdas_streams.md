@@ -136,7 +136,7 @@ In Java 1.1 through Java 7, passing behavior as a parameter required creating an
 
 Below is the concrete, evolutionary progression of passing behavior in Java, showcasing the transition from heavyweight classes to concise functional primitives.
 
-```java`
+```java
 package com.enterprise.functional.evolution;
 
 import java.math.BigDecimal;
@@ -214,7 +214,7 @@ public class FunctionalEvolutionDemo {
 
 The `java.util.function` package provides 43 standardized functional interfaces to prevent interface duplication across enterprise libraries. They are built upon **4 Cardinal Functional Shapes**, expanded through arity and primitive specializations.
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph CardinalShapes["4 Cardinal Functional Archetypes"]
         F["Function&lt;T, R&gt;<br/>(T) -&gt; R<br/>Transformation"]
@@ -320,7 +320,7 @@ flowchart TD
 
 Method references provide clean syntax for calling existing methods directly. However, their bytecode representations and execution mechanics vary fundamentally across four distinct flavors:
 
-```java`
+```java
 package com.enterprise.functional.methodrefs;
 
 import java.util.function.*;
@@ -399,7 +399,7 @@ public class MethodReferenceTaxonomy {
 
 A Java Stream is not a collection; it is an executable query plan. Internally, a stream pipeline is modeled as a doubly linked list of `AbstractPipeline` nodes, beginning with a `Head` node and terminating with a `TerminalOp`.
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     participant Client as Application Thread
@@ -431,7 +431,7 @@ sequenceDiagram
 
 At runtime, data elements are pushed through the pipeline via the `java.util.stream.Sink` interface. Every pipeline stage wraps its downstream stage in a custom `Sink` implementation:
 
-```java`
+```java
 interface Sink<T> extends Consumer<T> {
     // 1. Informs the sink that elements are about to arrive.
     // If exact size is known, size >= 0; otherwise size == -1.
@@ -457,7 +457,7 @@ When you chain `.filter(p).map(m).forEach(c)`:
 
 The `Spliterator` ("Splitable Iterator") interface powers stream traversals. While a traditional `Iterator` provides only sequential access (`hasNext()`, `next()`), a `Spliterator` enables recursive parallel partitioning.
 
-```java`
+```java
 package com.enterprise.functional.spliterator;
 
 import java.util.*;
@@ -553,7 +553,7 @@ A `Collector<T, A, R>` defines a reduction recipe through five essential compone
 
 Below is an enterprise production implementation of a **Single-Pass Financial Statistics Collector** calculating transaction count, total volume, arithmetic mean, variance, and standard deviation in a single traversal:
 
-```java`
+```java
 package com.enterprise.functional.collector;
 
 import java.math.BigDecimal;
@@ -644,7 +644,7 @@ public class FinancialStatisticsCollector {
 
 To understand why Java lambdas do NOT pollute Metaspace with classes like anonymous inner classes, consider how the compiler translates a simple lambda:
 
-```java`
+```java
 public class LambdaBytecodeDemo {
     public static void main(String[] args) {
         java.util.function.Predicate<String> validator = s -> s.length() > 5;
@@ -655,7 +655,7 @@ public class LambdaBytecodeDemo {
 
 When compiled and inspected using `javap -v -p -c LambdaBytecodeDemo.class`, the bytecode reveals the underlying architecture:
 
-```text`
+```text
 public static void main(java.lang.String[]);
   Code:
      0: invokedynamic #7,  0  // InvokeDynamic #0:test:()Ljava/util/function/Predicate;
@@ -693,7 +693,7 @@ BootstrapMethods:
 
 #### The 3-Phase Execution Sequence of `invokedynamic`:
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     participant JVM as JVM Execution Engine
@@ -719,7 +719,7 @@ sequenceDiagram
 
 One of the most consequential architectural distinctions in high-throughput JVM programming is whether a lambda captures state from its lexical environment:
 
-```java`
+```java
 package com.enterprise.functional.allocation;
 
 import java.util.function.IntUnaryOperator;
@@ -763,7 +763,7 @@ public class LambdaAllocationProfiling {
 #### Under the Microscope: The Generated Synthetic Code
 
 * For **Non-Capturing Lambdas**, `InnerClassLambdaMetafactory` generates:
-  ```java`
+  ```java
   final class LambdaAllocationProfiling$$Lambda$1 implements IntUnaryOperator {
       public static final LambdaAllocationProfiling$$Lambda$1 INSTANCE = 
           new LambdaAllocationProfiling$$Lambda$1();
@@ -773,7 +773,7 @@ public class LambdaAllocationProfiling {
   The JVM caches `INSTANCE` in a static final field. After the first invocation, **zero bytes of heap memory** are allocated.
 
 * For **Capturing Lambdas**, the generated class must maintain fields for captured variables:
-  ```java`
+  ```java
   final class LambdaAllocationProfiling$$Lambda$2 implements IntUnaryOperator {
       private final int capturedFactor;
       public LambdaAllocationProfiling$$Lambda$2(int factor) { this.capturedFactor = factor; }
@@ -790,7 +790,7 @@ $$\text{Parallelism} = \max(1, \text{Runtime.getRuntime().availableProcessors()}
 
 On an 8-core CPU, the common pool has exactly **7 worker threads**.
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph CommonPool["ForkJoinPool.commonPool (Shared Across ENTIRE JVM)"]
         W1["Worker Thread 1"]
@@ -830,7 +830,7 @@ flowchart TD
 
 To prevent I/O or long-running computations from destroying JVM-wide throughput, wrap parallel executions inside an isolated custom `ForkJoinPool`:
 
-```java`
+```java
 package com.enterprise.functional.concurrency;
 
 import java.util.List;
@@ -883,7 +883,7 @@ public class IsolatedParallelExecutor {
 * **Question**: Is the `@FunctionalInterface` annotation strictly mandatory for an interface to be used as a lambda target?
 * **Answer**: No. Any interface that satisfies the Single Abstract Method (SAM) contract can serve as the target type for a lambda or method reference, regardless of whether `@FunctionalInterface` is present. However, the annotation instructs the `javac` compiler to generate a compilation error if the interface declares zero or more than one abstract method.
 * **Code Example**:
-```java`
+```java
 // ✅ Valid functional interface without annotation
 public interface TaskExecutor {
     void execute(String taskId);
@@ -903,7 +903,7 @@ public interface SecureTaskExecutor {
 * **Question**: When can parameter parentheses be legally omitted in a lambda expression?
 * **Answer**: Parentheses can be omitted if and only if the lambda has **exactly one parameter**AND its type is**inferred** (not explicitly declared). If there are zero parameters, two or more parameters, or explicitly typed parameters, parentheses are required.
 * **Code Example**:
-```java`
+```java
 Consumer<String> c1 = s -> System.out.println(s);             // ✅ Valid (1 inferred param)
 Consumer<String> c2 = (String s) -> System.out.println(s);     // ✅ Valid (explicit type requires parens)
 Runnable r = () -> System.out.println("No params");           // ✅ Valid (0 params requires parens)
@@ -914,7 +914,7 @@ BiConsumer<String, Integer> bc = (k, v) -> System.out.println(k + v); // ✅ Val
 * **Question**: Demonstrate programmatically that intermediate stream operations do not execute until a terminal operation is attached.
 * **Answer**: Chaining `.filter()` or `.map()` with logging statements will print nothing until `.findFirst()`, `.collect()`, or `.count()` is invoked.
 * **Code Example**:
-```java`
+```java
 List<String> items = List.of("Alpha", "Beta", "Gamma");
 Stream<String> stream = items.stream().filter(item -> {
     System.out.println("Evaluating filter for: " + item);
@@ -931,7 +931,7 @@ System.out.println("Found match: " + match);
 * **Question**: When should you use `map()` versus `flatMap()` in a stream pipeline?
 * **Answer**: Use `map()` for a $1\text{-to-}1$ transformation of element $T$ into element $R$. Use `flatMap()` for a $1\text{-to-}N$ transformation where each element $T$ produces an inner stream `Stream<R>`, flattening the resulting nested stream `Stream<Stream<R>>` into a single unified `Stream<R>`.
 * **Code Example**:
-```java`
+```java
 record Order(String id, List<String> lineItems) {}
 
 List<Order> orders = List.of(
@@ -953,7 +953,7 @@ List<String> allItems = orders.stream()
 * **Question**: Why does `findAny()` exist if `findFirst()` is already available?
 * **Answer**: In a sequential stream, `findAny()` and `findFirst()` almost always return the first element. However, in a **parallel stream**, `findFirst()` forces the runtime to maintain encounter order and wait for the earliest thread chunk to finish. `findAny()` allows whichever thread finds a matching element first to return immediately, providing dramatically lower latency.
 * **Code Example**:
-```java`
+```java
 List<Integer> numbers = List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
 // Parallel stream: findAny finishes as soon as any worker thread hits a match!
 Integer anyMatch = numbers.parallelStream()
@@ -966,7 +966,7 @@ Integer anyMatch = numbers.parallelStream()
 * **Question**: What happens when `forEach()` is invoked on a parallel stream?
 * **Answer**: `forEach()` executes across multiple worker threads concurrently without adhering to encounter order. If elements must be processed strictly in original index order, `forEachOrdered()` must be used, which introduces synchronization barriers.
 * **Code Example**:
-```java`
+```java
 List<Integer> list = List.of(1, 2, 3, 4, 5);
 System.out.print("forEach parallel: ");
 list.parallelStream().forEach(n -> System.out.print(n + " "));
@@ -981,7 +981,7 @@ list.parallelStream().forEachOrdered(n -> System.out.print(n + " "));
 * **Question**: What happens if an application invokes a terminal operation on a stream twice?
 * **Answer**: The JVM throws an `IllegalStateException: stream has already been operated upon or closed`. Streams are disposable single-use data pipelines. To re-process data, a new stream must be created from the underlying source.
 * **Code Example**:
-```java`
+```java
 Stream<String> stream = List.of("A", "B", "C").stream();
 stream.forEach(System.out::println); // ✅ First terminal operation succeeds
 
@@ -996,7 +996,7 @@ try {
 * **Question**: Why did `stream.peek(System.out::println).count()` stop printing in Java 9+?
 * **Answer**: In Java 9+, HotSpot optimizes stream pipelines using the `SIZED` characteristic. Because `.count()` on a collection with known size only needs the size metadata, the compiler elides the entire iteration and returns `size()` directly, completely skipping `peek()`.
 * **Code Example**:
-```java`
+```java
 List<String> list = List.of("A", "B", "C");
 // In Java 9+, peek is optimized away because count() reads size metadata directly!
 long count = list.stream().peek(item -> System.out.println("Processing: " + item)).count();
@@ -1007,7 +1007,7 @@ System.out.println("Count: " + count); // Output: Count: 3 (Zero items printed b
 * **Question**: What is the difference between `IntStream.range(a, b)` and `IntStream.rangeClosed(a, b)`?
 * **Answer**: `range(1, 5)` generates numbers from 1 up to 4 (exclusive upper bound, step increment 1). `rangeClosed(1, 5)` includes 5 (inclusive upper bound).
 * **Code Example**:
-```java`
+```java
 int sum1 = IntStream.range(1, 5).sum();       // 1 + 2 + 3 + 4 = 10
 int sum2 = IntStream.rangeClosed(1, 5).sum(); // 1 + 2 + 3 + 4 + 5 = 15
 ```
@@ -1016,7 +1016,7 @@ int sum2 = IntStream.rangeClosed(1, 5).sum(); // 1 + 2 + 3 + 4 + 5 = 15
 * **Question**: What is the idiomatic, zero-reflection way to collect a stream into a typed array?
 * **Answer**: Pass an array constructor reference `Type[]::new` to `stream.toArray()`. Without it, `toArray()` returns an `Object[]` array.
 * **Code Example**:
-```java`
+```java
 List<String> tokens = List.of("TKN1", "TKN2");
 // ❌ Produces Object[], requiring manual casting
 Object[] objArray = tokens.stream().toArray();
@@ -1029,7 +1029,7 @@ String[] strArray = tokens.stream().toArray(String[]::new);
 * **Question**: How does `Optional.stream()` simplify filtering and unwrapping optional values in a stream?
 * **Answer**: Before Java 9, extracting present optionals required filtering with `Optional::isPresent` and mapping with `Optional::get`. `Optional.stream()` returns a 0-element or 1-element stream, allowing seamless unwrap via `flatMap()`.
 * **Code Example**:
-```java`
+```java
 List<Optional<String>> optionalList = List.of(
     Optional.of("Valid"),
     Optional.empty(),
@@ -1047,7 +1047,7 @@ List<String> presentValues = optionalList.stream()
 * **Question**: Why does `reduce(U identity, BiFunction<U, ? super T, U> accumulator, BinaryOperator<U> combiner)` require both an accumulator and a combiner?
 * **Answer**: In sequential execution, only the accumulator is used. In parallel execution, the stream partitions elements across threads, each producing an independent partial result of type `U`. The combiner merges two partial results of type `U` into a single unified result.
 * **Code Example**:
-```java`
+```java
 List<String> words = List.of("Java", "Streams", "Internals");
 int totalLength = words.parallelStream().reduce(
     0,                                     // Identity
@@ -1060,7 +1060,7 @@ int totalLength = words.parallelStream().reduce(
 * **Question**: Does an interface with 1 abstract method and 10 default methods qualify as a functional interface?
 * **Answer**: Yes. The SAM contract counts only **abstract** methods. Default methods, static methods, and public methods matching `java.lang.Object` (such as `equals`, `hashCode`, `toString`) do not increment the abstract method count.
 * **Code Example**:
-```java`
+```java
 @FunctionalInterface
 public interface DataFilter<T> {
     boolean accept(T data); // The single abstract method
@@ -1082,7 +1082,7 @@ public interface DataFilter<T> {
 * **Question**: Why does the Java compiler reject calling a method that throws a checked exception inside standard functional interfaces?
 * **Answer**: Standard functional interfaces like `Function<T, R>` declare abstract methods without a `throws` clause (`R apply(T t)`). The Java compiler enforces checked exception handling. The solution is to wrap checked exceptions into unchecked runtime exceptions or create generic throwing interfaces.
 * **Code Example**:
-```java`
+```java
 @FunctionalInterface
 public interface ThrowingFunction<T, R, E extends Throwable> {
     R apply(T t) throws E;
@@ -1103,7 +1103,7 @@ public interface ThrowingFunction<T, R, E extends Throwable> {
 * **Question**: Why cannot lambdas mutate local variables declared in the enclosing method?
 * **Answer**: Local variables reside on the execution stack of the enclosing thread. When a lambda is passed to another thread, the original stack frame may be popped and deallocated. To prevent reading invalid stack memory, Java captures local variables **by value** (copying the value). If mutation were allowed, the local variable and the lambda copy would fall out of sync.
 * **Code Example**:
-```java`
+```java
 public void captureDemo() {
     int counter = 0;
     // counter++; // ❌ Mutating counter breaks "effectively final" status!
@@ -1122,7 +1122,7 @@ public void captureDemo() {
 * **Question**: Why does a non-capturing lambda consume dramatically less memory than an anonymous inner class?
 * **Answer**: An anonymous inner class requires generating a `$1.class` file loaded into Metaspace and allocates a new instance on the heap every time `new Comparator() { ... }` runs. A non-capturing lambda uses `invokedynamic` and `LambdaMetafactory`, which caches a static singleton instance of the generated class, resulting in **zero heap allocations** on subsequent calls.
 * **Code Example**:
-```java`
+```java
 // Allocates a new instance every time:
 Comparator<String> c1 = new Comparator<String>() {
     @Override public int compare(String a, String b) { return a.compareTo(b); }
@@ -1136,7 +1136,7 @@ Comparator<String> c2 = (a, b) -> a.compareTo(b);
 * **Question**: How can a developer refactor a capturing lambda to avoid GC thrashing in high-frequency trading loops?
 * **Answer**: Pass the captured state as an explicit method argument instead of closing over it from the enclosing scope, converting the lambda into a non-capturing lambda or method reference.
 * **Code Example**:
-```java`
+```java
 // ❌ BUG: Captures 'threshold', allocating a new Predicate object on every call!
 public boolean validateOrders(List<Order> orders, BigDecimal threshold) {
     return orders.stream().anyMatch(o -> o.amount().compareTo(threshold) > 0);
@@ -1154,7 +1154,7 @@ public static boolean isAboveThreshold(Order o, BigDecimal threshold) {
   * `"HELLO"::toLowerCase` is **bound** to the instance `"HELLO"`. Its signature matches `Supplier<String>` (`() -> String`) because the target instance is already fixed.
   * `String::toLowerCase` is **unbound**. Its signature matches `Function<String, String>` (`(str) -> String`) because the caller must supply the instance upon which `toLowerCase()` will be called.
 * **Code Example**:
-```java`
+```java
 String literal = "ANTIGRAVITY";
 
 // Bound instance reference: takes NO parameters
@@ -1170,7 +1170,7 @@ String res2 = unbound.apply(literal); // "antigravity"
 * **Question**: Why does `.filter(p).findFirst()` achieve the same short-circuiting behavior as `.anyMatch(p)`?
 * **Answer**: Both leverage the `Sink` protocol's `cancellationRequested()` callback. When `findFirst()` or `anyMatch()` encounters an element that satisfies the predicate, its terminal sink sets an internal cancellation flag, causing upstream intermediate sinks to abort processing remaining elements.
 * **Code Example**:
-```java`
+```java
 List<Integer> list = List.of(1, 2, 3, 4, 5);
 boolean exists = list.stream()
     .peek(n -> System.out.println("Inspecting: " + n))
@@ -1182,7 +1182,7 @@ boolean exists = list.stream()
 * **Question**: How does adding `.unordered()` improve the performance of `.limit(n)` on parallel streams?
 * **Answer**: In an `ORDERED` parallel stream, `.limit(n)` must coordinate across threads to guarantee it retains strictly the *first $n$ elements in original sequence*, requiring expensive cross-thread synchronization barriers. Marking the stream `.unordered()` allows parallel workers to return the first $n$ elements completed by any worker without waiting.
 * **Code Example**:
-```java`
+```java
 List<Integer> result = massiveList.parallelStream()
     .unordered() // Eliminates encounter-order synchronization barriers!
     .filter(this::heavyCompute)
@@ -1194,7 +1194,7 @@ List<Integer> result = massiveList.parallelStream()
 * **Question**: What happens when `.sorted()` is called on an infinite stream generated via `Stream.iterate()`?
 * **Answer**: The program crashes with `OutOfMemoryError: Java heap space`. Sorting is an intrinsically **Stateful Operation** requiring a complete pipeline barrier: the runtime must buffer *all* elements in an internal array before it can output the first sorted element. On an infinite stream, buffering never completes.
 * **Code Example**:
-```java`
+```java
 // ❌ Fatal OOM Crash
 Stream.iterate(0, i -> i + 1)
     .sorted() // Buffers infinite integers into memory!
@@ -1206,7 +1206,7 @@ Stream.iterate(0, i -> i + 1)
 * **Question**: How is `distinct()` implemented internally in the reference stream pipeline?
 * **Answer**: `distinct()` is a stateful operation backed by an internal `LinkedHashSet<T>`. As elements arrive via `Sink.accept(T)`, the sink calls `set.add(T)`. If `set.add()` returns `true`, the element is forwarded downstream; if `false`, it is dropped. In parallel streams, a thread-safe concurrent map or chunk-merging step is used.
 * **Code Example**:
-```java`
+```java
 // distinct() relies heavily on valid hashCode() and equals() contracts
 record Session(String sessionId, long timestamp) {}
 
@@ -1219,7 +1219,7 @@ List<Session> sessions = getSessions().stream()
 * **Question**: What occurs when `Collectors.toMap()` encounters duplicate keys, and how do you resolve it?
 * **Answer**: By default, `Collectors.toMap(keyMapper, valueMapper)` throws `IllegalStateException: Duplicate key ...`. To resolve conflicts, provide a merge binary operator `(existingVal, newVal) -> mergedVal`.
 * **Code Example**:
-```java`
+```java
 record User(String department, String name) {}
 
 List<User> users = List.of(
@@ -1244,7 +1244,7 @@ Map<String, String> deptMap = users.stream().collect(Collectors.toMap(
 * **Question**: How do you group data and simultaneously compute a downstream aggregation (e.g., total count or sum) in one pass?
 * **Answer**: Use the two-argument or three-argument overload of `Collectors.groupingBy(classifier, downstreamCollector)`.
 * **Code Example**:
-```java`
+```java
 record Trade(String ticker, BigDecimal volume) {}
 
 List<Trade> trades = List.of(
@@ -1263,7 +1263,7 @@ Map<String, Long> tradeCountsByTicker = trades.stream().collect(
 * **Question**: Why is `Collectors.partitioningBy()` faster than `Collectors.groupingBy()` for boolean classification?
 * **Answer**: `partitioningBy()` is specialized for `Predicate` outputs. Instead of instantiating and hashing keys into a dynamic `HashMap`, it uses a pre-allocated 2-element array or specialized `BooleanMap` containing exactly keys `Boolean.TRUE` and `Boolean.FALSE`, eliminating hash computation and table resizing.
 * **Code Example**:
-```java`
+```java
 Map<Boolean, List<Trade>> partitioned = trades.stream().collect(
     Collectors.partitioningBy(t -> t.volume().compareTo(new BigDecimal("100")) >= 0)
 );
@@ -1273,7 +1273,7 @@ Map<Boolean, List<Trade>> partitioned = trades.stream().collect(
 * **Question**: How did Java 9 improve `Stream.iterate()` to prevent infinite loops?
 * **Answer**: Java 9 introduced a 3-argument version of `Stream.iterate(init, hasNextPredicate, nextFunction)` mimicking a standard `for (int i = 0; i < n; i++)` loop, terminating automatically when `hasNextPredicate` evaluates to `false`.
 * **Code Example**:
-```java`
+```java
 // Java 9+ 3-argument iterate: terminates cleanly when i reaches 10
 List<Integer> numbers = Stream.iterate(0, i -> i < 10, i -> i + 1).toList();
 ```
@@ -1282,7 +1282,7 @@ List<Integer> numbers = Stream.iterate(0, i -> i < 10, i -> i + 1).toList();
 * **Question**: How do you construct a functional interface that can throw any checked exception without compiler warnings?
 * **Answer**: Declare a type parameter `E extends Throwable` on the interface and method signature.
 * **Code Example**:
-```java`
+```java
 @FunctionalInterface
 public interface CheckedSupplier<T, E extends Throwable> {
     T get() throws E;
@@ -1302,7 +1302,7 @@ public static <T, E extends Throwable> T executeWithRetry(CheckedSupplier<T, E> 
 * **Question**: Quantify the memory and cache locality overhead of `Stream<Long>` vs `LongStream`.
 * **Answer**: `LongStream` stores 64-bit primitive `long` values sequentially in contiguous memory blocks (8 bytes per item). `Stream<Long>` stores 64-bit object references pointing to scattered `java.lang.Long` heap objects (24 bytes per object + 8 bytes reference = 32 bytes per item, a **$4\times$ memory bloat**). Pointer chasing also causes constant L1/L2 CPU cache misses.
 * **Code Example**:
-```java`
+```java
 // ❌ Boxing penalty: 32 bytes per number + GC overhead
 Stream<Long> boxedStream = Stream.iterate(0L, i -> i + 1L).limit(1_000_000);
 
@@ -1318,7 +1318,7 @@ LongStream primitiveStream = LongStream.range(0, 1_000_000);
   3. Workloads dominated by synchronization barriers (`limit`, `sorted`, `forEachOrdered`).
   4. Memory-bandwidth-saturated workloads where multiple cores compete for L3/RAM bus bandwidth.
 * **Code Example**:
-```java`
+```java
 // Sequential outperforms parallel for tiny in-memory collections!
 List<Integer> smallList = List.of(1, 2, 3, 4, 5);
 int sum = smallList.stream().mapToInt(x -> x * 2).sum(); // Faster than parallelStream()
@@ -1330,7 +1330,7 @@ int sum = smallList.stream().mapToInt(x -> x * 2).sum(); // Faster than parallel
   * `Collectors.toList()` returns a mutable `ArrayList` and does not optimize for sized streams during collection.
   * `Stream.toList()` returns an unmodifiable, compact list implementation (`ImmutableCollections.ListN`). If the stream has the `SIZED` flag, it pre-allocates an exact-size array and copies elements directly, eliminating intermediate array reallocations.
 * **Code Example**:
-```java`
+```java
 List<String> mutable = stream1.collect(Collectors.toList()); // Mutable ArrayList
 List<String> unmodifiable = stream2.toList();                 // Unmodifiable, zero-waste compact list
 ```
@@ -1349,7 +1349,7 @@ List<String> unmodifiable = stream2.toList();                 // Unmodifiable, z
   5. `MethodHandle implementation`: Direct handle to the synthetic method containing the lambda body.
   6. `MethodType dynamicMethodType`: The specialized type signature of the method at runtime.
 * **Code Example**:
-```java`
+```java
 MethodHandles.Lookup lookup = MethodHandles.lookup();
 MethodHandle impl = lookup.findStatic(
     String.class, "valueOf", MethodType.methodType(String.class, int.class)
@@ -1372,7 +1372,7 @@ String result = intToString.apply(42); // "42"
 * **Question**: How do you implement a Spliterator that splits byte buffers at line boundaries without character corruption?
 * **Answer**: During `trySplit()`, find the approximate midpoint, then scan forward byte-by-byte until reaching a newline character (`\n`). Set the split boundary immediately after the newline, ensuring neither chunk contains severed lines.
 * **Code Example**:
-```java`
+```java
 public class LineBufferSpliterator extends Spliterators.AbstractSpliterator<String> {
     private final byte[] buffer;
     private int start;
@@ -1421,7 +1421,7 @@ public class LineBufferSpliterator extends Spliterators.AbstractSpliterator<Stri
 * **Question**: Why cannot median or 99th percentile be computed using a streaming reduction without storing elements?
 * **Answer**: Percentiles require rank-order statistics, which are fundamentally **non-associative and non-commutative**. You cannot merge percentiles of two arbitrary subsets without knowing the full distributions. Therefore, a percentile collector must accumulate all elements into an internal primitive list before sorting or using quickselect ($O(N)$) in the `finisher()`.
 * **Code Example**:
-```java`
+```java
 public static Collector<Double, List<Double>, Double> percentile(double p) {
     return Collector.of(
         ArrayList::new,
@@ -1441,7 +1441,7 @@ public static Collector<Double, List<Double>, Double> percentile(double p) {
 * **Question**: How do you detect whether production threads are stalled on `ForkJoinPool.commonPool()`?
 * **Answer**: Generate a thread dump (`jcmd <pid> Thread.print` or via JFR). Look for threads named `ForkJoinPool.commonPool-worker-*` in state `WAITING` or `TIMED_WAITING` inside blocking methods (e.g., `SocketInputStream.read()`, `HikariPool.getConnection()`, `HttpURLConnection.getResponseCode()`).
 * **Code Example**:
-```java`
+```java
 // Thread dump snippet indicating commonPool starvation:
 // "ForkJoinPool.commonPool-worker-3" daemon prio=5 tid=0x00007f9b8c012000 nid=0x4b03 waiting on condition
 //    java.lang.Thread.State: TIMED_WAITING (parking)
@@ -1455,7 +1455,7 @@ public static Collector<Double, List<Double>, Double> percentile(double p) {
 * **Question**: Is it safe to execute parallel streams inside a custom `ForkJoinPool.submit()`? Explain the JVM mechanics.
 * **Answer**: Yes. When a task is submitted to a custom `ForkJoinPool`, the executing thread belongs to that custom pool. When `parallelStream()` begins, the runtime checks whether the current thread is a `ForkJoinWorkerThread`. If so, it dispatches child tasks into that worker thread's owning pool rather than `commonPool`.
 * **Code Example**:
-```java`
+```java
 ForkJoinPool customPool = new ForkJoinPool(4);
 try {
     List<String> results = customPool.submit(() ->
@@ -1472,7 +1472,7 @@ try {
 * **Question**: Walk through the exact code mechanics of how `limit(n)` halts upstream stream producers.
 * **Answer**: `limit(n)` creates a `Sink.ChainedReference` that tracks an internal counter `n`. Its `cancellationRequested()` returns `true` once $n \le 0$. The upstream `Spliterator.forEachRemaining()` periodically queries `sink.cancellationRequested()` and breaks its loop when `true`.
 * **Code Example**:
-```java`
+```java
 class LimitSink<T> extends Sink.ChainedReference<T, T> {
     long n;
     LimitSink(Sink<T> downstream, long limit) {
@@ -1497,7 +1497,7 @@ class LimitSink<T> extends Sink.ChainedReference<T, T> {
 * **Question**: Explain how an innocuous lambda in an event listener can permanently leak a 2GB caching service.
 * **Answer**: If a lambda expression inside an instance method references an instance field directly (`this.field` or simply `field`), the compiler creates a capturing lambda that stores an instance pointer to `this`. If that lambda is registered with a long-lived singleton (e.g., event bus, metrics registry), the enclosing outer object can never be garbage collected.
 * **Code Example**:
-```java`
+```java
 public class HeavyReportGenerator {
     private final byte[] cache = new byte[1024 * 1024 * 500]; // 500MB cache
     private final String generatorName = "Report-Gen-1";
@@ -1520,7 +1520,7 @@ public class HeavyReportGenerator {
 * **Question**: How do you calculate both min and max of a stream in a single pass without buffering or multi-pass iteration?
 * **Answer**: Use `Collectors.teeing()`, introduced in Java 12, to dispatch every element to two downstream collectors concurrently and combine their results.
 * **Code Example**:
-```java`
+```java
 record MinMax(int min, int max) {}
 
 List<Integer> numbers = List.of(15, 3, 42, 8, 99, 2);
@@ -1539,7 +1539,7 @@ MinMax result = numbers.stream().collect(
 * **Question**: How do stream pipeline flags eliminate redundant operations at runtime?
 * **Answer**: Every pipeline stage defines a bitmask of flags (`SIZED`, `SORTED`, `DISTINCT`, `ORDERED`). If an upstream stage guarantees `SORTED`, a downstream `.sorted()` operation detects the flag and turns itself into a no-op pass-through, completely eliminating redundant sorting.
 * **Code Example**:
-```java`
+```java
 TreeSet<String> sortedSet = new TreeSet<>(List.of("B", "A", "C"));
 // sortedSet.spliterator() has characteristics: SORTED | DISTINCT | ORDERED
 // Therefore, .sorted() is completely skipped at runtime by the pipeline compiler!
@@ -1552,7 +1552,7 @@ List<String> list = sortedSet.stream()
 * **Question**: Can lambdas be serialized, and what are the security implications?
 * **Answer**: A lambda can only be serialized if its target interface extends `java.io.Serializable`. When serialized, Java uses `SerializedLambda` to capture the implementation method reference and captured arguments. Deserializing untrusted lambdas is a severe remote code execution (RCE) vector if gadget classes exist on the classpath.
 * **Code Example**:
-```java`
+```java
 // Target interface must extend Serializable
 public interface SerializablePredicate<T> extends Predicate<T>, java.io.Serializable {}
 
@@ -1564,7 +1564,7 @@ SerializablePredicate<String> pred = (SerializablePredicate<String>) s -> s.isEm
 * **Question**: How does `Stream.reduce()` avoid false sharing across CPU cores during parallel execution?
 * **Answer**: Instead of updating a shared array or shared atomic variables across cores, `reduce()` uses a tree-based reduction model. Each ForkJoin worker thread accumulates results in private, thread-confined stack or heap objects. Only when sub-tasks finish do parent threads merge outputs using the `combiner`, avoiding cache-line invalidation cycles.
 * **Code Example**:
-```java`
+```java
 // ✅ Thread-confined reductions maintain zero false sharing
 int sum = numbers.parallelStream().reduce(0, Integer::sum, Integer::sum);
 ```
@@ -1573,7 +1573,7 @@ int sum = numbers.parallelStream().reduce(0, Integer::sum, Integer::sum);
 * **Question**: Why does `filter()` hang on infinite sorted streams while `takeWhile()` terminates cleanly?
 * **Answer**: `filter()` must evaluate every element to determine whether it matches; it never knows whether a future element might match. `takeWhile()` is a short-circuiting operation that aborts the pipeline the moment the predicate evaluates to `false`.
 * **Code Example**:
-```java`
+```java
 // ❌ HANGS FOREVER: filter() continues evaluating infinite integers
 // Stream.iterate(0, i -> i + 1).filter(i -> i < 5).forEach(System.out::println);
 
@@ -1595,7 +1595,7 @@ Stream.iterate(0, i -> i + 1)
   2. Use non-capturing lambdas or pre-instantiated singleton lambda constants.
   3. Avoid `Stream` pipelines in latency-critical paths; use direct index loops or custom flyweight visitor patterns.
 * **Code Example**:
-```java`
+```java
 public class LowLatencyDisruptor {
     // Pre-allocated static singleton lambda: zero allocation forever
     private static final LongConsumer ORDER_PROCESOR = orderId -> {
@@ -1614,7 +1614,7 @@ public class LowLatencyDisruptor {
   * **JDK Streams**: Synchronous, **pull-based** pipeline designed for processing finite or infinite in-memory datasets on a CPU. Backpressure is synchronous blocking.
   * **Reactive Streams**: Asynchronous, **push-based with backpressure** (`request(n)`), designed for I/O-bound event streaming across network boundaries without thread blocking.
 * **Code Example**:
-```java`
+```java
 // JDK Stream: Pull-based, synchronous, CPU-bound
 List<String> transformed = list.stream().map(String::trim).toList();
 
@@ -1626,7 +1626,7 @@ List<String> transformed = list.stream().map(String::trim).toList();
 * **Question**: Can standard JVM bytecode manipulation agents (e.g., ByteBuddy, ASM) intercept lambdas?
 * **Answer**: Traditional agents cannot easily intercept lambdas by class name because synthetic lambda classes are defined dynamically via `Unsafe.defineAnonymousClass` or hidden classes. To intercept lambdas, the agent must intercept the call to `LambdaMetafactory.metafactory()` or instrument the enclosing class's generated private static synthetic method (`lambda$methodName$0`).
 * **Code Example**:
-```java`
+```java
 // Intercepting the synthetic method generated by javac:
 // Target: lambda$processOrder$0(Order) inside OrderService.class
 ```
@@ -1645,7 +1645,7 @@ List<String> transformed = list.stream().map(String::trim).toList();
   * For **CPU-bound tasks**(e.g., cryptography, image compression, large numerical sorting),**Parallel Streams remain superior** because CPU-bound tasks require saturating physical CPU cores without context-switch overhead.
   * For **I/O-bound tasks**(e.g., calling 50 HTTP microservices),**Parallel Streams were always dangerous**, and Virtual Threads (`Executors.newVirtualThreadPerTaskExecutor()`) completely replace them, offering non-blocking massive concurrency without starving `ForkJoinPool.commonPool()`.
 * **Code Example**:
-```java`
+```java
 // ✅ BEST FOR I/O: Virtual Threads
 try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
     List<Future<String>> futures = urls.stream()
@@ -1670,7 +1670,7 @@ try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
 * **Outage Symptoms**: During peak traffic, response times across *all* REST endpoints skyrocketed from 25ms to over 60 seconds. Health checks timed out, leading Kubernetes to terminate and restart pods in an infinite crash loop.
 * **Root Cause**: A newly deployed endpoint processed partner catalog syncs using `catalog.parallelStream().map(this::fetchPartnerStock).toList()`. Each HTTP call took 200ms. The 8 worker threads of `ForkJoinPool.commonPool()` were completely blocked waiting on partner socket reads, starving all other parallel streams and background async tasks across the entire JVM.
 * **Hotfix Code**:
-```java`
+```java
 // ❌ BUG: Hijacks and starves ForkJoinPool.commonPool() with blocking I/O!
 public List<StockInfo> syncCatalogs(List<Item> catalog) {
     return catalog.parallelStream()
@@ -1694,7 +1694,7 @@ public List<StockInfo> syncCatalogs(List<Item> catalog) {
 * **Outage Symptoms**: Financial ledger reconciliations showed missing transaction rows and intermittent `ArrayIndexOutOfBoundsException` crashes during month-end close.
 * **Root Cause**: The developer collected parallel stream results into a standard `ArrayList` via `.forEach(results::add)`. `ArrayList` is not thread-safe. Concurrent invocations of `add()` wrote to identical array indices and corrupted the internal `size` counter.
 * **Hotfix Code**:
-```java`
+```java
 // ❌ BUG: Race condition on non-thread-safe collection!
 List<Transaction> output = new ArrayList<>();
 transactions.parallelStream()
@@ -1712,7 +1712,7 @@ List<Transaction> output = transactions.parallelStream()
 * **Outage Symptoms**: A batch analytics service crashed with `java.lang.OutOfMemoryError: Java heap space` despite running with a 64GB JVM heap.
 * **Root Cause**: The service read records from a database cursor stream and applied `.sorted(Comparator.comparing(User::signupDate))`. The database contained 45 million records. Because `sorted()` is a stateful barrier operation, the stream buffered all 45 million entities into heap memory before emitting the first record.
 * **Hotfix Code**:
-```java`
+```java
 // ❌ BUG: Buffers 45 million records in memory before emitting one!
 public void processUsers(Stream<User> userStream) {
     userStream.sorted(Comparator.comparing(User::signupDate))
@@ -1733,7 +1733,7 @@ public void processUsers(UserRepository repo) {
 * **Outage Symptoms**: CPU utilization surged to 100% immediately following deployment, rendering the pod unresponsive.
 * **Root Cause**: A developer attempted to create a stream of integers up to 100 using `Stream.iterate(1, i -> i + 1).filter(i -> i <= 100).toList()`. Because `filter()` does not terminate infinite streams, the pipeline kept generating integers indefinitely.
 * **Hotfix Code**:
-```java`
+```java
 // ❌ BUG: Infinite generation; filter() never short-circuits!
 List<Integer> list = Stream.iterate(1, i -> i + 1)
                            .filter(i -> i <= 100)
@@ -1748,7 +1748,7 @@ List<Integer> list = IntStream.rangeClosed(1, 100).boxed().toList();
 * **Outage Symptoms**: A network gateway processing 500,000 UDP packets per second suffered from 200ms Stop-The-World GC pauses every 3 seconds.
 * **Root Cause**: The packet parser invoked a capturing lambda inside the packet ingestion loop. Every packet allocated a new lambda instance capturing a local configuration object, allocating 12 GB of garbage per minute.
 * **Hotfix Code**:
-```java`
+```java
 // ❌ BUG: Allocates 500,000 lambda instances/sec capturing 'config'
 public void processPackets(byte[][] packets, Config config) {
     for (byte[] packet : packets) {
@@ -1769,7 +1769,7 @@ public void processPackets(byte[][] packets, Config config) {
 * **Outage Symptoms**: Operating system threw `IOException: Too many open files`, causing database connections, sockets, and disk operations to fail.
 * **Root Cause**: A batch file validator used `Files.lines(path).filter(...).findFirst()`. `Files.lines()` returns a `Stream<String>` that holds an open underlying `BufferedReader` and file descriptor. Because streams are not automatically closed by terminal operations, the file descriptors remained open until GC finalized them.
 * **Hotfix Code**:
-```java`
+```java
 // ❌ BUG: Stream is not closed; file descriptor leaks!
 public boolean containsError(Path path) throws IOException {
     return Files.lines(path).anyMatch(line -> line.contains("ERROR"));
@@ -1788,7 +1788,7 @@ public boolean containsError(Path path) throws IOException {
 * **Outage Symptoms**: HikariCP connection pool ran out of connections (`ConnectionTimeoutException: Connection is not available, request timed out after 30000ms`).
 * **Root Cause**: A Spring Data repository returned a `Stream<Order>`. The service layer returned the unconsumed stream to the presentation controller. The database connection remained pinned to the thread until the view layer finished rendering, holding open connections for seconds.
 * **Hotfix Code**:
-```java`
+```java
 // ❌ BUG: Pins database connection while returning lazy stream outside transaction
 @Transactional(readOnly = true)
 public Stream<Order> getOrdersStream() {
@@ -1809,7 +1809,7 @@ public List<OrderDTO> getOrders() {
 * **Outage Symptoms**: Parallel month-end tax computations generated different balance totals on every run.
 * **Root Cause**: A custom collector's combiner performed subtraction instead of associative operations: `(a, b) -> a - b`. In parallel execution, the order in which thread chunk outputs are combined depends on thread scheduling. Because subtraction is non-associative ($(a - b) - c \ne a - (b - c)$), final balances fluctuated wildly.
 * **Hotfix Code**:
-```java`
+```java
 // ❌ BUG: Subtraction is non-associative; parallel reduction corrupts data!
 BinaryOperator<BigDecimal> combiner = (left, right) -> left.subtract(right);
 
@@ -1822,7 +1822,7 @@ BinaryOperator<BigDecimal> combiner = BigDecimal::add;
 * **Outage Symptoms**: 99.9th percentile processing latency spiked on a 64-core AMD EPYC server compared to a 4-core developer laptop.
 * **Root Cause**: A custom parallel stream consumer stored thread counters in adjacent slots of a shared `long[]` array. Multiple CPU cores concurrently updated adjacent array indices residing on the **same 64-byte CPU cache line**, triggering continuous cache invalidations across CPU sockets (cache-line bouncing).
 * **Hotfix Code**:
-```java`
+```java
 // ❌ BUG: Multiple cores write to adjacent array indices on the same cache line!
 long[] threadCounts = new long[64];
 stream.parallel().forEach(item -> threadCounts[getWorkerIndex()]++);
@@ -1837,7 +1837,7 @@ stream.parallel().forEach(item -> totalCounter.increment());
 * **Outage Symptoms**: High-throughput processing threads crashed with `java.lang.StackOverflowError`.
 * **Root Cause**: A dynamic rule evaluation engine chained thousands of `Function.andThen()` calls inside a recursive builder. When invoked, each `andThen()` added a stack frame, blowing past the JVM thread stack limit (`-Xss1m`).
 * **Hotfix Code**:
-```java`
+```java
 // ❌ BUG: Deep recursion creates 5,000 nested call frames!
 Function<Context, Context> pipeline = Function.identity();
 for (Rule rule : rules) {
@@ -1860,7 +1860,7 @@ for (Rule rule : rules) {
 * **Fatal Consequence**: Non-deterministic execution, thread safety bugs in parallel streams, and skipped business logic due to JIT short-circuiting.
 * **Architectural Principle**: `map()` and `filter()` must be **pure functions** (free of side effects). Use `forEach()` for terminal side effects.
 
-```java`
+```java
 // ❌ ANTI-PATTERN: Side-effecting database write hidden inside map()
 List<Order> processed = orders.stream()
     .filter(Order::isPending)
@@ -1882,7 +1882,7 @@ pendingOrders.forEach(order -> database.updateStatus(order.getId(), "PROCESSED")
 * **Fatal Consequence**: Memory leak; outer class instances cannot be collected by GC.
 * **Architectural Principle**: Never close over instance fields in long-lived asynchronous lambdas; extract primitive/immutable values into local variables first.
 
-```java`
+```java
 // ❌ ANTI-PATTERN: Implicitly captures 'this', leaking the entire controller instance
 public void attachListener(EventBus bus) {
     bus.register(event -> logEvent(event, this.serviceIdentifier));
@@ -1899,7 +1899,7 @@ public void attachListener(EventBus bus) {
 * **Fatal Consequence**: Starves `ForkJoinPool.commonPool()`, degrading performance across all parallel streams and async tasks JVM-wide.
 * **Architectural Principle**: Parallel streams are strictly for **CPU-bound, in-memory computations**. Use Virtual Threads or dedicated executors for I/O.
 
-```java`
+```java
 // ❌ ANTI-PATTERN: Parallel stream blocking on remote network sockets
 urls.parallelStream()
     .map(this::downloadFile) // Blocking network I/O!
@@ -1918,7 +1918,7 @@ try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
 * **Fatal Consequence**: Operating system file descriptor leakage, culminating in `IOException: Too many open files`.
 * **Architectural Principle**: Streams backed by I/O resources implement `AutoCloseable` and must be closed.
 
-```java`
+```java
 // ❌ ANTI-PATTERN: Leaks file descriptor
 long errorCount = Files.lines(logPath).filter(l -> l.contains("FATAL")).count();
 
@@ -1933,7 +1933,7 @@ try (Stream<String> lines = Files.lines(logPath)) {
 * **Fatal Consequence**: Massive heap allocation and high GC pause times in performance-critical pathways.
 * **Architectural Principle**: Use primitive stream specializations (`IntStream`, `LongStream`, `DoubleStream`).
 
-```java`
+```java
 // ❌ ANTI-PATTERN: Allocates 10 million java.lang.Integer objects
 Integer sum = Stream.iterate(0, i -> i + 1)
                     .limit(10_000_000)
@@ -1947,7 +1947,7 @@ long sum = LongStream.range(0, 10_000_000).sum();
 * **Fatal Consequence**: `ConcurrentModificationException` or silent data corruption.
 * **Architectural Principle**: Streams require non-interference; do not add, remove, or modify elements in the source collection during pipeline traversal.
 
-```java`
+```java
 // ❌ ANTI-PATTERN: Modifying list during stream traversal
 List<String> list = new ArrayList<>(List.of("A", "B", "C"));
 list.stream().forEach(item -> {
@@ -1962,7 +1962,7 @@ list.removeIf(item -> item.equals("B"));
 * **Fatal Consequence**: Code fails silently when JIT compiler optimizes away intermediate stream operations in Java 9+.
 * **Architectural Principle**: `peek()` is exclusively for diagnostics and logging; never place mutating state or essential business logic inside it.
 
-```java`
+```java
 // ❌ ANTI-PATTERN: Business logic inside peek() can be skipped by JIT
 orders.stream()
       .peek(order -> order.setValidated(true)) // ❌ Can be elided in Java 9+!
@@ -1976,7 +1976,7 @@ orders.forEach(order -> order.setValidated(true));
 * **Fatal Consequence**: Fragmented APIs, loss of interoperability across libraries, and increased developer cognitive load.
 * **Architectural Principle**: Always prefer standard interfaces in `java.util.function` over custom interfaces unless domain terminology requires it.
 
-```java`
+```java
 // ❌ ANTI-PATTERN: Redundant custom interface
 @FunctionalInterface
 public interface StringValidator {
@@ -2047,7 +2047,7 @@ public void registerValidator(Predicate<String> validator) { ... }
 
 Below is a complete, production-grade Java Microbenchmark Harness (JMH) suite illustrating the exact throughput and memory allocation trade-offs across four different iteration paradigms on a dataset of $1,000,000$ primitive integers:
 
-```java`
+```java
 package com.enterprise.functional.benchmark;
 
 import org.openjdk.jmh.annotations.*;

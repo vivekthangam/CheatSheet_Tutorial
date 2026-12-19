@@ -320,7 +320,7 @@
 - **What the Interviewer Evaluates:** Distributed system failure semantics, distributed consensus boundaries, and partial failure modes.
 - **Standout Technical Answer:**
   The Dual-Write Problem occurs when an application updates a database and sends an event to a message queue inside the same business workflow:
-  ```java`
+  ```java
   // ❌ FATAL ANTI-PATTERN:
   db.saveOrder(order);        // Step 1: DB Commit
   kafka.send("orders", order); // Step 2: Kafka Publish
@@ -740,7 +740,7 @@
 ### Q57: How do you implement a Graceful Shutdown of a Kafka Consumer application in Java?
 - **What the Interviewer Evaluates:** JVM shutdown hooks, thread interruption handling, and clean partition relinquishment.
 - **Standout Technical Answer:**
-  ```java`
+  ```java
   Runtime.getRuntime().addShutdownHook(new Thread(() -> {
       consumer.wakeup(); // 1. Signal poll() to break safely
       try {
@@ -857,7 +857,7 @@
   $$\text{BDP} = \text{Bandwidth} \times \text{RTT} = 40\text{ Gbps} \times 0.02\text{s} = 800\text{ Mb} = 100\text{ MB}$$
   The TCP window must be at least $100\text{ MB}$ to saturate the link without pausing for ACKs.
   - **System Tuning (`/etc/sysctl.conf`):**
-    ```ini`
+    ```ini
     net.core.rmem_max = 134217728 # 128 MB
     net.core.wmem_max = 134217728 # 128 MB
     net.ipv4.tcp_rmem = 4096 87380 67108864 # Min, Default, Max (64MB)
@@ -1586,7 +1586,7 @@
 - **What the Interviewer Evaluates:** Delayed message index trackers, time-wheel algorithms, and avoiding polling queues.
 - **Standout Technical Answer:**
   Unlike Kafka (which requires external delayed databases), Pulsar natively supports delayed publishing:
-  ```java`
+  ```java
   producer.newMessage()
       .deliverAfter(2, TimeUnit.HOURS)
       .value("Reminder Email")
@@ -1768,7 +1768,7 @@
   - **Attribute-Based Filtering:**
     Publishers attach string/number attributes to SNS messages (`event_type = "ORDER_SHIPPED", region = "APAC"`).
     SQS subscription policies define JSON filter rules:
-    ```json`
+    ```json
     { "event_type": ["ORDER_SHIPPED"], "region": ["APAC"] }
     ```
     SNS evaluates the filter at the edge and **only delivers matching events to that specific SQS queue**, saving compute and billing.
@@ -2087,7 +2087,7 @@
   - **Root Cause:** By default, every RocksDB state store creates its own independent Block Cache ($50\text{ MB}$ each). With 100 partitions, that's $5\text{ GB}$ of unmonitored off-heap memory, plus unbounded MemTable growth.
   - **Remediation:**
     1. Implement a **`RocksDBConfigSetter`**to enforce a**Shared Block Cache** across all RocksDB instances:
-       ```java`
+       ```java
        org.rocksdb.Cache sharedCache = new org.rocksdb.LRUCache(1024 * 1024 * 1024L); // 1GB shared limit
        tableConfig.setBlockCache(sharedCache);
        ```
@@ -2471,7 +2471,7 @@
 - **Standout Technical Answer:**
   On transatlantic links (e.g. London to Singapore: $180\text{ms}$ RTT, $10\text{Gbps}$ link), default Linux TCP settings cap throughput to $< 20\text{ Mbps}$ due to window exhaustion.
   - **Kernel Tuning:**
-    ```ini`
+    ```ini
     net.ipv4.tcp_window_scaling = 1 # Allow windows > 64KB
     net.ipv4.tcp_sack = 1 # Re-transmit ONLY lost packets, not entire window
     net.core.rmem_max = 67108864 # 64MB buffer
@@ -2831,7 +2831,7 @@
     4. Because the call was fire-and-forget, the `TimeoutException` thrown by the internal producer thread when `max.block.ms` expired was **silently discarded into the void**.
   - **Remediation in War Room:**
     - Audited all producer code to mandate explicit asynchronous Callbacks:
-      ```java`
+      ```java
       producer.send(record, (metadata, exception) -> {
           if (exception != null) {
               logger.error("Publish failed for key: " + record.key(), exception);

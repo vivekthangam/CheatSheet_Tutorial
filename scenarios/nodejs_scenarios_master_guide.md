@@ -53,7 +53,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   - **The Starvation Disaster:**
     - Node.js guarantees that **the microtask queues are completely drained immediately after the current operation finishes, BEFORE the Event Loop is allowed to advance to the next Libuv phase**!
     - If code recursively calls `process.nextTick()`:
-      ```javascript`
+      ```javascript
       function starve() {
         process.nextTick(starve); // Infinitely refills nextTickQueue!
       }
@@ -71,7 +71,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Implement bounded scheduling to prevent microtask starvation.
 
 - **Sample Code:**
-```javascript`
+```javascript
 const fs = require('fs');
 
 console.log('=== 1. Synchronous Main Script Start ===');
@@ -96,7 +96,7 @@ console.log('=== 2. Synchronous Main Script End ===');
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 === 1. Synchronous Main Script Start ===
 === 2. Synchronous Main Script End ===
 === 3. V8 nextTickQueue (process.nextTick - Highest Priority) ===
@@ -140,7 +140,7 @@ Order verified: Synchronous -> nextTick -> Promise -> Timers -> Poll/Check.
   3. Configure `UV_THREADPOOL_SIZE=8` and demonstrate parallel execution.
 
 - **Sample Code:**
-```javascript`
+```javascript
 const crypto = require('crypto');
 const startTime = Date.now();
 
@@ -160,7 +160,7 @@ for (let i = 1; i <= 8; i++) {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Current UV_THREADPOOL_SIZE: 4 (Default)
 Dispatching 8 password hashing operations simultaneously...
 [HASH-COMPLETE] Task #1 finished in 210ms  (Wave 1: Threads 1-4)
@@ -210,7 +210,7 @@ All 8 tasks finish simultaneously in ~215ms! Zero queue delay.
   3. Validate that V8 heap memory remains constant ($<30\text{MB}$) regardless of data size.
 
 - **Sample Code:**
-```javascript`
+```javascript
 const { pipeline } = require('stream/promises');
 const { Readable, Writable } = require('stream');
 
@@ -255,7 +255,7 @@ runBackpressureStream().catch(console.error);
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [STREAM-START] Streaming 100MB through backpressure pipeline...
 Producer reached highWaterMark: Flow automatically throttled via Libuv backpressure.
 Consumer emitted 'drain': Flow resumed.
@@ -302,7 +302,7 @@ Zero OOM crashes, zero memory buffering explosion.
   3. Generate snapshot file and inspect retained size without debugger freeze.
 
 - **Sample Code:**
-```javascript`
+```javascript
 const v8 = require('v8');
 const fs = require('fs');
 
@@ -332,7 +332,7 @@ console.log(`Snapshot ready for Chrome DevTools analysis (File size: ${(fs.statS
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [DIAGNOSTIC] Initiating V8 Heap Snapshot dump to disk...
 [SNAPSHOT-SAVED] Heap snapshot written to: Heap.20260913.235512.heapsnapshot
 Snapshot ready for Chrome DevTools analysis (File size: 14.82 MB).
@@ -375,7 +375,7 @@ Leak isolated in 0.4 seconds.
   3. Synchronize completion using `Atomics` with zero memory copying.
 
 - **Sample Code:**
-```javascript`
+```javascript
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 
 if (isMainThread) {
@@ -404,7 +404,7 @@ if (isMainThread) {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [MAIN] Spawning Worker Thread with SharedArrayBuffer...
 Worker started: Directly mapped 1MB shared buffer into thread V8 isolate.
 Atomics.add executed: 42 + 8 = 50.
@@ -424,7 +424,7 @@ Total data serialization/deserialization bytes: 0 bytes.
   - **Prototype Pollution Mechanics:**
     - In JavaScript, every object inherits properties from `Object.prototype`.
     - If an application blindly merges untrusted JSON keys without sanitizing `__proto__`, `constructor`, or `prototype`:
-      ```javascript`
+      ```javascript
       function merge(target, source) {
         for (let key in source) {
           if (typeof source[key] === 'object') {
@@ -457,7 +457,7 @@ Total data serialization/deserialization bytes: 0 bytes.
   3. Validate complete immunity against prototype tampering attacks.
 
 - **Sample Code:**
-```javascript`
+```javascript
 // Hardened Production Deep Merge
 function safeDeepMerge(target, source) {
     // 1. Block dangerous prototype keys
@@ -492,7 +492,7 @@ console.log(`Global isAdmin polluted? ${({}).isAdmin}`); // Must be undefined!
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [SECURITY-ALERT] Blocked malicious prototype pollution key: __proto__
 User theme: dark
 Global isAdmin polluted? undefined
@@ -534,7 +534,7 @@ Security Invariant: Object.prototype remains clean and uncompromised.
   3. Close database connection pools and exit with exit code 0.
 
 - **Sample Code:**
-```javascript`
+```javascript
 const http = require('http');
 
 const server = http.createServer((req, res) => {
@@ -597,7 +597,7 @@ process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [SERVER] Listening on port 3000
 Kubernetes issues SIGTERM during deployment:
 [SHUTDOWN] Received SIGTERM. Starting graceful drainage...

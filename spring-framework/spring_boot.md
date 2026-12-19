@@ -75,7 +75,7 @@ External Request ──► [ Spring CGLIB Proxy (The Guard) ] ──► [ Your A
 ## 3. Beginner Code Walkthrough: Constructor Injection
 
 ### The Modern, Clean Standard (No `@Autowired` on Fields!)
-```java`
+```java
 package com.example.demo.service;
 
 import org.springframework.stereotype.Service;
@@ -112,7 +112,7 @@ public class OrderService {
 1. **`BeanCurrentlyInCreationException` (Circular Dependency):**
    Service A requires Service B, and Service B requires Service A. Spring cannot decide which one to instantiate first, crashing on startup! **Fix:** Redesign class boundaries or extract shared logic into Service C.
 2. **The Self-Invocation `@Transactional` Bypass Trap:**
-   ```java`
+   ```java
    @Service
    public class UserService {
        public void createUser() {
@@ -209,7 +209,7 @@ Spring's core is the **Inversion of Control (IoC) Container** (`ApplicationConte
 > **Avoid Field Injection (`@Autowired private OrderService orderService;`)!**
 > Field injection makes unit testing difficult, hides dependencies, and creates immutability issues. Always use **Constructor Injection** with `final` fields (or Lombok's `@RequiredArgsConstructor`).
 
-```java`
+```java
 @Service
 public class OrderService {
     private final PaymentGateway paymentGateway;
@@ -238,7 +238,7 @@ Spring Boot uses conditional annotations to dynamically register beans based on 
 | `@ConditionalOnClass`       | Activates bean only if 3rd-party library exists on classpath                             | Auto-configuring Redis connection    |
 
 ### Type-Safe Validated Configuration Example
-```java`
+```java
 @Configuration
 @ConfigurationProperties(prefix = "app.payment")
 @Validated
@@ -255,7 +255,7 @@ public record PaymentConfig(
 
 In Spring Boot 3, error responses follow the standard **RFC 7807 ProblemDetail** specification.
 
-```java`
+```java
 @RestController
 @RequestMapping("/api/v1/users")
 @Validated
@@ -304,7 +304,7 @@ public class UserController {
 
 ## ⚡ 4. High Performance: Caching, Async & Scheduling
 
-```java`
+```java
 @Service
 public class ProductService {
 
@@ -341,7 +341,7 @@ public class ProductService {
 
 Spring Security 6 replaces legacy `WebSecurityConfigurerAdapter` with **Component-based `SecurityFilterChain` Beans**.
 
-```java`
+```java
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -369,7 +369,7 @@ public class SecurityConfig {
 
 Enable comprehensive health, metrics, and Prometheus monitoring in `application.yml`:
 
-```yaml`
+```yaml
 management:
   endpoints:
     web:
@@ -390,7 +390,7 @@ management:
 **Problem:** Inconsistent error responses across APIs cause frontend parsing bugs.
 **Solution:** A centralized `@RestControllerAdvice` implementing RFC 7807 `ProblemDetail`.
 
-```java`
+```java
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
@@ -418,7 +418,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 ### 🧩 Scenario 2: Dynamic Strategy Pattern via Spring Map Injection
 **Problem:** A checkout system needs to process payments via Stripe, PayPal, or Crypto dynamically based on user choice without huge `switch` statements.
 
-```java`
+```java
 public interface PaymentStrategy {
     String getProvider(); // "STRIPE", "PAYPAL", "CRYPTO"
     PaymentReceipt process(PaymentRequest request);
@@ -449,7 +449,7 @@ public class PaymentEngine {
 ### 🧩 Scenario 3: Solving the JPA N+1 Query Problem with `@EntityGraph`
 **Problem:** Loading 100 Orders triggers 1 query for orders + 100 separate queries for each Order's Customer.
 
-```java`
+```java
 public interface OrderRepository extends JpaRepository<Order, UUID> {
 
     // ❌ Causes N+1 Queries:
@@ -472,7 +472,7 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 | **`ServiceA` -> `ServiceB` -> `ServiceA`** | `BeanCurrentlyInCreationException` during constructor graph compilation | `@Lazy` on constructor parameter (injects a dynamic lazy-lookup proxy) | Decouple via Domain Events (`ApplicationEventPublisher`), extract shared interface, or introduce a Mediator service |
 
 **Solution:** Decouple using an Event or Mediator pattern, or as a temporary bridge, `@Lazy`:
-```java`
+```java
 @Service
 public class ServiceA {
     private final ServiceB serviceB;
@@ -489,7 +489,7 @@ public class ServiceA {
 ### 🧩 Scenario 5: Optimistic Locking with `@Version` for High-Concurrency Stock
 **Problem:** Two concurrent requests attempt to purchase the last item in inventory simultaneously (Race Condition / Lost Update).
 
-```java`
+```java
 @Entity
 @Table(name = "inventory_items")
 public class InventoryItem {
@@ -516,7 +516,7 @@ public class InventoryItem {
 ### 🧩 Scenario 6: Decoupling Microservices with `@TransactionalEventListener`
 **Problem:**You only want to publish a Kafka event or send a welcome email**AFTER the database transaction successfully commits**.
 
-```java`
+```java
 @Service
 public class UserRegistrationService {
     private final ApplicationEventPublisher eventPublisher;
@@ -575,7 +575,7 @@ public class UserEventListener {
 >   1. **Refactor & Extract:** Move `methodB()` to a dedicated collaborator service.
 >   2. **Programmatic Transactions:** Use Spring's `TransactionTemplate`:
 >
-```java`
+```java
 >      transactionTemplate.execute(status -> { doBusinessLogic(); return null; });
 >      ```
 >   3. **Self-Injection:** Inject the proxy into itself (`@Autowired private OrderService self; self.methodB();`).
@@ -615,7 +615,7 @@ public class UserEventListener {
 > - **Architecture Pattern: The Transactional Outbox Pattern:**
 >   1. Write the order record AND an `OUTBOX` table entry inside the **same local ACID SQL transaction**:
 >
-```java`
+```java
 >      @Transactional
 >      public void placeOrder(OrderRequest request) {
 >          Order order = orderRepository.save(new Order(request));

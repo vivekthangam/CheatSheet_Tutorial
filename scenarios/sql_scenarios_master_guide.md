@@ -57,7 +57,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Reorder index columns putting equality filters first and range filters last, verifying sub-millisecond execution.
 
 - **Sample Code:**
-```sql`
+```sql
 -- DDL Schema Setup
 CREATE TABLE orders (
     id BIGSERIAL PRIMARY KEY,
@@ -76,7 +76,7 @@ CREATE INDEX idx_optimal_tenant_created ON orders (tenant_id, created_at, status
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Sub-optimal Plan (Index Scan with Filter):
 EXPLAIN (ANALYZE, BUFFERS) 
 SELECT * FROM orders WHERE tenant_id = 42 AND created_at > '2026-09-01'::timestamptz;
@@ -121,7 +121,7 @@ Execution Time: 0.38 ms (127x faster, 0 rows discarded by filter!)
   3. Execute `VACUUM ANALYZE` and verify `Heap Fetches: 0`.
 
 - **Sample Code:**
-```sql`
+```sql
 CREATE TABLE accounts (
     id BIGSERIAL PRIMARY KEY,
     email VARCHAR(255) NOT NULL,
@@ -135,7 +135,7 @@ CREATE UNIQUE INDEX idx_accounts_covering ON accounts (email) INCLUDE (account_s
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Before VACUUM (Heap pages read to verify MVCC visibility):
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT account_status, current_balance FROM accounts WHERE email = 'alice@enterprise.com';
@@ -183,7 +183,7 @@ Execution Time: 0.04 ms (Zero table heap access!)
   3. Validate sub-millisecond Index Scan execution plan.
 
 - **Sample Code:**
-```sql`
+```sql
 CREATE TABLE customers (
     id BIGSERIAL PRIMARY KEY,
     email VARCHAR(255) NOT NULL,
@@ -197,7 +197,7 @@ CREATE INDEX idx_customers_lower_email ON customers (LOWER(email));
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Without Functional Index:
 EXPLAIN (ANALYZE, BUFFERS) 
 SELECT id FROM customers WHERE LOWER(email) = 'john.doe@enterprise.com';
@@ -243,7 +243,7 @@ Execution Time: 0.08 ms (56,000x faster!)
   3. Inspect size comparison using `pg_size_pretty` and verify instant index scans.
 
 - **Sample Code:**
-```sql`
+```sql
 CREATE TABLE task_queue (
     task_id BIGSERIAL PRIMARY KEY,
     payload JSONB NOT NULL,
@@ -261,7 +261,7 @@ WHERE status = 'UNPROCESSED';
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Index Size Comparison:
 SELECT pg_size_pretty(pg_relation_size('idx_task_queue_pending')) AS partial_size;
  partial_size 
@@ -309,7 +309,7 @@ Execution Time: 0.05 ms
   3. Increase `work_mem` locally for the transaction and verify 1-batch purely in-memory execution.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Simulate constrained session work_mem:
 SET work_mem = '4MB';
 
@@ -320,7 +320,7 @@ JOIN orders o ON c.customer_id = o.customer_id;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Before: Multi-Batch Hash Join Spilling to Disk
 Hash Join (cost=4500.00..182000.00 rows=2000000 width=48)
   Hash Cond: (o.customer_id = c.customer_id)
@@ -368,7 +368,7 @@ Execution Time: 820.12 ms (17x faster!)
   3. Execute `ANALYZE` and verify CBO switches from Nested Loop to Hash Join.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Inspect current statistical sample for status column
 SELECT null_frac, n_distinct, most_common_vals, most_common_freqs
 FROM pg_stats
@@ -379,7 +379,7 @@ ANALYZE transactions;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Misestimated Plan (Stale Statistics):
 Nested Loop (cost=0.42..124000.00 rows=1 width=64) (actual time=0.08..32040.10 rows=250000 loops=1)
   -> Seq Scan on transactions (cost=0.00..120.00 rows=1 width=32) (actual rows=250000)
@@ -403,7 +403,7 @@ Execution Time: 21.15 ms (1,500x faster!)
   - As page numbers increase, latency degrades linearly ($O(N)$), consuming massive buffer cache bandwidth.
   - **The Production Fix: Keyset (Seek) Pagination:**
     - Use the values of the last record from the previous page as a cursor:
-      ```sql`
+      ```sql
       SELECT id, created_at, amount 
       FROM orders 
       WHERE (created_at, id) < (:last_created_at, :last_id)
@@ -423,7 +423,7 @@ Execution Time: 21.15 ms (1,500x faster!)
   3. Compare `EXPLAIN ANALYZE` showing constant 0.04ms execution on deep offsets.
 
 - **Sample Code:**
-```sql`
+```sql
 CREATE INDEX idx_orders_keyset ON orders (created_at DESC, id DESC);
 
 -- Keyset Pagination: Seeks directly to cursor; ZERO rows discarded!
@@ -435,7 +435,7 @@ LIMIT 10;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Offset Pagination at Row 1,000,000:
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT * FROM orders ORDER BY created_at DESC, id DESC LIMIT 10 OFFSET 1000000;
@@ -481,7 +481,7 @@ Execution Time: 0.04 ms (120,000x faster, Zero heap discard!)
   3. Verify execution plan utilizes indexed hash join instead of exponential cross product.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Dangerous Cartesian Anti-pattern:
 -- SELECT * FROM users u, orders o, logs l WHERE u.id = o.user_id;
 
@@ -494,7 +494,7 @@ WHERE u.created_at >= '2026-01-01';
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Accidental Cross Join Plan:
 Nested Loop (cost=0.00..450000000.00 rows=100000000000 width=128)
   -> Hash Join on (u.id = o.user_id) (rows=10000)
@@ -540,7 +540,7 @@ Execution Time: 3.12 ms
   3. Re-execute under `SERIALIZABLE` and observe PostgreSQL automatically catching write skew and rolling back Transaction 2.
 
 - **Sample Code:**
-```sql`
+```sql
 CREATE TABLE on_call_doctors (
     doctor_id INT PRIMARY KEY,
     name VARCHAR(64) NOT NULL,
@@ -562,7 +562,7 @@ COMMIT;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Session 1:
 BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 SELECT COUNT(*) FROM on_call_doctors WHERE is_on_call = true; -- returns 2
@@ -612,7 +612,7 @@ Data integrity preserved: Dr. Bob remains on call!
   3. Validate zero index write overhead on frequent updates.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Check dead tuple bloat
 SELECT relname, n_live_tup, n_dead_tup, 
        round(n_dead_tup::numeric / (n_live_tup + n_dead_tup + 1) * 100, 2) AS dead_tuple_pct
@@ -628,7 +628,7 @@ VACUUM FULL account_balances;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 relname          | n_live_tup | n_dead_tup | dead_tuple_pct
 account_balances |    1000000 |     842100 |          45.71%
 
@@ -665,7 +665,7 @@ SELECT pg_stat_get_tuples_hot_updated('account_balances'::regclass);
   3. Execute `UPDATE` or `SELECT FOR UPDATE` in Session 1, observing the phantom row appear.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Session 1 (MySQL 8.0):
 SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 START TRANSACTION;
@@ -683,7 +683,7 @@ SELECT * FROM users WHERE age > 30 FOR UPDATE; -- Returns 6 rows! (PHANTOM APPEA
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 mysql> SELECT * FROM users WHERE age > 30;
 5 rows in set (0.00 sec)
 
@@ -718,7 +718,7 @@ mysql> SELECT * FROM users WHERE age > 30 FOR UPDATE;
   3. Verify zero deadlocks under 1,000 concurrent cross-transfer simulations.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Anti-Pattern: Arbitrary lock order causes deadlocks
 -- Thread 1: SELECT * FROM accounts WHERE id = 101 FOR UPDATE; SELECT * FROM accounts WHERE id = 102 FOR UPDATE;
 -- Thread 2: SELECT * FROM accounts WHERE id = 102 FOR UPDATE; SELECT * FROM accounts WHERE id = 101 FOR UPDATE;
@@ -737,7 +737,7 @@ COMMIT;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Concurrent execution test with 100 concurrent bidirectional transfers:
 All 100 transactions acquired locks sequentially by id: [101] -> [102].
 Deadlock count: 0.
@@ -758,7 +758,7 @@ Transaction throughput: 4,820 tx/sec.
     - When Worker 1 commits, Worker 2 acquires row 1, sees its status is now `PROCESSING`, discards it, and moves to row 2.
     - All 20 workers are serialized into single-threaded execution!
   - **The Solution: `SKIP LOCKED`**:
-    ```sql`
+    ```sql
     SELECT id, payload 
     FROM job_queue 
     WHERE status = 'PENDING' 
@@ -782,7 +782,7 @@ Transaction throughput: 4,820 tx/sec.
   3. Verify 20 concurrent threads consume 20 distinct jobs in parallel with zero lock waits.
 
 - **Sample Code:**
-```sql`
+```sql
 CREATE TABLE job_queue (
     id BIGSERIAL PRIMARY KEY,
     payload JSONB NOT NULL,
@@ -808,7 +808,7 @@ RETURNING id, payload;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Worker 1:
 Claimed Job ID: 1001 (0.2 ms)
 -- Worker 2 (Concurrent, exact same millisecond):
@@ -842,7 +842,7 @@ Lock wait time: 0.00 ms across all 20 worker threads.
   3. Query `performance_schema.data_locks` to inspect lock type `GAP`.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Session 1:
 START TRANSACTION;
 SELECT * FROM users WHERE id = 15 FOR UPDATE; -- Row 15 does not exist!
@@ -853,7 +853,7 @@ INSERT INTO users (id, name) VALUES (12, 'Dave'); -- BLOCKS!
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Query performance_schema in Session 3:
 SELECT ENGINE_TRANSACTION_ID, OBJECT_NAME, INDEX_NAME, LOCK_TYPE, LOCK_MODE, LOCK_DATA 
 FROM performance_schema.data_locks;
@@ -890,7 +890,7 @@ ENGINE_TRANSACTION_ID | OBJECT_NAME | INDEX_NAME | LOCK_TYPE | LOCK_MODE | LOCK_
   3. Verify that only 1 pod executes while all other pods skip gracefully.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Single-statement Atomic Lock & Execute Pattern:
 BEGIN;
 
@@ -905,7 +905,7 @@ COMMIT;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Pod 1:
 lock_acquired: true -> Processing nightly billing for 45,000 invoices...
 -- Pod 2 (Started simultaneously at midnight):
@@ -942,7 +942,7 @@ Zero lock contention, Zero database table bloat.
   3. Verify execution plan utilizes single-pass WindowAgg without Cartesian joining.
 
 - **Sample Code:**
-```sql`
+```sql
 WITH RankedRepSales AS (
     SELECT 
         rep_id,
@@ -961,7 +961,7 @@ ORDER BY dept_id, sales_rank;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 dept_id | sales_rank | rep_id | total_sales
 --------+------------+--------+-------------
 Finance |          1 |    108 |   950000.00
@@ -1001,7 +1001,7 @@ Sales   |          3 |    201 |   910000.00
   3. Validate sub-second execution with zero temporary file creation.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Production Optimized Rolling Moving Average:
 SELECT 
     account_id,
@@ -1017,7 +1017,7 @@ FROM account_transactions;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- With default RANGE framing:
 Execution Time: 74,820.10 ms (Buffers: temp written=48,200 kB)
 
@@ -1054,7 +1054,7 @@ Execution Time: 1,240.50 ms (60x faster!)
   3. Enforce max recursion depth to guarantee deterministic termination.
 
 - **Sample Code:**
-```sql`
+```sql
 CREATE TABLE employees (
     employee_id INT PRIMARY KEY,
     name VARCHAR(64) NOT NULL,
@@ -1093,7 +1093,7 @@ FROM OrgHierarchy;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 employee_id | name        | manager_id | depth | traversal_path
 ------------+-------------+------------+-------+---------------------
           1 | CEO Sarah   |       null |     1 | {1}
@@ -1132,7 +1132,7 @@ Recursion safely terminated even in the presence of circular references.
   3. Execute query filtering on date and verify `EXPLAIN` confirms 100% partition pruning.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Partitioned Parent Table:
 CREATE TABLE audit_logs (
     log_id BIGINT NOT NULL,
@@ -1152,7 +1152,7 @@ CREATE TABLE audit_logs_2026_09 PARTITION OF audit_logs
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Query filtered by September 2026:
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT * FROM audit_logs 
@@ -1194,7 +1194,7 @@ Execution Time: 0.12 ms
   3. Add constraint using `NOT VALID` and validate in a separate non-locking step.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Step 1: Guard against queueing locks
 SET lock_timeout = '2000ms';
 SET statement_timeout = '0'; -- Allow long-running index build
@@ -1211,7 +1211,7 @@ ALTER TABLE users VALIDATE CONSTRAINT check_phone_length;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 SET
 CREATE INDEX CONCURRENTLY (Duration: 2 mins 14 secs, 0 write stalls)
 ALTER TABLE (Duration: 2.1 ms, lock released immediately)

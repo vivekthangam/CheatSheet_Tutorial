@@ -98,7 +98,7 @@ Spring Cache is not an in-memory cache itself; it is a **declarative abstraction
 
 ### 1. `@EnableCaching`
 Enables post-processing of caching annotations.
-```java`
+```java
 @Configuration
 @EnableCaching(mode = AdviceMode.PROXY, proxyTargetClass = true)
 public class CacheConfig {
@@ -108,7 +108,7 @@ public class CacheConfig {
 
 ### 2. `@Cacheable`
 Checks cache before invoking method. If found, returns cached value; if not, executes method and caches result.
-```java`
+```java
 @Service
 public class ProductService {
 
@@ -134,7 +134,7 @@ When `sync = true`, Spring Cache synchronizes concurrent threads on the **underl
 
 ### 3. `@CachePut`
 Always executes the method body and updates the cache with the returned result. Used for update/mutation APIs:
-```java`
+```java
 @CachePut(cacheNames = "products", key = "#productDto.sku")
 public ProductDto updateProduct(ProductDto productDto) {
     Product entity = productRepository.save(ProductMapper.toEntity(productDto));
@@ -144,7 +144,7 @@ public ProductDto updateProduct(ProductDto productDto) {
 
 ### 4. `@CacheEvict`
 Removes one or all entries from the cache.
-```java`
+```java
 // Evict specific key after successful database deletion
 @CacheEvict(cacheNames = "products", key = "#sku")
 public void deleteProduct(String sku) {
@@ -161,7 +161,7 @@ public void reloadMasterCatalog() {
 
 ### 5. `@Caching`
 Combines multiple caching operations across different caches:
-```java`
+```java
 @Caching(
     put = {
         @CachePut(cacheNames = "products", key = "#product.sku"),
@@ -178,7 +178,7 @@ public ProductDto saveProduct(ProductDto product) {
 
 ### 6. `@CacheConfig`
 Class-level annotation declaring common cache names, key generators, or cache managers for all methods in the class:
-```java`
+```java
 @Service
 @CacheConfig(cacheNames = "user_profiles", cacheManager = "caffeineCacheManager")
 public class UserProfileService {
@@ -201,7 +201,7 @@ Spring's default `SimpleKeyGenerator` generates keys based on method parameters:
 > **Fatal Collision**: If two methods share the same cache name (e.g. `findById(Long id)` and `deleteById(Long id)`), calling them with the same parameter targets the same cache entry! Furthermore, objects without proper `hashCode()` and `equals()` implementation fail cache lookups.
 
 ### Bulletproof Custom `KeyGenerator`
-```java`
+```java
 @Component("enterpriseKeyGenerator")
 public class EnterpriseKeyGenerator implements KeyGenerator {
 
@@ -236,7 +236,7 @@ public class EnterpriseKeyGenerator implements KeyGenerator {
 
 In multi-tenant SaaS environments, different tenants require isolated cache regions:
 
-```java`
+```java
 public class TenantAwareCacheResolver implements CacheResolver {
 
     private final CacheManager cacheManager;
@@ -308,7 +308,7 @@ Caffeine uses Ben Manes' **W-TinyLFU** algorithm:
 
 ## 2.3 Production Caffeine Configuration in Spring Boot
 
-```java`
+```java
 @Configuration
 @EnableCaching
 public class CaffeineCacheConfig {
@@ -400,7 +400,7 @@ The serialization strategy is the #1 source of production CVEs, CPU bottlenecks,
 
 ### Production Spring Boot `RedisCacheManager` Blueprint:
 
-```java`
+```java
 @Configuration
 @EnableCaching
 public class RedisCacheConfig {
@@ -500,7 +500,7 @@ When JVM Instance 1 mutates an entity, its L1 cache and the L2 Redis cache are u
 
 ### Production L1 Invalidation Subscriber:
 
-```java`
+```java
 @Component
 public class CacheInvalidationSubscriber implements MessageListener {
 
@@ -550,7 +550,7 @@ public class CacheInvalidationSubscriber implements MessageListener {
 - **Symptom:** At 00:00:00 UTC, Redis memory dropped abruptly. Seconds later, all database connection pools were exhausted. Database CPU surged to 100%, and HTTP 504 Gateway Timeouts cascaded across all services.
 - **Root Cause:**A marketing cron job inserted 2,000,000 product catalog entries at 20:00 with a fixed TTL of exactly 4 hours (`TTL = 14400s`). At exactly 00:00:00, all 2,000,000 keys expired at the**exact same millisecond**! Hundreds of thousands of concurrent client requests missed cache simultaneously and hit the PostgreSQL database.
 - **The Fix (Jittered TTL)**:
-  ```java`
+  ```java
   public Duration calculateJitteredTtl(Duration baseTtl, int maxJitterSeconds) {
       int jitter = ThreadLocalRandom.current().nextInt(0, maxJitterSeconds);
       return baseTtl.plusSeconds(jitter);
@@ -578,7 +578,7 @@ public class CacheInvalidationSubscriber implements MessageListener {
 - **Root Cause:** An attacker generated millions of HTTP requests with random non-existent account IDs (`/api/v1/accounts/f81d4fae-7dec-11d0-a765-...`). Because the IDs did not exist in the database, the service returned `null` and cached nothing. Every single request bypassed the cache and hit the database directly (**Cache Penetration**).
 - **The Fix (Bloom Filter + Null Value Caching)**:
   1. Cached `null` values with a short TTL (30 seconds):
-     ```java`
+     ```java
      @Cacheable(cacheNames = "accounts", key = "#id") // Spring caches NullValue wrapper
      ```
   1. Placed a **Guava / Redis Bloom Filter** at the gateway. If `bloomFilter.mightContain(id) == false`, rejected the request immediately with HTTP 404 without querying cache or database!
@@ -603,7 +603,7 @@ public class CacheInvalidationSubscriber implements MessageListener {
 - **System:** Banking Account Transfer Service.
 - **Symptom:** Account balances displayed stale pre-transfer numbers intermittently after successful fund transfers.
 - **Root Cause:**
-  ```java`
+  ```java
   @Transactional
   public void transferFunds(Long accountId, BigDecimal amount) {
       accountRepository.debit(accountId, amount);
@@ -618,7 +618,7 @@ public class CacheInvalidationSubscriber implements MessageListener {
   4. Thread A's transaction finally commits.
   5. The cache now permanently stores the STALE pre-transfer balance!
 - **The Fix (Transaction Synchronization)**:
-  ```java`
+  ```java
   TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
       @Override
       public void afterCommit() {
@@ -633,7 +633,7 @@ public class CacheInvalidationSubscriber implements MessageListener {
 # TRACK 6: BEGINNER ANTI-PATTERNS & FATAL ENGINEERING TRAPS
 ## ❌ Anti-Pattern 1: Mutating Cached Objects In-Place
 ### ❌ Anti-Pattern 1: Mutating Cached Objects In-Place
-```java`
+```java
 // ❌ FATAL BUG: In-memory cache stores direct object references!
 UserDto user = userService.getCachedUser(100L);
 user.setRole("TEMP_ADMIN"); // Corrupts the cached object in heap for ALL other users!
@@ -643,7 +643,7 @@ public record UserDto(Long id, String username, Set<String> roles) implements Se
 ```
 
 ### ❌ Anti-Pattern 2: Unbounded In-Memory Caches Causing JVM OOM
-```java`
+```java
 // ❌ FATAL BUG: Map grows indefinitely with unique keys until heap crashes
 private final Map<String, Object> cache = new ConcurrentHashMap<>();
 
@@ -652,7 +652,7 @@ Caffeine.newBuilder().maximumSize(50_000).expireAfterWrite(Duration.ofMinutes(10
 ```
 
 ### ❌ Anti-Pattern 3: Caching Stale Data via "Update Cache, Then Update DB"
-```java`
+```java
 // ❌ FATAL BUG: If database update fails, cache contains phantom data!
 cache.put(key, newEntity);
 database.update(newEntity); // Throws DataIntegrityViolationException! Cache is now corrupted!
@@ -663,7 +663,7 @@ cache.evict(key);
 ```
 
 ### ❌ Anti-Pattern 4: Using Default Java Serialization in Distributed Redis
-```java`
+```java
 // ❌ FATAL BUG: Deploying a new JAR with an updated class file produces:
 // java.io.InvalidClassException: local class incompatible: stream classdesc serialVersionUID = ...
 // Causes 100% of cache reads to throw exceptions on rollout!

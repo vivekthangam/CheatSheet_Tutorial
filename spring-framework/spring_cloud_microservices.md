@@ -106,7 +106,7 @@ Before decomposing architectures into distributed microservices, engineers must 
 ## 3. Beginner Code Walkthrough: Resilient Microservice Client
 
 ### 3.1 Declarative OpenFeign Client with Circuit Breaker Fallback
-```java`
+```java
 package com.example.cloud.client;
 
 import org.springframework.cloud.openfeign.FeignClient;
@@ -196,7 +196,7 @@ class PaymentFallback implements PaymentClient {
 
 ## 2.1 Spring Cloud Gateway: Advanced Route Predicates & Token Relay
 
-```yaml`
+```yaml
 # application.yml
 spring:
   cloud:
@@ -234,7 +234,7 @@ spring:
 | **Rate Limiter**|**Token Bucket**           | Call rate exceeds limit per refresh period                | Regulates request cadence to protect downstream dependencies from overload                | Blocks or fails fast with `RequestNotPermitted`.                                                  |
 | **Time Limiter**|**Future / Mono Timeout**  | Execution exceeds deadline (e.g. 2000ms)                  | Cancels downstream async task, releases thread back to pool                               | Emits `TimeoutException` and invokes fallback.                                                    |
 
-```yaml`
+```yaml
 # application.yml
 resilience4j:
   circuitbreaker:
@@ -251,7 +251,7 @@ resilience4j:
         automaticTransitionFromOpenToHalfOpenEnabled: true
 ```
 
-```java`
+```java
 package com.example.cloud.service;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
@@ -284,7 +284,7 @@ public class OrderProcessingService {
 
 ## 2.3 Distributed Tracing Configuration (Micrometer + OpenTelemetry + Zipkin)
 
-```xml`
+```xml
 <!-- pom.xml -->
 <dependency>
     <groupId>io.micrometer</groupId>
@@ -296,7 +296,7 @@ public class OrderProcessingService {
 </dependency>
 ```
 
-```yaml`
+```yaml
 # application.yml
 management:
   tracing:

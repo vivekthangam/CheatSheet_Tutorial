@@ -57,7 +57,7 @@ In Java, every class ultimately derives from `java.lang.Object`. The methods dec
 
 #### Production Code Showcase: Bulletproof Domain Entity Identity Implementation
 
-```java`
+```java
 package com.vortex.core.identity;
 
 import java.util.Objects;
@@ -132,7 +132,7 @@ The SCP is an internal HotSpot C++ hashtable (`StringTable`) residing in the Jav
 * **Follow-Up Trap**: *"If two objects have the same hashCode, are they guaranteed to be equal?"*
   * **Winning Answer**: No. A hash function maps an infinite domain of object states to a finite 32-bit integer ($2^{32}$). Multiple unequal objects can map to the exact same bucket (**Hash Collision**). In `HashMap`, collisions form a linked list or red-black tree, where `equals()` is used as the secondary discriminator.
 * **Production Code**:
-```java`
+```java
 // Execution Steps: 1. Put user in map. 2. Fetch with logically equal user.
 User u1 = new User("usr_100");
 User u2 = new User("usr_100");
@@ -568,7 +568,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
   * For primitive types: The actual binary numeric value is copied to the parameter.
   * For reference types: The **memory address reference pointer is copied by value**!
   * **Proof Code**:
-    ```java`
+    ```java
     public static void swap(User a, User b) {
         User temp = a;
         a = b;
@@ -593,7 +593,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests garbage collection churn and nanosecond performance profiling.
 * **Standout Answer**:
   Consider this loop:
-  ```java`
+  ```java
   Long sum = 0L; // Wrapper Long, not primitive long!
   for (long i = 0; i < Integer.MAX_VALUE; i++) {
       sum += i; // Desugars to: sum = Long.valueOf(sum.longValue() + i);
@@ -609,7 +609,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests compiler desugaring traps.
 * **Standout Answer**:
   When a wrapper object is evaluated in a context requiring a primitive, the compiler silently injects a call to `intValue()`, `booleanValue()`, etc.
-  ```java`
+  ```java
   Boolean flag = null;
   if (flag) { ... } // Desugars to: if (flag.booleanValue()) -> Throws NPE!
   ```
@@ -665,7 +665,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests precision and scale in mathematical comparisons.
 * **Standout Answer**:
   `BigDecimal.equals()` compares both **numerical value AND scale**:
-  ```java`
+  ```java
   BigDecimal a = new BigDecimal("2.0");  // Scale = 1
   BigDecimal b = new BigDecimal("2.00"); // Scale = 2
   System.out.println(a.equals(b));       // FALSE! Scales differ!
@@ -824,7 +824,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests generics type erasure interaction with polymorphism.
 * **Standout Answer**:
   Consider:
-  ```java`
+  ```java
   public class Node<T> { public void set(T val) {} }
   public class StringNode extends Node<String> {
       @Override public void set(String val) {}
@@ -833,7 +833,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
   Due to type erasure, `Node.set` compiles to `set(Object)`.
   In `StringNode`, the method is `set(String)`. In bytecode, their parameter descriptors differ (`(Ljava/lang/Object;)V` vs `(Ljava/lang/String;)V`), which would break polymorphism!
   * **The Compiler Solution**: `javac` generates a synthetic **Bridge Method**:
-    ```text`
+    ```text
     public void set(Object val) { // Synthetic Bridge!
         this.set((String) val);   // Casts and delegates to real method!
     }
@@ -845,7 +845,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests covariant return types and bridge method generation.
 * **Standout Answer**:
   **Yes, provided the new return type is a subtype of the original return type.** (Introduced in Java 5).
-  ```java`
+  ```java
   class Base { public Shape get() { return new Shape(); } }
   class Sub extends Base { @Override public Circle get() { return new Circle(); } }
   ```
@@ -1010,7 +1010,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests modern record validation patterns.
 * **Standout Answer**:
   A **Compact Constructor** omits parameter lists and field assignments:
-  ```java`
+  ```java
   public record User(String email, int age) {
       public User { // No parameter list!
           Objects.requireNonNull(email, "Email required");
@@ -1141,7 +1141,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
   A `sealed` interface restricts which classes can implement it using the `permits` clause:
   `public sealed interface Shape permits Circle, Rectangle {}`.
   * **Compiler Exhaustiveness**: In a `switch` pattern matching expression:
-    ```java`
+    ```java
     return switch (shape) {
         case Circle c -> Math.PI * c.radius() * c.radius();
         case Rectangle r -> r.width() * r.height();
@@ -1166,7 +1166,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Standout Answer**:
   Introduced in Java 21 (JEP 441):
   Allows `switch` expressions to match types, bind variables, and evaluate boolean guards (`when`) directly:
-  ```java`
+  ```java
   static String format(Object obj) {
       return switch (obj) {
           case Integer i -> "Int: " + i;
@@ -1184,7 +1184,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests JEP 440 Record Patterns.
 * **Standout Answer**:
   Allows deconstructing a record's components directly inside `instanceof` or `switch`:
-  ```java`
+  ```java
   public record Point(int x, int y) {}
 
   if (obj instanceof Point(int x, int y)) {
@@ -1215,7 +1215,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
   2. **Sub-interfaces Win Over Super-interfaces**: If interface `B extends A`, and both declare default method `m()`, interface `B`'s implementation is chosen.
   3. **Explicit Disambiguation Required**: If two unrelated interfaces (`InterfaceA` and `InterfaceB`) provide identical signatures, the compiler throws a compile-time error: `duplicate default methods named ... with the parameters (...) and (...) are inherited from types InterfaceA and InterfaceB`.
   The developer must explicitly override the method in the implementing class and disambiguate using super-qualifier syntax:
-  ```java`
+  ```java
   public class PaymentProcessor implements CreditCardGateway, CryptoGateway {
       @Override
       public void authorize(BigDecimal amount) {
@@ -1239,7 +1239,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Standout Answer**:
   Java 8 introduced `default` and `static` methods in interfaces. As default methods grew complex, multiple default methods frequently duplicated helper logic. Prior to Java 9, the only way to share code was creating another default method (which leaked internal helper implementation into the public API) or an external package-private utility class.
   Java 9 introduced `private` and `private static` interface methods to allow internal code reuse within the interface without exposing implementation details to implementing classes or callers:
-  ```java`
+  ```java
   public interface ResilientChannel {
       default void send(byte[] payload) {
           validateAndLog(payload);
@@ -1271,7 +1271,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Standout Answer**:
   A functional interface must contain **exactly one abstract method** (SAM).
   However, declaring abstract methods that match public methods of `java.lang.Object` (e.g., `boolean equals(Object obj)`, `int hashCode()`, `String toString()`) **does NOT count** toward the abstract method count!
-  ```java`
+  ```java
   @FunctionalInterface
   public interface OrderValidator {
       boolean validate(Order order); // Exactly 1 abstract method!
@@ -1337,7 +1337,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Standout Answer**:
   * **Default methods ARE inherited** by implementing classes and sub-interfaces. They participate in polymorphic dispatch and can be invoked on instance references.
   * **Static methods in interfaces ARE NOT inherited** by implementing classes or sub-interfaces!
-  ```java`
+  ```java
   public interface MathOperations {
       static int add(int a, int b) { return a + b; }
   }
@@ -1355,7 +1355,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests API evolution and collection framework internals.
 * **Standout Answer**:
   The default `Iterable.forEach(Consumer<? super T> action)` is implemented as:
-  ```java`
+  ```java
   default void forEach(Consumer<? super T> action) {
       Objects.requireNonNull(action);
       for (T t : this) {
@@ -1380,7 +1380,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Standout Answer**:
   Prior to Java 9, invoking a default method from an `InvocationHandler` was notoriously difficult because `Method.invoke(proxy, args)` resulted in infinite recursion.
   In modern Java (Java 9+), developers use `MethodHandles.lookup()` or `InvocationHandler.invokeDefault(proxy, method, args)` (introduced in Java 16):
-  ```java`
+  ```java
   public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
       if (method.isDefault()) {
           return InvocationHandler.invokeDefault(proxy, method, args);
@@ -1403,7 +1403,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests interface inheritance mechanics.
 * **Standout Answer**:
   A sub-interface can deliberately remove a default implementation and force downstream implementing classes to provide an explicit implementation by re-declaring the method as abstract:
-  ```java`
+  ```java
   public interface Worker {
       default void work() { System.out.println("Generic work"); }
   }
@@ -1452,7 +1452,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests advanced generics combined with fluent interface design.
 * **Standout Answer**:
   CRTP enables fluent builder interfaces to return the concrete subtype rather than the base interface:
-  ```java`
+  ```java
   public interface FluentBuilder<T extends FluentBuilder<T>> {
       T withCorrelationId(String id);
   }
@@ -1488,7 +1488,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests Gang of Four design pattern implementation in robust OOP.
 * **Standout Answer**:
   The base abstract class defines the invariant skeletal algorithm as a `final` method and exposes abstract or non-final hooks for variable steps:
-  ```java`
+  ```java
   public abstract class DataExporter {
       // Invariant algorithm skeleton: cannot be overridden!
       public final void export(Path destination) {
@@ -1530,7 +1530,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests open-close extensibility within closed hierarchies.
 * **Standout Answer**:
   `non-sealed` opens that specific branch of the hierarchy to arbitrary extension by unknown subclasses, while keeping the parent sealed:
-  ```java`
+  ```java
   public sealed interface Shape permits Circle, Polygon {}
   public final class Circle implements Shape {}
   public non-sealed class Polygon implements Shape {} // Open for extension!
@@ -1543,7 +1543,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests compile-time exhaustiveness checking (Java 21).
 * **Standout Answer**:
   Because the compiler knows the entire set of permitted subtypes at compile time, it can verify exhaustive coverage:
-  ```java`
+  ```java
   public sealed interface Command permits Start, Stop, Pause {}
 
   String handle(Command cmd) {
@@ -1563,7 +1563,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests JEP 395 Record constructor idioms.
 * **Standout Answer**:
   * **Canonical Constructor**: Declares the full parameter list matching the record components and assigns them:
-    ```java`
+    ```java
     public record Money(BigDecimal amount, Currency currency) {
         public Money(BigDecimal amount, Currency currency) {
             this.amount = amount.setScale(2, RoundingMode.HALF_UP);
@@ -1572,7 +1572,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
     }
     ```
   * **Compact Constructor**: Omits parameter list and explicit field assignment. Used purely for validation and normalization:
-    ```java`
+    ```java
     public record Money(BigDecimal amount, Currency currency) {
         public Money {
             Objects.requireNonNull(amount);
@@ -1605,7 +1605,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests advanced pattern matching and JEP 440/441 syntax.
 * **Standout Answer**:
   A record pattern unpacks the record's components, and a guarded `when` clause applies conditional filtering:
-  ```java`
+  ```java
   public record Transaction(String id, BigDecimal amount, boolean international) {}
 
   String route(Transaction tx) {
@@ -1625,7 +1625,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Standout Answer**:
   Records are only **shallowly immutable**. Their component fields are `private final`, meaning references cannot be reassigned. However, if a record component is a mutable object (e.g., `java.util.Date`, `ArrayList`, `int[]`), callers can mutate the internal state of that object!
   **Remedy**: Use defensive copying in the compact constructor and override accessors to return unmodifiable views:
-  ```java`
+  ```java
   public record UserGroup(String name, List<String> members) {
       public UserGroup {
           members = List.copyOf(members); // Deeply defensive copy!
@@ -1647,7 +1647,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests modern Java evolution (JEP 456).
 * **Standout Answer**:
   The unnamed variable/pattern `_` allows ignoring unused components in record patterns, catches, and lambdas without generating compiler warnings:
-  ```java`
+  ```java
   if (obj instanceof Order(UUID id, _, _)) {
       System.out.println("Processing order: " + id); // Customer and Items omitted!
   }
@@ -1666,7 +1666,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests object construction order and partial initialization traps.
 * **Standout Answer**:
   In Java, superclass constructors execute **before** subclass instance field initializers!
-  ```java`
+  ```java
   public abstract class BaseWidget {
       public BaseWidget() {
           init(); // ⚠️ ANTI-PATTERN!
@@ -1695,7 +1695,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests practical Java 16+ idioms for intermediate processing.
 * **Standout Answer**:
   Prior to Java 16, multi-stage stream operations requiring composite intermediate state required heavyweight POJO classes, `Map.Entry`, or untyped `Object[]`. Java 16 allows declaring **local records** inside method bodies:
-  ```java`
+  ```java
   public List<CustomerSpend> getTopSpenders(List<Order> orders) {
       record CustomerTotal(Customer customer, BigDecimal sum) {}
 
@@ -1730,7 +1730,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests compiler scoping rules for pattern variables.
 * **Standout Answer**:
   Pattern variables use **flow scoping**—they are in scope only on code paths where the pattern is guaranteed to have matched:
-  ```java`
+  ```java
   if (!(obj instanceof String s)) {
       // s is NOT in scope here!
       return;
@@ -1758,7 +1758,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests internal bytecode structure of complex enums.
 * **Standout Answer**:
   When an enum declares an abstract method and overrides it per constant:
-  ```java`
+  ```java
   public enum Operation {
       PLUS { public double apply(double x, double y) { return x + y; } },
       MINUS { public double apply(double x, double y) { return x - y; } };
@@ -1794,7 +1794,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 #### ❓ Scenario 145: How does the Bill Pugh Singleton (Initialization-on-demand Holder) work without `synchronized`?
 * **Interviewer Evaluation**: Tests understanding of the Java Language Specification class initialization guarantees.
 * **Standout Answer**:
-  ```java`
+  ```java
   public class ConnectionManager {
       private ConnectionManager() {}
 
@@ -1863,7 +1863,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests enum architectural patterns for extensible business rules.
 * **Standout Answer**:
   Use nested Strategy Enums (Effective Java Item 34):
-  ```java`
+  ```java
   public enum PayrollDay {
       MONDAY(PayType.WEEKDAY), FRIDAY(PayType.WEEKDAY), SUNDAY(PayType.WEEKEND);
 
@@ -1920,7 +1920,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests classic serialization hooks.
 * **Standout Answer**:
   Implement the `readResolve()` hook:
-  ```java`
+  ```java
   public class LegacySingleton implements Serializable {
       private static final LegacySingleton INSTANCE = new LegacySingleton();
       private LegacySingleton() {}
@@ -1974,7 +1974,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests TOCTOU vulnerability avoidance in concurrent security.
 * **Standout Answer**:
   If you validate an argument before copying it:
-  ```java`
+  ```java
   public Period(Date start, Date end) {
       if (start.after(end)) throw new IllegalArgumentException(); // 1. Check
       // ⚠️ Vulnerability window! Another thread can mutate 'start' HERE!
@@ -1984,7 +1984,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
   ```
   Another thread possessing a reference to `start` can mutate it between the check and the copy!
   **Rule**: Always **copy first, then validate the copy**:
-  ```java`
+  ```java
   public Period(Date start, Date end) {
       this.start = new Date(start.getTime()); // Copy first!
       this.end = new Date(end.getTime());
@@ -2006,7 +2006,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests type-safe API design preventing runtime construction errors.
 * **Standout Answer**:
   Step Builders use a chain of interfaces where each step returns the interface for the next mandatory step:
-  ```java`
+  ```java
   public interface OrderSteps {
       interface CustomerStep { ItemStep customer(String c); }
       interface ItemStep { BuildStep item(String item); }
@@ -2059,7 +2059,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests defensive copying of array references.
 * **Standout Answer**:
   Arrays are always mutable! Storing an array parameter directly or returning an internal array allows callers to overwrite elements:
-  ```java`
+  ```java
   public class SecureVault {
       private final byte[] key;
       public SecureVault(byte[] key) {
@@ -2112,7 +2112,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests deep copy architecture.
 * **Standout Answer**:
   Using **Copy Constructors**or**Static Copy Factories**:
-  ```java`
+  ```java
   public class Engine {
       public Engine(Engine other) {
           this.horsepower = other.horsepower;
@@ -2179,7 +2179,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 * **Interviewer Evaluation**: Tests garbage collection churn and performance optimization.
 * **Standout Answer**:
   Auto-boxing primitives inside loops allocates millions of short-lived wrapper objects on the heap:
-  ```java`
+  ```java
   Long sum = 0L; // 💥 Allocates a new Long on every iteration!
   for (long i = 0; i < Integer.MAX_VALUE; i++) {
       sum += i;
@@ -2377,7 +2377,7 @@ System.out.println("Lookup: " + map.get(u2)); // Returns "SESSION_ACTIVE" ONLY i
 ### Verification and Execution Runbook
 
 To compile and verify all scenario code samples in modern Java:
-```bash`
+```bash
 # Compile with preview features enabled (if testing latest JDK pattern features)
 javac --enable-preview --release 21 *.java
 

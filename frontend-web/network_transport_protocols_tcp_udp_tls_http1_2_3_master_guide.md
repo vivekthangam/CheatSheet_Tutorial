@@ -154,7 +154,7 @@ A UDP packet consists of an **8-byte header** followed by the raw data payload:
 
 ## 1.4 Complete Runnable UDP Server & Client (TypeScript / Node.js)
 
-```typescript`
+```typescript
 import dgram from 'dgram';
 
 // ==========================================
@@ -332,7 +332,7 @@ A standard TCP packet header is **20 to 60 bytes** (20 bytes fixed + up to 40 by
 
 ## 2.5 Complete Runnable TCP Server & Client (TypeScript / Node.js)
 
-```typescript`
+```typescript
 import net from 'net';
 
 // ==========================================
@@ -456,7 +456,7 @@ In standard TLS, only the **server**proves its identity to the client via a cert
 
 HTTP/1.1 is a **human-readable plaintext ASCII protocol**:
 
-```http`
+```http
 GET /api/v1/orders HTTP/1.1
 Host: api.enterprise.com
 User-Agent: Mozilla/5.0
@@ -467,7 +467,7 @@ Connection: keep-alive
 
 Server Response:
 
-```http`
+```http
 HTTP/1.1 200 OK
 Content-Type: application/json
 Transfer-Encoding: chunked

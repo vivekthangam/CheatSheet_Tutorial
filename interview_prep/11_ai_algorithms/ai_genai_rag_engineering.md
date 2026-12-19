@@ -40,7 +40,7 @@ The core computational engine of modern LLMs (GPT-4, Llama 3, Claude 3) is the D
 2. **Computational Complexity**:
    - $Q K^T$ matrix multiplication requires $O(N^2 \cdot d\_k)$ compute and $O(N^2)$ memory to store the attention matrix. For 128k context windows, naive attention requires tens of gigabytes of VRAM just for the attention score matrix.
 
-```python`
+```python
 import torch
 import torch.nn.functional as F
 
@@ -180,7 +180,7 @@ Fine-tuning all billions of parameters is computationally prohibitive.
   2. Double Quantization (quantizes the quantization constants, saving 0.37 bits/param).
   3. Paged Optimizers prevent VRAM allocation spikes during gradient checkpointing. Allows fine-tuning a 70B model on a single 48GB GPU (e.g., A6000).
 
-```python`
+```python
 from peft import LoraConfig, get_peft_model
 from transformers import AutoModelForCausalLM
 
@@ -279,7 +279,7 @@ Traditional approaches rely on prompting the model to output JSON and re-trying 
 3. Tokens violating the grammar have their logits set to $-\infty$ (logit masking).
 4. Guarantees 100% syntactically valid JSON output on the very first pass with zero parse errors.
 
-```python`
+```python
 # Conceptual Logit Masking Step in Outlines / SGLang:
 def apply_grammar_mask(logits, current_fsm_state, fsm):
     allowed_token_ids = fsm.get_valid_next_tokens(current_fsm_state)
@@ -401,7 +401,7 @@ Dense search and BM25 search produce raw scores on completely different scales (
   $$\text{RRF\_Score}(d \in D) = \sum\_{m \in M} \frac{1}{k + r\_m(d)}$$
   Where $M$ is the set of retrieval systems (e.g., BM25 and Vector), $r\_m(d)$ is the rank position of document $d$ in system $m$, and $k$ is a smoothing constant (typically $k=60$).
 
-```python`
+```python
 def reciprocal_rank_fusion(ranked_lists, k=60):
     rrf_scores = {}
     for system_results in ranked_lists:
@@ -628,7 +628,7 @@ Traditional linear chains (LangChain) fail for complex workflows. Modern archite
 - **Edges**: Deterministic or conditional transitions routing between nodes based on state values.
 - **Human-in-the-Loop**: The graph can pause execution at designated interruption nodes, serialize state to PostgreSQL/Redis checkpoints, await human approval via API, and resume execution.
 
-```python`
+```python
 from typing import TypedDict, Annotated, List
 import operator
 from langgraph.graph import StateGraph, END
@@ -677,7 +677,7 @@ How OpenAI / Anthropic / Gemini function calling works under the hood:
 3. When the LLM decides to call a tool, it outputs a special delimiter token (e.g., `<tool_call>`), followed by raw JSON matching the schema, and stops generating (`finish_reason = "tool_calls"`).
 4. The client application intercepts the response, deserializes the JSON arguments, executes the local Python/Go function, and appends a `tool` role message containing the function return value back to the conversation.
 
-```json`
+```json
 {
   "name": "execute_database_query",
   "description": "Executes read-only SQL queries against the analytics database",
@@ -833,7 +833,7 @@ Standard key-value caching (Redis) requires exact string matches (`hash(query)`)
 Waiting for an entire 500-word response to generate takes 10-15 seconds. Streaming delivers tokens as they are sampled:
 - **Server-Sent Events (SSE)**: Preferred standard for LLM streaming. Unidirectional HTTP/2 stream with `Content-Type: text/event-stream`.
 - **Payload Format**:
-  ```http`
+  ```http
   HTTP/1.1 200 OK
   Content-Type: text/event-stream
   Cache-Control: no-cache

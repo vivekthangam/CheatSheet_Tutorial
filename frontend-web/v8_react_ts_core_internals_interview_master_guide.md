@@ -78,8 +78,8 @@ Hardware CPU:         Transistors toggle electrical voltage (0s and 1s)
 
 Google Chrome and Node.js use V8. In 2024–2026, V8 does not just use one interpreter and one compiler; it uses a **4-tier execution pipeline**:
 
-```mermaid`
-flowchart TD
+```mermaid
+ flowchart LR
     JS[Source Code JS] --> Scanner[Scanner / Lexer]
     Scanner --> Parser[Parser]
     Parser --> AST[Abstract Syntax Tree AST]
@@ -120,7 +120,7 @@ flowchart TD
 
 ### The Problem: Why Dynamic Objects Are Slow
 In C++ or Java, an object's memory layout is known at compile time:
-```cpp`
+```cpp
 struct Point {
     int x; // Always offset +0 bytes
     int y; // Always offset +4 bytes
@@ -164,7 +164,7 @@ Map Transition Tree:
 
 ### The Golden Production Rule: Object Shape Consistency
 If you initialize properties in a different order:
-```javascript`
+```javascript
 const objA = {}; objA.x = 1; objA.y = 2; // Shape: M0 -> M1 -> M2
 const objB = {}; objB.y = 2; objB.x = 1; // Shape: M0 -> M3 -> M4
 ```
@@ -195,7 +195,7 @@ IC State Transitions:
 1. **Monomorphic (Fastest - 1 CPU cycle):**
    - V8 inspects the call site: Every object passed here has had `Map M2`.
    - V8 patches the machine code directly:
-     ```assembly`
+     ```assembly
      cmp [rax + MapOffset], Map_M2  ; Verify shape matches M2
      jne bailout                    ; If not, jump to slow path
      mov rax, [rax + Offset_1]      ; Load price directly from offset!
@@ -240,7 +240,7 @@ When Old Generation fills up, V8 runs Major GC using **Tri-Color Marking**:
 - **Grey:** Visited object, but its referenced children have not been checked yet.
 - **Black:** Visited object and all its referenced children have been scanned. Reachable and safe.
 
-```mermaid`
+```mermaid
 flowchart LR
     Root[Roots: Window/Stack] --> BlackNode[Black Node: Scanned]
     BlackNode --> GreyNode[Grey Node: In Queue]
@@ -277,7 +277,7 @@ Single 16.6ms Browser Frame Lifecycle:
 - **Macrotasks (`setTimeout`, `setInterval`, `setImmediate`, I/O):**The browser picks**one single macrotask** from the queue, executes it, and then checks if it needs to render the screen.
 - **Microtasks (`Promise.then`, `queueMicrotask`):**When the call stack empties, the browser**DRAINS THE ENTIRE MICROTASK QUEUE TO ZERO** before yielding control to anything else.
 - If a microtask schedules another microtask:
-  ```javascript`
+  ```javascript
   function infiniteMicrotasks() {
     Promise.resolve().then(infiniteMicrotasks);
   }
@@ -316,7 +316,7 @@ Fiber is a virtual stack frame architecture. It transforms recursive rendering i
 
 A Fiber node is a plain JavaScript object representing a unit of work. Here is the exact internal anatomy from React's source code:
 
-```typescript`
+```typescript
 interface Fiber {
   // 1. DOM & Component Identity
   tag: WorkTag;              // 0: FunctionComponent, 1: ClassComponent, 5: HostComponent ('div')
@@ -399,7 +399,7 @@ React Double-Buffering Architecture:
 
 Reconciliation in React is strictly split into two phases with radically different execution rules:
 
-```mermaid`
+```mermaid
 flowchart TD
     Update[State Update Triggered] --> Phase1[PHASE 1: RENDER PHASE]
     subgraph Phase1 [Phase 1: Render Phase - Asynchronous & Interruptible]
@@ -439,7 +439,7 @@ Once rendering finishes, React enters the Commit Phase. **This cannot be interru
 
 React uses a **32-bit bitmask**called**Lanes** to represent task urgency:
 
-```text`
+```text
 32-bit Integer Lane Hierarchy:
 0b00000000000000000000000000000001 (Bit 0)  -> SyncLane (Discrete clicks, keydown, urgent)
 0b00000000000000000000000000000010 (Bit 1)  -> InputContinuousLane (Mouse drag, scrolling)
@@ -458,7 +458,7 @@ Checking or combining priorities is a single CPU instruction:
 ### Cooperative Time-Slicing via `MessageChannel`
 React does **not** use `setTimeout(fn, 0)` to yield because browsers clamp `setTimeout` to a 4ms minimum delay.
 Instead, React uses **`MessageChannel`**:
-```javascript`
+```javascript
 const channel = new MessageChannel();
 channel.port1.onmessage = function performWorkUntilDeadline() {
   const currentTime = performance.now();
@@ -524,7 +524,7 @@ If Hook 2 is inside an `if (condition)` that evaluated to `false` on re-render:
 
 TypeScript does not exist at runtime. Every interface, type alias, generic argument, and type assertion is **100% erased** by the emitter.
 
-```mermaid`
+```mermaid
 flowchart LR
     Source[.ts Source Code] --> Scanner[1. Scanner]
     Scanner -->|Tokens| Parser[2. Parser]
@@ -566,7 +566,7 @@ How does a generic container `F<T>` behave?
 
 TypeScript's type system is a pure, functional, **Turing-complete programming language** evaluated at compile time.
 
-```typescript`
+```typescript
 // Pattern Matching with infer: Extracting Array Element Type
 type ElementOf<T> = T extends (infer Item)[] ? Item : T;
 
@@ -608,7 +608,7 @@ Each instantiation allocates `Type` and `RelationCache` objects in Node.js memor
   - Once an array transitions to `PACKED_DOUBLE`, deleting the float or pushing integers **never transitions it back**. Every subsequent read incurs unboxing overhead.
 - **Tier-1 Staff Answer:** "V8 tracks array internal representation through an `ElementsKind` lattice. Pushing a float into an SMI array forces V8 to allocate a new heap backing store and re-tag the array as `PACKED_DOUBLE_ELEMENTS`. Because transition lattice paths in V8 are strictly unidirectional to keep transition checks $O(1)$, the array can never be demoted back to SMI, permanently disabling specialized integer JIT vectorization."
 
-```javascript`
+```javascript
 // Production Demonstration
 const arr = [1, 2, 3]; // ElementsKind: PACKED_SMI_ELEMENTS
 arr.push(4.5);          // PERMANENT TRANSITION: PACKED_DOUBLE_ELEMENTS
@@ -637,7 +637,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 - **The Trap:** Candidates believe: *"V8 garbage collects any variable that isn't referenced by that specific closure."*
 - **Engine Reality (The Lexical Scope Context Leak):**
   - In V8, closures in the same parent scope share a **single heap-allocated `Context` object**.
-  ```javascript`
+  ```javascript
   function createLeak() {
     const hugePayload = new Uint8Array(50_000_000); // 50 MB
     const smallCounter = 1;
@@ -809,7 +809,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 ### Q21: Why does passing an object literal directly to a function trigger an error, but passing it via a variable succeeds?
 - **The Trap:** Candidates think: *"TypeScript has a bug or treats variables more leniently."*
 - **Engine Reality (Excess Property Checks):**
-  ```typescript`
+  ```typescript
   interface Config { width: number; }
   function init(c: Config) {}
 
@@ -828,7 +828,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 - **Engine Reality:**
   - In type theory, mutable arrays must be **Invariant**. If `Dog extends Animal`, allowing `Dog[]` to be passed where `Animal[]` is expected allows someone to execute `animals.push(new Cat())`, corrupting the dog array with a cat!
   - TypeScript chose to make arrays **Covariant** for developer ergonomics:
-    ```typescript`
+    ```typescript
     const dogs: Dog[] = [new Dog()];
     const animals: Animal[] = dogs; // Allowed in TS!
     ```
@@ -861,7 +861,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 ### Q25: Why does TypeScript allow assigning a function with FEWER parameters to a callback expecting MORE parameters?
 - **The Trap:** Candidates think: *"Parameter contravariance should reject this."*
 - **Engine Reality:**
-  ```typescript`
+  ```typescript
   const numbers = [10, 20, 30];
   numbers.map(x => x * 2); // Function accepts 1 arg. But map passes (value, index, array)!
   ```
@@ -873,7 +873,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 
 ### Q26: How does the `satisfies` operator (TS 4.9+) prevent type widening compared to type annotations (`:`)?
 - **Engine Reality:**
-  ```typescript`
+  ```typescript
   type Colors = 'red' | 'blue' | 'green';
   // With Type Annotation: Widens to string | RGB!
   const themeA: Record<Colors, string | [number, number, number]> = {
@@ -899,7 +899,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 - **Engine Reality:**
   - TypeScript's structural type system treats `type UserId = string` and `type OrderId = string` as identical.
   - Attach a compile-time-only brand tag using `unique symbol`:
-  ```typescript`
+  ```typescript
   declare const BrandTag: unique symbol;
   type Brand<T, B extends string> = T & { readonly [BrandTag]: B };
 
@@ -921,7 +921,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
   2. Numeric enums are not type-safe: `let s: Status = 9999` compiles without error.
   3. **`const enum`** inlines values, but breaks single-file transpilers under `--isolatedModules` (Babel, SWC, Vite).
   - **The Production Fix:** Use Plain Objects with `as const`:
-    ```typescript`
+    ```typescript
     export const UserRole = { ADMIN: 'ADMIN', USER: 'USER' } as const;
     export type UserRole = (typeof UserRole)[keyof typeof UserRole];
     ```
@@ -938,7 +938,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 
 ### Q30: How does type narrowing get invalidated across asynchronous gaps (after `await`)?
 - **The Trap:** Candidates write:
-  ```typescript`
+  ```typescript
   let item: string | null = getItem();
   if (item !== null) {
     await fetch('/log');
@@ -955,7 +955,7 @@ arr.pop();              // Only contains [1, 2, 3], but remains PACKED_DOUBLE!
 
 ## 🎯 Verification & Master Summary
 
-```text`
+```text
 ================================================================================
 TIER-1 ARCHITECTURAL MASTER GUIDE: COMPLETE TRACK SUMMARY
 ================================================================================

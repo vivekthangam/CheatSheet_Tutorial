@@ -42,7 +42,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 
 ## 🏛️ Architectural Blueprint: The Core LLD Engineering Taxonomy
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph ClientTier["External Ingress & Traffic Management"]
         RateLimiter["Rate Limiting Engine<br/>Token Bucket / Sliding Window Log"]
@@ -104,7 +104,7 @@ flowchart TD
 * **Follow-Up Trap**: *"How do you prevent a scenario where a gate iterates through 10,000 occupied spots searching for an available spot on a full floor?"*
 * **Winning Answer**: Maintain an `AtomicInteger availableCount` per `SpotType` per `Floor`. Before traversing spots, the gate checks `if (floor.availableCount(type).decrementAndGet() < 0) { floor.availableCount(type).incrementAndGet(); return FULL; }`. If counter is zero, fail immediately in $O(1)$ without touching any spot objects.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.parkinglot;
 
 import java.time.Instant;
@@ -210,7 +210,7 @@ public final class ParkingLotManager {
 * **Follow-Up Trap**: *"How do you handle currency rounding to avoid losing fractions of a cent across millions of transactions?"*
 * **Winning Answer**: **Never use `double` or `float` for financial calculations!** Always store monetary values as 64-bit integer cents (`long amountCents`) or `BigDecimal` with explicit rounding modes (`RoundingMode.HALF_UP`).
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.parkinglot;
 
 import java.time.Duration;
@@ -263,7 +263,7 @@ public final class TieredHourlyFeeStrategy implements ParkingFeeStrategy {
 * **Follow-Up Trap**: *"How do you make the Token Bucket lock-free using `AtomicReference` CAS instead of `synchronized`?"*
 * **Winning Answer**: Package `(currentTokens, lastRefillTimestamp)` into an immutable record `BucketState`. In `allowRequest()`, read current state, compute new state, and execute `atomicState.compareAndSet(oldState, newState)` inside a CAS retry loop.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.ratelimiter;
 
 import java.util.concurrent.atomic.AtomicReference;
@@ -323,7 +323,7 @@ public final class LockFreeTokenBucket {
 * **Follow-Up Trap**: *"How do you implement a distributed Sliding Window in Redis atomically?"*
 * **Winning Answer**: Use a **Redis Lua Script**. Because Redis executes Lua scripts as a single atomic command, fetching the counters, computing the weighted average, and incrementing current window occurs without race conditions.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.ratelimiter;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -396,7 +396,7 @@ public final class SlidingWindowCounterRateLimiter {
 * **Follow-Up Trap**: *"Is the greedy Min-Cash-Flow algorithm guaranteed to produce the absolute theoretical minimum number of transactions?"*
 * **Winning Answer**: No. The absolute theoretical minimum is an **NP-Hard Subset-Sum Problem** (finding disjoint sub-groups of users whose balances sum to zero). The greedy $O(N \log N)$ algorithm is universally used in production because it solves 99.9% of real-world cases with optimal or near-optimal transactions without exponential runtime.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.splitwise;
 
 import java.util.*;
@@ -473,7 +473,7 @@ public final class DebtSimplificationEngine {
 * **Follow-Up Trap**: *"How should the elevator queue differentiate between an external hall call wanting to go UP vs an internal passenger wanting to go DOWN?"*
 * **Winning Answer**: Maintain **two separate priority sets per elevator**: `TreeSet<Integer> upStops` (sorted ascending) and `TreeSet<Integer> downStops` (sorted descending). When moving UP, only halt for external calls whose requested direction is ALSO `UP` or whose destination is on that floor.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.elevator;
 
 import java.util.TreeSet;
@@ -549,7 +549,7 @@ public final class ElevatorCar {
 * **Follow-Up Trap**: *"Why are dummy Head and Tail sentinel nodes crucial in the Doubly-Linked List implementation?"*
 * **Winning Answer**: Sentinels eliminate special-case edge handling for `null` checks when inserting at the head of an empty list or deleting the last remaining element. `head.next` and `tail.prev` are always non-null valid references.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.cache;
 
 import java.util.HashMap;
@@ -659,7 +659,7 @@ public final class HighPerformanceLruCache<K, V> {
 * **Follow-Up Trap**: *"What is the Cache Pollution problem in LFU, and how do modern systems mitigate it?"*
 * **Winning Answer**: In standard LFU, an item accessed 10,000 times during a morning flash sale accumulates a high frequency. Even if it is never accessed again, it occupies cache space for weeks because new items start with `freq = 1` and get evicted immediately. Production systems (like **Caffeine Cache**) use **Frequency Aging / Decay (TinyLFU)**, halving all counters periodically via a count-min sketch.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.cache;
 
 import java.util.*;
@@ -798,7 +798,7 @@ public final class HighPerformanceLfuCache<K, V> {
 * **Follow-Up Trap**: *"Why can't we use standard `UUID.randomUUID()` instead of Snowflake for database primary keys?"*
 * **Winning Answer**: `UUID.randomUUID()` generates UUID v4, which is completely random. Inserting random UUIDs into a B-Tree clustered index (like MySQL InnoDB or Postgres) causes severe **Index Fragmentation and Page Splitting**: every insert lands on a random leaf page, forcing disk I/O and collapsing write performance. Snowflake IDs are roughly monotonically increasing, appending sequentially to the rightmost B-Tree page with $0$ page fragmentation!
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.idgen;
 
 public final class TwitterSnowflakeIdGenerator {
@@ -902,7 +902,7 @@ public final class TwitterSnowflakeIdGenerator {
 * **Follow-Up Trap**: *"Why does UUID v7 solve the B-Tree index fragmentation problem that plagued UUID v4?"*
 * **Winning Answer**: The most significant 48 bits of UUID v7 contain the Unix timestamp in milliseconds. Because the timestamp increases monotonically, new records are inserted at the end of the B-Tree index pages, preserving spatial locality and eliminating page splits!
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.idgen;
 
 import java.nio.ByteBuffer;
@@ -960,7 +960,7 @@ public final class UuidV7Generator {
 * **Follow-Up Trap**: *"Why is calling `fileChannel.force(true)` on every single write a performance killer, and how do databases optimize it?"*
 * **Winning Answer**: An SSD `fsync` takes $0.5\text{--}2\text{ms}$, limiting throughput to only $\sim 500\text{ writes/sec}$. Production engines use **Group Commit**: multiple concurrent writing threads buffer their records into a shared queue, and a single thread calls `fileChannel.force()` once for the entire batch, boosting throughput to $100,000+\text{ writes/sec}$!
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.storage;
 
 import java.io.*;
@@ -1030,7 +1030,7 @@ public final class WriteAheadLog implements AutoCloseable {
 * **Follow-Up Trap**: *"How are deletions handled in an append-only LSM-Tree?"*
 * **Winning Answer**: Via **Tombstones**. Deletions cannot delete disk records in place. The engine writes a special `DELETE` marker (tombstone) into the MemTable. During subsequent background **Compaction**, older SSTables containing the obsolete key are merged with the tombstone, permanently purging the record.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.storage;
 
 import java.util.concurrent.ConcurrentSkipListMap;
@@ -1089,7 +1089,7 @@ public final class SimpleMemTable {
 * **Follow-Up Trap**: *"What happens if a task in `DelayQueue` throws an unhandled RuntimeException during execution?"*
 * **Winning Answer**: In standard thread pools, an unhandled exception causes the worker thread to terminate silently without notifying supervisors. Production task schedulers must wrap every execution in a `try-catch(Throwable t)` block and log to an error monitoring sink.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.scheduler;
 
 import java.time.Instant;
@@ -1168,7 +1168,7 @@ public final class PrecisionTaskScheduler {
 * **Follow-Up Trap**: *"Why are Redis Redlock algorithms controversial for strict linearizable task leases?"*
 * **Winning Answer**: As demonstrated by Martin Kleppmann, Redlock makes dangerous assumptions about synchronized physical clocks. Network delays, process pauses, and clock drift can cause two workers to believe they both hold the lock simultaneously. For strict correctness, use a consensus system with monotonic fencing tokens (ZooKeeper/Etcd/Raft) or a relational database with `SELECT ... FOR UPDATE`.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.scheduler;
 
 import java.sql.Connection;
@@ -1249,7 +1249,7 @@ public final class FencedTaskExecutor {
 * **Follow-Up Trap**: *"Why is `concurrentHashMap.get()` completely lock-free, even while other threads are executing `put()`?"*
 * **Winning Answer**: `Node.val` and `Node.next` are declared `volatile`. Volatile reads provide memory visibility guarantees without acquiring locks. If a bin is being converted to a red-black tree, `ConcurrentHashMap` uses a `TreeBin` with a read-write lock where readers verify a lock state without blocking writers unless a rebalance is underway.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.antipatterns;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -1279,7 +1279,7 @@ public final class ThreadSafeMetricsCollector {
 * **Interviewer Evaluation**: Tests Coffman's deadlock conditions (Hold and Wait, Circular Wait), global resource ordering, and `System.identityHashCode` tie-breaking.
 * **Standout Technical Answer**:
   Consider transferring funds between two bank accounts:
-  ```java`
+  ```java
   // ❌ FATAL ANTI-PATTERN: Inconsistent lock ordering!
   public void transfer(Account from, Account to, long amount) {
       synchronized(from) {
@@ -1300,7 +1300,7 @@ public final class ThreadSafeMetricsCollector {
 * **Follow-Up Trap**: *"What happens if two accounts have the exact same tie-breaker hash code?"*
 * **Winning Answer**: Implement a **Tie-Breaking Lock**. Acquire a third dedicated static mutex lock (`synchronized(tieLock)`) before acquiring both account locks, guaranteeing serialized access during rare hash collisions.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.antipatterns;
 
 public final class DeadlockFreeTransferService {
@@ -1373,7 +1373,7 @@ public final class DeadlockFreeTransferService {
 * **Follow-Up Trap**: *"Why does `new BigDecimal(0.1)` produce `0.1000000000000000055511151231257827021181583404541015625`?"*
 * **Winning Answer**: Because the double literal `0.1` is already inaccurate in binary before passing into the constructor! Passing the String `"0.1"` parses the decimal digits directly into exact arbitrary-precision representations.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.antipatterns;
 
 import java.math.BigDecimal;
@@ -1405,7 +1405,7 @@ public final class FinancialPrecisionCalculator {
 ### ❓ Scenario 181: War-Room Forensics: Parking Lot Overbooking Race Condition Under 500 Concurrent Entry Gates
 * **Incident Summary**: At the opening of a 100,000-seat stadium, 500 automated license plate entry gates admitted 10,450 cars into a 10,000-capacity lot. 450 vehicles were trapped in drive aisles unable to find spots, causing massive gridlock and local police intervention.
 * **Root Cause Analysis (RCA)**:
-  ```java`
+  ```java
   // ❌ FATAL PRODUCTION BUG: Check-Then-Act Race Condition!
   public class ParkingFloor {
       private int availableSpots = 1000;
@@ -1422,7 +1422,7 @@ public final class FinancialPrecisionCalculator {
   ```
   `availableSpots--` is not atomic (compiles to read, increment, write). When 500 gates executed concurrently, multiple gates observed `availableSpots > 0` before any gate wrote the decremented count, allowing hundreds of extra vehicles to enter!
 * **Remediation**:
-  ```java`
+  ```java
   // ✅ PRODUCTION REFACTORED: AtomicInteger CAS Reservation
   public class ParkingFloor {
       private final AtomicInteger availableSpots = new AtomicInteger(1000);
@@ -1477,7 +1477,7 @@ public final class FinancialPrecisionCalculator {
 * **Follow-Up Trap**: *"How do you handle fair power distribution when 100 EVs are plugged in and grid capacity is insufficient for maximum speed?"*
 * **Winning Answer**: Implement the **Proportional Fair-Sharing Algorithm**: compute each car's allocated power as $\text{AllocatedKw}\_i = \text{MaxCapacity} \times \frac{\text{Deficit}\_i}{\sum \text{Deficit}}$, prioritizing vehicles with the lowest current battery percentage (State of Charge - SoC) and earliest departure deadlines.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.parkinglot;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1532,7 +1532,7 @@ public final class PowerGridLoadManager {
 * **Follow-Up Trap**: *"What happens to current tokens in the bucket when a tenant's capacity is downgraded from 10,000 to 10?"*
 * **Winning Answer**: The token bucket's lazy refill formula uses `Math.min(newCapacity, currentTokens)`. Upon the very next request, `currentTokens` is capped at the new lower capacity (`10`), preventing the tenant from exploiting leftover tokens.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.ratelimiter;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -1588,7 +1588,7 @@ public final class MultiTenantRateLimiterManager {
 * **Follow-Up Trap**: *"What happens if a passenger selects Floor 42 at the kiosk but walks into Elevator B instead?"*
 * **Winning Answer**: Modern destination dispatch systems enforce car boarding using **Optical Turnstiles and Destination Indicators**: the interior of the elevator car has **no floor buttons**! The passenger cannot alter the car's destinations once inside; the car strictly travels to its assigned stops.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.elevator;
 
 import java.util.List;
@@ -1645,7 +1645,7 @@ public final class DestinationDispatchEngine {
 * **Follow-Up Trap**: *"What happens if a network partition drops a Redis Pub/Sub invalidation message?"*
 * **Winning Answer**: Node B would hold stale data indefinitely. To guard against dropped pub/sub messages, configure L1 Caffeine caches with a **short Time-To-Live (TTL)** (e.g. `expireAfterWrite = 30s`). Stale data can persist for at most 30 seconds before automatic eviction.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.cache;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -1707,7 +1707,7 @@ public final class TwoTierCacheManager<K, V> {
 * **Follow-Up Trap**: *"What happens if the single database query fails with an exception?"*
 * **Winning Answer**: The future completes exceptionally, and all waiting callers fail. The in-flight map entry **must** be removed in a `whenComplete()` callback so subsequent requests retry instead of permanently failing on a cached exceptional future.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.cache;
 
 import java.util.concurrent.*;
@@ -1760,7 +1760,7 @@ public final class SingleflightCacheProtector<K, V> {
 * **Follow-Up Trap**: *"How do you handle Daylight Saving Time (DST) spring-forward jumps where an hour (02:00) does not exist?"*
 * **Winning Answer**: Use `ZoneId` with `ZoneRules.getValidOffsets()`. If a cron is scheduled for 02:30 on the night the clock jumps from 02:00 to 03:00, the timestamp is invalid; the engine advances to the gap transition point (03:00) according to standard POSIX cron rules.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.scheduler;
 
 import java.time.ZonedDateTime;
@@ -1818,7 +1818,7 @@ public final class SimpleCronFieldMatcher {
   Under morning rush-hour traffic, Thread A and Thread B deadlocked each other on car state locks, freezing car dispatch routines!
 * **Remediation**:
   Refactored elevator state management to use **Global Deterministic Lock Ordering by Car ID**:
-  ```java`
+  ```java
   ElevatorCar firstLock = car1.getId() < car2.getId() ? car1 : car2;
   ElevatorCar secondLock = car1.getId() < car2.getId() ? car2 : car1;
   synchronized(firstLock) { synchronized(secondLock) { ... } }
@@ -1839,7 +1839,7 @@ public final class SimpleCronFieldMatcher {
 * **Follow-Up Trap**: *"How do you prevent a thundering herd of 1,000 threads from entering the HALF-OPEN state simultaneously?"*
 * **Winning Answer**: Use an `AtomicInteger halfOpenPermits = new AtomicInteger(10)`. In the HALF-OPEN state, only threads that successfully decrement `halfOpenPermits.decrementAndGet() >= 0` are allowed to probe downstream; all other concurrent threads fail-fast directly to fallback.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.resilience;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1916,7 +1916,7 @@ public final class ProductionCircuitBreaker {
 * **Follow-Up Trap**: *"How do you handle per-user rate limiting to prevent spamming a user with 50 SMS messages in 1 minute during an outage cascade?"*
 * **Winning Answer**: Combine each user's channel dispatcher with a **Per-User Token Bucket Rate Limiter**: if SMS notifications for `userId` exceed $3/\text{minute}$, automatically suppress duplicate messages or fallback to cheap Silent Push notifications.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.notification;
 
 import java.util.*;
@@ -1966,7 +1966,7 @@ public final class NotificationDispatcher {
 * **Follow-Up Trap**: *"How does the Two-Lock Queue coordinate signaling when transitioning between empty and non-empty?"*
 * **Winning Answer**: **Cascading Signal Pattern**: When `put()` increments count from 0 to 1, it acquires `takeLock` to signal the `notEmpty` condition. If queue remains non-empty, future `take()` operations signal subsequent waiting consumers themselves, avoiding cross-lock acquisitions on every call.
 * **Production Sample Code**:
-```java`
+```java
 package com.vortex.lld.concurrency;
 
 import java.util.concurrent.atomic.AtomicInteger;

@@ -219,7 +219,7 @@ The Spring Batch domain model is strictly hierarchical:
 
 In Spring Batch 4.x and earlier, applications relied heavily on `@EnableBatchProcessing`, `JobBuilderFactory`, and `StepBuilderFactory`. In Spring Batch 5.x, these factories were deprecated and removed. Modern configuration utilizes direct bean injection of `JobRepository` and `PlatformTransactionManager`.
 
-```java`
+```java
 package com.enterprise.batch.config;
 
 import org.springframework.batch.core.Job;
@@ -280,7 +280,7 @@ public class ModernBatchConfig {
 
 The chunk processing pipeline is the core engine of Spring Batch. Below is the precise operational sequence that occurs within every chunk iteration:
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     participant Engine as TaskletStep / ChunkOrientedTasklet
@@ -321,7 +321,7 @@ sequenceDiagram
 
 When a single JVM thread cannot meet SLA requirements, Partitioning divides the workload into independent slices. Each worker operates its own complete chunk-oriented step with its own `ItemReader`, avoiding synchronized contention:
 
-```mermaid`
+```mermaid
 graph TD
     subgraph Master Node / Manager Step
         A[Job Launched] --> B[Manager Step Execution]
@@ -353,7 +353,7 @@ graph TD
 
 ### 2.3 JobRepository State Machine & Execution Lifecycle
 
-```mermaid`
+```mermaid
 stateDiagram-v2
     [*] --> STARTING: JobLauncher.run()
     STARTING --> STARTED: Record created in BATCH_JOB_EXECUTION
@@ -376,7 +376,7 @@ stateDiagram-v2
 
 Spring Batch relies on 6 relational tables to ensure ACID compliance, idempotency, and state persistence. In high-throughput systems, database administrators and software architects must understand every column, index, and constraint.
 
-```sql`
+```sql
 -- ==============================================================================
 -- 1. BATCH_JOB_INSTANCE: Unique business identity of a batch job
 -- ==============================================================================
@@ -507,7 +507,7 @@ In PostgreSQL and MySQL, a `JdbcCursorItemReader` keeps a single `java.sql.Resul
 
 To configure a production-grade cursor reader for MySQL and PostgreSQL:
 
-```java`
+```java
 @Bean
 @StepScope
 public JdbcCursorItemReader<TradeOrder> tradeOrderCursorReader(DataSource dataSource) {
@@ -540,7 +540,7 @@ public JdbcCursorItemReader<TradeOrder> tradeOrderCursorReader(DataSource dataSo
 #### 3.2.2 Deep Dive: `JdbcPagingItemReader` Keyset Optimization
 Standard SQL `OFFSET` pagination degrades quadratically ($O(N^2)$) as data scales to millions of records, because the database must scan and discard all preceding offset rows. Spring Batch's `PagingQueryProvider` addresses this via native windowing functions or keyset seeking:
 
-```java`
+```java
 @Bean
 @StepScope
 public JdbcPagingItemReader<TradeOrder> tradeOrderPagingReader(DataSource dataSource) {
@@ -574,7 +574,7 @@ A massive bottleneck in Spring Batch implementations is naive batch writing. Whe
 #### MySQL Connection Optimization
 Without `rewriteBatchedStatements=true`, executing 1,000 inserts sends 1,000 distinct network packets to MySQL:
 
-```properties`
+```properties
 # ❌ SLOW: 1,000 round-trip packets per chunk
 spring.datasource.url=jdbc:mysql://db-primary:3306/finance_db
 
@@ -586,7 +586,7 @@ spring.datasource.url=jdbc:mysql://db-primary:3306/finance_db?rewriteBatchedStat
 #### PostgreSQL Connection Optimization
 PostgreSQL requires `reWriteBatchedInserts=true`:
 
-```properties`
+```properties
 spring.datasource.url=jdbc:postgresql://db-primary:5432/finance_db?reWriteBatchedInserts=true&defaultRowFetchSize=1000
 ```
 
@@ -627,7 +627,7 @@ If `ItemProcessor` makes an external HTTP REST call, that external call will be 
 #### Scenario 1: Passing Dynamic JobParameters with Date Parsing via SpEL
 - **Requirement:** Launch a daily transaction reconciliation job where the business date (`YYYY-MM-DD`) is passed as a string parameter and injected directly into a step-scoped component.
 - **Implementation:**
-```java`
+```java
 @Component
 @StepScope
 public class DailyReconciliationReader extends ItemStreamSupport implements ItemReader<TransactionRecord> {
@@ -667,7 +667,7 @@ public class DailyReconciliationReader extends ItemStreamSupport implements Item
 
 #### Scenario 2: Tokenizing Flat CSV Files with DelimitedLineTokenizer
 - **Requirement:** Ingest high-volume CSV files containing arbitrary quotes, commas within quoted strings, and header validation.
-```java`
+```java
 @Bean
 @StepScope
 public FlatFileItemReader<CustomerCsvDto> customerCsvReader(
@@ -690,7 +690,7 @@ public FlatFileItemReader<CustomerCsvDto> customerCsvReader(
 
 #### Scenario 3: CompositeItemProcessor for Clean Separation of Concerns
 - **Requirement:** Execute validation, currency conversion, and fraud enrichment sequentially using independent decoupled processor beans.
-```java`
+```java
 @Bean
 public CompositeItemProcessor<RawTransaction, EnrichedTransaction> compositeTransactionProcessor(
         ValidationProcessor valProcessor,
@@ -704,7 +704,7 @@ public CompositeItemProcessor<RawTransaction, EnrichedTransaction> compositeTran
 
 #### Scenario 4: StepExecutionListener for Dynamically Updating Thread MDC
 - **Requirement:** Propagate Job ID and Step Name into SLF4J / Logback MDC for distributed tracing across cloud log forwarders.
-```java`
+```java
 @Component
 public class LoggingStepExecutionListener implements StepExecutionListener {
     @Override
@@ -725,7 +725,7 @@ public class LoggingStepExecutionListener implements StepExecutionListener {
 
 #### Scenario 5: Conditional Step Flow Execution (`on().to()`)
 - **Requirement:** If Step 1 exits with `COMPLETED_WITH_WARNINGS`, branch to an alert dispatching step; otherwise proceed directly to Step 2.
-```java`
+```java
 @Bean
 public Job conditionalBranchingJob(JobRepository jobRepository,
                                   Step primaryIngestionStep,
@@ -743,7 +743,7 @@ public Job conditionalBranchingJob(JobRepository jobRepository,
 
 #### Scenario 6: Non-Identifying Job Parameters for Trigger Timestamps
 - **Requirement:** Allow scheduling a job every 5 minutes with identical business parameters without creating distinct `JobInstance` records, while tracking run timestamps.
-```java`
+```java
 JobParameters params = new JobParametersBuilder()
         .addString("tenantId", "TENANT_US_EAST", true) // Identifying (Creates JobInstance)
         .addLocalDate("processingDate", LocalDate.now(), true) // Identifying
@@ -753,7 +753,7 @@ JobParameters params = new JobParametersBuilder()
 
 #### Scenario 7: High-Throughput `JdbcBatchItemWriter` with Named Parameters
 - **Requirement:** Batch insert 2,000 rows per round trip into an audit ledger table using SQL named parameter mapping.
-```java`
+```java
 @Bean
 public JdbcBatchItemWriter<AuditLedgerEntry> auditLedgerWriter(DataSource dataSource) {
     return new JdbcBatchItemWriterBuilder<AuditLedgerEntry>()
@@ -768,7 +768,7 @@ public JdbcBatchItemWriter<AuditLedgerEntry> auditLedgerWriter(DataSource dataSo
 
 #### Scenario 8: Custom LineMapper for Polymorphic Records in Flat Files
 - **Requirement:** Process flat files containing both Header (`H`), Detail (`D`), and Trailer (`T`) records within a single file stream.
-```java`
+```java
 public class PolymorphicPatternMatcherLineMapper implements LineMapper<FileLineRecord> {
     private final PatternMatchingCompositeLineTokenizer tokenizer;
     private final Map<String, FieldSetMapper<FileLineRecord>> fieldSetMappers;
@@ -795,7 +795,7 @@ public class PolymorphicPatternMatcherLineMapper implements LineMapper<FileLineR
 
 #### Scenario 9: Tasklet Implementation for Clean Staging Directory Purging
 - **Requirement:** Execute an atomic, non-chunked preparatory step that wipes temporary S3 download folders prior to processing.
-```java`
+```java
 @Bean
 public Step purgeStagingDirectoryStep(JobRepository jobRepository, 
                                      PlatformTransactionManager transactionManager,
@@ -821,7 +821,7 @@ public Step purgeStagingDirectoryStep(JobRepository jobRepository,
 
 #### Scenario 10: Graceful Item Filtering in `ItemProcessor`
 - **Requirement:** Filter out inactive accounts without throwing exceptions or incrementing skip counts.
-```java`
+```java
 @Component
 public class InactiveAccountFilterProcessor implements ItemProcessor<AccountRecord, ValidatedAccount> {
     @Override
@@ -838,7 +838,7 @@ public class InactiveAccountFilterProcessor implements ItemProcessor<AccountReco
 
 #### Scenario 11: Validating `JobParameters` with `DefaultJobParametersValidator`
 - **Requirement:** Prevent job launch immediately if mandatory parameters are missing or unexpected keys are supplied.
-```java`
+```java
 @Bean
 public Job validatedIngestionJob(JobRepository jobRepository, Step mainStep) {
     DefaultJobParametersValidator validator = new DefaultJobParametersValidator();
@@ -854,7 +854,7 @@ public Job validatedIngestionJob(JobRepository jobRepository, Step mainStep) {
 
 #### Scenario 12: Updating `ExecutionContext` Safely during Step Execution
 - **Requirement:** Maintain running aggregate counts (e.g., total dollar volume) in `StepExecutionContext` for recovery reporting.
-```java`
+```java
 @Component
 @StepScope
 public class AggregatingItemWriter implements ItemWriter<FinancialTransaction>, StepExecutionListener {
@@ -883,7 +883,7 @@ public class AggregatingItemWriter implements ItemWriter<FinancialTransaction>, 
 
 #### Scenario 13: Multi-Resource Item Reader for Batch Directory Processing
 - **Requirement:** Read across 50 partitioned daily CSV files matching a glob pattern (`/data/inbound/*.csv`) as a single unified stream.
-```java`
+```java
 @Bean
 @StepScope
 public MultiResourceItemReader<RawLogEntry> multiFileLogReader(
@@ -907,7 +907,7 @@ private FlatFileItemReader<RawLogEntry> singleFileLogReader() {
 
 #### Scenario 14: JobExecutionDecider for Dynamic Runtime Branching
 - **Requirement:** Inspect database table record counts after Step 1 and dynamically decide whether to proceed with heavy indexing or fast-path exit.
-```java`
+```java
 public class RecordVolumeDecider implements JobExecutionDecider {
     private final JdbcTemplate jdbcTemplate;
 
@@ -931,7 +931,7 @@ public class RecordVolumeDecider implements JobExecutionDecider {
 
 #### Scenario 15: Clean Exit Codes via `CommandLineRunner` / `ApplicationRunner`
 - **Requirement:** Launch batch job from a containerized Kubernetes CronJob and propagate non-zero exit codes to the Linux container runtime upon batch failure.
-```java`
+```java
 @Component
 public class ContainerBatchLauncher implements CommandLineRunner {
     private final JobLauncher jobLauncher;
@@ -964,7 +964,7 @@ public class ContainerBatchLauncher implements CommandLineRunner {
 
 #### Scenario 16: Custom Classifier-Driven `SkipPolicy`
 - **Requirement:** Skip data formatting exceptions and missing payload errors up to 100 occurrences, but fail immediately on fatal database security errors.
-```java`
+```java
 public class EnterpriseClassifierSkipPolicy implements SkipPolicy {
     private final int maxSkipLimit;
 
@@ -994,7 +994,7 @@ public class EnterpriseClassifierSkipPolicy implements SkipPolicy {
 
 #### Scenario 17: Backoff-Enabled `RetryPolicy` for Database Deadlocks
 - **Requirement:** Automatically retry transient deadlocks (`DeadlockLoserDataAccessException`) up to 3 times with exponential backoff before failing the chunk.
-```java`
+```java
 @Bean
 public Step resilientStep(JobRepository jobRepository, 
                          PlatformTransactionManager transactionManager,
@@ -1020,7 +1020,7 @@ public Step resilientStep(JobRepository jobRepository,
 
 #### Scenario 18: Thread-Safe `SynchronizedItemStreamReader` Wrapper
 - **Requirement:** Run a single chunk step across 16 threads using `TaskExecutor`, preventing race conditions on a stateful `FlatFileItemReader`.
-```java`
+```java
 @Bean
 @StepScope
 public SynchronizedItemStreamReader<CustomerRecord> synchronizedCustomerReader(
@@ -1054,7 +1054,7 @@ public Step parallelChunkStep(JobRepository jobRepository,
 
 #### Scenario 19: Asynchronous Item Processing and Writing
 - **Requirement:** Decouple CPU-intensive processing from I/O writing using `AsyncItemProcessor` and `AsyncItemWriter`.
-```java`
+```java
 @Bean
 public AsyncItemProcessor<RawPayload, AnalyzedPayload> asyncProcessor(
         ItemProcessor<RawPayload, AnalyzedPayload> delegate) {
@@ -1080,7 +1080,7 @@ public AsyncItemWriter<AnalyzedPayload> asyncWriter(
 
 #### Scenario 20: Programmatic Job Interruption via `JobOperator`
 - **Requirement:** Provide an administrative REST API that gracefully issues a `STOP` signal to an active, long-running batch execution.
-```java`
+```java
 @RestController
 @RequestMapping("/api/v1/batch")
 public class BatchJobManagementController {
@@ -1114,7 +1114,7 @@ public class BatchJobManagementController {
 
 #### Scenario 21: Database ID Range `ColumnRangePartitioner`
 - **Requirement:** Partition an SQL table of 10,000,000 rows across 8 worker steps using minimum and maximum primary key bounds.
-```java`
+```java
 public class ColumnRangePartitioner implements Partitioner {
     private final JdbcTemplate jdbcTemplate;
     private final String table;
@@ -1152,7 +1152,7 @@ public class ColumnRangePartitioner implements Partitioner {
 
 #### Scenario 22: Manager-Worker Step Wiring with `TaskExecutorPartitionHandler`
 - **Requirement:** Wire the partitioner from Scenario 21 into a master step executing local parallel worker steps.
-```java`
+```java
 @Bean
 public Step managerStep(JobRepository jobRepository,
                        Step workerStep,
@@ -1177,7 +1177,7 @@ public Step managerStep(JobRepository jobRepository,
 
 #### Scenario 23: Worker Step Consuming Partition Bounds via Late-Binding SpEL
 - **Requirement:** Inject partition boundaries `minValue` and `maxValue` into the worker's JDBC reader query.
-```java`
+```java
 @Bean
 @StepScope
 public JdbcPagingItemReader<AccountEntity> workerPagingReader(
@@ -1206,7 +1206,7 @@ public JdbcPagingItemReader<AccountEntity> workerPagingReader(
 
 #### Scenario 24: ItemWriteListener for Real-Time Micrometer Metrics Export
 - **Requirement:** Track batch writing throughput, chunk durations, and latency percentiles via Micrometer Prometheus metrics.
-```java`
+```java
 @Component
 public class MetricsExportingWriteListener implements ItemWriteListener<Object> {
     private final MeterRegistry registry;
@@ -1238,7 +1238,7 @@ public class MetricsExportingWriteListener implements ItemWriteListener<Object> 
 
 #### Scenario 25: Composite ItemWriter for Dual-Target Persistence
 - **Requirement:** Persist transformed records simultaneously into PostgreSQL relational tables and an Apache Kafka audit topic.
-```java`
+```java
 @Bean
 public CompositeItemWriter<SettlementEvent> dualTargetWriter(
         JdbcBatchItemWriter<SettlementEvent> dbWriter,
@@ -1251,7 +1251,7 @@ public CompositeItemWriter<SettlementEvent> dualTargetWriter(
 
 #### Scenario 26: Custom ItemStream for Safe File Cursor Checkpointing
 - **Requirement:** Implement a custom binary reader that checkpoints byte-offsets into `StepExecutionContext` to support resuming mid-stream without scanning from line 0.
-```java`
+```java
 public class BinaryOffsetCheckpointReader implements ItemReader<byte[]>, ItemStream {
     private final RandomAccessFile file;
     private long currentOffset = 0;
@@ -1298,7 +1298,7 @@ public class BinaryOffsetCheckpointReader implements ItemReader<byte[]>, ItemStr
 
 #### Scenario 27: Strict Multi-Tenant Step Execution Context Isolation
 - **Requirement:** Dynamically route `JobRepository` and reader datasources based on tenant identifiers supplied at job launch.
-```java`
+```java
 @Component
 @StepScope
 public class TenantRoutingReaderDecorator<T> implements ItemReader<T> {
@@ -1324,7 +1324,7 @@ public class TenantRoutingReaderDecorator<T> implements ItemReader<T> {
 
 #### Scenario 28: Validating Business Rules with JSR-380 (`Validator`) in `ItemProcessor`
 - **Requirement:** Reject items failing `@NotNull` or `@Min` Bean Validation annotations, pushing error messages to a dead-letter database table.
-```java`
+```java
 public class BeanValidatingItemProcessor<T> implements ItemProcessor<T, T> {
     private final Validator validator;
     private final DeadLetterService deadLetterService;
@@ -1351,7 +1351,7 @@ public class BeanValidatingItemProcessor<T> implements ItemProcessor<T, T> {
 
 #### Scenario 29: Dynamic Commit Interval Adjustment via `CompletionPolicy`
 - **Requirement:** Adjust chunk size based on execution time to prevent database lock escalation during peak transaction hours.
-```java`
+```java
 @Bean
 public Step dynamicallySizedStep(JobRepository jobRepository,
                                 PlatformTransactionManager transactionManager,
@@ -1374,7 +1374,7 @@ public Step dynamicallySizedStep(JobRepository jobRepository,
 
 #### Scenario 30: Step Scoped In-Memory Deduplication Filter
 - **Requirement:** Eliminate duplicate records across input files using an in-memory Bloom filter or set scoped strictly to the current step.
-```java`
+```java
 @Component
 @StepScope
 public class DeduplicatingProcessor implements ItemProcessor<TransactionDto, TransactionDto> {
@@ -1398,7 +1398,7 @@ public class DeduplicatingProcessor implements ItemProcessor<TransactionDto, Tra
 
 #### Scenario 31: JPA Paging Reader with Explicit Entity Detachment
 - **Requirement:** Read 500,000 JPA entities without triggering Hibernate First-Level Cache `OutOfMemoryError`.
-```java`
+```java
 @Bean
 @StepScope
 public JpaPagingItemReader<CustomerEntity> memoryEfficientJpaReader(EntityManagerFactory emf) {
@@ -1424,7 +1424,7 @@ public JpaPagingItemReader<CustomerEntity> memoryEfficientJpaReader(EntityManage
 
 #### Scenario 32: ChunkListener for Resource Cleanup and Profiling
 - **Requirement:** Profile every chunk's execution time and force explicit garbage collection hints or buffer flushes if heap threshold exceeds 85%.
-```java`
+```java
 @Component
 public class ProfilingChunkListener implements ChunkListener {
     private static final Logger log = LoggerFactory.getLogger(ProfilingChunkListener.class);
@@ -1453,7 +1453,7 @@ public class ProfilingChunkListener implements ChunkListener {
 
 #### Scenario 33: Preventing Duplicate Concurrent Job Execution with `JobExecutionListener`
 - **Requirement:** If an external orchestrator triggers `statementJob` while another instance is still running, abort the new run immediately.
-```java`
+```java
 @Component
 public class SingleInstanceJobListener implements JobExecutionListener {
     private final JobExplorer jobExplorer;
@@ -1478,7 +1478,7 @@ public class SingleInstanceJobListener implements JobExecutionListener {
 
 #### Scenario 34: Restarting a Failed Job from the Exact Failed Step
 - **Requirement:** A 3-step pipeline (`validate` $\to$ `calculate` $\to$ `publish`) failed on Step 3 due to network outage. Configure the job to resume directly from Step 3 without re-executing Steps 1 and 2.
-```java`
+```java
 @Bean
 public Step validateStep(JobRepository repo, PlatformTransactionManager tx) {
     return new StepBuilder("validateStep", repo)
@@ -1506,7 +1506,7 @@ public Step publishStep(JobRepository repo, PlatformTransactionManager tx) {
 
 #### Scenario 35: Handling Poison-Pill Records with an ItemWriteListener Dead-Letter Queue
 - **Requirement:** When an item fails during write skip recovery, capture the exact payload and write it to an AWS SQS / Kafka Dead-Letter Queue with stack trace details.
-```java`
+```java
 @Component
 public class DeadLetterItemWriteListener implements ItemWriteListener<FinancialRecord> {
     private final KafkaTemplate<String, FailedRecordPayload> kafkaTemplate;
@@ -1532,7 +1532,7 @@ public class DeadLetterItemWriteListener implements ItemWriteListener<FinancialR
 
 #### Scenario 36: Kafka-Based Remote Chunking Manager Configuration
 - **Requirement:** Configure Spring Cloud Task and Spring Batch integration where manager reads items and publishes chunks to a Kafka request topic.
-```java`
+```java
 @Bean
 public TaskletStep remoteChunkingManagerStep(
         JobRepository jobRepository,
@@ -1556,7 +1556,7 @@ public TaskletStep remoteChunkingManagerStep(
 
 #### Scenario 37: Zero-Copy File Splitter Tasklet for Pre-Partitioning
 - **Requirement:** Split a 50GB CSV file into 10 smaller files at the OS level using Linux `split` or Java NIO Channels before launching parallel worker steps.
-```java`
+```java
 public class FastNioFileSplitterTasklet implements Tasklet {
     private final File sourceFile;
     private final File targetDir;
@@ -1595,7 +1595,7 @@ public class FastNioFileSplitterTasklet implements Tasklet {
 
 #### Scenario 38: Distributed Lock Synchronization via Redis ShedLock
 - **Requirement:** Prevent clustered microservices from launching identical scheduled batch jobs concurrently across Kubernetes pods.
-```java`
+```java
 @Configuration
 @EnableSchedulerLock(defaultLockAtMostFor = "PT30M")
 public class ScheduledBatchLockConfig {
@@ -1622,7 +1622,7 @@ public class ScheduledBatchLockConfig {
 
 #### Scenario 39: Custom Jackson Serializer for `ExecutionContext`
 - **Requirement:** Replace legacy Java serialization in `BATCH_JOB_EXECUTION_CONTEXT` with Jackson 2 JSON serialization to eliminate security vulnerabilities and classloader mismatches.
-```java`
+```java
 @Configuration
 public class JacksonBatchConfig {
 
@@ -1635,7 +1635,7 @@ public class JacksonBatchConfig {
 
 #### Scenario 40: Multi-Format StaxEventItemReader for XML Streams
 - **Requirement:** Parse huge multi-gigabyte XML records using streaming StAX parsers without parsing the entire DOM tree into memory.
-```java`
+```java
 @Bean
 @StepScope
 public StaxEventItemReader<TradeXmlDto> xmlTradeReader(
@@ -1654,7 +1654,7 @@ public StaxEventItemReader<TradeXmlDto> xmlTradeReader(
 
 #### Scenario 41: Idempotent Redis Deduplication Filter for Distributed Pipelines
 - **Requirement:** Query a distributed Redis cluster using atomic SETNX commands during `ItemProcessor` execution to prevent processing records ingested by competing instances.
-```java`
+```java
 @Component
 public class RedisIdempotentFilterProcessor implements ItemProcessor<IncomingPayment, IncomingPayment> {
     private final StringRedisTemplate redisTemplate;
@@ -1679,7 +1679,7 @@ public class RedisIdempotentFilterProcessor implements ItemProcessor<IncomingPay
 
 #### Scenario 42: Transactional Outbox Pattern Integration in ItemWriter
 - **Requirement:** Write business entities and outbox events within the exact same database transaction boundary to guarantee event publication consistency.
-```java`
+```java
 @Component
 public class OutboxTransactionalWriter implements ItemWriter<OrderEntity> {
     private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -1718,7 +1718,7 @@ public class OutboxTransactionalWriter implements ItemWriter<OrderEntity> {
 
 #### Scenario 43: S3 Multipart Upload Streaming in ItemWriter
 - **Requirement:** Stream output CSV records directly into AWS S3 using multipart chunked upload without ever writing full files to local container storage.
-```java`
+```java
 public class S3StreamingMultipartItemWriter implements ItemWriter<String>, ItemStream {
     private final S3Client s3Client;
     private final String bucket;
@@ -1777,7 +1777,7 @@ public class S3StreamingMultipartItemWriter implements ItemWriter<String>, ItemS
 
 #### Scenario 44: Programmatic Abandonment of Poison-Pill Jobs
 - **Requirement:** An operator marks a stalled `STARTED` execution from a crashed VM node as `ABANDONED` so that subsequent schedules can proceed.
-```java`
+```java
 @Service
 public class BatchRecoveryService {
     private final JobOperator jobOperator;
@@ -1803,7 +1803,7 @@ public class BatchRecoveryService {
 
 #### Scenario 45: Custom Step Interceptor with SpEL-Based Alert Routing
 - **Requirement:** Calculate step duration and skip ratio upon step completion; if skip ratio exceeds 5%, alert PagerDuty automatically.
-```java`
+```java
 @Component
 public class SlaMonitoringStepListener implements StepExecutionListener {
     private final AlertService alertService;
@@ -1839,7 +1839,7 @@ public class SlaMonitoringStepListener implements StepExecutionListener {
 
 #### Scenario 46: High-Performance Virtual Thread TaskExecutor in Java 21 / Spring Boot 3
 - **Requirement:** Execute chunk processing across 64 lightweight virtual threads without pinning carrier OS threads during blocking JDBC reads.
-```java`
+```java
 @Configuration
 public class VirtualThreadBatchConfig {
 
@@ -1867,7 +1867,7 @@ public class VirtualThreadBatchConfig {
 
 #### Scenario 47: Zero-Downtime Migration of `JobRepository` Schemas
 - **Requirement:** Migrate `JobRepository` schema from Spring Batch 4.x (32-bit sequences) to Spring Batch 5.x (64-bit sequences and JSON contexts) in PostgreSQL without taking the batch scheduler offline.
-```sql`
+```sql
 -- Phase 1: Expand sequence columns from INTEGER to BIGINT
 ALTER TABLE BATCH_JOB_INSTANCE ALTER COLUMN JOB_INSTANCE_ID TYPE BIGINT;
 ALTER TABLE BATCH_JOB_EXECUTION ALTER COLUMN JOB_EXECUTION_ID TYPE BIGINT;
@@ -1887,7 +1887,7 @@ ALTER TABLE BATCH_JOB_EXECUTION_PARAMS ADD COLUMN PARAMETER_VALUE VARCHAR(2500);
 
 #### Scenario 48: High-Throughput Parquet File Writer using Apache Arrow
 - **Requirement:** Ingest 10,000,000 financial rows and serialize them directly into columnar Apache Parquet format with snappy compression.
-```java`
+```java
 public class ParquetItemWriter implements ItemWriter<FinancialRecord>, ItemStream {
     private final Path outputPath;
     private final Schema avroSchema;
@@ -1937,7 +1937,7 @@ public class ParquetItemWriter implements ItemWriter<FinancialRecord>, ItemStrea
 
 #### Scenario 49: Database Connection Pool Starvation Guard
 - **Requirement:** Prevent multi-threaded partitioned steps from exhausting the HikariCP connection pool, which would deadlock concurrent web requests.
-```java`
+```java
 @Configuration
 public class HikariPartitionSafetyConfig {
 
@@ -1960,7 +1960,7 @@ public class HikariPartitionSafetyConfig {
 
 #### Scenario 50: Multi-Cluster Kafka Consumer ItemReader
 - **Requirement:** Consume from multiple Kafka partitions with committed offsets synchronized to Spring Batch chunk boundaries.
-```java`
+```java
 @Bean
 @StepScope
 public KafkaItemReader<String, MarketTickEvent> kafkaMarketReader(
@@ -1982,7 +1982,7 @@ public KafkaItemReader<String, MarketTickEvent> kafkaMarketReader(
 
 #### Scenario 51: Dynamic Runtime Chunk Resizing Based on Database Latency
 - **Requirement:** Dynamically scale chunk commit interval up or down at runtime based on p99 query response latency reported by the database driver.
-```java`
+```java
 public class AdaptiveLatencyCompletionPolicy implements CompletionPolicy {
     private final LatencyMonitor latencyMonitor;
     private int currentThreshold = 1000;
@@ -2017,7 +2017,7 @@ public class AdaptiveLatencyCompletionPolicy implements CompletionPolicy {
 
 #### Scenario 52: Distributed Tracing Context Propagation across Remote Partitions
 - **Requirement:** Inject W3C Traceparent headers into Spring Cloud Stream messages when dispatching partition requests to external worker nodes.
-```java`
+```java
 @Component
 public class TraceAwarePartitionHandler implements PartitionHandler {
     private final Tracer tracer;
@@ -2047,7 +2047,7 @@ public class TraceAwarePartitionHandler implements PartitionHandler {
 
 #### Scenario 53: Native PostgreSQL `COPY FROM STDIN` Binary Ingestion Writer
 - **Requirement:** Bypass standard JDBC SQL insert batching entirely by streaming raw TSV data directly into PostgreSQL using the native `CopyManager` API for 500,000+ rows/sec throughput.
-```java`
+```java
 public class PostgresCopyItemWriter implements ItemWriter<CustomerRow> {
     private final DataSource dataSource;
 
@@ -2079,7 +2079,7 @@ public class PostgresCopyItemWriter implements ItemWriter<CustomerRow> {
 
 #### Scenario 54: High-Memory Safety Check with Circuit-Breaking ItemReader
 - **Requirement:** Check JVM Heap memory usage before reading each item; if used heap exceeds 90%, pause or fail fast before an unrecoverable `OutOfMemoryError` crashes the node.
-```java`
+```java
 public class MemoryGuardedItemReader<T> implements ItemReader<T> {
     private final ItemReader<T> delegate;
     private final MemoryMXBean memoryBean = ManagementFactory.getMemoryMXBean();
@@ -2104,7 +2104,7 @@ public class MemoryGuardedItemReader<T> implements ItemReader<T> {
 
 #### Scenario 55: Resilient Graceful Degradation Step Flow
 - **Requirement:** If primary high-throughput Elasticsearch indexing fails due to cluster red status, transition step flow to a backup relational database bulk dump step.
-```java`
+```java
 @Bean
 public Job resilientIngestJob(JobRepository repo,
                              Step elasticIndexingStep,
@@ -2132,7 +2132,7 @@ public Job resilientIngestJob(JobRepository repo,
 - **Symptom:** At 02:45 AM during the end-of-month reconciliation job, the Kubernetes pod hosting the batch service died with Linux `OOMKilled` (Exit code 137). Heap dumps revealed 3.8GB of the 4GB heap was occupied by `org.hibernate.engine.internal.StatefulPersistenceContext` and entity dirty-check snapshots.
 - **Root Cause:** `JpaPagingItemReader` read entities within a transactional context, attaching every read entity to Hibernate's First-Level Cache. As 1,000,000 entities were read across sequential pages, Hibernate never detached them. Dirty checking overhead grew quadratically ($O(N^2)$), eventually exhausting the heap.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Entities remain attached indefinitely in Hibernate First-Level Cache
 @Bean
 @StepScope
@@ -2146,7 +2146,7 @@ public JpaPagingItemReader<InvoiceEntity> invoiceReader(EntityManagerFactory emf
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Disable transaction on reader and explicitly evict entities from EntityManager
 @Bean
 @StepScope
@@ -2177,7 +2177,7 @@ public JpaPagingItemReader<InvoiceEntity> invoiceReader(EntityManagerFactory emf
 - **Symptom:** A night-batch job generating customer bank statements completed in 12 minutes instead of 60 minutes, but 45,000 customers received duplicated statements and 42,000 customers received no statements at all.
 - **Root Cause:** A developer configured `taskExecutor(threadPool)` on a step that used `JdbcCursorItemReader`. Because `JdbcCursorItemReader` holds a single stateful `java.sql.ResultSet`, 16 threads concurrently invoked `rs.next()`. Thread A advanced the pointer while Thread B read column values, creating race conditions where rows were skipped or read multiple times.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Single stateful cursor reader accessed concurrently by 16 threads
 @Bean
 public Step parallelStatementStep(JobRepository repo, PlatformTransactionManager tx,
@@ -2196,7 +2196,7 @@ public Step parallelStatementStep(JobRepository repo, PlatformTransactionManager
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Wrap reader with SynchronizedItemStreamReader OR switch to Partitioning
 @Bean
 public Step parallelStatementStep(JobRepository repo, PlatformTransactionManager tx,
@@ -2226,7 +2226,7 @@ public Step parallelStatementStep(JobRepository repo, PlatformTransactionManager
 - **Symptom:** During an overnight payment processing batch, the company's Stripe API key was banned for rate-limit violations (10,000 req/sec).
 - **Root Cause:** Chunk size was set to 5,000. `ItemProcessor` called Stripe's charge API. `ItemWriter` inserted a ledger record into the database. A database foreign key constraint violation occurred on item 4,999 in `ItemWriter`. Because write skip was configured, Spring Batch rolled back the chunk and entered single-item recovery mode, re-executing `ItemProcessor` (and thus the Stripe charge call) individually for all 5,000 items!
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Non-idempotent external HTTP call inside ItemProcessor with write-skip enabled
 @Component
 public class StripePaymentProcessor implements ItemProcessor<PaymentOrder, ChargedOrder> {
@@ -2241,7 +2241,7 @@ public class StripePaymentProcessor implements ItemProcessor<PaymentOrder, Charg
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Make processor idempotent using an in-memory/cache idempotency key
 @Component
 @StepScope
@@ -2273,7 +2273,7 @@ public class StripePaymentProcessor implements ItemProcessor<PaymentOrder, Charg
 - **Symptom:** Batch billing jobs running concurrently with OLTP web traffic resulted in widespread `LockAcquisitionException: Lock wait timeout exceeded; try restarting transaction`. Web customers experienced 504 Gateway Timeouts.
 - **Root Cause:** Batch chunk size was configured to 50,000 items. A single chunk held locks on tens of thousands of rows across the `accounts` and `invoices` tables for over 45 seconds while processing. OLTP user transactions attempting to update their billing information queued behind the batch lock until Hikari connection pools were exhausted.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: 50,000 items holds database locks for 45+ seconds
 @Bean
 public Step hugeChunkStep(JobRepository repo, PlatformTransactionManager tx,
@@ -2286,7 +2286,7 @@ public Step hugeChunkStep(JobRepository repo, PlatformTransactionManager tx,
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Right-size chunk commit interval to 1,000 and set transaction timeout
 @Bean
 public Step rightSizedChunkStep(JobRepository repo, PlatformTransactionManager tx,
@@ -2311,7 +2311,7 @@ public Step rightSizedChunkStep(JobRepository repo, PlatformTransactionManager t
 - **Symptom:** A batch job failed due to a bug in `ItemProcessor`. Developers deployed a hotfix to Kubernetes within 20 minutes, but the job failed to launch, throwing `JobInstanceAlreadyCompleteException: A job instance already exists and is complete for parameters={date=2026-10-09}`.
 - **Root Cause:** In the database, the job failed on Step 2, but an automated script had accidentally marked the `JobExecution` status as `COMPLETED` when clearing alerts, permanently locking that `JobInstance` from ever being rerun with those identifying parameters.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Launching with identical identifying parameters after instance is completed
 JobParameters params = new JobParametersBuilder()
         .addLocalDate("date", LocalDate.now()) // Identifying
@@ -2320,7 +2320,7 @@ JobParameters params = new JobParametersBuilder()
 jobLauncher.run(dailyJob, params); // Throws JobInstanceAlreadyCompleteException!
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Add a non-identifying or incrementing parameter, or use JobOperator to restart
 // Option A: Use RunIdIncrementer for scheduled jobs that should always run fresh instances
 @Bean
@@ -2342,7 +2342,7 @@ jobOperator.restart(failedExecutionId);
 - **Symptom:** An ingestion job reading 5,000,000 historical records failed consistently around item 250,000 with `PSQLException: This connection has been closed` or `SocketTimeoutException: Read timed out`.
 - **Root Cause:** `JdbcCursorItemReader` held an open server-side cursor connection. Each chunk took 70 seconds to process due to complex external address verification. The corporate AWS NAT Gateway had an idle TCP timeout of 60 seconds. Because the reader didn't communicate over the database socket while the processor was running, the firewall dropped the TCP connection.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Long processing time between cursor reads triggers firewall idle TCP timeout
 @Bean
 @StepScope
@@ -2357,7 +2357,7 @@ public JdbcCursorItemReader<UserRecord> cursorReader(DataSource dataSource) {
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Enable TCP Keep-Alive in JDBC URL and optimize fetch size
 // In application.properties:
 // spring.datasource.url=jdbc:postgresql://db:5432/app?tcpKeepAlive=true&socketTimeout=120
@@ -2388,7 +2388,7 @@ public JdbcPagingItemReader<UserRecord> resilientPagingReader(DataSource dataSou
 - **Symptom:** In a multi-tenant application, Tenant B's invoices were addressed to Tenant A's company name.
 - **Root Cause:** A developer omitted `@StepScope` on a custom `ItemReader` that maintained an internal `tenantId` field. Because Spring beans default to `singleton`, the reader was instantiated once at application startup with Tenant A's parameters. When Tenant B's job launched, it reused the existing singleton instance.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Omitted @StepScope makes this a singleton! Shares state across all jobs!
 @Component
 public class TenantAwareCsvReader extends ItemStreamSupport implements ItemReader<Invoice> {
@@ -2401,7 +2401,7 @@ public class TenantAwareCsvReader extends ItemStreamSupport implements ItemReade
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Annotate with @StepScope and inject parameters directly via SpEL
 @Component
 @StepScope // Creates a dynamic CGLIB proxy per StepExecution; destroyed upon step completion
@@ -2422,7 +2422,7 @@ public class TenantAwareCsvReader extends ItemStreamSupport implements ItemReade
 - **Symptom:** A batch job hung indefinitely. CPU on the database server spiked to 100%, and HikariCP reported `Connection is not available, request timed out after 30000ms`.
 - **Root Cause:** An `ItemWriter` was configured to retry `Exception.class`. When an item violated a non-null database constraint (`DataIntegrityViolationException`), Spring Batch retried it. But because the error was deterministic, retrying it failed immediately, consumed a connection, released it, and retried again until connection acquisition timed out.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Retrying broad Exception class retries fatal deterministic SQL constraint errors!
 @Bean
 public Step blindRetryStep(JobRepository repo, PlatformTransactionManager tx,
@@ -2438,7 +2438,7 @@ public Step blindRetryStep(JobRepository repo, PlatformTransactionManager tx,
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Retry ONLY transient connection/locking errors; fail or skip deterministic errors
 @Bean
 public Step targetedRetryStep(JobRepository repo, PlatformTransactionManager tx,
@@ -2467,7 +2467,7 @@ public Step targetedRetryStep(JobRepository repo, PlatformTransactionManager tx,
 - **Symptom:** During a distributed batch job across 32 Kubernetes pods, the manager step waited for 4 hours without progressing, eventually failing with `PartitionTimeoutException`.
 - **Root Cause:** A worker pod encountered an OutOfMemoryError and crashed. Kafka triggered a consumer group rebalance. During the rebalance, the in-flight partition execution was lost. The manager step was blocked waiting for `StepExecution` completion messages from all 32 partitions. Because no timeout or heartbeat retry was configured on the partition handler, the entire cluster deadlocked.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: PartitionHandler waits indefinitely for all partitions without timeout or recovery
 @Bean
 public PartitionHandler kafkaPartitionHandler(MessageChannel outboundRequests,
@@ -2482,7 +2482,7 @@ public PartitionHandler kafkaPartitionHandler(MessageChannel outboundRequests,
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Configure explicit poll timeout and handle partial partition recovery
 @Bean
 public PartitionHandler kafkaPartitionHandler(MessageChannel outboundRequests,
@@ -2504,7 +2504,7 @@ public PartitionHandler kafkaPartitionHandler(MessageChannel outboundRequests,
 - **Symptom:** A batch job processed 999,000 items successfully, but crashed at the very end of the step with `IllegalArgumentException: ExecutionContext key 'customFilter' is not serializable`. The entire step marked as `FAILED`, rolling back all completion metadata.
 - **Root Cause:** A developer stored an anonymous inner class / non-serializable service bean inside `stepExecution.getExecutionContext().put("service", myService)`. When Spring Batch attempted to serialize the context to `BATCH_STEP_EXECUTION_CONTEXT` via Java object serialization, it failed with `NotSerializableException`.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Non-serializable service stored in ExecutionContext
 @Component
 public class LeakyStepListener implements StepExecutionListener {
@@ -2519,7 +2519,7 @@ public class LeakyStepListener implements StepExecutionListener {
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Store ONLY primitive types, Strings, or lightweight DTOs in ExecutionContext
 @Component
 public class CleanStepListener implements StepExecutionListener {
@@ -2570,7 +2570,7 @@ public class CleanStepListener implements StepExecutionListener {
 ### 4. Unindexed `JobRepository` Database Tables
 - **The Trap:** Running Spring Batch in production with out-of-the-box DDL without creating composite indexes. Over months, `BATCH_JOB_EXECUTION` and `BATCH_STEP_EXECUTION` grow to millions of rows, causing `JobRepository` startup checks to take minutes.
 - **The Fix:** Create targeted indexes on `(JOB_NAME, CREATE_TIME)` and `(JOB_EXECUTION_ID, STATUS)`:
-```sql`
+```sql
 CREATE INDEX IDX_BATCH_JOB_EXEC_NAME_TIME 
 ON BATCH_JOB_EXECUTION (JOB_INSTANCE_ID, CREATE_TIME DESC);
 ```
@@ -2590,7 +2590,7 @@ ON BATCH_JOB_EXECUTION (JOB_INSTANCE_ID, CREATE_TIME DESC);
 ### 8. Masking Failures by Blindly Returning ExitStatus.COMPLETED
 - **The Trap:** A custom `StepExecutionListener` catches exceptions and returns `ExitStatus.COMPLETED` to avoid failing the pipeline.
 - **The Fix:** If business criteria are violated (e.g., skip count > 100), explicitly fail the step:
-```java`
+```java
 if (stepExecution.getSkipCount() > 100) {
     return new ExitStatus("FAILED", "Skip count exceeded SLA threshold");
 }
@@ -2672,7 +2672,7 @@ if (stepExecution.getSkipCount() > 100) {
 
 ### 1. Complete Runnable Topic Code Cheatsheet (End-of-Day Bank Reconciliation Engine)
 
-```java`
+```java
 package com.cheatsheet.batch.reconciliation;
 
 import org.slf4j.Logger;
@@ -2986,7 +2986,7 @@ public class BankReconciliationApplication {
 * **Outage Incident**: Nightly settlement job missed 40,000 accounts and corrupted cursor offsets.
 * **Root Cause**: An engineer attached a `TaskExecutor` to a step using an unsynchronized `JdbcCursorItemReader`. Multiple worker threads invoked `.read()` simultaneously, causing race conditions in the JDBC `ResultSet`.
 
-```java`
+```java
 // ❌ BUG: JdbcCursorItemReader is NOT thread-safe! Concurrent reads corrupt ResultSet!
 @Bean
 public Step parallelStep(JobRepository jobRepository, PlatformTransactionManager tm, 
@@ -3022,7 +3022,7 @@ public Step parallelStep(JobRepository jobRepository, PlatformTransactionManager
 * **Outage Incident**: Ingesting 5,000,000 clearing records timed out the 4-hour SLA window, taking 18 hours.
 * **Root Cause**: Although `JdbcBatchItemWriter` was configured, the MySQL JDBC driver sent individual `INSERT` round-trips over the network because `rewriteBatchedStatements=true` was omitted from the connection string.
 
-```properties`
+```properties
 # ❌ BUG: MySQL driver executes individual network packets per row in batch!
 spring.datasource.url=jdbc:mysql://primary-db:3306/clearing_db?useSSL=false
 
@@ -3037,7 +3037,7 @@ spring.datasource.url=jdbc:mysql://primary-db:3306/clearing_db?useSSL=false&rewr
 * **Outage Incident**: Spring Boot batch application failed to auto-run configured jobs on startup and ignored `application.yml` properties.
 * **Root Cause**: An engineer added `@EnableBatchProcessing`. In Spring Boot 3.0+, this annotation disables Spring Boot's automatic batch configuration (`BatchAutoConfiguration`).
 
-```java`
+```java
 // ❌ BUG: Disables Spring Boot 3 auto-configuration and overrides custom JobRepository!
 @Configuration
 @EnableBatchProcessing // 💥 Legacy 4.x annotation; breaks Spring Boot 3.x autoconfiguration!
@@ -3059,7 +3059,7 @@ public class BatchConfig {
 #### Vulnerability 1: SQL Injection via Dynamic Column Names in `JdbcPagingItemReader`
 * **Vulnerability Description**: Dynamic SpEL expressions in `sortKeys` allowing user-supplied input to alter SQL ordering clauses without sanitization.
 
-```java`
+```java
 // 🚨 VULNERABILITY: Raw unvalidated parameter passed to SQL sort key
 @Value("#{jobParameters['sortColumn']}") String sortColumn;
 
@@ -3079,7 +3079,7 @@ public Map<String, Order> getSafeSortKeys(String requestedColumn) {
 * **Vulnerability Description**: Account numbers, passwords, and credit card numbers stored in plaintext within the `JobRepository` database metadata tables.
 * **Mitigation**: Mark sensitive parameters as non-identifying or store encrypted tokens.
 
-```java`
+```java
 // 🛡️ MITIGATION: Mask or hash sensitive parameters before passing to JobParametersBuilder
 JobParameters params = new JobParametersBuilder()
         .addString("hashedAccountId", hmacSha256(accountId))

@@ -193,7 +193,7 @@ To operate as a Principal GraphQL Architect in the Spring ecosystem, you must ma
 
 Spring for GraphQL enforces a **Schema-First** paradigm. By default, Spring Boot scans the classpath directory `src/main/resources/graphql/` for all files ending in `.graphqls` or `.gqls`, parsing and stitching them into a unified `GraphQLSchema`.
 
-```graphql`
+```graphql
 # src/main/resources/graphql/catalog.graphqls
 
 """
@@ -301,7 +301,7 @@ scalar DateTime
 
 Spring for GraphQL provides an annotation-driven programming model mirroring Spring MVC's `@Controller`:
 
-```java`
+```java
 @Controller
 public class ProductCatalogController {
 
@@ -401,7 +401,7 @@ public class ProductCatalogController {
 
 Consider a query fetching 100 products and their associated manufacturer brands:
 
-```graphql`
+```graphql
 query {
     products(limit: 100) {
         id
@@ -416,7 +416,7 @@ query {
 
 If the `brand` field is implemented using a standard `@SchemaMapping`:
 
-```java`
+```java
 @SchemaMapping(typeName = "Product", field = "brand")
 public Brand getBrand(Product product) {
     return brandRepository.findById(product.getBrandId()).orElse(null);
@@ -435,7 +435,7 @@ public Brand getBrand(Product product) {
 
 Spring for GraphQL provides `@BatchMapping` to completely eradicate the N+1 problem without writing boilerplate DataLoader plumbing.
 
-```java`
+```java
 @Controller
 public class ProductFieldBatchController {
 
@@ -480,7 +480,7 @@ public class ProductFieldBatchController {
 
 When integrating external REST or gRPC services that do not map directly to JPA entities, use Spring's `BatchLoaderRegistry`:
 
-```java`
+```java
 @Configuration
 public class DataLoaderConfiguration {
 
@@ -500,7 +500,7 @@ public class DataLoaderConfiguration {
 
 In the controller, inject the registered `DataLoader`:
 
-```java`
+```java
 @Controller
 public class ProductInventoryController {
 
@@ -524,7 +524,7 @@ Spring for GraphQL is built natively on Project Reactor. Resolvers can return:
 
 Under Java 21 Virtual Threads (`spring.threads.virtual.enabled=true`), blocking calls inside standard fetchers no longer pin OS carrier threads. However, for maximum throughput and backpressure propagation, reactive non-blocking pipelines (`WebClient`, `R2DBC`, `ReactiveRedisTemplate`) remain the gold standard:
 
-```java`
+```java
 @QueryMapping
 public Flux<Product> trendingProducts() {
     // Non-blocking reactive stream directly streamed to GraphQL execution engine
@@ -569,7 +569,7 @@ GraphQL Subscriptions allow clients to establish persistent connections to recei
 
 Spring Boot configuration for WebSocket transport:
 
-```properties`
+```properties
 spring.graphql.websocket.path=/graphql
 spring.graphql.websocket.connection-init-timeout=10s
 spring.graphql.websocket.keep-alive=30s
@@ -581,7 +581,7 @@ spring.graphql.websocket.keep-alive=30s
 
 Starting in Spring for GraphQL 1.2+, **Server-Sent Events (SSE)** is supported out-of-the-box over HTTP POST or GET (`Accept: text/event-stream`), eliminating the operational complexity of stateful WebSocket reverse proxies (sticky sessions, connection drain timeouts):
 
-```java`
+```java
 @Controller
 public class InventorySubscriptionController {
 
@@ -608,7 +608,7 @@ public class InventorySubscriptionController {
 
 Because GraphQL allows client-directed nested relationships, an attacker can craft a circular recursive document that exhausts JVM memory and server CPU:
 
-```graphql`
+```graphql
 # 🚨 MALICIOUS CIRCULAR QUERY (Depth = 100)
 query AttackQuery {
     productById(id: "1") {
@@ -631,7 +631,7 @@ query AttackQuery {
 
 * **Mitigation**: Enforce **Maximum Query Depth** using GraphQL Java's `MaxQueryDepthInstrumentation`:
 
-```java`
+```java
 @Configuration
 public class GraphQlSecurityConfig {
 
@@ -649,7 +649,7 @@ public class GraphQlSecurityConfig {
 
 An attacker can also create a wide, non-deep query that requests expensive fields repeatedly:
 
-```graphql`
+```graphql
 query WideAttack {
     p1: searchProducts(keyword: "a") { id reviews { comment } }
     p2: searchProducts(keyword: "b") { id reviews { comment } }
@@ -660,7 +660,7 @@ query WideAttack {
 
 * **Mitigation**: Enforce **MaxQueryComplexityInstrumentation**:
 
-```java`
+```java
 @Bean
 public MaxQueryComplexityInstrumentation maxQueryComplexityInstrumentation() {
     // Calculates cumulative cost based on field complexity weights; blocks queries with score > 200
@@ -674,7 +674,7 @@ public MaxQueryComplexityInstrumentation maxQueryComplexityInstrumentation() {
 
 Secure specific fields within the graph using declarative Spring Security annotations:
 
-```java`
+```java
 @Controller
 public class SecureOrderController {
 
@@ -699,7 +699,7 @@ public class SecureOrderController {
 
 Introspection allows tools like GraphiQL and Postman to download your entire API schema. In public production environments, leaving introspection enabled exposes internal architecture and draft fields.
 
-```properties`
+```properties
 # Disable GraphiQL in production
 spring.graphql.graphiql.enabled=false
 
@@ -715,7 +715,7 @@ spring.graphql.schema.introspection.enabled=false
 
 Spring for GraphQL provides `GraphQlTester` and its transport-specific variants (`WebGraphQlTester`, `HttpGraphQlTester`, `WebSocketGraphQlTester`) for fluent, BDD-style testing without starting a full HTTP server:
 
-```java`
+```java
 @GraphQlTest(CatalogGraphQLController.class)
 @Import({CatalogDataService.class, GraphQlInfrastructureConfig.class})
 class CatalogControllerTest {
@@ -755,7 +755,7 @@ class CatalogControllerTest {
 
 Verifying real-time reactive subscriptions requires testing WebSocket frame handshakes and reactive item assertions:
 
-```java`
+```java
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class InventorySubscriptionIntegrationTest {
 
@@ -805,7 +805,7 @@ class InventorySubscriptionIntegrationTest {
 
 In GraphQL, partial errors (`"data"` populated alongside `"errors"`) are standard behavior. `GraphQlTester` allows granular assertions on error classifications and message content:
 
-```java`
+```java
 @Test
 void shouldReturnPartialDataWhenChildResolverThrows() {
     String query = """
@@ -861,7 +861,7 @@ In an enterprise microservice mesh, monolithic schemas become development bottle
 
 Subgraph SDL declaration:
 
-```graphql`
+```graphql
 extend schema
     @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key", "@shareable", "@external"])
 
@@ -875,7 +875,7 @@ type Product @key(fields: "id") {
 
 Entity resolution mapping in Spring for GraphQL:
 
-```java`
+```java
 @Controller
 public class FederatedProductEntityController {
 
@@ -902,7 +902,7 @@ public class FederatedProductEntityController {
 
 Offset pagination (`OFFSET 500000 LIMIT 20`) causes severe performance degradation on large tables because the database must scan 500,000 index entries. Relay Keyset Pagination uses opaque cursors backed by indexed columns:
 
-```java`
+```java
 public record CursorPageRequest(int first, String afterCursor) {
     public static final int MAX_PAGE_SIZE = 50;
 
@@ -924,7 +924,7 @@ public record CursorPageRequest(int first, String afterCursor) {
 
 JPA / SQL Keyset Seeking Repository:
 
-```java`
+```java
 @Repository
 public class KeysetProductRepository {
 
@@ -962,7 +962,7 @@ Spring for GraphQL provides deep instrumentation via Micrometer. By enabling `sp
 - `graphql.datafetcher`: Timer measuring individual field resolver execution latency.
 - W3C `traceparent` distributed tracing context propagation to all downstream database and HTTP fetchers.
 
-```properties`
+```properties
 # Enable GraphQL Micrometer metrics
 management.metrics.enable.graphql=true
 management.observations.key-values.graphql.datafetcher=true
@@ -1004,7 +1004,7 @@ Spring Boot 3.3+ natively supports ahead-of-time compilation of GraphQL schemas.
 * **Answer**:
   1. Declare the scalar in SDL: `scalar BigDecimal`.
   2. Register the `GraphQLScalarType` bean in Spring configuration:
-  ```java`
+  ```java
   @Bean
   public RuntimeWiringConfigurer runtimeWiringConfigurer() {
       return wiringBuilder -> wiringBuilder.scalar(ExtendedScalars.GraphQLBigDecimal);
@@ -1018,7 +1018,7 @@ Spring Boot 3.3+ natively supports ahead-of-time compilation of GraphQL schemas.
 #### Scenario 7: Reading Field Arguments with `@Argument`
 * **Question**: How do you extract complex input objects in a Spring `@MutationMapping` method?
 * **Answer**: Declare a Java record or class matching the input type fields, and annotate the method parameter with `@Argument`:
-```java`
+```java
 public record CreateUserInput(String email, String name) {}
 
 @MutationMapping
@@ -1042,7 +1042,7 @@ public User createUser(@Argument("input") CreateUserInput input) {
 #### Scenario 11: Error Handling with `DataFetcherExceptionResolver`
 * **Question**: How do you translate custom domain exceptions into clean GraphQL error messages?
 * **Answer**: Implement `DataFetcherExceptionResolver` or extend `DataFetcherExceptionResolverAdapter`:
-```java`
+```java
 @Component
 public class CustomExceptionResolver extends DataFetcherExceptionResolverAdapter {
     @Override
@@ -1072,7 +1072,7 @@ public class CustomExceptionResolver extends DataFetcherExceptionResolverAdapter
 #### Scenario 14: Aliases in Client Queries
 * **Question**: How do clients query the same field multiple times with different arguments in a single request?
 * **Answer**: Using **Aliases**:
-```graphql`
+```graphql
 query CompareProducts {
     smallPhone: productById(id: "1") { title price }
     largePhone: productById(id: "2") { title price }
@@ -1082,7 +1082,7 @@ query CompareProducts {
 #### Scenario 15: Fragments for UI Component Reusability
 * **Question**: How do frontend teams avoid duplicating field lists across queries?
 * **Answer**: By defining reusable **Fragments**:
-```graphql`
+```graphql
 fragment ProductSummary on Product {
     id
     title
@@ -1106,7 +1106,7 @@ query GetCatalog {
 #### Scenario 17: Eliminating N+1 with `@BatchMapping`
 * **Question**: Refactor the scenario above using Spring for GraphQL's `@BatchMapping`.
 * **Answer**:
-```java`
+```java
 @BatchMapping(typeName = "Order", field = "customer")
 public Map<Order, Customer> customer(List<Order> orders) {
     Set<Long> customerIds = orders.stream().map(Order::getCustomerId).collect(Collectors.toSet());
@@ -1140,7 +1140,7 @@ public Map<Order, Customer> customer(List<Order> orders) {
 #### Scenario 22: Field Selection Optimization (`SelectedField`)
 * **Question**: How can a parent resolver inspect which child fields the client requested in order to optimize underlying SQL queries?
 * **Answer**: Inject `DataFetchingFieldSelectionSet` from `DataFetchingEnvironment`:
-```java`
+```java
 @QueryMapping
 public List<Product> products(DataFetchingFieldSelectionSet selectionSet) {
     if (selectionSet.contains("reviews")) {
@@ -1155,7 +1155,7 @@ public List<Product> products(DataFetchingFieldSelectionSet selectionSet) {
 #### Scenario 23: Preventing Client Information Leakage in Errors
 * **Question**: How do you prevent internal database exceptions (e.g., SQL syntax errors or connection timeouts) from exposing table names and credentials in GraphQL error responses?
 * **Answer**: Implement a `DataFetcherExceptionResolver` that inspects exception types. For internal or database errors, log the detailed stack trace internally with a correlation ID, and return a sanitized user-facing error message with an opaque tracking code:
-```java`
+```java
 return GraphqlErrorBuilder.newError(env)
         .message("Internal server error. Tracking ID: " + correlationId)
         .errorType(ErrorType.INTERNAL_ERROR)
@@ -1165,7 +1165,7 @@ return GraphqlErrorBuilder.newError(env)
 #### Scenario 24: Custom Input Validation
 * **Question**: How do you validate GraphQL input objects in Spring for GraphQL?
 * **Answer**: Annotate input record fields with Jakarta Validation annotations (`@NotBlank`, `@Min`, `@Pattern`) and annotate the resolver parameter with `@Valid`:
-```java`
+```java
 public record CreateUserInput(@Email String email, @Size(min = 8) String password) {}
 
 @MutationMapping
@@ -1187,7 +1187,7 @@ public User createUser(@Argument @Valid CreateUserInput input) { ... }
 #### Scenario 27: Interceptors in Spring for GraphQL
 * **Question**: How do you implement a global interceptor to inject telemetry headers or validate authentication tokens?
 * **Answer**: Implement `WebGraphQlInterceptor`:
-```java`
+```java
 @Component
 public class AuthTokenInterceptor implements WebGraphQlInterceptor {
     @Override
@@ -1208,11 +1208,11 @@ public class AuthTokenInterceptor implements WebGraphQlInterceptor {
 #### Scenario 29: Handling Polymorphic Types (Unions & Interfaces)
 * **Question**: How do you resolve polymorphic types in Spring for GraphQL?
 * **Answer**: In SDL, define an `interface` or `union`:
-```graphql`
+```graphql
 union SearchResult = Product | Brand
 ```
 In configuration, register a `TypeResolver` that inspects the runtime object instance and maps it to the schema type name:
-```java`
+```java
 @Bean
 public RuntimeWiringConfigurer typeResolverConfigurer() {
     return builder -> builder.type("SearchResult", type -> type.typeResolver(env -> {
@@ -1234,7 +1234,7 @@ public RuntimeWiringConfigurer typeResolverConfigurer() {
 #### Scenario 31: Query Depth Limiting Implementation
 * **Question**: Write a production configuration enforcing a maximum query depth of 7 to protect against denial-of-service attacks.
 * **Answer**:
-```java`
+```java
 @Configuration
 public class GraphQlSecurityConfig {
     @Bean
@@ -1255,7 +1255,7 @@ public class GraphQlSecurityConfig {
 #### Scenario 34: WebSocket Connection Authentication Handshake
 * **Question**: How do you authenticate a WebSocket client connecting via `graphql-transport-ws`?
 * **Answer**: In WebSockets, HTTP headers cannot be updated dynamically. Authentication tokens are sent in the payload of the `connection_init` message. Intercept this message using a `WebSocketGraphQlInterceptor`:
-```java`
+```java
 @Component
 public class WsSecurityInterceptor implements WebSocketGraphQlInterceptor {
     @Override
@@ -1525,7 +1525,7 @@ REMEDIATION: Enforced mandatory pagination arguments with default limit=20 and m
 
 ### 1. Complete Runnable Topic Code Cheatsheet (Omnichannel Catalog & Streaming Graph Engine)
 
-```java`
+```java
 package com.cheatsheet.graphql.catalog;
 
 import graphql.GraphQLError;
@@ -1771,7 +1771,7 @@ public class OmnichannelCatalogApplication {
 * **Outage Incident**: Production database connection pool exhausted during a 50% off marketing push.
 * **Root Cause**: An engineer used `@SchemaMapping` to resolve child items individually rather than `@BatchMapping`.
 
-```java`
+```java
 // ❌ BUG: Executes 1 SQL query per item, generating 100 queries for 100 items!
 @SchemaMapping(typeName = "Product", field = "reviews")
 public List<Review> getReviews(Product product) {
@@ -1795,7 +1795,7 @@ public Map<Product, List<Review>> getReviews(List<Product> products) {
 * **Outage Incident**: Spring Boot WebFlux GraphQL gateway latency spiked from 15ms to 8,000ms under light load.
 * **Root Cause**: A developer used synchronous `RestTemplate` inside a child resolver on a reactive server.
 
-```java`
+```java
 // ❌ BUG: Synchronous blocking HTTP call inside WebFlux event loop freezes Netty workers!
 @SchemaMapping(typeName = "Product", field = "inventory")
 public InventoryLevel inventory(Product product) {
@@ -1818,7 +1818,7 @@ public Mono<InventoryLevel> inventory(Product product) {
 * **Outage Incident**: An entire home screen collapsed to `null` due to a single missing review author avatar.
 * **Root Cause**: The schema author defined `avatarUrl: String!` as non-null. When a third-party profile lacked an image, the non-null violation bubbled up and destroyed the parent `Review`, which destroyed the parent `Product`, which nullified the entire `products` list.
 
-```graphql`
+```graphql
 # ❌ BUG: Overly aggressive non-null definition on external flaky field
 type Review {
     id: ID!
@@ -1841,7 +1841,7 @@ type Review {
 #### Vulnerability 1: Denial of Service via Recursive Query Expansion
 * **Vulnerability Description**: Attackers construct deep circular graph queries that consume 100% CPU and exhaust server heap memory.
 
-```graphql`
+```graphql
 # 🚨 VULNERABILITY: 30-level nested circular query
 query Exploit {
     products {
@@ -1858,7 +1858,7 @@ query Exploit {
 }
 ```
 
-```java`
+```java
 // 🛡️ MITIGATION: Enforce maximum query depth instrumentation in Spring configuration
 @Configuration
 public class SecurityDefenseConfig {
@@ -1873,7 +1873,7 @@ public class SecurityDefenseConfig {
 #### Vulnerability 2: Broken Object-Level Authorization (BOLA / IDOR)
 * **Vulnerability Description**: An attacker alters an `id` argument in an `orderById` query to inspect orders belonging to other customers.
 
-```java`
+```java
 // 🚨 VULNERABILITY: Blindly fetches order by ID without validating current authenticated user ownership
 @QueryMapping
 public Order orderById(@Argument String id) {

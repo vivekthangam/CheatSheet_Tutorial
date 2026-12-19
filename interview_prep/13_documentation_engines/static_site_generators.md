@@ -91,7 +91,7 @@ VitePress Build Flow:
 **Follow-Up Trap & Winning Answer:**
 * Trap:* "How do you render a browser-only Vue component inside a VitePress Markdown file without breaking the SSR build?"
 * Answer:* Wrap the component in the built-in `<ClientOnly>` component:
-```vue`
+```vue
 <ClientOnly>
   <DynamicUserDashboard />
 </ClientOnly>
@@ -115,19 +115,19 @@ Docusaurus is Facebook's enterprise documentation platform:
 - **Content Plugins**:
   Decoupled architecture where Docs, Blog, and Custom Pages are implemented as isolated plugins (`@docusaurus/plugin-content-docs`, `@docusaurus/plugin-content-blog`).
 
-```javascript`
+```javascript
 // Docusaurus Custom MDX Component Usage:
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 <Tabs>
   <TabItem value="go" label="Go" default>
-    ```go`
+    ```go
     func main() { fmt.Println("Hello") }
     ```
   </TabItem>
   <TabItem value="rust" label="Rust">
-    ```rust`
+    ```rust
     fn main() { println!("Hello"); }
     ```
   </TabItem>
@@ -153,7 +153,7 @@ Traditional SSGs hydrate the entire page. **Astro**pioneered the**Islands Archit
   - `client:visible`: Uses `IntersectionObserver` to hydrate component **only when it scrolls into the viewport**!
   - `client:media="(max-width: 768px)"`: Hydrates only on matching media query.
 
-```astro`
+```astro
 ---
 // Starlight / Astro Page
 import StaticSidebar from '../components/StaticSidebar.astro';
@@ -262,7 +262,7 @@ Client Browser --- (Fetches only relevant shards!) <-------------+
 
 **Follow-Up Trap & Winning Answer:**
 * Trap:* "How does Pagefind extract semantic search relevance from static HTML without metadata files?"
-* Answer:* Pagefind inspects HTML tags directly: text inside `<h1 data-pagefind-weight="10">` receives the highest relevance weight, followed by <h2> (weight 7), <h3> (weight 5), and <p> (weight 1). It strips code snippets and navigational boilerplate automatically based on HTML5 semantic tags (<nav>, `<article>`).
+* Answer:* Pagefind inspects HTML tags directly: text inside `<h1 data-pagefind-weight="10">` receives the highest relevance weight, followed by `<h2>` (weight 7), `<h3>` (weight 5), and `<p>` (weight 1). It strips code snippets and navigational boilerplate automatically based on HTML5 semantic tags (`<nav>`, `<article>`).
 
 ---
 
@@ -318,7 +318,7 @@ Backend Repo (Git Push) ---> CI Generates openapi.json ---> Triggers Doc Portal 
 #### Technical Deep Dive
 Storybook isolates UI component development from the main application:
 - **Component Story Format (CSF 3)**:
-  ```typescript`
+  ```typescript
   import type { Meta, StoryObj } from '@storybook/react';
   import { Button } from './Button';
 
@@ -353,7 +353,7 @@ On massive developer portals (100,000+ pages), rebuilding the entire site on eve
   1. At build time, only the top 1,000 most popular pages are pre-rendered.
   2. The remaining 99,000 pages are rendered **on-demand on the first request** and cached at the Edge CDN.
   3. **Stale-While-Revalidate Headers**:
-     ```http`
+     ```http
      Cache-Control: s-maxage=3600, stale-while-revalidate=86400
      ```
      - Requests within 1 hour receive instant cached HTML.
@@ -382,7 +382,7 @@ Deploying documentation with broken internal links or anchor fragments (`#sectio
   2. External links: Check HTTP response codes (allow 200, 301, 302).
   3. **Handling Flaky External Rate Limits**: Exclude known rate-limiting domains (e.g., GitHub, Twitter, LinkedIn) from blocking CI gates, or pass persistent authorization tokens.
 
-```bash`
+```bash
 # High-Speed Link Validation in GitHub Actions:
 lychee --offline --exclude-mail ./dist/**/*.html
 ```
@@ -395,7 +395,7 @@ lychee --offline --exclude-mail ./dist/**/*.html
 #### Technical Deep Dive
 Documentation sites are vulnerable to Stored Cross-Site Scripting (XSS) if Markdown parsers allow raw HTML:
 - **Strict CSP Header Strategy**:
-  ```http`
+  ```http
   Content-Security-Policy: 
     default-src 'self';
     script-src 'self' 'nonce-rAnd0m123' https://cdn.jsdelivr.net;
@@ -404,7 +404,7 @@ Documentation sites are vulnerable to Stored Cross-Site Scripting (XSS) if Markd
     img-src 'self' data: https:;
     connect-src 'self' https://*.algolia.net;
   ```
-- **Markdown Sanitization**: Ensure the AST compiler runs `rehype-sanitize` with a strict GitHub-compatible schema to strip <script>, <iframe>, and dangerous `onload=` event handlers from rendered Markdown.
+- **Markdown Sanitization**: Ensure the AST compiler runs `rehype-sanitize` with a strict GitHub-compatible schema to strip `<script>`, `<iframe>`, and dangerous `onload=` event handlers from rendered Markdown.
 
 ---
 
@@ -426,7 +426,7 @@ A monorepo documentation site with 25,000 markdown pages crashes consistently du
 
 #### Remediation & Prevention
 1. **Increase Node.js Memory Allocation**:
-   ```bash`
+   ```bash
    export NODE_OPTIONS="--max-old-space-size=8192" # Allocate 8GB heap
    ```
 1. **Batch / Shard Compilation**:
@@ -446,7 +446,7 @@ A monorepo documentation site with 25,000 markdown pages crashes consistently du
   4. The page flashes from white to dark, causing severe visual jarring.
 - **The Solution: Inline Render-Blocking Head Script**:
   Inject a small, synchronous inline script in the `<head>` of the HTML before any stylesheets or DOM elements render:
-  ```html`
+  ```html
   <head>
     <script>
       (function() {
@@ -476,7 +476,7 @@ Immediately following a documentation portal release, thousands of developers re
 #### Root Cause Analysis
 1. A developer added a "Saved Favorites" feature in the top navigation bar.
 2. The component accessed `localStorage` directly in its initialization scope:
-   ```typescript`
+   ```typescript
    const [favorites, setFavorites] = useState(() => {
        return JSON.parse(localStorage.getItem('favs') || '[]');
    });
@@ -486,7 +486,7 @@ Immediately following a documentation portal release, thousands of developers re
 
 #### Remediation & Prevention
 - Wrapped browser API access inside `useEffect` / `onMounted`:
-  ```typescript`
+  ```typescript
   const [favorites, setFavorites] = useState<string[]>([]);
   useEffect(() => {
       const stored = localStorage.getItem('favs');
@@ -547,7 +547,7 @@ A developer documentation portal observed an 80% drop in Google organic search t
 
 #### Remediation & Prevention
 - Injected dynamic canonical tags: Every versioned page points its canonical link to the **latest stable version**:
-  ```html`
+  ```html
   <!-- On /docs/v1.0/auth.html -->
   <link rel="canonical" href="https://docs.example.com/docs/latest/auth.html" />
   ```

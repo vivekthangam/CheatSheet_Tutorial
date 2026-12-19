@@ -84,7 +84,7 @@ Every single term in this guide strictly follows the **6-Part Zero-Ambiguity Bre
   - **State Locking via DynamoDB:** When Engineer A runs `terraform apply`, Terraform writes an MD5 lock item into DynamoDB.
   - If Engineer B or a CI/CD pipeline tries to run `terraform apply` simultaneously, Terraform aborts with `Error: Error acquiring the state lock`! This prevents catastrophic simultaneous state file corruption.
 
-```hcl`
+```hcl
 # Production Remote Backend Configuration
 terraform {
   backend "s3" {
@@ -123,7 +123,7 @@ terraform {
 ### 1.5 `count` vs `for_each` (The Destructive Re-Indexing Trap)
 - **The Disaster with `count`:**
 
-  ```hcl`
+  ```hcl
   variable "users" {
     default = ["alice", "bob", "charlie"]
   }
@@ -167,7 +167,7 @@ terraform {
     If package `nginx` is already installed, Ansible reports `ok: [server1]` and changes nothing!
 - **The Trap with `command` and `shell`:**
 
-  ```yaml`
+  ```yaml
   # BAD / NON-IDEMPOTENT: Runs every single time, reporting 'changed'!
   - name: Create database directory
     ansible.builtin.shell: mkdir /var/data/db
@@ -309,7 +309,7 @@ Vault generates a signed TLS certificate and private key in **10 milliseconds**,
   Software bugs, performance regressions, and memory leaks will inevitably bypass QA. A rollback enables operations teams to instantly restore service availability without waiting 30–60 minutes for developers to diagnose, debug, and push a code fix.
 - **Under-the-Hood Mechanics:**
 
-  ```text`
+  ```text
                         PRODUCTION TRAFFIC SHIFT
 
      [ Users ] ──► [ Load Balancer / Proxy ]
@@ -325,7 +325,7 @@ Vault generates a signed TLS certificate and private key in **10 milliseconds**,
   - **Artifact Rollback (1–5 mins):** In Rolling Updates, Kubernetes triggers `kubectl rollout undo deployment/<name>`, spinning up old pods and tearing down new ones.
 - **How To Use It:**
 
-  ```bash`
+  ```bash
   # Instant Kubernetes deployment rollback
   kubectl rollout undo deployment/payment-service --to-revision=2
 
@@ -372,7 +372,7 @@ Vault generates a signed TLS certificate and private key in **10 milliseconds**,
   - **Release Phase:** Traffic shifting occurs via Feature Flags, Service Mesh routing rules (`setWeight: 10%`), or Load Balancer target group switches.
 - **How To Use It (Feature Flag Blueprint):**
 
-  ```java`
+  ```java
   // Code is deployed, but release is gated at runtime
   if (featureFlagService.isEnabled("NEW_CHECKOUT_FLOW", user.getId())) {
       return processNewCheckout(order); // Released to specific cohort
@@ -402,7 +402,7 @@ Vault generates a signed TLS certificate and private key in **10 milliseconds**,
   4. Application finishes processing active requests and exits gracefully.
 - **How To Use It (Kubernetes Manifest):**
 
-  ```yaml`
+  ```yaml
   apiVersion: apps/v1
   kind: Deployment
   metadata:
@@ -447,7 +447,7 @@ Vault generates a signed TLS certificate and private key in **10 milliseconds**,
   - **N-1 Compatibility:** Every release must be compatible with the immediately preceding version.
 - **How To Use It (Jackson Tolerant Reader Configuration):**
 
-  ```java`
+  ```java
   ObjectMapper mapper = new ObjectMapper();
   // Prevent crash if newer version added extra JSON fields
   mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -468,7 +468,7 @@ Vault generates a signed TLS certificate and private key in **10 milliseconds**,
   Human engineers "eyeballing" Grafana dashboards for 20 minutes cannot reliably detect subtle P99 latency regressions, memory leaks, or error rate shifts. ACA automates this with statistical rigor.
 - **Under-the-Hood Mechanics:**
 
-  ```text`
+  ```text
              TIME-ALIGNED CANARY COMPARISON
 
      Stable Traffic (95%) ──► [ Baseline Cohort: v1 ] ──► Metrics Collector (Prometheus)
@@ -486,7 +486,7 @@ Vault generates a signed TLS certificate and private key in **10 milliseconds**,
   - **Mann-Whitney U Test:** Non-parametric statistical test that compares latency distributions without assuming a Gaussian bell curve.
 - **How To Use It (Argo Rollouts Metric Analysis Blueprint):**
 
-  ```yaml`
+  ```yaml
   apiVersion: argoproj.io/v1alpha1
   kind: AnalysisTemplate
   metadata:
@@ -526,7 +526,7 @@ Vault generates a signed TLS certificate and private key in **10 milliseconds**,
   3. *Phase 3 (Contract)*: Deploy code that uses only `mobile`. Safely drop legacy column `phone`.
 - **How To Use It (PostgreSQL Safe DDL):**
 
-  ```sql`
+  ```sql
   -- Step 1: Expand Phase (Zero table lock!)
   ALTER TABLE users ADD COLUMN mobile VARCHAR(20) DEFAULT NULL;
 
@@ -556,7 +556,7 @@ Vault generates a signed TLS certificate and private key in **10 milliseconds**,
     $$\text{Sleep} = \text{random}\left(0, \, \min\left(\text{MaxCap}, \, \text{Base} \times 2^{\text{attempt}}\right)\right)$$
 - **How To Use It (Production Retry Logic):**
 
-  ```python`
+  ```python
   import random, time
 
   def connect_with_full_jitter(max_attempts=5, base=1.0, cap=30.0):

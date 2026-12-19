@@ -128,7 +128,7 @@ To safely execute stored procedures in a JPA application, an engineer must maste
 ### Blueprint 1: Spring Data JPA `@NamedStoredProcedureQuery` & Repository Integration
 This blueprint demonstrates enterprise stored procedure mapping in Spring Data JPA using Jakarta Persistence annotations, supporting input, output, and entity result mapping.
 
-```java`
+```java
 package com.enterprise.persistence.entity;
 
 import jakarta.persistence.*;
@@ -190,7 +190,7 @@ public class Account {
 }
 ```
 
-```java`
+```java
 package com.enterprise.persistence.repository;
 
 import com.enterprise.persistence.entity.Account;
@@ -233,7 +233,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 ### Blueprint 2: High-Performance Spring JDBC `SimpleJdbcCall` Architecture
 When database stored procedures return complex cursor outputs or when dynamic parameters are required, Spring Data JPA's `@Procedure` is often too rigid. `SimpleJdbcCall` provides maximum performance and flexibility.
 
-```java`
+```java
 package com.enterprise.persistence.jdbc;
 
 import org.slf4j.Logger;
@@ -352,7 +352,7 @@ public class SettlementProcedureInvoker {
 ### Blueprint 3: Low-Level JDBC `CallableStatement` with Oracle `REF CURSOR` Streaming
 This blueprint provides rock-solid, production-grade raw JDBC execution using `CallableStatement`, handling input parameters, primitive output parameters, and streaming Oracle `REF CURSOR` results without running out of open cursors.
 
-```java`
+```java
 package com.enterprise.persistence.rawjdbc;
 
 import org.slf4j.Logger;
@@ -449,7 +449,7 @@ public class OracleCursorJdbcRepository {
 ### Blueprint 4: PostgreSQL 11+ Procedure vs Function Execution Mechanics
 PostgreSQL has strict wire protocol and transaction rules regarding functions and procedures. This blueprint illustrates calling PostgreSQL functions returning `refcursor` vs PostgreSQL procedures with transactions.
 
-```java`
+```java
 package com.enterprise.persistence.rawjdbc;
 
 import org.slf4j.Logger;
@@ -569,7 +569,7 @@ public class PostgresStoredProcRepository {
 ### Blueprint 5: Dual-Stack Synchronization Architecture (JPA + JDBC Shared Connection)
 This blueprint demonstrates how an enterprise service orchestrates Hibernate Entity lifecycle mutations alongside low-level stored procedure calls without data corruption or connection leak.
 
-```java`
+```java
 package com.enterprise.persistence.service;
 
 import com.enterprise.persistence.entity.Account;
@@ -767,7 +767,7 @@ A candidate claims that `CallableStatement` is simply syntactic sugar for `Prepa
 #### Q2: The Mechanics of `registerOutParameter` and Data Type Mappings
 ##### 1. Exact Scenario & Question
 Consider the following JDBC code snippet:
-```java`
+```java
 CallableStatement cs = conn.prepareCall("{call get_customer_balance(?, ?)}");
 cs.setLong(1, 1001L);
 cs.execute();
@@ -787,7 +787,7 @@ The code throws `java.sql.SQLException: Parameter 2 was not registered as an OUT
 When `cs.execute()` is called, the JDBC driver parses its internal parameter registry. If an index is not registered via `cs.registerOutParameter(index, sqlType)`, the driver does not instruct the database server to reserve an output slot in the RPC return packet. When `cs.getBigDecimal(2)` is subsequently invoked, the driver checks its internal `outParamMap`; finding no registration, it immediately fails without even examining the network stream.
 
 **The Production Fix:**
-```java`
+```java
 CallableStatement cs = conn.prepareCall("{call get_customer_balance(?, ?)}");
 // Step 1: Bind input parameter
 cs.setLong(1, 1001L);
@@ -815,7 +815,7 @@ How does an `INOUT` parameter work under the hood in JDBC? Write the exact code 
 ##### 3. Standout Technical Answer
 An `INOUT` parameter serves dual purposes: it delivers an initial state to the stored procedure runtime, and serves as an output slot where the procedure writes the final result before termination.
 
-```java`
+```java
 try (CallableStatement cs = conn.prepareCall("{call sp_accumulate_points(?)}")) {
     // 1. MUST register as OUT parameter with SQL type
     cs.registerOutParameter(1, Types.INTEGER);
@@ -847,19 +847,19 @@ Explain the three different ways Spring Data JPA allows you to declare and invok
 ##### 3. Standout Technical Answer
 Spring Data JPA supports three invocation modes:
 1. **Direct Name Mapping**:
-   ```java`
+   ```java
    @Procedure(procedureName = "sp_calc_tax")
    BigDecimal calculateTax(@Param("amount") BigDecimal amount);
    ```
    Directly maps to the database stored procedure name. Only works seamlessly when there is exactly **one** OUT parameter matching the method return type.
 1. **Named Stored Procedure Query Reference**:
-   ```java`
+   ```java
    @Procedure(name = "Account.processTransfer")
    Map<String, Object> executeTransfer(@Param("sender") Long s, @Param("receiver") Long r);
    ```
    References a `@NamedStoredProcedureQuery` defined on an `@Entity`. Required when mapping complex parameter types or multi-output procedures.
 1. **Positional Parameter Mapping**:
-   ```java`
+   ```java
    @Procedure("sp_log_event")
    void logEvent(String eventType, String payload);
    ```
@@ -889,7 +889,7 @@ In enterprise databases (especially Oracle, PostgreSQL, and SQL Server):
 **Architectural Fix**:
 Instruct `SimpleJdbcCall` to bypass metadata introspection completely by calling `.withoutProcedureColumnMetaDataAccess()` and explicitly declaring every parameter:
 
-```java`
+```java
 // ❌ SLOW: Triggers expensive database metadata queries
 SimpleJdbcCall call = new SimpleJdbcCall(dataSource)
     .withProcedureName("sp_process_payroll");
@@ -942,7 +942,7 @@ Historically, Java code had to cast to `oracle.jdbc.OracleCallableStatement` and
 ##### 3. Standout Technical Answer
 In JDBC 4.2 and later, Java standardized `java.sql.Types.REF_CURSOR`. Vendor type casting is completely obsolete.
 
-```java`
+```java
 // Modern Standard Way (Zero vendor-specific imports!)
 try (CallableStatement cs = conn.prepareCall("{call sp_fetch_customers(?, ?)}")) {
     cs.setString(1, "US_EAST");
@@ -989,7 +989,7 @@ If `conn.getAutoCommit() == true`:
 
 **The Solution**:
 The cursor *must* be opened and consumed within an active, non-autocommit transaction block:
-```java`
+```java
 @Transactional // Guarantees autocommit = false and holds transaction open!
 public List<Customer> getCustomers() {
     return jdbcTemplate.execute((Connection conn) -> {
@@ -1017,7 +1017,7 @@ A legacy SQL Server stored procedure returns three distinct result sets: Orders,
 ##### 3. Standout Technical Answer
 When a procedure returns multiple result sets, iterating through them requires proper handling of both result sets and update counts:
 
-```java`
+```java
 try (CallableStatement cs = conn.prepareCall("{call sp_get_order_full_hierarchy(?)}")) {
     cs.setLong(1, orderId);
 
@@ -1151,7 +1151,7 @@ Always use a single `JpaTransactionManager` across the entire application contex
 #### Q14: Dirty Checking and `FlushModeType.AUTO` Wire Behavior
 ##### 1. Exact Scenario & Question
 In a `@Transactional` Spring service method:
-```java`
+```java
 Order order = orderRepo.findById(orderId).get();
 order.setStatus("PROCESSING");
 procedureInvoker.executeStoredProcedure(orderId);
@@ -1184,7 +1184,7 @@ Always call `entityManager.flush()` explicitly before delegating to stored proce
 ##### 1. Exact Scenario & Question
 A stored procedure `sp_apply_discount` updates the `total_amount` column of order #500 from $1,000 to $800 directly in the database.
 Immediately after calling the procedure in the same `@Transactional` method, the developer executes:
-```java`
+```java
 Order order = orderRepo.findById(500L).get();
 System.out.println(order.getTotalAmount());
 ```
@@ -1206,12 +1206,12 @@ When the transaction ends, Hibernate runs its dirty checking mechanism. It compa
 
 **The Solutions**:
 - **Solution 1: Targeted Refresh**:
-  ```java`
+  ```java
   // Reloads the entity state directly from the database, updating the L1 snapshot
   entityManager.refresh(order);
   ```
 - **Solution 2: Full Persistence Context Clearance**:
-  ```java`
+  ```java
   // Discards all L1 managed instances, forcing all subsequent queries to hit the DB
   entityManager.clear();
   Order refreshedOrder = orderRepo.findById(500L).get();
@@ -1244,7 +1244,7 @@ When a stored procedure updates rows directly:
 **Architectural Prevention**:
 1. **Mandate in SQL Procedure**:
    The stored procedure *must* explicitly increment the version column:
-   ```sql`
+   ```sql
    UPDATE accounts 
    SET status = 'DORMANT', 
        version = version + 1,
@@ -1272,7 +1272,7 @@ A stored procedure runs directly on the database engine. **It does not emit Hibe
 Application nodes that had already cached the entities in their local near-cache or L2 cache continue serving stale entity data until the cache TTL expires.
 
 **The Programmatic Eviction Fix**:
-```java`
+```java
 @Service
 public class CurrencyMaintenanceService {
 
@@ -1343,7 +1343,7 @@ Even if calling stored procedures, Hibernate accumulates execution plans, parame
 **The Solution: `StatelessSession`**:
 Hibernate provides `StatelessSession`, a command-oriented abstraction that operates without a First-Level Cache and without dirty checking:
 
-```java`
+```java
 @Service
 public class StagingBatchImporter {
 
@@ -1420,7 +1420,7 @@ When the query runs, the JDBC driver schedules a timer. If the database does not
 1. **Unmanaged Connection**: If the developer obtained the connection via `dataSource.getConnection()` directly rather than through Spring's `DataSourceUtils.getConnection(dataSource)`, Spring has no opportunity to wrap the statement or set the timeout!
 2. **Missing `setQueryTimeout` on Raw `CallableStatement`**:
    If raw JDBC is used, the developer *must* manually compute and set the timeout:
-   ```java`
+   ```java
    int remainingTimeout = TransactionSynchronizationManager.isSynchronizationActive() ?
        (int) (TransactionAspectSupport.currentTransactionStatus().getTimeToRollback()) : 0;
    cs.setQueryTimeout(remainingTimeout);
@@ -1485,7 +1485,7 @@ A Sybase / SQL Server stored procedure issues a warning message (e.g., `PRINT 'R
 ##### 3. Standout Technical Answer
 In JDBC, non-fatal database messages, informational notices, and non-terminating alerts are returned as `SQLWarning` objects rather than thrown as `SQLException`:
 
-```java`
+```java
 try (CallableStatement cs = conn.prepareCall("{call sp_reindex_tables()}")) {
     cs.execute();
 
@@ -1513,7 +1513,7 @@ In Microsoft SQL Server and Sybase, procedures support both a **Return Status**(
 ##### 3. Standout Technical Answer
 To capture the procedure return code in SQL Server / Sybase, parameter index 1 must be registered as the return status using the function call escape syntax:
 
-```java`
+```java
 // Index 1 = Return Code; Index 2 = IN Param; Index 3 = OUT Param
 final String sql = "{? = call sp_process_payroll(?, ?)}";
 
@@ -1563,7 +1563,7 @@ When the JDBC driver reads the `REF CURSOR` via `cs.getObject(n)` or `(ResultSet
 **The Architectural Fix**:
 Both the `CallableStatement` and the `ResultSet` extracted from the `REF CURSOR` must be enclosed in separate, nested `try-with-resources` blocks:
 
-```java`
+```java
 // ✅ BULLETPROOF PRODUCTION CURSOR PATTERN
 try (Connection conn = dataSource.getConnection();
      CallableStatement cs = conn.prepareCall("{call sp_fetch_data(?)}")) {
@@ -1605,7 +1605,7 @@ To stream millions of rows with constant $O(1)$ JVM heap usage:
    `conn.prepareCall(sql, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)`
 2. **Tune Fetch Size**:
    Instruct the driver to fetch rows in bounded chunks across the socket:
-   ```java`
+   ```java
    cs.registerOutParameter(1, Types.REF_CURSOR);
    cs.execute();
    try (ResultSet rs = (ResultSet) cs.getObject(1)) {
@@ -1661,7 +1661,7 @@ Explain the difference between a SQL Server stored procedure `OUTPUT` parameter 
    - Used inside DML statements: `INSERT INTO audit_log (msg) OUTPUT INSERTED.id, INSERTED.timestamp VALUES ('event')`.
    - **Does NOT return a scalar parameter!**It returns an actual tabular**`ResultSet`**!
    - Handled in JDBC via standard query execution:
-     ```java`
+     ```java
      PreparedStatement ps = conn.prepareStatement("INSERT INTO ... OUTPUT INSERTED.id VALUES (?)");
      ResultSet rs = ps.executeQuery(); // Must treat as query returning ResultSet!
      ```
@@ -1701,7 +1701,7 @@ An Oracle stored procedure accepts an Oracle PL/SQL Object Type (`CREATE TYPE ad
 ##### 3. Standout Technical Answer
 In JDBC, passing database-level object types requires `java.sql.Struct`:
 
-```java`
+```java
 try (Connection conn = dataSource.getConnection();
      CallableStatement cs = conn.prepareCall("{call sp_update_address(?, ?)}")) {
 
@@ -1731,7 +1731,7 @@ How do you pass an array of 1,000 IDs (`List<Long> ids`) into a stored procedure
 - SQL injection prevention.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 List<Long> ids = List.of(101L, 102L, 103L);
 
 try (Connection conn = dataSource.getConnection();
@@ -1802,7 +1802,7 @@ Modern databases (PostgreSQL `JSONB`, MySQL `JSON`, Oracle `JSON`) allow stored 
 - Handling of `Types.OTHER` in PostgreSQL vs `VARCHAR` in MySQL/Oracle.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Autowired
 private ObjectMapper objectMapper;
 
@@ -1847,7 +1847,7 @@ How do you invoke a long-running batch stored procedure asynchronously in Spring
 - Propagation of transaction boundaries.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Service
 public class AsyncReportService {
 
@@ -1894,7 +1894,7 @@ Why is using an in-memory database like H2 an anti-pattern for testing stored pr
 H2 is an in-memory database with its own Java-based procedural syntax. It cannot parse Oracle PL/SQL (`SYS_REFCURSOR`, packages), PostgreSQL PL/pgSQL (`refcursor`, `GET DIAGNOSTICS`), or SQL Server T-SQL (`SET NOCOUNT ON`). Attempting to emulate procedures in H2 creates brittle, fake tests that diverge from production reality.
 
 **The Testcontainers Architecture**:
-```java`
+```java
 @Testcontainers
 @SpringBootTest
 class StoredProcedureIntegrationTest {
@@ -1974,7 +1974,7 @@ Under `SERIALIZABLE` isolation:
      - Oracle: `ORA-08177: can't serialize access for this transaction`.
 4. **Spring Remediation**:
    Spring translates this to `CannotAcquireLockException` or `OptimisticLockingFailureException`. The service must be annotated with `@Retryable`:
-   ```java`
+   ```java
    @Retryable(
        retryFor = { CannotAcquireLockException.class },
        maxAttempts = 3,
@@ -2098,7 +2098,7 @@ Can you annotate a repository method that calls a stored procedure with `@Cachea
 
 ##### 3. Standout Technical Answer
 Yes, `@Cacheable` operates at the Spring proxy layer before the repository or JDBC invoker is executed:
-```java`
+```java
 @Service
 public class ReferenceDataService {
 
@@ -2168,7 +2168,7 @@ Can a stored procedure create and roll back to a database Savepoint without roll
 ##### 3. Standout Technical Answer
 Yes. Stored procedures can encapsulate partial failure handling using savepoints:
 
-```sql`
+```sql
 CREATE OR REPLACE PROCEDURE sp_process_order(p_order_id INT, p_coupon_code VARCHAR) AS
 BEGIN
     INSERT INTO orders(id, status) VALUES (p_order_id, 'PENDING');
@@ -2201,7 +2201,7 @@ How do you propagate W3C TraceContext headers (`traceparent`) into database stor
 ##### 3. Standout Technical Answer
 JDBC supports `Connection.setClientInfo()`:
 
-```java`
+```java
 @Component
 public class TracingStoredProcedureInterceptor {
 
@@ -2386,7 +2386,7 @@ You are the Principal Architect at a Tier-1 Fintech. A lead developer proposes w
 - **The Code Smell**: Mutating a JPA entity and immediately calling a stored procedure via `JdbcTemplate` without calling `entityManager.flush()`.
 - **The Disaster**: The stored procedure reads stale database data because Hibernate has not pushed pending `ActionQueue` DML over the socket.
 - **The Refactoring**:
-  ```java`
+  ```java
   // ❌ ANTI-PATTERN: Procedure runs against stale DB state
   user.setActive(true);
   procedureInvoker.executeActivation(user.getId());
@@ -2404,7 +2404,7 @@ You are the Principal Architect at a Tier-1 Fintech. A lead developer proposes w
 - **The Code Smell**: Extracting a `ResultSet` from a `CallableStatement` without a dedicated `try-with-resources` block.
 - **The Disaster**: Exhausts database open cursor handles (`ORA-01000`), bringing down the database.
 - **The Refactoring**:
-  ```java`
+  ```java
   // ❌ ANTI-PATTERN: Leaks database cursor if exception occurs
   CallableStatement cs = conn.prepareCall("{call get_cursor(?)}");
   cs.registerOutParameter(1, Types.REF_CURSOR);

@@ -100,7 +100,7 @@ Imagine a luxury sit-down restaurant:
 ## 4. Beginner Code Walkthrough
 
 ### 1. The Server Component (`app/products/page.tsx`)
-```tsx`
+```tsx
 import { Suspense } from 'react';
 import { db } from '@/lib/db';
 import { AddToCartButton } from './AddToCartButton'; // Client Component
@@ -128,7 +128,7 @@ export default async function ProductsPage() {
 ```
 
 ### 2. The Client Component (`app/products/AddToCartButton.tsx`)
-```tsx`
+```tsx
 'use client'; // Demarcates this as an interactive client component
 
 import { useState } from 'react';
@@ -210,7 +210,7 @@ export function AddToCartButton({ productId }: { productId: string }) {
    - Heavy dependencies (e.g. `marked`, `date-fns`, Prisma/Drizzle ORM) are executed on the server and **never sent to the client browser**, keeping client JavaScript bundles minimal.
 
 2. **Production Blueprint**:
-   ```typescript`
+   ```typescript
    // app/products/[id]/page.tsx (Server Component - 0 KB Client JS!)
    import { db } from '@/lib/db';
    import { notFound } from 'next/navigation';
@@ -253,7 +253,7 @@ export function AddToCartButton({ productId }: { productId: string }) {
 
 1. **Eliminating Cascading Spinners**:
    - Instead of waiting for all page data to resolve before sending HTML, Next.js streams initial page chrome instantly, followed by deferred chunks wrapped in `<Suspense>`:
-   ```typescript`
+   ```typescript
    import { Suspense } from 'react';
    import ProductDetails from './ProductDetails';
    import ReviewsList from './ReviewsList';
@@ -294,7 +294,7 @@ export function AddToCartButton({ productId }: { productId: string }) {
 
 1. **Running on V8 Isolates**:
    - Middleware runs before any request reaches the Next.js rendering engine, enabling sub-millisecond redirect checks, header mutations, and geolocation routing:
-   ```typescript`
+   ```typescript
    import { NextResponse, type NextRequest } from 'next/server';
 
    export function middleware(request: NextRequest) {
@@ -313,7 +313,7 @@ export function AddToCartButton({ productId }: { productId: string }) {
 ## 2.8 Dynamic Metadata & SEO API
 
 1. **`generateMetadata` Hook**:
-   ```typescript`
+   ```typescript
    export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
        const { id } = await params;
        const product = await getProduct(id);
@@ -361,7 +361,7 @@ J0:[["$","main",null,{"children":[["$","$L1",null,{}],["$","h1",null,{"children"
 
 ## Blueprint 1: Streaming E-Commerce Product Matrix with Suspense
 
-```typescript`
+```typescript
 // app/shop/page.tsx
 import { Suspense } from 'react';
 
@@ -391,7 +391,7 @@ export default function ShopPage() {
 
 ## Blueprint 2: Secure Server Action Mutation with Optimistic UI & Revalidation
 
-```typescript`
+```typescript
 // app/actions/cart.ts
 'use server';
 
@@ -417,7 +417,7 @@ export async function addItemToCartAction(productId: string, quantity: number) {
 
 ## Blueprint 3: Enterprise Auth Session Cookie Middleware
 
-```typescript`
+```typescript
 // middleware.ts
 import { NextResponse, type NextRequest } from 'next/server';
 

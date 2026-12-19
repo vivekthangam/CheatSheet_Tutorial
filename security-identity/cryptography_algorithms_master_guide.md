@@ -140,7 +140,7 @@ Plaintext (16 bytes) ──► [ AddRoundKey ] ──► [ 10/12/14 Rounds: SubB
 - Database transparent data encryption (TDE): AWS RDS, PostgreSQL, MongoDB.
 
 ### Step-by-Step Usage: AES-256-GCM in Java 21
-```java`
+```java
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -235,7 +235,7 @@ While AES is ultra-fast with hardware instructions, low-power mobile devices, sm
 - Android OS internal file-based encryption.
 
 ### Step-by-Step Usage: Node.js Crypto API
-```javascript`
+```javascript
 const crypto = require('crypto');
 
 function encryptChaCha20(plaintext, key) {
@@ -368,7 +368,7 @@ $$y^2 = x^3 + ax + b \pmod p$$
    - Features efficient endomorphisms. Selected by Satoshi Nakamoto for **Bitcoin**, and later adopted by **Ethereum**.
 
 ### Step-by-Step Usage: High-Speed X25519 Key Exchange in Python
-```python`
+```python
 from cryptography.hazmat.primitives.asymmetric import x25519
 
 # Step 1: Alice generates private/public keypair
@@ -421,7 +421,7 @@ EdDSA (Edwards-curve Digital Signature Algorithm) running on **Curve25519 (Ed255
 3. **Extreme Performance**: Verifies $>50,000$ signatures per second on standard server hardware.
 
 ### Step-by-Step Usage: Ed25519 in Java 21
-```java`
+```java
 import java.nio.charset.StandardCharsets;
 import java.security.*;
 
@@ -517,7 +517,7 @@ $$\text{HMAC}(K, M) = H\Big((K' \oplus \text{opad}) \mathbin{\Vert} H\big((K' \o
 - $\text{opad} = 0\text{x}5\text{C}5\text{C}\dots$ (Outer Pad)
 
 ### Step-by-Step Usage: Webhook Signature Verification in Node.js
-```javascript`
+```javascript
 const crypto = require('crypto');
 
 function verifyWebhook(payloadString, signatureHeader, secretKey) {

@@ -155,7 +155,7 @@ Use this checklist to track your journey through the galaxy:
 
 Short on time? Here is the **Core Theatrical & Live-Action Fast-Track** (cuts hundreds of animated hours down to the essential spine of galactic lore):
 
-```mermaid`
+```mermaid
 graph TD
     Ep1["1. Episode I: The Phantom Menace"] --> Ep2["2. Episode II: Attack of the Clones"]
     Ep2 --> Ep3["3. Episode III: Revenge of the Sith"]

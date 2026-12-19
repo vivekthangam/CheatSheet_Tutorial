@@ -61,7 +61,7 @@
 
 ## 2. 🧭 Visual System Topology & The Microbenchmarking Engine
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph JMHExecution["JMH Process Architecture & Fork Isolation"]
         Runner["JMH Command Runner (Main Process)"] --> Fork1["Fork 1 (Isolated JVM Process)"]
@@ -114,7 +114,7 @@ flowchart TD
   * **Macrobenchmark**: Measuring the restaurant's overall Yelp rating, table turnaround time, and kitchen ticket backlog over a 4-hour evening.
 * **🔍 How It Works in Java**: A Microbenchmark isolates a tiny algorithmic operation (e.g. `Math.sin()`, bit shifting, `ConcurrentHashMap.get()`) to measure nanosecond-level CPU execution. A Macrobenchmark tests an end-to-end business transaction (HTTP request $\to$ Spring controller $\to$ Hibernate $\to$ PostgreSQL database).
 * **💻 Quick Code Example**:
-  ```java`
+  ```java
   // A naive microbenchmark that fails completely due to JIT optimizations!
   long start = System.nanoTime();
   for (int i = 0; i < 1_000_000; i++) {
@@ -131,7 +131,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: A professional sprinter stretching and doing light warm-up jogs before the Olympic 100m final. If you time the sprinter during their stretching routine, you will measure an artificially terrible time.
 * **🔍 How It Works in Java**: When the JVM starts, bytecode is interpreted slowly. As methods execute thousands of times, the Tiered Compilation system profiles execution counters (MDO - Method Data Objects) and triggers C1 and C2 JIT compilation into hyper-optimized machine assembly. JMH runs dedicated **warmup iterations** to ensure all code has reached steady-state C2 compilation before recording metrics.
 * **💻 Quick Code Example**:
-  ```java`
+  ```java
   // JMH Annotation configuring 5 warmup iterations of 1 second each:
   @Warmup(iterations = 5, time = 1, timeUnit = TimeUnit.SECONDS)
   @Measurement(iterations = 5, time = 1, timeUnit = TimeUnit.SECONDS)
@@ -147,7 +147,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: You tell an assistant: "Calculate the first 10,000 prime numbers." They do it, but you never ask for the answer and throw the piece of paper in the shredder. After 3 days, the assistant gets smart: when you say "Calculate primes", they just nod and do nothing, reporting "Done!" in 0.0001 seconds.
 * **🔍 How It Works in Java**: If the C2 compiler proves that a computed result is never read by subsequent code, and the method has no side effects (like modifying a volatile field or I/O), C2 **deletes the entire calculation from the compiled assembly code**! Your benchmark reports that your complex algorithm took 0.00 nanoseconds!
 * **💻 Quick Code Example**:
-  ```java`
+  ```java
   // FATAL BENCHMARK BUG: Dead-code eliminated!
   @Benchmark
   public void badBenchmark() {
@@ -165,7 +165,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: If an architect calculates the area of a square whose sides are fixed at 10 feet, they don't buy a calculator and measure the floor every morning; they write "100 sq ft" on the blueprint once and never recalculate it.
 * **🔍 How It Works in Java**: If the input arguments to an operation are constants known at compile time, the JIT compiler pre-computes the final answer during compilation and replaces the entire formula with the hardcoded result in native assembly.
 * **💻 Quick Code Example**:
-  ```java`
+  ```java
   // FATAL BENCHMARK BUG: Constant folded!
   @Benchmark
   public double badMath() {
@@ -182,7 +182,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: An incinerator chute at a high-security document facility. You drop your computed documents into the chute. The incinerator burns them, but the security log certifies: "Yes, 1,000 pages were genuinely fed into the machine."
 * **🔍 How It Works in Java**: `org.openjdk.jmh.infra.Blackhole` is a specialized JMH utility designed to defeat Dead-Code Elimination. It writes the passed value into an internal volatile/opaque field array using complex memory barriers, convincing the C2 compiler that the result is strictly required by the JVM without adding measurable execution overhead.
 * **💻 Quick Code Example**:
-  ```java`
+  ```java
   @Benchmark
   public void correctBenchmark(Blackhole bh) {
       int result = complexAlgorithm();
@@ -212,7 +212,7 @@ flowchart TD
   * `Mode.SampleTime`: Samples individual invocations to calculate P90, P99, and P99.9 percentiles.
   * `Mode.SingleShotTime`: Measures a single cold run (evaluating cold startup latency without warmup).
 * **💻 Quick Code Example**:
-  ```java`
+  ```java
   @BenchmarkMode(Mode.AverageTime)
   @OutputTimeUnit(TimeUnit.NANOSECONDS)
   @Benchmark
@@ -231,7 +231,7 @@ flowchart TD
   * `Scope.Benchmark`: A single state instance is shared across all benchmark threads. Used to benchmark concurrent data structures (like `ConcurrentHashMap`).
   * `Scope.Thread`: Each benchmark thread receives its own dedicated, isolated state instance. Prevents multithreaded contention when benchmarking single-threaded logic.
 * **💻 Quick Code Example**:
-  ```java`
+  ```java
   @State(Scope.Thread) // Isolated per thread: zero lock contention!
   public class ThreadLocalState {
       public int counter = 0;
@@ -251,7 +251,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: After conducting a chemical experiment, a scientist doesn't just rinse the test tube—they take a brand new, sterile test tube from a sealed cleanroom to ensure zero chemical cross-contamination.
 * **🔍 How It Works in Java**: In Java, the C2 compiler makes irreversible speculative optimizations based on runtime profiling (e.g. class hierarchy analysis, monomorphic call site inlining). If Benchmark A runs before Benchmark B in the same JVM, Benchmark A's type feedback poisons Benchmark B's JIT profile! JMH uses `@Fork(3)` to launch **3 independent OS JVM processes**, ensuring pristine JIT profile states.
 * **💻 Quick Code Example**:
-  ```java`
+  ```java
   @Fork(value = 3, jvmArgsAppend = {"-XX:+UseG1GC", "-Xms2g", "-Xmx2g"})
   public class CleanForkBenchmark { ... }
   ```
@@ -264,7 +264,7 @@ flowchart TD
 * **🏠 Real-World Mental Picture**: An assembly line worker who, instead of pressing a pedal 4 times to stamp 4 bottle caps individually, uses a 4-stamp head that stamps 4 bottles simultaneously in a single pedal press.
 * **🔍 How It Works in Java**: The C2 compiler unrolls loop iterations (e.g., executing 4 or 8 loop bodies in a single assembly block) to minimize loop counter comparison instructions and branch mispredictions. **On-Stack Replacement (OSR)** allows HotSpot to replace an active, slow-running loop with compiled C2 machine code mid-execution while the loop is still spinning!
 * **💻 Quick Code Example**:
-  ```java`
+  ```java
   // In JMH, never write your own loops inside a @Benchmark method!
   // Let JMH manage the repetition loop to prevent OSR distortion:
   @Benchmark
@@ -283,7 +283,7 @@ flowchart TD
   * `-prof gc`: Measures object allocation rate (MB/sec) and churn per operation.
   * `-prof perfasm`: Disassembles the JIT-compiled C2 native machine code (via Linux `perf` and `hsdis`), annotating every assembly instruction with CPU cycle percentages and hot branches!
 * **💻 Quick Code Example**:
-  ```bash`
+  ```bash
   # Run benchmark with GC profiling and native assembly disassembly:
   java -jar benchmarks.jar -prof gc -prof perfasm -f 1
   ```
@@ -333,7 +333,7 @@ flowchart TD
 ### 1. The JMH Code Generation Mechanism
 
 When you compile a class containing a `@Benchmark` method:
-```java`
+```java
 @Benchmark
 public double calculate(MyState state) {
     return Math.sqrt(state.val);
@@ -349,7 +349,7 @@ JMH's annotation processor (`jmh-generator-annprocess`) generates synthetic help
 ### 2. Anatomy of the Blackhole Object
 
 How does `Blackhole.consume()` trick the compiler without adding 10ns of overhead?
-```java`
+```java
 // Conceptual implementation inside OpenJDK JMH:
 public final class Blackhole {
     public volatile int t1;
@@ -381,7 +381,7 @@ Below is a production-grade, compilable JMH benchmark harness comparing high-con
 * `java.lang.invoke.VarHandle` (Plain Acquire/Release semantics)
 * False-sharing counter baseline
 
-```java`
+```java
 package com.vortex.performance.jmh;
 
 import org.openjdk.jmh.annotations.*;
@@ -513,7 +513,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   4. **Safepoint Polls & Stop-the-World GC**: Background GC or safepoint checks can pause the loop mid-measurement.
   JMH eliminates all these traps through synthetic bytecode generation, warmup cycles, blackholes, and process forking.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   // NAIVE (FAILS):
   long start = System.nanoTime();
   for (int i = 0; i < 1_000_000; i++) Math.sqrt(i);
@@ -534,7 +534,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   HotSpot's C2 compiler performs **Escape Analysis**and**Dead-Code Elimination**. If a method computes a value but does not return it, does not store it in an escaping object, and has no side-effects, the C2 compiler completely optimizes the instructions away. The resulting machine code contains zero arithmetic instructions, reporting execution speeds in fractional picoseconds.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   // BUG: C2 deletes this entire method in compiled assembly!
   @Benchmark
   public void testDceBug() {
@@ -558,7 +558,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   If the C2 compiler detects that a parameter is a compile-time constant (or an immutable invariant known at compilation), it pre-evaluates the mathematical result during optimization and hardcodes the answer into the native machine code. You are no longer benchmarking the algorithm; you are benchmarking reading a constant register!
 * **Production Code / Verification**:
-  ```java`
+  ```java
   // BUG: Constant folded!
   @Benchmark
   public double testMathFold() {
@@ -587,7 +587,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * **`@Fork(1)` (or higher)**: JMH spawns a brand-new, isolated child JVM operating system process. The child process loads only the benchmark classes, builds fresh JIT profile counters, and has an uncontaminated Metaspace and memory heap.
   * **`@Fork(0)`**: JMH executes the benchmark inside the **same JVM process** that launched the runner (e.g. your IDE process or Maven Surefire process). The host JVM's existing JIT profile, loaded plugins, and heap state pollute type feedback, rendering results invalid for scientific comparison.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   // ALWAYS configure @Fork >= 1 for published numbers:
   @Fork(value = 3, warmups = 1)
   public class ReliableBenchmark { ... }
@@ -602,7 +602,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Modern CPUs cache memory in **64-byte Cache Lines**. If Thread 1 updates `fieldA` and Thread 2 updates `fieldB`, and both fields reside on the same 64-byte cache line, the CPU's MESI cache coherence protocol forces core 1 and core 2 to invalidate each other's L1/L2 caches continuously (**Cache Line Bouncing**).
   JMH automatically injects padding fields around `@State` classes. For custom state fields, use `@Contended` or manual padding.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   // FALSE SHARING TRAP:
   public class SharedCounters {
       public volatile long thread1Counter; // Resides in same 64-byte line as thread2Counter!
@@ -628,7 +628,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * **`Mode.SampleTime`**: Best for measuring **Tail Latency (P99, P99.9)**. It records individual run times and outputs a complete percentile distribution, exposing GC pause stalls.
   * **`Mode.SingleShotTime`**: Best for measuring **Cold Start Latency** (e.g. AWS Lambda function startup, classloader initialization) with zero warmup.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @BenchmarkMode({Mode.Throughput, Mode.AverageTime, Mode.SampleTime})
   @OutputTimeUnit(TimeUnit.NANOSECONDS)
   @Benchmark
@@ -648,7 +648,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   2. **Allocation Churn (`B/op`)**: How many bytes of heap memory are allocated per single benchmark operation.
   3. **GC Count & GC Time (`ms`)**: Total GC pauses during measurement iterations.
 * **Production Code / Verification**:
-  ```bash`
+  ```bash
   java -jar benchmarks.jar -prof gc
   ```
   ```
@@ -670,7 +670,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   2. Triggers **On-Stack Replacement (OSR)**: HotSpot detects the loop is running long and compiles the loop mid-execution using OSR, which uses different optimization heuristics than standard method compilation.
   3. Enables **Loop Peeling and Unrolling**: C2 unrolls the loop, fusing multiple operations together in ways that would never happen in real application code.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   // BAD: Manual loop inside benchmark
   @Benchmark
   public int badLoop() {
@@ -694,7 +694,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   When benchmarking operations that must be executed in batches (such as reading 1,000 records from a buffer or unrolling a matrix calculation), `@OperationsPerInvocation(1000)` instructs JMH to divide the measured time by $1000$. The resulting report accurately displays the nanosecond cost per individual item rather than the batch cost.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   @OperationsPerInvocation(1000)
   public void testBatchProcessing(Blackhole bh, BatchState state) {
@@ -713,11 +713,11 @@ Each scenario follows the strict 4-part architectural breakdown:
   `-prof perfasm` integrates JMH with the Linux `perf` subsystem and the HotSpot Disassembler library (`hsdis`).
   It samples CPU instruction pointers during benchmark execution and prints the exact generated x86_64 or ARM64 assembly instructions, highlighting which specific CPU instructions (e.g. `vmovdqu`, `lock cmpxchg`, `pause`) consume the highest percentage of CPU cycles.
 * **Production Code / Verification**:
-  ```bash`
+  ```bash
   # Requires hsdis-amd64.so installed in $JAVA_HOME/lib/server/
   java -jar benchmarks.jar -prof perfasm -f 1
   ```
-  ```assembly`
+  ```assembly
   # Sample perfasm output snippet:
   0.42%  0x00007f...: mov    0x10(%rdi),%rax
   94.12% 0x00007f...: lock cmpxchg %rcx,0x10(%rdi)  <-- BOTTLENECK: CAS contention!
@@ -734,7 +734,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * **`Level.Iteration`**: Runs before each 1-second benchmark iteration. Best for resetting caches or clearing queues.
   * **`Level.Invocation`**: Runs before **every single benchmark method call**.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @State(Scope.Thread)
   public class InvocationState {
       public List<String> list;
@@ -758,7 +758,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   3. **Megamorphic Call Site**: 3 or more implementations seen. C2 gives up on inlining and falls back to an expensive virtual table (`vtable`/`itable`) dispatch lookup.
   If your benchmark tests an interface with only 1 implementation loaded in the JVM, it runs at monomorphic inlined speed—even if in production the interface has 10 implementations and runs at megamorphic speed!
 * **Production Code / Verification**:
-  ```java`
+  ```java
   // In production, 3 implementations exist:
   interface Validator { boolean validate(String s); }
   class EmailValidator implements Validator { ... }
@@ -786,7 +786,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * P90, P95, P99, P99.9, P99.99
   * Maximum latency
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @BenchmarkMode(Mode.SampleTime)
   @OutputTimeUnit(TimeUnit.MICROSECONDS)
   @Benchmark
@@ -803,7 +803,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Modern CPUs dynamically adjust clock frequencies based on temperature, core utilization, and workloads (e.g. Intel Turbo Boost / AMD Precision Boost). A CPU might run at 4.8 GHz during Fork 1, get hot, thermal throttle to 3.2 GHz during Fork 2, and boost to 4.2 GHz during Fork 3, introducing a **30% variance** across forks!
 * **Production Code / Verification**:
-  ```bash`
+  ```bash
   # Linux: Disable CPU frequency scaling and set governor to 'performance':
   sudo cpupower frequency-set --governor performance
 
@@ -820,7 +820,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   The Linux kernel scheduler frequently migrates running threads across different CPU cores to balance thermal loads. When a benchmark thread migrates from Core 0 to Core 7, all its hot data in Core 0's L1 and L2 caches are lost, causing expensive L3/RAM cache miss stalls.
   Pinning the JMH benchmark to a dedicated physical CPU core using `taskset` guarantees the thread stays on a single core with hot L1/L2 caches.
 * **Production Code / Verification**:
-  ```bash`
+  ```bash
   # Pin JMH benchmark strictly to physical CPU Core 2:
   taskset -c 2 java -jar benchmarks.jar -f 1
   ```
@@ -834,7 +834,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   The Vector API (JEP 448 / Project Panama) compiles directly to CPU SIMD instructions (AVX-512, ARM SVE), processing 8 to 16 floating-point numbers in a single CPU cycle.
   Benchmarking requires verifying that the JIT compiler successfully intrinsified the vector operations into native AVX instructions rather than falling back to scalar loops.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   public void testVectorizedDotProduct(Blackhole bh, VectorState state) {
       FloatVector sum = FloatVector.zero(FloatVector.SPECIES_256);
@@ -857,7 +857,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * If state is `Scope.Thread`, each thread runs in isolation, measuring CPU throughput scaling across multiple cores.
   * If state is `Scope.Benchmark`, all 8 threads access the same state instance, measuring lock contention, CAS failure retries, and memory synchronization bottlenecks.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   @Threads(16) // 16 concurrent threads attacking the data structure
   public void testHighContentionQueue(ContendedQueueState state, Blackhole bh) {
@@ -874,7 +874,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Returning the value from the `@Benchmark` method (`public int test()`) allows JMH's synthetic generated code to consume the value directly in the loop without passing through method arguments.
   Using `Blackhole.consume(val)` passes the value into an object method, which incurs a negligible (~0.3ns) argument passing overhead.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   // PREFERRED: Returning value has zero method call overhead
   @Benchmark
   public int testByReturn(MyState state) {
@@ -898,7 +898,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Benchmarking serialization by writing to a real disk file measures OS filesystem page cache writeback latency, disk controllers, and SSD bus latency instead of CPU serialization throughput.
   Always serialize into pre-allocated in-memory byte buffers (`ByteArrayOutputStream` or direct `ByteBuffer`) initialized in `@State`.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @State(Scope.Thread)
   public class SerializationState {
       public User user = new User("Alice", 30);
@@ -922,7 +922,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   In Java 21, **Generational ZGC**(`-XX:+UseZGC -XX:+ZGenerational`) performs all young and old generation collection phases concurrently, with STW pauses consistently below**1 millisecond**.
   Benchmarking under GenZGC with `-prof gc` reveals pure application allocation dynamics without multi-second pause anomalies.
 * **Production Code / Verification**:
-  ```bash`
+  ```bash
   java -XX:+UseZGC -XX:+ZGenerational -jar benchmarks.jar -prof gc
   ```
 * **SRE Warning & Recovery**:
@@ -936,7 +936,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   When C2 compiles these methods, it bypasses the Java bytecode implementation completely and replaces the call with a single hardware CPU instruction (e.g. `vmovsd`, `popcnt`, `cmov`).
   Benchmarking handwritten ternary operators (like `x < y ? x : y`) vs `Math.min(x, y)` often shows `Math.min` is faster because it compiles to a branchless conditional move instruction (`cmov`), completely avoiding CPU branch misprediction penalties!
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   public int testHandwrittenTernary(StateNumbers s) {
       return s.a < s.b ? s.a : s.b; // Might compile to conditional branch!
@@ -957,7 +957,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   HotSpot's C2 compiler analyzes whether an object allocated inside a method **escapes**the thread or method scope. If the object does not escape (e.g. `Point p = new Point(x, y); return p.x + p.y;`), C2 performs**Scalar Replacement**: it breaks the object into its individual primitive fields (`int x`, `int y`), stores them directly in CPU registers, and **never allocates the object on the heap at all**!
   The benchmark will report `0.00 B/op` allocation churn and 1ns latency.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   public record Point(int x, int y) {}
 
   @Benchmark
@@ -976,7 +976,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 * **Architectural Answer**:
   Modern superscalar CPUs use speculative execution and branch predictors to guess which direction an `if-else` branch will take. If the branch predictor guesses correctly, instructions execute without stall. If it guesses incorrectly (**Branch Misprediction**), the CPU must flush the entire 14–20 stage instruction pipeline, wasting **15 to 25 CPU cycles per branch miss**!
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @State(Scope.Benchmark)
   public static class BranchState {
       public int[] sortedData;
@@ -1019,7 +1019,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Standard `java.util.HashMap<Integer, Long>` boxes every key into `java.lang.Integer` (16 bytes on heap) and value into `java.lang.Long` (24 bytes on heap), wrapping them in a `Node` object (32 bytes). Every lookup chases 3 pointer indirection hops across non-contiguous heap memory, causing CPU cache misses.
   Specialized primitive maps (like Agrona's `Int2LongHashMap` or Koloboke) store primitives directly in flat contiguous primitive arrays (`int[]`, `long[]`), providing zero boxing, zero object allocation, and single-cycle CPU cache hits.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @State(Scope.Benchmark)
   public static class MapState {
       public HashMap<Integer, Long> boxedMap = new HashMap<>(10_000);
@@ -1054,7 +1054,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Platform threads map 1:1 to OS kernel threads. Context switching between OS threads requires saving/restoring CPU registers, floating-point state, and flushing TLB translation caches via OS kernel syscalls (~1,000–3,000ns).
   Virtual Threads (Project Loom) are scheduled in user space by HotSpot's ForkJoinPool scheduler. Switching a virtual thread when it unmounts from a carrier thread takes only **10 to 50ns** because it copies only stack frame continuation memory.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   public void benchmarkVirtualThreadSwitch(Blackhole bh) throws Exception {
       try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -1079,7 +1079,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   3. Defensive copying of parameters.
   The **Foreign Function & Memory API (Project Panama / JEP 454)** generates direct C-ABI downcall linkages using method handles and CPU assembly trampolines. In modern JDKs, C2 can inline and optimize FFM downcalls with near-zero overhead, outperforming JNI by up to 3x.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @State(Scope.Benchmark)
   public static class FfmState {
       public MethodHandle strlenHandle;
@@ -1116,7 +1116,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   In Java 8 and earlier, `str1 + str2 + str3` compiled into explicit bytecode: `new StringBuilder().append(str1)...toString()`.
   In Java 9+ (JEP 280), string concatenation compiles to an `invokedynamic` call targeting `StringConcatFactory.makeConcatWithConstants()`. At runtime, HotSpot inspects the arguments, calculates the exact combined byte length, and generates an optimized bytecode method that allocates the underlying byte array exactly once, eliminating intermediate buffer resizes!
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   public String testPlusOperator(StateStrings s) {
       return s.prefix + "/" + s.userId + "?token=" + s.token; // Compiles to invokedynamic!
@@ -1143,7 +1143,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   3. **Acquire / Release (`setRelease` / `getAcquire`)**: One-way memory barriers (LoadLoad/LoadStore or StoreStore/StoreLoad). Emits cheap half-barriers.
   4. **Volatile (`setVolatile` / `getVolatile`)**: Full bidirectional memory barrier (`mfence` or `lock` prefix on x86). Most expensive.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   public void testOpaqueWrite(VarHandleState s) {
       VarHandleState.VH.setOpaque(s, 42L); // Cheap, no hardware barrier
@@ -1166,7 +1166,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * An IPC $> 2.0$ indicates great performance: the CPU is superscalar, pipeline stalls are rare, and instruction caches are hot.
   * An IPC $< 0.7$ indicates terrible performance: the CPU is spending 70% of its time stalled waiting for RAM (L3 cache misses), lock synchronization, or branch misprediction recovery.
 * **Production Code / Verification**:
-  ```bash`
+  ```bash
   # Run benchmark with hardware performance counters:
   java -jar benchmarks.jar -prof perfnorm
   ```
@@ -1188,7 +1188,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * Standard Reflection (`Method.invoke()`): Subject to reflection inflation overhead, boxing of primitive arguments, and security checks.
   * `MethodHandle`: When stored in a `static final` field, the C2 compiler treats the handle as a constant. HotSpot can **inline the invocation target directly into caller machine code**, making `MethodHandle.invokeExact()` perform at the **exact same speed as a direct compiled method call (0ns overhead)**!
 * **Production Code / Verification**:
-  ```java`
+  ```java
   public class MethodHandleBenchmark {
       private static final MethodHandle MH;
       static {
@@ -1214,7 +1214,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * `-XX:TieredStopAtLevel=1`: Forces execution to stop at C1 (Client Compiler with basic optimizations, zero escape analysis). Useful for measuring startup speed and resource-constrained environments.
   * Default (Tier 4): Enables full speculative optimization, loop unrolling, and vectorization by C2.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Fork(value = 1, jvmArgs = {"-XX:TieredStopAtLevel=1"})
   public class C1CompilationBenchmark { ... }
   ```
@@ -1230,7 +1230,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * Which tier compiled them (Tier 1, Tier 2, Tier 3, Tier 4).
   * Whether any methods were **Deoptimized** or invalidated due to failed speculative assumptions.
 * **Production Code / Verification**:
-  ```bash`
+  ```bash
   java -jar benchmarks.jar -prof hs_comp
   ```
   ```
@@ -1251,7 +1251,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * **Heap Buffer (`ByteBuffer.allocate()`)**: Fast allocation on the JVM heap. However, when writing to network or disk channels, the JVM must copy the bytes to a temporary off-heap buffer first.
   * **Direct Buffer (`ByteBuffer.allocateDirect()`)**: Slower allocation (calls OS `malloc()`). However, channel I/O performs zero-copy kernel transfers directly from the native pointer.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @State(Scope.Thread)
   public class BufferState {
       public ByteBuffer heapBuf = ByteBuffer.allocate(4096);
@@ -1280,7 +1280,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   In a small JMH benchmark, the call graph is shallow (depth 1–2), so C2 easily inlines all methods. Because the entire method tree is inlined, escape analysis can prove that an object never leaves the stack, achieving zero allocation.
   In a real enterprise application with Spring proxies, AOP interceptors, Jackson mappers, and deep call stacks, HotSpot hits its inlining budget (`-XX:MaxInlineLevel=9`, `-XX:MaxInlineSize=35`). Once a method cannot be inlined, escape analysis **fails immediately**, forcing real heap allocation on every call!
 * **Production Code / Verification**:
-  ```bash`
+  ```bash
   # Check inlining failures via JVM diagnostic flag:
   -XX:+UnlockDiagnosticVMOptions -XX:+PrintInlining
   ```
@@ -1296,7 +1296,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * 1 Thread consumes from the queue.
   This accurately models real-world inter-thread queue handoffs and cache-line invalidation.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @State(Scope.Group)
   public static class SpscQueueState {
       public final RingBuffer<Long> ringBuffer = RingBuffer.createSingleProducer(new LongFactory(), 1024);
@@ -1327,7 +1327,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   If a benchmark continuously reads from a small 4 KB array, the entire dataset fits in the ultra-fast L1 Data Cache (0.5ns latency). In production, data access spans gigabytes of RAM (60–100ns latency). The microbenchmark is **cache over-fitted**, showing 100x better performance than reality.
   To simulate realistic RAM access, benchmark operations against a large array (e.g. 64 MB) larger than the CPU's Last-Level Cache (LLC), accessing indices via pseudo-random strides.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @State(Scope.Benchmark)
   public static class CacheThrasherState {
       public int[] massiveArray = new int[16 * 1024 * 1024]; // 64 MB: exceeds CPU L3 cache!
@@ -1357,7 +1357,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * **Traditional `for` loop**: Directly compiled into index arithmetic and register increment instructions. Zero object allocation. C2 easily unrolls and vectorizes.
   * **Stream API (`stream().filter().map().reduce()`)**: Allocates intermediate stream pipeline objects (`ReferencePipeline`, Spliterators, Lambdas). While C2 can scalar-replace streams in simple loops, complex stream pipelines with boxing or multiple terminal operations introduce measurable allocation churn and 2x–5x latency overhead compared to primitive loops.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   public int testTraditionalLoop(DataState s) {
       int sum = 0;
@@ -1383,7 +1383,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Calling `str.matches("^[A-Z0-9]+$")` or `str.split(",")` internally invokes `Pattern.compile()` on every single call!
   `Pattern.compile()` parses the regex string into an Abstract Syntax Tree (AST), constructs a Non-Deterministic Finite Automaton (NFA) state machine, and allocates multiple graph nodes. Pre-compiling the regex into a `static final Pattern` yields a **20x to 50x performance boost**!
 * **Production Code / Verification**:
-  ```java`
+  ```java
   public class RegexBenchmark {
       private static final Pattern PRE_COMPILED = Pattern.compile("^[a-zA-Z0-9_+&*-]+(?:\\.[a-zA-Z0-9_+&*-]+)*@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,7}$");
 
@@ -1408,7 +1408,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   In modern Java, switching on an `enum` compiles to a `tableswitch` bytecode instruction. The compiler generates a synthetic array mapping enum ordinals to jump targets.
   A `tableswitch` executes in **$O(1)$ constant time** using an array indexed jump, outperforming sequential `if-else` chains ($O(N)$) and polymorphic method dispatches that suffer from vtable cache misses.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   public int testEnumSwitch(EnumState s) {
       return switch (s.currentStatus) {
@@ -1433,7 +1433,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   4. Allocating a new `Long` object via `Long.valueOf()` to store the result (allocation churn).
   On a 64-bit JVM, unboxed `long` operations execute in 1 CPU register cycle (0.3ns); boxed `Long` operations take 5–15ns and flood the GC Eden space.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   public Long testBoxedAccumulation(DataState s) {
       Long sum = 0L;
@@ -1458,7 +1458,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   `AtomicLong` relies on a single volatile 64-bit value updated via hardware `lock cmpxchg` (CAS). When 64 CPU cores attempt to update the same memory address simultaneously, 63 cores fail their CAS and retry in a tight spin loop, congesting the CPU interconnect bus with MESI cache-invalidation traffic.
   `LongAdder` dynamically stripes the counter across a `Cell[]` array where each cell is aligned to 64 bytes (`@Contended`). Different threads update different array cells without lock contention, aggregating the total only when `.sum()` is called.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   // At 64 threads:
   // AtomicLong throughput collapses due to CAS contention.
   // LongAdder throughput scales linearly with core count!
@@ -1473,7 +1473,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   `System.arraycopy()` is a HotSpot intrinsic that compiles directly to vectorized SIMD memory copy instructions (e.g. `vmovdqu` / `rep movsq`). For standard on-heap primitive arrays, `System.arraycopy()` is **just as fast as `Unsafe.copyMemory()`** while maintaining full bounds checking and GC memory safety.
   `Unsafe.copyMemory()` is necessary only when copying between off-heap native memory addresses.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   public void testArrayCopy(ArrayState s) {
       System.arraycopy(s.src, 0, s.dest, 0, s.src.length); // Vectorized intrinsic!
@@ -1489,7 +1489,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Benchmarking JSON parsers using a single identical 20-byte string causes the parser's internal token caches and branch predictors to memorize the payload, showing unrealistically high throughput.
   In production, JSON payloads vary in size, field order, and data types. Benchmark using a realistic corpus of 100 distinct real-world JSON messages sampled cyclically in `@State`.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @State(Scope.Benchmark)
   public static class JsonCorpusState {
       public byte[][] payloads;
@@ -1518,7 +1518,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   If a thread ran a long-running counted loop (e.g. $N = 10^9$), it could not pause for Garbage Collection until the loop finished, causing the entire JVM to freeze in a "Time-To-Safepoint (TTSP)" stall!
   Java 10+ (JEP 312) fixed this with **Loop Strip Mining**: C2 splits counted loops into inner loops (vectorized, no safepoint) and outer loops (with safepoint polls), preventing TTSP freezes with near-zero performance cost.
 * **Production Code / Verification**:
-  ```bash`
+  ```bash
   # Check safepoint pauses in benchmarks:
   -XX:+PrintSafepointStatistics -XX:+PrintSafepointStatisticsTimeout=100
   ```
@@ -1532,7 +1532,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   Modern x86_64 CPUs include dedicated hardware instructions (`aesenc`, `aesdec`) for AES symmetric encryption. HotSpot automatically intrinsifies `com.sun.crypto.provider.AESCrypt` to use CPU hardware instructions when `-XX:+UseAES` and `-XX:+UseAESIntrinsics` are enabled (default on modern hardware).
   Hardware-accelerated AES-GCM processes **3 to 5 Gigabytes of data per second per core**, compared to software AES which tops out at ~150 MB/sec.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   public byte[] testAesGcmEncryption(CryptoState s) throws Exception {
       s.cipher.init(Cipher.ENCRYPT_MODE, s.secretKey, s.gcmParameterSpec);
@@ -1551,7 +1551,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * `AbortPolicy`: Throws `RejectedExecutionException` (fast fail).
   * `CallerRunsPolicy`: Forces the submitting thread to execute the task, creating immediate natural backpressure that throttles the producer.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   public void testCallerRunsBackpressure(ThreadPoolState s, Blackhole bh) {
       s.pool.execute(() -> {
@@ -1570,7 +1570,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * Project Reactor (`Mono` / `Flux`): Builds a declarative publisher-subscriber graph with operators (`map`, `flatMap`, `subscribeOn`). Assembling the pipeline requires multiple operator objects and subscription wrappers (~200–400 bytes).
   For simple asynchronous concurrency, `CompletableFuture` has lower allocation and assembly overhead. Reactor excels when complex streaming, backpressure, and flow control are required.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   public Integer testCompletableFuturePipeline(StateData s) {
       return CompletableFuture.completedFuture(s.val)
@@ -1596,7 +1596,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   * `L1-dcache-load-misses`: Instructions that missed the L1 data cache and had to fetch from L2.
   * `LLC-load-misses`: Instructions that missed the CPU's Last-Level (L3) Cache and had to stall awaiting main system RAM.
 * **Production Code / Verification**:
-  ```bash`
+  ```bash
   java -jar benchmarks.jar -prof perfnorm:events=L1-dcache-load-misses,LLC-load-misses
   ```
 * **SRE Warning & Recovery**:
@@ -1609,7 +1609,7 @@ Each scenario follows the strict 4-part architectural breakdown:
   When a Virtual Thread executes blocking network I/O (`socket.read()`), HotSpot unmounts the virtual thread from its underlying OS carrier thread, returning the carrier thread to the ForkJoinPool to execute other tasks.
   If the socket read occurs inside a `synchronized` block, the thread becomes **pinned**, blocking the carrier thread and destroying scalability.
 * **Production Code / Verification**:
-  ```java`
+  ```java
   @Benchmark
   public void testVirtualThreadNetworkRead(HttpState s, Blackhole bh) throws Exception {
       // Must NOT be inside a synchronized block!
@@ -1867,7 +1867,7 @@ Each scenario follows the strict 4-part architectural breakdown:
 
 To enable `-prof perfasm`, you must place the native `hsdis` shared library into your JDK directory:
 
-```bash`
+```bash
 # Ubuntu / Debian: Install hsdis binary
 sudo apt-get install -y libhsdis0-amd64
 
@@ -1880,7 +1880,7 @@ java -XX:+UnlockDiagnosticVMOptions -XX:+PrintAssembly -version
 
 ### Essential JMH Command-Line Recipes
 
-```bash`
+```bash
 # 1. Run all benchmarks with GC profiling and 2 forks:
 java -jar benchmarks.jar -prof gc -f 2
 
@@ -1903,7 +1903,7 @@ taskset -c 4 java -jar benchmarks.jar -f 1
 
 ### High-Precision Maven Build Configuration (`pom.xml`)
 
-```xml`
+```xml
 <dependencies>
     <dependency>
         <groupId>org.openjdk.jmh</groupId>
@@ -1945,7 +1945,7 @@ taskset -c 4 java -jar benchmarks.jar -f 1
 
 ### Production Shell Automation: Running Isolated Clean JMH Benchmarks
 
-```bash`
+```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -2004,7 +2004,7 @@ While `-prof perfasm` provides exact machine code disassembly, modern performanc
 
 `async-profiler` uses Linux `perf_events` and HotSpot's `AsyncGetCallTrace` interface to sample stack frames without suffering from the safepoint bias inherent in standard JVM thread dumps.
 
-```bash`
+```bash
 # 1. Download async-profiler binary
 wget https://github.com/async-profiler/async-profiler/releases/download/v3.0/async-profiler-3.0-linux-x64.tar.gz
 tar -xzf async-profiler-3.0-linux-x64.tar.gz -C /opt/async-profiler
@@ -2038,7 +2038,7 @@ Microbenchmarks are only as valuable as their ability to protect production agai
 
 ### Automated Statistical Significance Evaluator (`BenchmarkRegressionGate.java`)
 
-```java`
+```java
 package com.vortex.platform.perf.ci;
 
 import java.io.BufferedReader;
@@ -2125,7 +2125,7 @@ public final class BenchmarkRegressionGate {
 
 ### GitHub Actions CI/CD Benchmark Workflow (`.github/workflows/perf-benchmark.yml`)
 
-```yaml`
+```yaml
 name: JMH Performance Regression Gate
 
 on:

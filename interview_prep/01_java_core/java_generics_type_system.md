@@ -61,7 +61,7 @@
 
 ## 2. Architecture Blueprint: The Java Generic Type System & Erasure Mechanics
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph CompileTime ["Compile-Time (javac Frontend)"]
         SourceCode["Java Source Code with Generics<br/>List&lt;String&gt;, Map&lt;K, V&gt;, &lt;T extends Comparable&lt;T&gt;&gt;"]
@@ -120,7 +120,7 @@ flowchart TD
   - In Java, generic type parameters exist exclusively to provide compile-time type safety. At compilation, `javac` completely removes type parameters (**Type Erasure**).
   - Every occurrence of `T` is replaced with its leftmost upper bound (or `java.lang.Object` if unbounded).
   - Consider this source code:
-    ```java`
+    ```java
     public class Box<T> {
         private T value;
         public T getValue() { return value; }
@@ -128,7 +128,7 @@ flowchart TD
     }
     ```
   - Decompiling with `javap -c Box` reveals:
-    ```bytecode`
+    ```bytecode
     public class Box {
       public java.lang.Object getValue();
         Code:
@@ -145,7 +145,7 @@ flowchart TD
     }
     ```
   - When a client calls `String s = box.getValue();`, `javac` emits:
-    ```bytecode`
+    ```bytecode
     invokevirtual #11 // Method Box.getValue:()Ljava/lang/Object;
     checkcast     #12 // class java/lang/String
     astore_1
@@ -158,7 +158,7 @@ flowchart TD
 * **Interview Question**: Why does `javac` generate synthetic bridge methods, and how do they prevent polymorphic dispatch failure under type erasure?
 * **Architecture Answer**:
   - Consider an interface and implementation:
-    ```java`
+    ```java
     public interface Node<T> {
         void setData(T data);
     }
@@ -168,7 +168,7 @@ flowchart TD
     }
     ```
   - Under type erasure, `Node<T>` becomes:
-    ```java`
+    ```java
     public interface Node {
         void setData(Object data);
     }
@@ -176,7 +176,7 @@ flowchart TD
   - In `StringNode`, the developer wrote `setData(String data)`. But in JVM bytecode, method signatures include parameter types! `setData(String)` does **not** override `setData(Object)`.
   - If a client invokes `Node n = new StringNode(); n.setData("hello");`, the JVM would execute `invokeinterface Node.setData:(Ljava/lang/Object;)V`, which `StringNode` would fail to implement, resulting in `AbstractMethodError`!
   - **The Solution**: `javac` automatically generates a **Synthetic Bridge Method** in `StringNode`:
-    ```bytecode`
+    ```bytecode
     public void setData(java.lang.Object);
       flags: (0x1041) ACC_PUBLIC, ACC_BRIDGE, ACC_SYNTHETIC
       Code:
@@ -196,7 +196,7 @@ flowchart TD
   - **Java Language Level**: Absolutely not. The Java compiler rejects two methods with identical parameter lists within the same class.
   - **JVM Bytecode Level**: **Yes!**In JVM bytecode, a method's signature (descriptor) includes its**return type** (`(Ljava/lang/Object;)Ljava/lang/String;`).
   - When overriding a method with a covariant return type:
-    ```java`
+    ```java
     public class Producer<T> {
         public T produce() { return null; }
     }
@@ -219,7 +219,7 @@ flowchart TD
   - Arrays in Java are **reifiable and covariant**(`String[]` is an `Object[]`). Generics are**invariant and erased**.
   - When combining Generics with Varargs (`T... args`), Java creates an array behind the scenes: `new T[]`. Because `T` is erased, Java actually allocates `new Object[]`!
   - Dangerous Heap Pollution example:
-    ```java`
+    ```java
     public static void pollute(List<String>... stringLists) {
         Object[] objArray = stringLists; // Allowed: arrays are covariant!
         List<Integer> intList = List.of(42);
@@ -256,7 +256,7 @@ flowchart TD
     - **Producer Extends (`? extends T`)**: If you only **read** (consume from the source) elements of type `T` from a collection, mark it with `? extends T`. It produces data for you.
     - **Consumer Super (`? super T`)**: If you only **write** (insert into the destination) elements of type `T` into a collection, mark it with `? super T`. It consumes data from you.
   - Canonical Example: `Collections.copy()`:
-    ```java`
+    ```java
     public static <T> void copy(List<? super T> dest, List<? extends T> src) {
         for (int i = 0; i < src.size(); i++) {
             dest.set(i, src.get(i)); // src produces T, dest consumes T
@@ -271,7 +271,7 @@ flowchart TD
 
 ### Scenario 7: Wildcard Capture & Private Capture Helper Methods
 * **Interview Question**: Why does the following method fail to compile, and how does a private capture helper method solve it?
-```java`
+```java
 public void swapFirstTwo(List<?> list) {
     list.set(0, list.get(1)); // Compile Error!
 }
@@ -282,7 +282,7 @@ public void swapFirstTwo(List<?> list) {
   - When `list.set(0, element)` is called, the method signature requires `set(int, capture#1-of ?)`.
   - The compiler cannot verify that the `Object` returned from `get()` matches the specific unknown type `capture#1-of ?`. It rejects the write.
   - **The Solution (Capture Helper Pattern)**:
-    ```java`
+    ```java
     public void swapFirstTwo(List<?> list) {
         swapHelper(list);
     }
@@ -301,7 +301,7 @@ public void swapFirstTwo(List<?> list) {
 * **Interview Question**: Why is `Comparable` bounded as `<T extends Comparable<? super T>>` instead of `<T extends Comparable<T>>` in `Collections.max()`?
 * **Architecture Answer**:
   - Suppose we have an inheritance hierarchy:
-    ```java`
+    ```java
     public class Fruit implements Comparable<Fruit> {
         @Override
         public int compareTo(Fruit o) { return 0; }
@@ -310,12 +310,12 @@ public void swapFirstTwo(List<?> list) {
     ```
   - Notice that `Apple` does **not** implement `Comparable<Apple>`. It implements `Comparable<Fruit>`.
   - If `Collections.max()` were declared as:
-    ```java`
+    ```java
     public static <T extends Comparable<T>> T max(Collection<T> coll)
     ```
   - Invoking `Collections.max(List<Apple> apples)` would **fail to compile**! `Apple` does not satisfy `Apple extends Comparable<Apple>`.
   - By declaring:
-    ```java`
+    ```java
     public static <T extends Comparable<? super T>> T max(Collection<? extends T> coll)
     ```
   - The bound means: "T must implement `Comparable` of T or any superclass of T". Since `Apple` implements `Comparable<Fruit>`, and `Fruit` is a superclass of `Apple`, the bound holds!
@@ -345,7 +345,7 @@ public void swapFirstTwo(List<?> list) {
 * **Architecture Answer**:
   - While local variables and method parameters have their generic types erased from bytecode execution, the JVM preserves generic signatures of **classes and their superclasses/interfaces** in the Class Constant Pool (`Signature` attribute)!
   - Neal Gafter exploited this rule via **Anonymous Subclasses**:
-    ```java`
+    ```java
     public abstract class TypeReference<T> {
         private final Type type;
 
@@ -361,7 +361,7 @@ public void swapFirstTwo(List<?> list) {
     }
     ```
   - Client usage:
-    ```java`
+    ```java
     TypeReference<List<User>> token = new TypeReference<List<User>>() {}; // Anonymous subclass!
     ```
   - Because `token` is an anonymous subclass of `TypeReference`, its `Signature` attribute in `.class` metadata explicitly stores `TypeReference<List<User>>`.
@@ -392,7 +392,7 @@ public void swapFirstTwo(List<?> list) {
 * **Interview Question**: What is an Intersection Type in Java, how is it compiled, and what order must types follow?
 * **Architecture Answer**:
   - An intersection type constrains a generic parameter to multiple bounds simultaneously using the `&` operator:
-    ```java`
+    ```java
     public <T extends Number & Comparable<T> & Serializable> void process(T value)
     ```
   - **Syntax Rules**:
@@ -413,7 +413,7 @@ public void swapFirstTwo(List<?> list) {
     1. Scope the annotation to the smallest possible expression or local variable declaration, never on an entire class or large method.
     2. Add an explicit architectural comment explaining why the cast is mathematically guaranteed to succeed.
     3. Validate known component types prior to casting where possible:
-       ```java`
+       ```java
        @SuppressWarnings("unchecked")
        public <T> T getService(Class<T> serviceClass) {
            Object service = serviceRegistry.get(serviceClass);
@@ -431,7 +431,7 @@ public void swapFirstTwo(List<?> list) {
 * **Architecture Answer**:
   - Standard collections (like `Map<K, V>`) parameterize the container itself.
   - A **Typesafe Heterogeneous Container**parameterizes the**key** instead:
-    ```java`
+    ```java
     public class Favorites {
         private final Map<Class<?>, Object> favorites = new HashMap<>();
 
@@ -445,7 +445,7 @@ public void swapFirstTwo(List<?> list) {
     }
     ```
   - Usage:
-    ```java`
+    ```java
     Favorites favs = new Favorites();
     favs.putFavorite(String.class, "Java");
     favs.putFavorite(Integer.class, 42);
@@ -461,7 +461,7 @@ public void swapFirstTwo(List<?> list) {
   - Both `List<String>` and `List<Integer>` share the exact same runtime `Class` object: `List.class`.
   - Calling `favs.putFavorite(List.class, List.of("A"))` followed by `favs.putFavorite(List.class, List.of(1))` overwrites the first entry.
   - **Solution**: Use Super Type Tokens as keys:
-    ```java`
+    ```java
     public class TypeSafeContainer {
         private final Map<TypeReference<?>, Object> container = new HashMap<>();
         public <T> void put(TypeReference<T> ref, T value) { container.put(ref, value); }
@@ -492,7 +492,7 @@ public void swapFirstTwo(List<?> list) {
     - If `enum Box<T> { INSTANCE }` were allowed, what would `Box.INSTANCE` be? Is it `Box<String>` or `Box<Integer>`? A single static singleton cannot represent multiple distinct generic instances at runtime.
   - **How to achieve generic enum behavior**:
     1. Parameterize individual methods on the enum:
-       ```java`
+       ```java
        public enum Transformer {
            STRING {
                @Override
@@ -510,7 +510,7 @@ public void swapFirstTwo(List<?> list) {
 * **Architecture Answer**:
   - Problem: Subclass `CarBuilder extends VehicleBuilder`. Calling `carBuilder.setWheels(4)` returns `VehicleBuilder`, losing access to `carBuilder.setSpoiler()`.
   - **Solution: Recursive Generic Self-Bound**:
-    ```java`
+    ```java
     public abstract class VehicleBuilder<B extends VehicleBuilder<B>> {
         private int wheels;
         @SuppressWarnings("unchecked")
@@ -533,7 +533,7 @@ public void swapFirstTwo(List<?> list) {
   - **Backward Compatibility**: Java 5 Generics had to run on JVMs with billions of lines of legacy Java 1.4 code without recompiling old `.class` files.
   - **The Silent Trap**: When you use a raw type, **all generic types in that class are erased to their raw types for that reference!**
   - Example:
-    ```java`
+    ```java
     class Holder<T> {
         List<String> getStrings() { return List.of("a"); }
     }
@@ -561,7 +561,7 @@ public void swapFirstTwo(List<?> list) {
   - **NO!** This is a classic interview trap.
   - Even though `List<String>` is a subtype of `List<?>`, `List<List<String>>` is **NOT** a subtype of `List<List<?>>` because Generics are invariant!
   - If it were permitted:
-    ```java`
+    ```java
     List<List<String>> stringLists = new ArrayList<>();
     List<List<?>> objectLists = stringLists; // If allowed...
     objectLists.add(new ArrayList<Integer>()); // Adds List<Integer> into List<List<String>>!
@@ -583,7 +583,7 @@ public void swapFirstTwo(List<?> list) {
 
 ### Scenario 23: Erasure Collisions & Method Signature Clashes
 * **Interview Question**: Why does the following class fail to compile?
-```java`
+```java
 public class Overloader {
     public void process(List<String> list) {}
     public void process(List<Integer> list) {}
@@ -602,7 +602,7 @@ public class Overloader {
 
 ### Scenario 24: Generic Methods vs Generic Classes: Scope & Shadowing
 * **Interview Question**: What is wrong with the following code snippet?
-```java`
+```java
 public class Repository<T> {
     public static <T> T findById(Long id) { return null; }
 }
@@ -619,7 +619,7 @@ public class Repository<T> {
 ### Scenario 25: Generic Reflection & Resolving Type Arguments of Classes at Runtime
 * **Interview Question**: Write a Java utility method to extract the actual type argument `String` from `class MyService implements Service<String>`.
 * **Architecture Answer**:
-  ```java`
+  ```java
   public static Class<?> getInterfaceGenericType(Class<?> targetClass, Class<?> targetInterface) {
       for (Type genericInterface : targetClass.getGenericInterfaces()) {
           if (genericInterface instanceof ParameterizedType pType) {
@@ -653,7 +653,7 @@ public class Repository<T> {
 * **Interview Question**: How does `Collections.emptyList()` return `List<T>` for any type `T` without creating a new object each time?
 * **Architecture Answer**:
   - It uses an immutable raw static singleton cast to `List<T>`:
-    ```java`
+    ```java
     public static final List EMPTY_LIST = new EmptyList<>();
 
     @SuppressWarnings("unchecked")
@@ -723,7 +723,7 @@ public class Repository<T> {
 * **Interview Question**: Why does `T[] arr = (T[]) new Object[10]; arr[0] = ...;` compile with a warning, but passing it to a method expecting `T[]` throws `ClassCastException`?
 * **Architecture Answer**:
   - Look at what happens at runtime:
-    ```java`
+    ```java
     public static <T> T[] createArray() {
         return (T[]) new Object[10]; // Returns Object[]!
     }
@@ -802,7 +802,7 @@ public class Repository<T> {
 * **Architecture Answer**:
   - You cannot safely merge two arbitrary `Map<?, ?>` without dynamic runtime validation because keys and values could have incompatible types.
   - Production pattern:
-    ```java`
+    ```java
     public static <K, V> void safeMerge(Map<K, V> target, Map<?, ?> source, Class<K> kClass, Class<V> vClass) {
         source.forEach((k, v) -> {
             if (kClass.isInstance(k) && vClass.isInstance(v)) {
@@ -829,7 +829,7 @@ public class Repository<T> {
 * **Interview Question**: How can you throw a checked exception without declaring it in a `throws` clause using Generics ("Sneaky Throws")?
 * **Architecture Answer**:
   - Generics can be exploited to bypass compiler checked exception checks because exception type parameters are erased to `RuntimeException` or `Throwable`:
-    ```java`
+    ```java
     public static <E extends Throwable> void sneakyThrow(Throwable t) throws E {
         throw (E) t; // Erased to: throw (Throwable) t;
     }
@@ -842,7 +842,7 @@ public class Repository<T> {
 * **Interview Question**: How do you enforce at compile-time that a generic multi-step builder cannot call `build()` until all mandatory fields are provided?
 * **Architecture Answer**:
   - **Phantom Types Pattern**: Use empty generic marker interfaces to track builder state:
-    ```java`
+    ```java
     interface NoId {}
     interface HasId {}
     interface NoEmail {}
@@ -874,7 +874,7 @@ public class Repository<T> {
 * **Interview Question**: When loading plugins via `Class.forName()`, how do you safely cast the unknown `Class<?>` to `Class<? extends Plugin>`?
 * **Architecture Answer**:
   - Use `clazz.asSubclass(Plugin.class)`:
-    ```java`
+    ```java
     Class<?> rawClass = Class.forName(pluginClassName);
     Class<? extends Plugin> pluginClass = rawClass.asSubclass(Plugin.class);
     Plugin plugin = pluginClass.getDeclaredConstructor().newInstance();
@@ -887,11 +887,11 @@ public class Repository<T> {
 * **Interview Question**: How does Java 10's `var` interact with anonymous types and non-denotable generic intersection types?
 * **Architecture Answer**:
   - `var` infers the **exact** non-denotable type, which can be an intersection type!
-    ```java`
+    ```java
     var item = condition ? "string" : 42; // Inferred as Serializable & Comparable<? extends ...>
     ```
   - It preserves anonymous class members:
-    ```java`
+    ```java
     var obj = new Object() { int count = 5; };
     System.out.println(obj.count); // Compiles! Non-denotable type preserved.
     ```

@@ -132,7 +132,7 @@ The following multi-stage Dockerfile and Docker Compose production deployment re
 
 #### A. Production Hardened Multi-Stage Dockerfile (`Dockerfile.production`)
 
-```dockerfile`
+```dockerfile
 # syntax=docker/dockerfile:1.7-labs
 # ==============================================================================
 # STAGE 1: Compilation & Dependency Resolution (BuildKit Cache Layer)
@@ -199,7 +199,7 @@ ENTRYPOINT ["/usr/bin/tini", "--", "sh", "-c", "exec java $JAVA_OPTS -jar /app/a
 
 #### B. Hardened Enterprise Compose Specification (`docker-compose.prod.yml`)
 
-```yaml`
+```yaml
 version: "3.9"
 
 services:
@@ -273,7 +273,7 @@ networks:
 
 #### C. Java Container Runtime Telemetry & Resource Probe (`ContainerRuntimeProbe.java`)
 
-```java`
+```java
 package com.cheatsheet.docker.engine;
 
 import org.springframework.boot.CommandLineRunner;
@@ -392,7 +392,7 @@ public class ContainerRuntimeProbe implements CommandLineRunner {
 * **Outage Incident**: Production payment pods crashed repeatedly during high-volume flash sales with exit code 137, while JVM garbage collection logs showed heap utilization at only 70%.
 * **Root Cause**: The team configured Docker with `memory: 1024m` and passed `JAVA_OPTS="-Xmx1024m"`. In addition to the JVM heap, Java processes require off-heap memory (Metaspace, thread stacks at 1MB per thread, Direct ByteBuffers, and JIT code cache). Total memory hit 1150 MB, causing the host Linux kernel cgroup OOM killer to immediately terminate the process with `SIGKILL`.
 
-```dockerfile`
+```dockerfile
 # ❌ BUG: JVM Heap fills entire container memory allocation; zero headroom for off-heap
 ENV JAVA_OPTS="-Xms1024m -Xmx1024m"
 
@@ -404,7 +404,7 @@ ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:InitialRAMPercentage=50.0 -XX:MaxRAM
 * **Outage Incident**: An entire multi-tenant EC2 node froze, rejecting all SSH connections and failing to spawn new containers with `fork: retry: Resource temporarily unavailable`.
 * **Root Cause**: A batch report service spawned headless Chrome processes. The container entrypoint ran the application directly as PID 1 (`ENTRYPOINT ["node", "app.js"]`). In Linux, only PID 1 can reap orphaned zombie child processes (`waitpid()`). Because Node.js does not implement an init subreaper, 32,768 `<defunct>` zombie processes accumulated, exhausting the host kernel `kernel.pid_max` limit.
 
-```dockerfile`
+```dockerfile
 # ❌ BUG: Application runs directly as PID 1; cannot reap orphaned child processes
 ENTRYPOINT ["node", "server.js"]
 
@@ -416,7 +416,7 @@ ENTRYPOINT ["/usr/bin/tini", "--", "node", "server.js"]
 * **Outage Incident**: The CI/CD pipeline build times increased from 45 seconds to 18 minutes per pull request, causing a 4-hour deployment backlog during a high-priority hotfix release.
 * **Root Cause**: The `COPY . .` command was placed before the dependency installation command (`mvn package` / `npm install`). Any single character change in a README or frontend CSS file invalidated Docker's layer cache, forcing BuildKit to re-download 600 MB of dependencies on every build.
 
-```dockerfile`
+```dockerfile
 # ❌ BUG: Source code copy invalidates package cache on every single commit
 WORKDIR /app
 COPY . .
@@ -433,7 +433,7 @@ COPY . .
 * **Outage Incident**: An internal Redis cache containing customer sessions was breached from the public internet, despite the system administrator configuring `ufw deny 6379`.
 * **Root Cause**: When Docker publishes a port with `-p 6379:6379`, it injects rules directly into the Linux `iptables` `PREROUTING` chain. The `PREROUTING` chain evaluates incoming packets *before* the Ubuntu UFW `INPUT` filter chain, completely bypassing the local firewall.
 
-```yaml`
+```yaml
 # ❌ BUG: Binds to 0.0.0.0; Docker injects iptables rule bypassing host UFW firewall
 ports:
   - "6379:6379"
@@ -447,7 +447,7 @@ ports:
 * **Outage Incident**: A production cluster disk reported 150 GB of free space, yet every disk write failed with `no space left on device`, bringing down all co-located microservices.
 * **Root Cause**: A logging worker wrote thousands of 1 KB temporary state files directly into `/tmp` inside the container's writable Overlay2 layer. While block space was ample, every single file consumed a filesystem inode in `upperdir`, exhausting all 15 million host inodes (`df -i = 100%`).
 
-```yaml`
+```yaml
 # ❌ BUG: Writes to writable OverlayFS layer exhaust host filesystem inodes
 services:
   worker:
@@ -470,7 +470,7 @@ services:
 * **Attack Vector**: Containers running as the default `root` user (UID 0) share the root identity of the host kernel. Under CVE-2024-21626 (`runc` working directory file descriptor leak), an attacker executing inside a container can traverse leaked `/proc/self/fd` paths to escape into the host filesystem with full root privileges.
 * **Exploitation & Defense**:
 
-```dockerfile`
+```dockerfile
 # 🚨 VULNERABILITY: Container runs as default root user (UID 0)
 FROM ubuntu:22.04
 CMD ["./vulnerable_service"]
@@ -486,7 +486,7 @@ CMD ["./vulnerable_service"]
 #### Vulnerability 2: Plaintext Secret Leakage via Image History & Build Arguments
 * **Attack Vector**: Developers pass database passwords or AWS keys using `ARG` or `ENV` in Dockerfiles. Anyone who pulls the public or internal container image can extract the secret in plaintext using `docker history --no-trunc <image>` or inspection tools like `dive`.
 
-```dockerfile`
+```dockerfile
 # 🚨 VULNERABILITY: Secret stored permanently in immutable image layer metadata
 ARG GITHUB_TOKEN
 RUN git clone https://${GITHUB_TOKEN}@github.com/corp/private-repo.git
@@ -501,7 +501,7 @@ RUN --mount=type=secret,id=gh_token \
 #### Vulnerability 3: Host Takeover via Docker Socket Mounting (`/var/run/docker.sock`)
 * **Attack Vector**: Mounting the Docker daemon Unix socket into a container (often done for CI/CD or portainer) grants the container process full control over the host Docker daemon. An attacker inside the container issues a command to spawn a new privileged container mounting the host root filesystem (`-v /:/host`), gaining instant root access over the entire host.
 
-```yaml`
+```yaml
 # 🚨 VULNERABILITY: Gives container root control over host operating system
 volumes:
   - /var/run/docker.sock:/var/run/docker.sock
@@ -519,7 +519,7 @@ volumes:
 * **Flaw**: Treating a container like a virtual machine by installing systemd, SSH daemon, Cron, Syslog, and multiple application processes inside a single image. This causes signal delivery confusion, opaque failures, and prevents container orchestrators from detecting when an individual process dies.
 * **Downstream Blast Radius**: If the background worker crashes, the container stays marked "Running" because SSHD is still alive, leading to silent data processing failure.
 
-```dockerfile`
+```dockerfile
 # ⚠️ ANTI-PATTERN: Running multiple daemons inside one container using supervisord
 FROM ubuntu:22.04
 RUN apt-get install -y openssh-server cron supervisor nginx php-fpm
@@ -534,7 +534,7 @@ CMD ["/usr/bin/supervisord"]
 #### Anti-Pattern 2: Deploying Containers Without Explicit Healthchecks
 * **Flaw**: Relying solely on process presence (`docker inspect` state "running"). A Java or Node.js service can experience a thread deadlock or out-of-memory error that freezes the event loop while the operating system process remains active. Upstream reverse proxies (Nginx, Traefik, AWS ALB) continue routing traffic to the deadlocked container, resulting in 100% request failure.
 
-```dockerfile`
+```dockerfile
 # ⚠️ ANTI-PATTERN: No healthcheck; deadlocked container continues receiving incoming traffic
 EXPOSE 8080
 CMD ["java", "-jar", "app.jar"]
@@ -547,7 +547,7 @@ HEALTHCHECK --interval=15s --timeout=3s --start-period=30s --retries=3 \
 #### Anti-Pattern 3: Floating Mutable Tags (`:latest`) in Production Deployments
 * **Flaw**: Deploying images with tag `:latest` or mutable branch tags (`:main`). When a pod is rescheduled on a new node, it pulls a newer, untested image layer, causing heterogeneous code versions to run concurrently across the cluster. Rollbacks become impossible because the image tag has been overwritten.
 
-```yaml`
+```yaml
 # ⚠️ ANTI-PATTERN: Non-deterministic deployments; rollback cannot reproduce previous state
 image: registry.company.com/billing-api:latest
 
@@ -664,7 +664,7 @@ A production Spring Boot service Docker image is 1.4GB in size and contains Mave
 
 ##### 3. Standout Technical Answer
 
-```dockerfile`
+```dockerfile
 # ==========================================
 # Stage 1: Build & Compilation Environment
 # ==========================================
@@ -742,7 +742,7 @@ Compare **Named Volumes**, **Bind Mounts**, and **tmpfs Mounts**. When would you
 **The UID/GID Ownership Dilemma:**
 Linux file permissions are based purely on numerical **UIDs**, not usernames. If a container runs as non-root user `appuser` (UID 1000) and attempts to write to a bind mount owned by host root (UID 0), it fails with `Permission Denied`.
 - *Fix*: Align the container UID with the host user:
-  ```bash`
+  ```bash
   docker run -u $(id -u):$(id -g) -v $(pwd):/app my-image
   ```
 
@@ -793,7 +793,7 @@ DOCKER chain: Match tcp dport 8080 -> DNAT to 172.17.0.2:80
 Forwarded across docker0 bridge -> veth pair -> Container eth0:80
 ```
 
-```bash`
+```bash
 # View the exact iptables rules created by Docker:
 sudo iptables -t nat -L DOCKER -n -v
 # Target  Prot  In      Out   Source        Destination
@@ -838,7 +838,7 @@ With Init System (tini / docker run --init):
 **Production Solutions:**
 1. **Use `docker run --init`**: Automatically injects Docker's built-in `tini` binary as PID 1.
 2. **Include `tini` in Dockerfile**:
-   ```dockerfile`
+   ```dockerfile
    # Install tini in Alpine
    RUN apk add --no-cache tini
    # Set tini as entrypoint; passes signals and reaps zombies
@@ -865,12 +865,12 @@ Compare `CMD` and `ENTRYPOINT`. Show how they combine to create flexible CLI con
 - **`ENTRYPOINT`**: Defines the fixed binary or command that **always** executes when the container starts.
 - **`CMD`**: Defines the **default arguments** passed to the `ENTRYPOINT`. These can be overridden easily by arguments passed at the end of `docker run`.
 
-```dockerfile`
+```dockerfile
 # Canonical CLI Pattern:
 ENTRYPOINT ["curl", "-s"]
 CMD ["https://httpbin.org/get"]
 ```
-```bash`
+```bash
 # 1. Run with default arguments:
 docker run my-curl
 # Executes: curl -s https://httpbin.org/get
@@ -893,7 +893,7 @@ docker run --entrypoint ping my-curl 8.8.8.8
 | **Variable Expansion** | Does NOT expand `$VAR` natively ⚠️ | Expands `$VAR` via the shell ✅ |
 
 *How to expand variables safely in Exec Form:*
-```dockerfile`
+```dockerfile
 # If you must expand variables while keeping exec form:
 ENTRYPOINT ["sh", "-c", "exec java -Xmx${MAX_HEAP} -jar app.jar"]
 # Note the 'exec' command: replaces the shell process so java becomes PID 1!
@@ -931,7 +931,7 @@ You run a container with `--cpus=1.5` and `--memory=1g`. Explain the precise Lin
    - In **cgroups v2**, writes `1073741824` to `memory.max`.
    - When total resident memory (RSS + unevictable caches) exceeds 1GB, the kernel OOM killer terminates the container immediately.
 
-```bash`
+```bash
 # Inspect container cgroups v2 directly on the Linux host:
 CONTAINER_ID=$(docker inspect --format '{{.Id}}' my-app)
 cat /sys/fs/cgroup/system.slice/docker-${CONTAINER_ID}.scope/cpu.max
@@ -971,7 +971,7 @@ Even with Heap capped at 384MB:
 - Netty / Direct Byte Buffers: 64 MB
 - **Total Process Footprint $\approx 840$ MB** $\longrightarrow$ Exceeds 512MB limit $\longrightarrow$ **Instant Kernel OOMKill!**
 
-```bash`
+```bash
 # ✅ Production Hardened Container JVM Options for 512MB Container:
 ENV JAVA_TOOL_OPTIONS="\
   - XX:+UseContainerSupport \
@@ -1044,7 +1044,7 @@ By default, Docker uses the `json-file` logging driver with **zero log rotation 
 
 Furthermore, by default, Docker uses **blocking logging mode**: if the disk is slow or the log pipe saturates, the container's application threads **block on write() calls**, causing the application to freeze!
 
-```json`
+```json
 // ✅ Production Hardened /etc/docker/daemon.json
 {
   "log-driver": "json-file",
@@ -1078,14 +1078,14 @@ Show how to configure a native Docker `HEALTHCHECK` instruction in a Dockerfile 
 
 | --- | --- | --- |
 | --- | --- | --- |
-```dockerfile`
+```dockerfile
 # Inside Dockerfile:
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=3 \
 | CMD curl -f http://localhost:8080/actuator/health |     | exit 1 |
 | --- | --- | --- |
 ```
 
-```yaml`
+```yaml
 # In docker-compose.yaml:
 services:
   database:
@@ -1131,7 +1131,7 @@ The error `exec /app/entrypoint: exec format error` occurs when the Linux kernel
 
 **Solution: Multi-Arch Build with Buildx:**
 1. Enable Buildx and register QEMU binfmt handlers for cross-compilation:
-   ```bash`
+   ```bash
    # Register multi-arch binary formats in kernel
    docker run --privileged --rm tonistiigi/binfmt --install all
 
@@ -1140,7 +1140,7 @@ The error `exec /app/entrypoint: exec format error` occurs when the Linux kernel
    docker buildx inspect --bootstrap
    ```
 2. Build and push multi-architecture image:
-   ```bash`
+   ```bash
    docker buildx build \
      --platform linux/amd64,linux/arm64 \
      --tag company/order-api:v2.0.0 \
@@ -1171,7 +1171,7 @@ Compare `alpine`, `distroless`, and `scratch` base images for containerized appl
 - **Distroless**: Images created by Google containing **only** your application and runtime dependencies (e.g., JRE or Node runtime). Contains no package managers, no shells, and no standard coreutils.
 - **Scratch**: An explicitly empty, 0-byte virtual base image. Ideal for statically compiled languages (Go, Rust).
 
-```dockerfile`
+```dockerfile
 # Build Stage
 FROM golang:1.22-alpine AS builder
 WORKDIR /src
@@ -1217,7 +1217,7 @@ During `docker build`, you need to download proprietary npm/pip dependencies usi
 **The BuildKit Solution:**
 BuildKit mounts secrets into a temporary in-memory filesystem during a single `RUN` command. The secret is **never written to any layer or committed to the image**.
 
-```dockerfile`
+```dockerfile
 # syntax=docker/dockerfile:1
 FROM python:3.11-slim
 WORKDIR /app
@@ -1230,7 +1230,7 @@ RUN --mount=type=secret,id=pypi_token \
     pip install --extra-index-url https://token:${PYPI_TOKEN}@pypi.company.com/simple -r requirements.txt
 ```
 
-```bash`
+```bash
 # Execute build passing the secret securely from environment or file:
 DOCKER_BUILDKIT=1 docker build \
   --secret id=pypi_token,env=PYPI_TOKEN \
@@ -1260,7 +1260,7 @@ In Linux, the traditional all-or-nothing root privilege is subdivided into ~40 d
 - `CAP_NET_RAW`: Allows crafting raw packets (packet sniffing, ARP spoofing).
 - `CAP_NET_BIND_SERVICE`: Allows binding to privileged ports (<1024).
 
-```bash`
+```bash
 # Hardened Container Execution:
 docker run -d \
   --name secure-web \
@@ -1296,11 +1296,11 @@ Without User Namespaces, container UID 0 is identical to host UID 0. If a contai
 **User Namespace Remapping (`userns-remap`):**
 Enables mapping container UIDs into an unprivileged numerical range on the host.
 1. Configure `/etc/subuid` and `/etc/subgid`:
-   ```text`
+   ```text
    dockremap:100000:65536
    ```
 2. Configure `/etc/docker/daemon.json`:
-   ```json`
+   ```json
    {
      "userns-remap": "default"
    }
@@ -1335,7 +1335,7 @@ Explain how **Seccomp (Secure Computing Mode)** and **AppArmor** protect contain
 - **AppArmor (Mandatory Access Control)**:
   - Enforces path-based access rules. Docker applies the `docker-default` profile, preventing containers from writing to sensitive `/proc` and `/sys` virtual filesystems (e.g., `/proc/sysrq-trigger`).
 
-```bash`
+```bash
 # Run container with custom strict seccomp profile:
 docker run --security-opt seccomp=/path/to/strict-profile.json my-app
 ```
@@ -1357,7 +1357,7 @@ Design an automated CI/CD pipeline step using **Trivy** that scans Docker images
 
 ##### 3. Standout Technical Answer
 
-```bash`
+```bash
 # 1. Build the production container image
 docker build -t company/order-service:${GIT_COMMIT} .
 
@@ -1401,7 +1401,7 @@ How do you prevent man-in-the-middle attacks where an attacker pushes a maliciou
   - Native OCI artifact signing. Stores signatures directly in the container registry alongside the image as a `.sig` tag.
   - **Keyless Signing**: Uses short-lived certificates issued via OIDC (GitHub Actions identity) and logs signatures to an immutable public transparency log (Rekor).
 
-```bash`
+```bash
 # Signing an image in CI with Cosign (Keyless via GitHub Actions):
 cosign sign --yes company/order-api:v1.0.0
 
@@ -1439,7 +1439,7 @@ An enterprise mandates migrating from Docker to **Podman** on Red Hat Enterprise
 
 **Production systemd Integration via Quadlets (RHEL / Podman 4.4+):**
 Podman allows running containers as first-class native `systemd` services:
-```ini`
+```ini
 # /etc/containers/systemd/order-api.container
 [Unit]
 Description=Order API Microservice
@@ -1473,12 +1473,12 @@ Your CI/CD pipeline (GitLab CI / Jenkins) needs to build Docker images inside a 
 ##### 3. Standout Technical Answer
 - **Docker Outside of Docker (DooD)**:
   - Mounts the host's `/var/run/docker.sock` into the CI container:
-    ```bash`
+    ```bash
     docker run -v /var/run/docker.sock:/var/run/docker.sock jenkins-agent
     ```
   - The CI agent issues Docker commands that execute on the **Host Docker Daemon**.
   - *CATASTROPHIC SECURITY HAZARD*: Giving a container access to `/var/run/docker.sock` is **100% equivalent to giving it root access to the physical host**. Any build script can execute:
-    ```bash`
+    ```bash
     docker run -v /:/host-root alpine chroot /host-root rm -rf /
     ```
 - **Docker in Docker (DinD)**:
@@ -1533,7 +1533,7 @@ Provide a fully hardened, production-ready `/etc/docker/daemon.json` configurati
 
 ##### 3. Standout Technical Answer
 
-```json`
+```json
 {
   "storage-driver": "overlay2",
   "live-restore": true,
@@ -1600,12 +1600,12 @@ Incoming Packet -> [PREROUTING (Docker DNAT)] ──routed──► [FORWARD (Do
 
 **The Fixes:**
 1. **Bind to Localhost explicitly**:
-   ```bash`
+   ```bash
    docker run -p 127.0.0.1:8080:8080 db
    ```
 2. **Use the `DOCKER-USER` iptables chain**:
    Docker provides a dedicated `DOCKER-USER` chain evaluated before any Docker routing rules. Insert your firewall rules here:
-   ```bash`
+   ```bash
    # Block external access to port 8080 in DOCKER-USER chain:
    iptables -I DOCKER-USER -i eth0 -p tcp --dport 8080 -j DROP
    ```
@@ -1699,7 +1699,7 @@ Standard containers only share the host Linux kernel. GPUs, however, require ker
    - Registers an OCI pre-start hook with `containerd`/`runc`.
    - When a container is launched with `--gpus all`, the hook dynamically mounts the host's GPU device nodes and driver libraries into the container namespace just before entrypoint execution.
 
-```bash`
+```bash
 docker run --rm --gpus all nvidia/cuda:12.0.0-base-ubuntu22.04 nvidia-smi
 ```
 
@@ -1727,12 +1727,12 @@ When you run `docker stop my-container`:
 
 `docker kill` sends `SIGKILL` immediately, skipping graceful shutdown entirely.
 
-```dockerfile`
+```dockerfile
 # Inside Dockerfile:
 # Custom stop signal (e.g., NGINX uses SIGQUIT for graceful shutdown)
 STOPSIGNAL SIGQUIT
 ```
-```bash`
+```bash
 # Allow 60 seconds for financial batch jobs to finish before SIGKILL:
 docker stop --time 60 my-worker
 ```
@@ -1753,7 +1753,7 @@ A CI/CD server runs 500 Docker builds daily. After one week, the server crashes 
 - Difference between dangling images (`<none>:<none>`) and unused images.
 
 ##### 3. Standout Technical Answer
-```bash`
+```bash
 # 1. Inspect disk usage breakdown across images, containers, and build cache:
 docker system df
 
@@ -1788,7 +1788,7 @@ Write a minimal Go program that creates a real Linux container from scratch usin
 
 ##### 3. Standout Technical Answer
 
-```go`
+```go
 package main
 
 import (
@@ -1902,17 +1902,17 @@ A containerized API gateway running for 3 months begins throwing `java.io.IOExce
 1. **Diagnosis**:
    - Find container PID on host: `docker inspect -f '{{.State.Pid}}' my-container`
    - Count open file descriptors:
-     ```bash`
+     ```bash
 | ls -l /proc/<PID>/fd | wc -l |
 | -------------------- | ----- |
      ```
    - Inspect what descriptors are open:
-     ```bash`
+     ```bash
 | lsof -p `<PID>` | grep -E "(TCP |
      ```
    - If open descriptors continuously climb without dropping, the application has an unclosed socket/connection leak.
 1. **Hardening Container Limits**:
-   ```bash`
+   ```bash
    # Set hard and soft file descriptor limit to 65535:
    docker run --ulimit nofile=65535:65535 my-app
    ```
@@ -1942,14 +1942,14 @@ Containers communicating across an overlay network experience random TLS handsha
 
 **The Fix:**
 Configure Docker to set container network interface MTU to **1450 bytes**:
-```json`
+```json
 // /etc/docker/daemon.json
 {
   "mtu": 1450
 }
 ```
 Or when creating an overlay network:
-```bash`
+```bash
 docker network create -d overlay --opt mtu=1450 my-overlay
 ```
 
@@ -1974,12 +1974,12 @@ Following an abrupt host power failure, the Docker daemon fails to start with: `
    - Container layers live in `/var/lib/docker/overlay2/` (corrupted).
    - **Persistent Volumes live in `/var/lib/docker/volumes/`** (completely separate and intact!).
 1. **Emergency Volume Data Backup**:
-   ```bash`
+   ```bash
    # Immediately preserve database volume data before touching Docker:
    sudo cp -a /var/lib/docker/volumes/ /var/backup/docker-volumes/
    ```
 1. **Purge Corrupted Layer Metadata**:
-   ```bash`
+   ```bash
    sudo systemctl stop docker
    # Remove corrupted overlay metadata
    sudo rm -rf /var/lib/docker/overlay2/
@@ -2000,7 +2000,7 @@ Following an abrupt host power failure, the Docker daemon fails to start with: `
 
 ### ❌ Mistake 1: Committing Secrets & API Keys into Image Layers
 
-```dockerfile`
+```dockerfile
 # ❌ FATAL ANTI-PATTERN: Committing secrets via ENV or ARG
 FROM python:3.11
 ENV AWS_SECRET_KEY="AKIAIOSFODNN7EXAMPLE"
@@ -2008,7 +2008,7 @@ ENV AWS_SECRET_KEY="AKIAIOSFODNN7EXAMPLE"
 RUN rm -f /secret.txt # <--- DOES NOT REMOVE IT FROM PREVIOUS LAYER!
 ```
 💥 **Why It Fails**: Docker image layers are immutable. Deleting a file in layer 3 only creates a whiteout; the secret remains permanently readable in layer 2 using `docker history` or `dive`.
-```dockerfile`
+```dockerfile
 # ✅ PRODUCTION FIX: BuildKit secret mounts
 RUN --mount=type=secret,id=aws_key \
     AWS_SECRET=$(cat /run/secrets/aws_key) && \
@@ -2020,14 +2020,14 @@ RUN --mount=type=secret,id=aws_key \
 
 ### ❌ Mistake 2: Running Containers as Root (UID 0)
 
-```dockerfile`
+```dockerfile
 # ❌ DANGEROUS: Default user is root
 FROM node:18-alpine
 COPY . /app
 CMD ["node", "server.js"]
 ```
 💥 **Why It Fails**: If an attacker exploits an RCE vulnerability in your web framework, they are root inside the container and can attempt container escape exploits to take over the host.
-```dockerfile`
+```dockerfile
 # ✅ PRODUCTION FIX: Create and use non-root user
 FROM node:18-alpine
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
@@ -2042,12 +2042,12 @@ CMD ["node", "server.js"]
 
 ### ❌ Mistake 3: Missing PID 1 Process Reaping
 
-```dockerfile`
+```dockerfile
 # ❌ ANTI-PATTERN: Node.js or Python runs directly as PID 1
 ENTRYPOINT ["node", "server.js"]
 ```
 💥 **Why It Fails**: Node.js does not reap orphaned zombie child processes or forward signals, leading to process table exhaustion and 10-second delays on `docker stop`.
-```dockerfile`
+```dockerfile
 # ✅ PRODUCTION FIX: Use tini init system
 RUN apk add --no-cache tini
 ENTRYPOINT ["/sbin/tini", "--"]
@@ -2065,7 +2065,7 @@ CMD ["node", "server.js"]
 # The CLI sends 4GB of .git history, node_modules, and target/ to the daemon!
 ```
 💥 **Why It Fails**: Slows builds down by minutes and risks accidentally bundling developer `.env` files containing local credentials into the public image.
-```text`
+```text
 # ✅ PRODUCTION .dockerignore:
 .git
 .env
@@ -2079,13 +2079,13 @@ target
 
 ### ❌ Mistake 5: Copying Source Code Before Dependency Definitions
 
-```dockerfile`
+```dockerfile
 # ❌ ANTI-PATTERN: Invalidates cache on every single code change
 COPY . .
 RUN npm install
 ```
 💥 **Why It Fails**: Changing one line of CSS invalidates the build cache, forcing Docker to re-download 500MB of npm dependencies on every build.
-```dockerfile`
+```dockerfile
 # ✅ PRODUCTION FIX: Order by change frequency
 COPY package.json package-lock.json ./
 RUN npm ci # Cached layer!
@@ -2097,12 +2097,12 @@ COPY . .
 
 ### ❌ Mistake 6: Unbounded Container Memory Limits
 
-```bash`
+```bash
 # ❌ DANGEROUS: No memory ceiling
 docker run -d -p 80:80 my-api
 ```
 💥 **Why It Fails**: If the container experiences a memory leak, it consumes 100% of host RAM. The host kernel panics or the host OOM killer kills critical system processes (like `sshd` or `dockerd`).
-```bash`
+```bash
 # ✅ PRODUCTION FIX: Enforce strict memory limit
 docker run -d --memory=1g --memory-swap=1g -p 80:80 my-api
 ```
@@ -2112,13 +2112,13 @@ docker run -d --memory=1g --memory-swap=1g -p 80:80 my-api
 
 ### ❌ Mistake 7: Relying on Host Firewall (UFW) with Published Ports
 
-```bash`
+```bash
 # ❌ DANGEROUS: Assumes UFW protects port 5432
 ufw deny 5432
 docker run -d -p 5432:5432 postgres
 ```
 💥 **Why It Fails**: Docker's iptables PREROUTING rules bypass UFW completely. The Postgres port is publicly accessible to the internet.
-```bash`
+```bash
 # ✅ PRODUCTION FIX: Bind to localhost
 docker run -d -p 127.0.0.1:5432:5432 postgres
 ```

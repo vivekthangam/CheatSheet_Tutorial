@@ -82,7 +82,7 @@ AMQP 0-9-1 Routing Architecture:
      $$Q = \left\lfloor \frac{N}{2} \right\rfloor + 1$$
    - For a 3-node cluster, 2 nodes must write the message to disk before acknowledging the publisher. Completely immune to split-brain.
 
-```yaml`
+```yaml
 # Declaring a Quorum Queue in Java Spring AMQP:
 @Bean
 public Queue paymentQueue() {

@@ -62,7 +62,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Execute targeted `VACUUM (VERBOSE, ANALYZE)` to reclaim disk space and restore visibility maps.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Step 1: Query Dead Tuples & Vacuum Status
 SELECT 
     schemaname,
@@ -88,7 +88,7 @@ VACUUM (VERBOSE, ANALYZE) accounts;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Table: accounts
 Active Rows: 50,000 | Dead Tuples: 4,850,200 (Bloat: 98.98%!)
 On-disk size: 42.4 GB. Sequential Scan execution time: 34,200 ms.
@@ -127,7 +127,7 @@ Execution time: 4.2 ms! (Index-Only Scan enabled via Visibility Map).
       3. It must perform a **Heap Fetch**: navigate to the actual table disk page to retrieve `user_id` and `status`!
       4. If the table is bloated, this incurs random disk I/O for every single matching row.
   - **The Solution: Covering Index (`CREATE INDEX ... INCLUDE`):**
-    ```sql`
+    ```sql
     CREATE INDEX idx_users_email_covering ON users (email) INCLUDE (user_id, status);
     ```
     - The B-Tree index leaf pages store `email` in the sorted search key AND store `user_id` and `status` in the leaf payload.
@@ -143,7 +143,7 @@ Execution time: 4.2 ms! (Index-Only Scan enabled via Visibility Map).
   3. Verify execution plan switches to pure `Index Only Scan` with zero heap fetches.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Step 1: Slow Query - Index Scan with Heap Fetches
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT user_id, email, status 
@@ -169,7 +169,7 @@ WHERE email = 'enterprise_user_99@domain.com';
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Execution Plan with Covering Index:
 Index Only Scan using idx_users_covering on users  (cost=0.42..4.44 rows=1)
   Index Cond: (email = 'enterprise_user_99@domain.com'::text)
@@ -184,7 +184,7 @@ Execution Time: 0.042 ms (114x performance speedup!).
 ## Q3: What is the exact difference between Read Committed, Repeatable Read, and Serializable, and how does PostgreSQL implement Serializable Snapshot Isolation (SSI)?
 ### Q3: What is the exact difference between Read Committed, Repeatable Read, and Serializable, and how does PostgreSQL implement Serializable Snapshot Isolation (SSI)?
 - **Scenario Context:** A healthcare clinic allows doctors to book operating rooms. Doctor A and Doctor B simultaneously attempt to book Room 4 for Friday 2:00 PM. Both run:
-  ```sql`
+  ```sql
   SELECT COUNT(*) FROM bookings WHERE room_id = 4 AND start_time = '2026-10-01 14:00';
   -- Both see COUNT = 0!
   INSERT INTO bookings (doctor_id, room_id, start_time) VALUES (...);
@@ -220,7 +220,7 @@ Execution Time: 0.042 ms (114x performance speedup!).
   3. Guarantee zero double-booking under concurrent execution.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.postgres;
 
 import java.sql.*;
@@ -268,7 +268,7 @@ public class SerializableRetryRunner {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Thread A & Thread B simultaneously execute room reservation under SERIALIZABLE:
 Thread A: Reads room availability (COUNT = 0) -> Inserts reservation -> Commits.
 Thread B: Reads room availability (COUNT = 0) -> Inserts reservation -> Attempts Commit.
@@ -285,7 +285,7 @@ Result: Zero double-booking, 100% data integrity verified.
 ## Q4: Why does `SELECT ... FOR UPDATE` cause deadlocks in high-concurrency worker pools, and how does `SKIP LOCKED` achieve lock-free worker processing?
 ### Q4: Why does `SELECT ... FOR UPDATE` cause deadlocks in high-concurrency worker pools, and how does `SKIP LOCKED` achieve lock-free worker processing?
 - **Scenario Context:** 50 worker pods poll a `task_queue` table in PostgreSQL:
-  ```sql`
+  ```sql
   SELECT id FROM task_queue WHERE status = 'PENDING' ORDER BY priority DESC LIMIT 1 FOR UPDATE;
   ```
   At 1,000 tasks/second, workers lock each other out. Transactions spend 90% of their time waiting on row locks. When workers process tasks in slightly different order, PostgreSQL throws: `ERROR: deadlock detected` and cancels operations.
@@ -298,7 +298,7 @@ Result: Zero double-booking, 100% data integrity verified.
     - Throughput collapses from 1,000 tasks/s down to 1 task at a time (strictly sequential)!
     - If Worker 1 locks Row #1 and attempts to update a related table locked by Worker 2, **PostgreSQL detects a cyclic lock dependency and triggers `deadlock detected`**!
   - **The Solution: `FOR UPDATE SKIP LOCKED`:**
-    ```sql`
+    ```sql
     SELECT id 
     FROM task_queue 
     WHERE status = 'PENDING' 
@@ -323,7 +323,7 @@ Result: Zero double-booking, 100% data integrity verified.
   3. Validate that every worker receives a distinct task with 0ms lock wait time.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Step 1: Create Industrial Task Queue Table
 CREATE TABLE task_queue (
     id BIGSERIAL PRIMARY KEY,
@@ -355,7 +355,7 @@ RETURNING task_queue.id, task_queue.payload;
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Task queue populated with 10,000 tasks. 50 parallel worker pods connect.
 Worker #1 runs query: Dequeued Task ID: 101 in 0.4ms.
 Worker #2 runs query: Skips ID 101 -> Dequeued Task ID: 102 in 0.4ms.
@@ -404,7 +404,7 @@ Throughput: 8,400 tasks/sec sustained.
   3. Validate sustained sub-millisecond query execution under 2,000 virtual clients.
 
 - **Sample Code:**
-```ini`
+```ini
 # /etc/pgbouncer/pgbouncer.ini
 [databases]
 enterprise_db = host=127.0.0.1 port=5432 dbname=enterprise_db auth_user=postgres
@@ -423,7 +423,7 @@ reserve_pool_size = 5
 max_db_connections = 64
 ```
 
-```properties`
+```properties
 # Spring Boot application.properties (Connecting via PgBouncer)
 spring.datasource.url=jdbc:postgresql://pgbouncer-host:6432/enterprise_db?prepareThreshold=0&preparedStatementCacheQueries=0
 spring.datasource.hikari.maximum-pool-size=10
@@ -431,7 +431,7 @@ spring.datasource.hikari.minimum-idle=5
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Load test: 200 microservice pods dispatching 4,000 concurrent transactions:
 Without PgBouncer:
 PostgreSQL spawns 2,000 OS processes.
@@ -476,7 +476,7 @@ Memory consumed: 320 MB vs 18 GB.
   3. Run `EXPLAIN` and verify that only the targeted monthly partition is scanned.
 
 - **Sample Code:**
-```sql`
+```sql
 -- Step 1: Create Master Partitioned Table
 CREATE TABLE financial_ledger (
     transaction_id BIGINT NOT NULL,
@@ -509,7 +509,7 @@ WHERE created_at >= '2026-03-15 00:00:00+00'
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Query Execution Plan:
 Append  (cost=0.29..8.32 rows=1)
   ->  Index Scan using idx_ledger_2026_03_acc on ledger_2026_03  (cost=0.29..8.31 rows=1)

@@ -63,7 +63,7 @@
 
 ## 2. Guide Architecture Overview
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph L8 ["Layer 8: Production Key Management & Anti-Patterns"]
         direction LR
@@ -181,7 +181,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Overview</summary>
 
-```text`
+```text
 ========================================================================================================================
                                      JAVA & SPRING ENTERPRISE CRYPTOGRAPHY & SECURITY
 ========================================================================================================================
@@ -221,7 +221,7 @@ AES-GCM combines Counter (CTR) mode encryption with Galois Message Authenticatio
    - Once $H$ is known, the attacker can forge valid authentication tags for arbitrary forged messages without knowing the secret AES key!
 - **Rule of Thumb**: For AES-GCM, **NEVER use static IVs**. Generate a cryptographically random **12-byte (96-bit) IV** for every single encryption operation using `SecureRandom`. Prepend the 12-byte IV to the ciphertext output.
 
-```java`
+```java
 // Production-Grade AES-256-GCM Encryption with Dynamic IV:
 public static byte[] encrypt(byte[] plaintext, SecretKey key, byte[] associatedData) throws Exception {
     byte[] iv = new byte[12]; // 96-bit IV recommended by NIST SP 800-38D
@@ -286,7 +286,7 @@ public static byte[] encrypt(byte[] plaintext, SecretKey key, byte[] associatedD
 #### Technical Deep Dive
 In multi-tenant SaaS, an attacker who obtains a valid encrypted credit card payload from `Tenant A` might inject it into `Tenant B`'s profile table. If only the ciphertext is verified, `Tenant B` successfully decrypts `Tenant A`'s card!
 - **The Defense (AAD Binding)**:
-  ```java`
+  ```java
   cipher.updateAAD(tenantId.getBytes(StandardCharsets.UTF_8));
   ```
   The tenant ID is not encrypted (it remains plaintext in database metadata), but it is cryptographically incorporated into the GCM GHASH authentication tag. Attempting to decrypt the ciphertext under a different `tenantId` throws `AEADBadTagException` immediately.
@@ -309,7 +309,7 @@ An attacker can send crafted ciphertexts, alter the last byte of ciphertext bloc
 
 #### Technical Deep Dive
 Encrypting a 5GB file by loading it into a `byte[]` crashes the JVM with `OutOfMemoryError: Java heap space`.
-```java`
+```java
 // Production Streaming Encryption using Chunking
 public static void encryptFile(InputStream in, OutputStream out, SecretKey key) throws Exception {
     byte[] iv = new byte[12];
@@ -488,7 +488,7 @@ Because the capacity $c$ of the internal state is kept private and never exporte
 
 #### Technical Deep Dive
 Webhooks (e.g. Stripe, GitHub) transmit signatures in HTTP headers (`X-Hub-Signature-256`):
-```java`
+```java
 public boolean verifyWebhook(byte[] payload, String headerSig, byte[] secretKey) throws Exception {
     Mac mac = Mac.getInstance("HmacSHA256");
     mac.init(new SecretKeySpec(secretKey, "HmacSHA256"));
@@ -600,7 +600,7 @@ When a client receives a leaf certificate:
 **Interviewer Evaluation:** Evaluates writing custom certificate inspection code.
 
 #### Technical Deep Dive
-```java`
+```java
 public static void inspectCertificate(InputStream certStream) throws Exception {
     CertificateFactory cf = CertificateFactory.getInstance("X.509");
     X509Certificate cert = (X509Certificate) cf.generateCertificate(certStream);
@@ -691,7 +691,7 @@ An active Man-in-the-Middle attacker can tamper with `ClientHello` packets to pr
 **Interviewer Evaluation:** Practical production Spring Boot configuration.
 
 #### Technical Deep Dive
-```yaml`
+```yaml
 server:
   port: 8443
   ssl:
@@ -718,7 +718,7 @@ server:
 **Interviewer Evaluation:** Demonstrates configuring secure outbound HTTP clients with custom truststores.
 
 #### Technical Deep Dive
-```java`
+```java
 @Configuration
 public class SecureRestClientConfig {
 
@@ -844,7 +844,7 @@ A fintech payment gateway suffered full credential interception during inter-ser
 
 #### Root Cause
 A developer bypassed self-signed cert warnings in staging using a custom TrustManager:
-```java`
+```java
 TrustManager[] trustAll = new TrustManager[]{
     new X509TrustManager() {
         public void checkClientTrusted(X509Certificate[] c, String a) {}
@@ -884,7 +884,7 @@ An external security researcher successfully forged valid HMAC authentication si
 
 #### Root Cause
 The signature validation method used `Arrays.equals()`:
-```java`
+```java
 if (Arrays.equals(expectedHmac, receivedHmac)) { ... }
 ```
 The researcher sent millions of requests, measuring response latency distributions to guess signature bytes one-by-one.

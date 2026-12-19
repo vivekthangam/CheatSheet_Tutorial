@@ -72,7 +72,7 @@ Linux utilizes all unused physical RAM as **Page Cache** to buffer disk reads an
   - `vm.dirty_ratio` (default ~20%): When dirty pages hit this threshold, **the kernel forces writing processes to block** until dirty pages are flushed to disk.
   - **The I/O Stall Trap**: On servers with 256GB RAM, a 20% `dirty_ratio` means 50GB of dirty data can accumulate in RAM! Flushing 50GB to disk can saturate storage controllers, causing multi-second system-wide freezes.
   - *Fix for High-Throughput Databases*:
-    ```ini`
+    ```ini
     # Set explicit byte limits rather than percentages:
     vm.dirty_background_bytes = 268435456 # 256 MB
     vm.dirty_bytes = 536870912            # 512 MB
@@ -115,7 +115,7 @@ Processes exist in distinct kernel states:
   - Terminated process whose parent has not yet called `wait()` / `waitpid()` to read its exit status.
   - Consumes zero RAM or CPU, but occupies an entry in the OS **Process ID table** (`/proc/sys/kernel/pid_max`).
 
-```bash`
+```bash
 # Diagnosing D-State processes:
 ps -eo pid,stat,wchan:20,cmd | grep "^ *[0-9]* *D"
 # Inspect kernel stack trace of the frozen process:
@@ -173,7 +173,7 @@ When a client or reverse proxy (NGINX) initiates an active close of a TCP connec
 - **The Problem at 10,000 QPS**:
   A proxy closing connections actively will accumulate 600,000 sockets in `TIME_WAIT`, completely exhausting the Linux ephemeral port range (`32768 - 60999`), causing subsequent `connect()` calls to fail with `EADDRNOTAVAIL`.
 - **Production Kernel Remediation**:
-  ```ini`
+  ```ini
   # /etc/sysctl.conf
   net.ipv4.tcp_tw_reuse = 1          # Safely reuses TIME_WAIT sockets for outgoing connections
   net.ipv4.ip_local_port_range = 1024 65535 # Expands ephemeral port range

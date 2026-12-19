@@ -88,31 +88,30 @@
 
 To master Python at an enterprise and senior engineering level, one must understand that Python is not simply an "interpreted scripting language"; it is a bytecode-compiled, stack-based virtual machine executed primarily by the CPython runtime.
 
-```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                                CPYTHON EXECUTION ENGINE                                │
-│                                                                                        │
-│   Source Code (.py)                                                                    │
-│          │                                                                             │
-│          ▼ [ Lexer / Tokenizer ]                                                       │
-│   Stream of Tokens                                                                     │
-│          │                                                                             │
-│          ▼ [ Parser (PEG Parser in Python 3.9+) ]                                      │
-│   Abstract Syntax Tree (AST)                                                           │
-│          │                                                                             │
-│          ▼ [ Bytecode Compiler ]                                                       │
-│   PyCodeObject / Bytecode (.pyc) ──► Cached in __pycache__                             │
-│          │                                                                             │
-│          ▼                                                                             │
-│   ┌────────────────────────────────────────────────────────────────────────────────┐   │
-│   │                 Python Virtual Machine (PVM - Evaluation Loop)                 │   │
-│   │                                                                                │   │
-│   │    - Evaluates 8-bit opcodes (LOAD_FAST, BINARY_OP, CALL) via giant switch/case │   │
-│   │    - Allocates PyObject structures on C-heap                                   │   │
-│   │    - Governed by the Global Interpreter Lock (GIL)                             │   │
-│   │    - Monitored by Reference Counter + Generational Cyclic Garbage Collector    │   │
-│   └────────────────────────────────────────────────────────────────────────────────┘   │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph engine["CPYTHON EXECUTION ENGINE"]
+        src["Source Code (.py)"]
+        tok["Stream of Tokens"]
+        ast["Abstract Syntax Tree (AST)"]
+        bc["PyCodeObject / Bytecode (.pyc)"]
+        cache["Cached in __pycache__"]
+        pvm["Python Virtual Machine (PVM - Evaluation Loop)<br/>- Evaluates 8-bit opcodes (LOAD_FAST, BINARY_OP, CALL) via giant switch/case<br/>- Allocates PyObject structures on C-heap<br/>- Governed by the Global Interpreter Lock (GIL)<br/>- Monitored by Reference Counter + Generational Cyclic Garbage Collector"]
+    end
+
+    src -->|"Lexer / Tokenizer"| tok
+    tok -->|"Parser (PEG Parser in Python 3.9+)"| ast
+    ast -->|"Bytecode Compiler"| bc
+    bc --> cache
+    bc --> pvm
+
+    classDef step fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef cacheStyle fill:#312e81,stroke:#818cf8,stroke-width:2px,color:#eef2ff
+    classDef vm fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+
+    class src,tok,ast,bc step
+    class cache cacheStyle
+    class pvm vm
 ```
 
 ## 1.1 CPython Virtual Machine, Bytecode Compilation & The PVM
@@ -121,7 +120,7 @@ To master Python at an enterprise and senior engineering level, one must underst
    - Python compiles source code into intermediate bytecode instructions stored in a `PyCodeObject`.
    - The compiled bytecode is cached in the `__pycache__/` directory with the `.pyc` extension to avoid re-compilation on subsequent runs if the file timestamp has not changed.
    - Inspecting bytecode via standard library `dis`:
-     ```python`
+     ```python
      import dis
 
      def compute_square(x: int) -> int:
@@ -142,7 +141,7 @@ To master Python at an enterprise and senior engineering level, one must underst
 ## 1.2 Memory Management: Reference Counting & The Generational Cyclic GC
 
 In CPython, **everything is a `PyObject`** struct allocated on the heap, containing at minimum:
-```c`
+```c
 struct _object {
     _PyObject_HEAD_EXTRA
     Py_ssize_t ob_refcnt;          // Reference counter
@@ -194,7 +193,7 @@ Python features dynamic, strong typing:
 
 ### Small Integer Caching & String Interning
 - **Small Int Cache**: CPython pre-allocates and caches integers in the range `[-5, 256]` at startup. Any variable assigned an integer in this range points to the exact same memory address.
-  ```python`
+  ```python
   a = 100
   b = 100
   a is b  # True (Same memory address in small int cache)
@@ -215,7 +214,7 @@ Python features dynamic, strong typing:
 
 ### The Walrus Operator (`:=` Assignment Expression):
 Introduced in Python 3.8, it assigns values to variables as part of a larger expression:
-```python`
+```python
 # Without Walrus: Redundant calls or clunky loop initialization
 data = fetch_next_chunk()
 while data:
@@ -233,7 +232,7 @@ while (data := fetch_next_chunk()):
 
 Introduced in Python 3.10 (PEP 634), structural pattern matching goes far beyond simple switch-case statements, unpacking complex objects, dictionaries, and classes:
 
-```python`
+```python
 from dataclasses import dataclass
 
 @dataclass
@@ -266,7 +265,7 @@ def handle_event(event: NetworkEvent) -> str:
 
 While dynamically typed, modern production Python codebases use **static type hints** validated by tools like `mypy` or `pyright`:
 
-```python`
+```python
 from typing import TypeVar, Generic, Protocol, Optional, Callable
 
 # 1. Structural Subtyping (Duck Typing formalized via Protocol)
@@ -323,7 +322,7 @@ List Object Header ──► [ Pointer 0 ] ──► PyObject (Integer 42)
 - **Tuples are Immutable**: Once created, elements cannot be appended, removed, or reassigned.
 - **Hashability**: A tuple is hashable **only if all its elements are hashable** (a tuple containing a list cannot be placed into a dictionary key or set).
 - **`NamedTuple` vs Class**:
-  ```python`
+  ```python
   from typing import NamedTuple
 
   class Coordinate(NamedTuple):
@@ -360,7 +359,7 @@ Since Python 3.6, CPython uses a **compact, order-preserving hash table** design
 ## 3.4 Sets & Frozensets: Hash-Set Theory & Mathematical Operations
 
 A `set` is implemented identically to a `dict`, but contains only keys with no value pointers:
-```python`
+```python
 set_a = {1, 2, 3, 4, 5}
 set_b = {4, 5, 6, 7, 8}
 
@@ -376,7 +375,7 @@ symmetric_diff = set_a ^ set_b# {1, 2, 3, 6, 7, 8}
 
 ## 3.5 The `collections` Powerhouse: `deque`, `Counter`, `defaultdict`, `ChainMap`
 
-```python`
+```python
 from collections import deque, Counter, defaultdict, ChainMap
 
 # 1. deque: Double-Ended Queue with O(1) pops and appends at both ends
@@ -405,7 +404,7 @@ print(active_config["PORT"])  # Resolves 8000 from env_config; falls back to def
 
 ## 3.6 Comprehensions & Memory Footprint Analysis
 
-```python`
+```python
 import sys
 
 # 1. List Comprehension: Evaluated eagerly in memory
@@ -423,7 +422,7 @@ print(f"Generator RAM: {sys.getsizeof(gen_exp)} bytes") # Exactly 200 bytes!
 
 ## 4.1 Parameter Dissection: `*args`, `**kwargs`, Keyword-Only & Positional-Only Arguments**
 
-```python`
+```python
 def enterprise_api(
     protocol: str,              # Standard positional or keyword
     /,                          # POSITIONAL-ONLY DIVIDER: Everything to left must be positional
@@ -448,7 +447,7 @@ enterprise_api("https", "users/list", "v1", "cache", timeout=10, retries=5, debu
 
 In Python, functions are first-class objects (can be passed as arguments, returned from other functions, and bound to variables).
 
-```python`
+```python
 def make_rate_limiter(max_calls: int):
     # Free variable enclosed in closure
     call_count = 0
@@ -472,7 +471,7 @@ print(api_limit())  # False (Limit reached)
 
 ## 4.3 Advanced Decorators: Function, Class & Parameterized Decorators
 
-```python`
+```python
 import time
 from functools import wraps
 from typing import Callable, Any
@@ -508,7 +507,7 @@ def call_external_gateway() -> dict:
 
 Any object that implements `__iter__()` (returns self) and `__next__()` (returns next item or raises `StopIteration`) conforms to the Iterator Protocol.
 
-```python`
+```python
 def stream_large_logfile(filepath: str):
     """Streams gigabytes of logs line-by-line with O(1) RAM."""
     with open(filepath, "r", encoding="utf-8") as f:
@@ -531,7 +530,7 @@ def pipeline():
 - **`self`**: Explicit reference to the current instance passed automatically as the first parameter to methods.
 - **Name Mangling**: Attributes prefixed with double underscores (`__attribute`) are automatically rewritten by the compiler to `_ClassName__attribute` to prevent accidental name collisions in derived subclasses.
 
-```python`
+```python
 class BankAccount:
     def __init__(self, account_id: str, balance: float) -> None:
         self.account_id = account_id
@@ -552,7 +551,7 @@ acc = BankAccount("ACC-901", 5000.0)
 
 Python supports multiple inheritance resolved through the **C3 Linearization Algorithm (Method Resolution Order - MRO)**:
 
-```python`
+```python
 class Base:
     def identify(self):
         return "Base"
@@ -580,7 +579,7 @@ print(Leaf.__mro__)
 
 ## 5.3 Abstract Base Classes (`abc.ABC`) & Structural Subtyping (`typing.Protocol`)
 
-```python`
+```python
 from abc import ABC, abstractmethod
 
 class BaseStorageAdapter(ABC):
@@ -601,7 +600,7 @@ class BaseStorageAdapter(ABC):
 
 ## 5.4 Enterprise Dataclasses: `frozen`, `slots`, `field` defaults, `__post_init__`
 
-```python`
+```python
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -643,7 +642,7 @@ class OrderRecord:
 ## 5.6 Descriptors (`__get__`, `__set__`, `__delete__`) & Metaclasses (`type`)
 
 ### 1. Descriptor Protocol (How `@property`, ORM fields, and methods work internally):
-```python`
+```python
 class PositiveFloat:
     def __set_name__(self, owner, name):
         self.private_name = f"_{name}"
@@ -675,23 +674,29 @@ p = Product("Laptop", 1299.99)
 
 ## 6.1 The Triad: `threading` vs. `multiprocessing` vs. `asyncio`
 
-```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                        PYTHON CONCURRENCY PARADIGMS COMPARED                           │
-├───────────────────┬────────────────────────────┬───────────────────────────────────────┤
-│ Model             │ Best Suited For            │ Concurrency Mechanism                 │
-├───────────────────┼────────────────────────────┼───────────────────────────────────────┤
-│ threading         │ I/O-Bound (Legacy APIs)    │ OS Preemptive Threads (Blocked by GIL)│
-│ multiprocessing   │ CPU-Bound (ML, Math, Video)│ Separate OS Processes (Bypasses GIL)  │
-│ asyncio           │ I/O-Bound (High-Scale Net) │ Cooperative Single-Thread Event Loop  │
-└───────────────────┴────────────────────────────┴───────────────────────────────────────┘
+```mermaid
+flowchart LR
+    root["PYTHON CONCURRENCY PARADIGMS COMPARED"]
+    m1["threading<br/>Best for: I/O-Bound (Legacy APIs)<br/>Mechanism: OS Preemptive Threads (Blocked by GIL)"]
+    m2["multiprocessing<br/>Best for: CPU-Bound (ML, Math, Video)<br/>Mechanism: Separate OS Processes (Bypasses GIL)"]
+    m3["asyncio<br/>Best for: I/O-Bound (High-Scale Net)<br/>Mechanism: Cooperative Single-Thread Event Loop"]
+
+    root --> m1 & m2 & m3
+
+    classDef hub fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef io fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#e0f2fe
+    classDef cpu fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+
+    class root hub
+    class m1,m3 io
+    class m2 cpu
 ```
 
 ---
 
 ## 6.2 `ThreadPoolExecutor` & `ProcessPoolExecutor` (`concurrent.futures`)
 
-```python`
+```python
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import math
 
@@ -710,7 +715,7 @@ if __name__ == "__main__":
 
 ## 6.3 Asyncio Event Loop, Coroutines, Tasks & `asyncio.gather()`
 
-```python`
+```python
 import asyncio
 import time
 
@@ -741,7 +746,7 @@ asyncio.run(main())
 
 NumPy is the foundational tensor library for all scientific computing and machine learning in Python, written in C and Fortran.
 
-```python`
+```python
 import numpy as np
 
 # 1. ndarray: Continuous memory block with homogeneous C types
@@ -763,7 +768,7 @@ result = matrix + vector
 
 ## 7.2 Pandas: DataFrames, Series, `loc`/`iloc`, GroupBy, Merges & Memory Tuning
 
-```python`
+```python
 import pandas as pd
 import numpy as np
 
@@ -790,7 +795,7 @@ dept_summary = df.groupby("department", observed=True).agg(
 
 ## 7.3 Matplotlib & Seaborn: Publication-Quality Statistical Visualizations
 
-```python`
+```python
 import matplotlib.pyplot as plt
 import seaborn as sns
 import numpy as np
@@ -821,7 +826,7 @@ plt.close()
 
 OpenCV (Open Source Computer Vision Library) represents images as NumPy arrays in **BGR format**:
 
-```python`
+```python
 import cv2
 import numpy as np
 
@@ -854,7 +859,7 @@ cv2.imwrite("detected_edges.jpg", image)
 
 ## 8.1 Scikit-Learn: Pipelines, Feature Scaling, Regression, Classification & Clustering
 
-```python`
+```python
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
@@ -906,7 +911,7 @@ $$\text{Output} = \sigma\left(\sum\_{i=1}^{n} w\_i x\_i + b\right)$$
 
 ## 8.4 PyTorch Deep Learning Engine: Tensors, Autograd, `nn.Module` & Custom Training Loops
 
-```python`
+```python
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -958,7 +963,7 @@ def train_epoch(dataloader):
 
 FastAPI is the modern, high-speed Python web framework built on top of Starlette and Pydantic.
 
-```python`
+```python
 from fastapi import FastAPI, Depends, HTTPException, status
 from pydantic import BaseModel, Field, EmailStr
 from typing import Annotated
@@ -992,7 +997,7 @@ async def create_user(
 
 Django follows the **Model-Template-View (MTV)** architecture with an enterprise-grade ORM:
 
-```python`
+```python
 # models.py
 from django.db import models
 
@@ -1013,7 +1018,7 @@ class Customer(models.Model):
 
 ## 9.3 Flask: Lightweight WSGI Microframework & Blueprint Modularization
 
-```python`
+```python
 from flask import Flask, Blueprint, jsonify, request
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
@@ -1035,7 +1040,7 @@ app.register_blueprint(api_bp)
 - **What is Conda?**: Unlike `pip` (which compiles from source or installs Python wheels), Conda is a **cross-platform binary package manager** that manages Python versions, C/C++ dependencies, CUDA drivers, and MKL libraries.
 - **Miniconda**: Lightweight bootstrap containing only Python and `conda` (recommended over the bulky Anaconda installer).
 - **Core Commands**:
-  ```bash`
+  ```bash
   # Create isolated environment with specific Python version
   conda create -n ml_env python=3.11 -y
   conda activate ml_env
@@ -1058,7 +1063,7 @@ app.register_blueprint(api_bp)
 ## 10.3 Jupyter Notebooks & JupyterLab: Kernels, Magic Commands & Visual Computing
 
 Essential IPython Magic Commands:
-```python`
+```python
 # Time execution of a single statement across multiple runs
 %timeit np.dot(matrix_a, matrix_b)
 
@@ -1077,16 +1082,16 @@ Essential IPython Magic Commands:
 ## 10.4 Modern Package Management & Tooling: `uv`, Poetry, Ruff, Mypy & Pytest
 
 - **`uv` (Astral)**: An ultra-fast Python package installer and resolver written in Rust (10-100x faster than `pip`).
-  ```bash`
+  ```bash
   uv pip install fastapi uvicorn torch pandas
   ```
 - **Ruff**: An extremely fast Python linter and code formatter written in Rust that replaces Black, Flake8, and isort:
-  ```bash`
+  ```bash
   ruff check . --fix
   ruff format .
   ```
 - **Pytest**: Enterprise testing with fixtures:
-  ```python`
+  ```python
   import pytest
 
   @pytest.fixture
@@ -1103,7 +1108,7 @@ Essential IPython Magic Commands:
 
 ## Blueprint 1: Production Scikit-Learn Pipeline with Preprocessing & Model Serialization
 
-```python`
+```python
 import joblib
 import numpy as np
 import pandas as pd
@@ -1154,7 +1159,7 @@ if __name__ == "__main__":
 
 ## Blueprint 2: High-Throughput Async FastAPI ML Inference Microservice
 
-```python`
+```python
 import joblib
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, status
@@ -1205,7 +1210,7 @@ async def predict_loan_risk(application: LoanApplication):
 
 ## Blueprint 3: PyTorch Deep Learning Image Classification Pipeline
 
-```python`
+```python
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, Dataset
@@ -1255,7 +1260,7 @@ class ConvNet(nn.Module):
 
 ## Blueprint 4: Real-Time OpenCV Video Stream Processing & Face/Object Detection
 
-```python`
+```python
 import cv2
 import time
 
@@ -1311,122 +1316,88 @@ def run_realtime_video_stream():
 ## Incident 1: The Mutable Default Argument State Poisoning Disaster
 ### Incident 1: The Mutable Default Argument State Poisoning Disaster
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ TIME: 09:15 UTC | SEVERITY: SEV-1 | OUTAGE: DATA CONTAMINATION ACROSS USERS │
-│ SYSTEM: Python Backend API Gateway                                          │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ THE DEFECTIVE CODE:                                                         │
-│   def register_user(username: str, permissions: list = []):                 │
-│       permissions.append("BASE_ACCESS")                                     │
-│       if username == "admin":                                               │
-│           permissions.append("SUPERUSER")                                   │
-│       return {"user": username, "roles": permissions}                       │
-│                                                                             │
-│ ROOT CAUSE:                                                                 │
-│ In Python, default parameter values are evaluated ONCE when the function   │
-│ definition is compiled, NOT on every invocation.                            │
-│ When an 'admin' user logged in, "SUPERUSER" was appended to the single      │
-│ mutable list object cached in `register_user.__defaults__`.                 │
-│ Subsequent regular users who omitted the `permissions` argument received the│
-│ poisoned shared list, granting normal users unauthorized SUPERUSER access!   │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ REMEDIATION:                                                                │
-│ Never use mutable defaults (lists, dicts, sets). Use None sentinel:        │
-│   def register_user(username: str, permissions: list | None = None):        │
-│       if permissions is None:                                               │
-│           permissions = []                                                  │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    hdr["INCIDENT: SEV-1 | 09:15 UTC | DATA CONTAMINATION ACROSS USERS<br/>System: Python Backend API Gateway"]
+    code["Defective Code:<br/>def register_user(username: str, permissions: list = []):<br/>  permissions.append('BASE_ACCESS')<br/>  if username == 'admin': permissions.append('SUPERUSER')"]
+    cause["Root Cause:<br/>Default parameter values are evaluated ONCE at function compile time.<br/>'admin' appended 'SUPERUSER' to shared register_user.__defaults__ list.<br/>Subsequent regular users received the poisoned list with SUPERUSER access!"]
+    fix["Remediation:<br/>Use None sentinel instead of mutable defaults:<br/>def register_user(username: str, permissions: list | None = None):<br/>  if permissions is None: permissions = []"]
+
+    hdr --> code --> cause --> fix
+
+    classDef sev fill:#4c0519,stroke:#f43f5e,stroke-width:2px,color:#fff1f2
+    classDef box fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef fixStyle fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+
+    class hdr sev
+    class code,cause box
+    class fix fixStyle
 ```
 
 ---
 
 ### Incident 2: The Pandas DataFrame Append $O(N^2)$ RAM Exhaustion Crash
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ TIME: 16:40 UTC | SEVERITY: SEV-1 | OUTAGE: OOM KILLED IN DATA PIPELINE    │
-│ SYSTEM: Nightly ETL Financial Ledger Aggregator (10 Million Records)        │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ THE DEFECTIVE CODE:                                                         │
-│   df = pd.DataFrame(columns=["account", "transaction", "amount"])          │
-│   for record in stream_transactions():                                      │
-│       df = pd.concat([df, pd.DataFrame([record])], ignore_index=True)      │
-│                                                                             │
-│ ROOT CAUSE:                                                                 │
-│ DataFrames are contiguous memory blocks. Appending a row via `pd.concat`    │
-│ in a loop requires allocating a brand-new DataFrame and copying ALL previous│
-│ N rows into the new memory block on EVERY iteration.                        │
-│ For 10 million records, this turns an O(N) ingestion into an O(N^2) memory │
-│ copying catastrophe, consuming 128 GB RAM and crashing the ETL worker.      │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ REMEDIATION:                                                                │
-│ Collect records into a native Python list of dictionaries first, then       │
-│ construct the DataFrame once at the end:                                    │
-│   records = [record for record in stream_transactions()]                    │
-│   df = pd.DataFrame(records)                                                │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    hdr["INCIDENT: SEV-1 | 16:40 UTC | OOM KILLED IN DATA PIPELINE<br/>System: Nightly ETL Financial Ledger Aggregator (10M Records)"]
+    code["Defective Code:<br/>for record in stream_transactions():<br/>  df = pd.concat([df, pd.DataFrame([record])], ignore_index=True)"]
+    cause["Root Cause:<br/>DataFrames are contiguous memory blocks. pd.concat in a loop copies ALL N rows<br/>on every iteration -> O(N^2) memory copying catastrophe.<br/>Consumed 128 GB RAM and crashed ETL worker."]
+    fix["Remediation:<br/>Collect into Python list first, construct DataFrame once:<br/>records = [record for record in stream_transactions()]<br/>df = pd.DataFrame(records)"]
+
+    hdr --> code --> cause --> fix
+
+    classDef sev fill:#4c0519,stroke:#f43f5e,stroke-width:2px,color:#fff1f2
+    classDef box fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef fixStyle fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+
+    class hdr sev
+    class code,cause box
+    class fix fixStyle
 ```
 
 ---
 
 ### Incident 3: The Multi-Threaded CPU Bottleneck Under CPython's GIL
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ TIME: 11:20 UTC | SEVERITY: SEV-2 | OUTAGE: 100% CPU USAGE & LATENCY SPIKE  │
-│ SYSTEM: High-Throughput Image Processing Service (Python `threading`)       │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ THE DEFECTIVE CODE:                                                         │
-│   threads = [Thread(target=process_image_cpu, args=(img,)) for img in batch]│
-│   for t in threads: t.start()                                               │
-│                                                                             │
-│ ROOT CAUSE:                                                                 │
-│ `process_image_cpu` contained pure Python image pixel manipulation logic.   │
-│ Because of CPython's Global Interpreter Lock (GIL), all 16 worker threads   │
-│ aggressively fought for the single GIL mutex on a 16-core server.           │
-│ The CPU spent 80% of its time executing thread context switches and mutex   │
-│ lock contention rather than executing image math, causing response times to │
-│ jump from 200ms to 4.5 seconds!                                             │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ REMEDIATION:                                                                │
-│ 1. For CPU-bound Python workloads, replace `threading` with                 │
-│    `concurrent.futures.ProcessPoolExecutor` (spawning 1 process per core).  │
-│ 2. Offload raw pixel manipulations to C-accelerated OpenCV/NumPy routines.  │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    hdr["INCIDENT: SEV-2 | 11:20 UTC | 100% CPU USAGE & LATENCY SPIKE<br/>System: High-Throughput Image Processing Service (Python threading)"]
+    code["Defective Code:<br/>threads = [Thread(target=process_image_cpu, args=(img,)) for img in batch]<br/>for t in threads: t.start()"]
+    cause["Root Cause:<br/>Pure Python pixel manipulation held CPython's Global Interpreter Lock (GIL).<br/>16 worker threads fought for single GIL mutex on 16-core server.<br/>80% CPU spent on context switches/mutex contention -> latency jumped 200ms to 4.5s!"]
+    fix["Remediation:<br/>1. Replace threading with concurrent.futures.ProcessPoolExecutor<br/>2. Offload pixel math to C-accelerated OpenCV/NumPy routines"]
+
+    hdr --> code --> cause --> fix
+
+    classDef sev fill:#451a03,stroke:#f59e0b,stroke-width:2px,color:#fef3c7
+    classDef box fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef fixStyle fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+
+    class hdr sev
+    class code,cause box
+    class fix fixStyle
 ```
 
 ---
 
 ### Incident 4: The PyTorch CUDA Out-Of-Memory (OOM) Computational Graph Leak
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ TIME: 03:10 UTC | SEVERITY: SEV-1 | OUTAGE: CUDA OUT OF MEMORY CRASH       │
-│ SYSTEM: PyTorch Deep Learning Model Evaluation Loop                         │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ THE DEFECTIVE CODE:                                                         │
-│   total_eval_loss = 0                                                       │
-│   for data, target in val_loader:                                           │
-│       output = model(data.cuda())                                           │
-│       loss = criterion(output, target.cuda())                               │
-│       total_eval_loss += loss  # <--- CRITICAL MEMORY LEAK!                 │
-│                                                                             │
-│ ROOT CAUSE:                                                                 │
-│ `loss` is a PyTorch Tensor containing a pointer to the entire computational │
-│ history graph (autograd graph).                                             │
-│ Accumulating `loss` directly retained the entire forward computational graph│
-│ across every validation batch in GPU VRAM, causing an instant CUDA OOM crash│
-│ on batch 45!                                                                │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ REMEDIATION:                                                                │
-│ 1. Extract Python scalar using `.item()`:                                   │
-│    total_eval_loss += loss.item()                                           │
-│ 2. Wrap the validation loop in `torch.no_grad()` to disable gradient graph  │
-│    tracking completely:                                                     │
-│    with torch.no_grad():                                                    │
-│        ...                                                                  │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    hdr["INCIDENT: SEV-1 | 03:10 UTC | CUDA OUT OF MEMORY CRASH<br/>System: PyTorch Deep Learning Model Evaluation Loop"]
+    code["Defective Code:<br/>for data, target in val_loader:<br/>  output = model(data.cuda())<br/>  loss = criterion(output, target.cuda())<br/>  total_eval_loss += loss # CRITICAL MEMORY LEAK!"]
+    cause["Root Cause:<br/>loss is a PyTorch Tensor holding a pointer to the entire autograd graph.<br/>Accumulating loss directly retained every batch's forward graph in GPU VRAM.<br/>Instant CUDA OOM crash on batch 45!"]
+    fix["Remediation:<br/>1. Extract Python scalar via .item(): total_eval_loss += loss.item()<br/>2. Wrap validation loop in with torch.no_grad():"]
+
+    hdr --> code --> cause --> fix
+
+    classDef sev fill:#4c0519,stroke:#f43f5e,stroke-width:2px,color:#fff1f2
+    classDef box fill:#1e293b,stroke:#6366f1,stroke-width:2px,color:#f8fafc
+    classDef fixStyle fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5
+
+    class hdr sev
+    class code,cause box
+    class fix fixStyle
 ```
 
 ---

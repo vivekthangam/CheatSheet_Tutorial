@@ -226,7 +226,7 @@ The WebTransport / QUIC Analogy: The Multi-Lane Express Highway
 
 WebTransport connections do not begin with raw UDP packets. They negotiate a secure session over **HTTP/3**using the**Extended CONNECT** method (RFC 9297 / RFC 8441):
 
-```http`
+```http
 CONNECT https://api.realtime.enterprise.com:443/webtransport/v1 HTTP/3
 :method = CONNECT
 :protocol = webtransport
@@ -239,7 +239,7 @@ user-agent = Mozilla/5.0 (Windows NT 10.0; Win64; x64)
 
 The server responds with a **200 OK** pseudo-response:
 
-```http`
+```http
 HTTP/3 200 OK
 sec-webtransport-http3-draft = draft02
 ```
@@ -302,7 +302,7 @@ $$\text{Stream ID} = \text{Sequence Number} \times 4 + \text{Type Flag}$$
 ### Rule 3: Web Streams Backpressure Enforcement
 * **Why**: Calling `writer.write(chunk)` in a loop without awaiting `writer.ready` buffers chunks in browser JavaScript heap memory, triggering Garbage Collection stutters and Out-Of-Memory crashes.
 * **Action**: Always implement standard Web Streams flow control:
-  ```typescript`
+  ```typescript
   await writer.ready;
   await writer.write(chunk);
   ```
@@ -317,7 +317,7 @@ $$\text{Stream ID} = \text{Sequence Number} \times 4 + \text{Type Flag}$$
 
 ## 4.1 Production Browser WebTransport Client with Automatic Fallback (TypeScript)
 
-```typescript`
+```typescript
 /**
  * Production Enterprise WebTransport Client with Stream/Datagram Multiplexing
  * and Automated WebSocket Fallback.
@@ -627,7 +627,7 @@ export class EnterpriseRealtimeClient {
 
 Because WebTransport requires a native HTTP/3 and QUIC stack over UDP, production high-performance servers are commonly authored in Go (`quic-go` / `webtransport-go`) or Rust (`wtransport` / `quinn`). Below is a complete, production-grade Go WebTransport server:
 
-```go`
+```go
 package main
 
 import (
@@ -883,7 +883,7 @@ t=0.043s [APP] Order confirmed! Total duration: 5ms. (Unimpeded by dropped Datag
 * **The Physics**: Calling `writer.write()` on `transport.datagrams.writable` faster than the network card can push UDP packets fills the browser's internal queue.
 * **Production Symptom**: Memory usage skyrockets; latency of "real-time" datagrams climbs from 5ms to 500ms as packets sit queued in browser memory.
 * **The Defense**: Await `writer.ready` before every datagram write:
-  ```typescript`
+  ```typescript
   await writer.ready;
   await writer.write(datagram);
   ```
@@ -912,7 +912,7 @@ t=0.043s [APP] Order confirmed! Total duration: 5ms. (Unimpeded by dropped Datag
 ### Anti-Pattern 1: The Monolithic Bidirectional Stream Anti-Pattern
 * **Bad**: Funneling chat messages, video frames, and telemetry through a single bidirectional stream. (Reintroduces application-level Head-of-Line blocking!).
 * **Good**: Dedicate separate streams and datagrams by SLA:
-  ```typescript`
+  ```typescript
   // GOOD: Segregated channels
   const chatStream = await transport.createBidirectionalStream();
   const videoStream = await transport.createUnidirectionalStream();

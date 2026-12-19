@@ -98,7 +98,7 @@ Byte 3: 0x05  (STREAM_VERSION low byte) ──► Version 5 (Standard since Java
 ## 1.3 Why `serialVersionUID` Is Mandatory (The Hash Instability Trap)
 
 If you implement `Serializable` without declaring `serialVersionUID`:
-```java`
+```java
 // ❌ DANGEROUS: No serialVersionUID declared!
 public class Customer implements Serializable {
     private String name;
@@ -120,7 +120,7 @@ The Java compiler automatically calculates a `serialVersionUID` hash based on:
 6. Every user in the company is logged out, and active shopping carts are lost.
 
 ### The Rule: Always Declare `serialVersionUID`
-```java`
+```java
 public class Customer implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
@@ -136,7 +136,7 @@ public class Customer implements Serializable {
 
 Fields marked `transient` are skipped by `defaultWriteObject()`:
 
-```java`
+```java
 public class UserAccount implements Serializable {
     @Serial
     private static final long serialVersionUID = 100L;
@@ -154,7 +154,7 @@ Upon deserialization, `transient` fields are initialized to their JVM default va
 
 You can override the serialization mechanism by declaring private `writeObject` and `readObject` methods:
 
-```java`
+```java
 public class SecureToken implements Serializable {
     @Serial
     private static final long serialVersionUID = 200L;
@@ -188,7 +188,7 @@ public class SecureToken implements Serializable {
 
 Deserialization **creates a new instance in memory without calling the private constructor**. This breaks the Singleton pattern:
 
-```java`
+```java
 public class DatabaseConfig implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
@@ -251,7 +251,7 @@ Individually, these classes are completely safe. But when nested inside each oth
 ## 3.3 Deserialization Denial of Service: The "Billion Laughs" Object Bomb
 
 An attacker can craft a tiny 5 KB serialized payload containing deeply nested collections:
-```java`
+```java
 Set root = new HashSet();
 Set s1 = root;
 for (int i = 0; i < 30; i++) {
@@ -271,7 +271,7 @@ Introduced in Java 9 (backported to Java 8u121), `ObjectInputFilter` intercepts 
 ## 4.1 Global JVM Filtering with `jdk.serialFilter`
 
 Add this command-line flag to every Java production workload:
-```bash`
+```bash
 java -Djdk.serialFilter="com.enterprise.dto.*;java.lang.*;java.util.*;!*" -jar app.jar
 ```
 - `com.enterprise.dto.*`: Allow classes in your domain package.
@@ -282,7 +282,7 @@ java -Djdk.serialFilter="com.enterprise.dto.*;java.lang.*;java.util.*;!*" -jar a
 
 ## 4.2 Programmatic Stream-Specific Filters
 
-```java`
+```java
 ObjectInputFilter filter = filterInfo -> {
     Class<?> clazz = filterInfo.serialClass();
     if (clazz != null) {
@@ -412,7 +412,7 @@ The T3 protocol on WebLogic and the CLI port on Jenkins accepted unauthenticated
 
 ### Q19: How do you serialize an object to a byte array in memory?
 * **Answer**: By piping `ObjectOutputStream` into a `ByteArrayOutputStream`:
-```java`
+```java
 ByteArrayOutputStream baos = new ByteArrayOutputStream();
 try (ObjectOutputStream oos = new ObjectOutputStream(baos)) {
     oos.writeObject(obj);
@@ -449,7 +449,7 @@ byte[] bytes = baos.toByteArray();
 
 ### Q29: Can you prevent deserialization of an inherited serializable class?
 * **Answer**: Yes. Implement `readObject(ObjectInputStream)` and immediately throw a `NotSerializableException`:
-```java`
+```java
 @Serial
 private void readObject(ObjectInputStream in) throws NotSerializableException {
     throw new NotSerializableException("Deserialization is explicitly prohibited!");

@@ -147,7 +147,7 @@ Detailed Rendering Pipeline Stages & Invalidation Boundaries:
 
 **Layout Thrashing** occurs when JavaScript interleaves DOM style writes with DOM geometry reads inside a tight loop:
 
-```javascript`
+```javascript
 // THE CATASTROPHIC ANTI-PATTERN: Layout Thrashing!
 // Reads geometry immediately after writing style -> Forces synchronous reflow on EVERY iteration!
 for (let i = 0; i < elements.length; i++) {
@@ -257,7 +257,7 @@ A **Formatting Context** is an environment in which a set of box elements are la
 
 Below is a complete, modern responsive component combining **CSS Grid, Subgrid, Container Queries, and CSS Custom Properties** with zero external dependencies:
 
-```html`
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -367,7 +367,7 @@ Below is a complete, modern responsive component combining **CSS Grid, Subgrid, 
 
 ### Trap 1: Margin Collapse Surprises
 - **Root Cause**: In normal block flow, vertical margins of adjacent sibling block elements combine into a single margin equal to the larger of the two (`margin-bottom: 30px` + `margin-top: 20px` = `30px`, not `50px`). Margins also collapse between parents and first/last children.
-```css`
+```css
 /* BAD: Relying on margin collapse or margins leaking out of parents */
 .parent { background: #333; }
 .child { margin-top: 40px; } /* Pulls the PARENT down, creating space ABOVE parent! */
@@ -381,7 +381,7 @@ Below is a complete, modern responsive component combining **CSS Grid, Subgrid, 
 
 ### Trap 2: The Stacking Context `z-index` Mirage
 - **Root Cause**: Setting `z-index: 9999` on a child element whose parent container has an active stacking context with `z-index: 1` will never break above a sibling container with `z-index: 2`.
-```css`
+```css
 /* BAD: Child trapped inside parent's stacking context */
 .modal-overlay {
   position: relative;
@@ -400,7 +400,7 @@ dialog::backdrop {
 
 ### Trap 3: Mobile `100vh` Address Bar Jump vs `100dvh`
 - **Root Cause**: On mobile browsers (Safari iOS, Chrome Android), `100vh` calculates viewport height based on the **retracted URL address bar**. When the address bar is visible, the bottom 60px of the page is cut off underneath the browser UI.
-```css`
+```css
 /* BAD: Cut off on mobile screens */
 .hero-screen { height: 100vh; }
 
@@ -413,7 +413,7 @@ dialog::backdrop {
 
 ### Trap 4: Overriding Specificity with `!important`
 - **Root Cause**: Using `!important` artificially elevates specificity to the highest cascade priority level, creating an escalation arms race that makes downstream component styling un-maintainable.
-```css`
+```css
 /* BAD: Specificity nuclear war */
 .header .nav .item a { color: blue !important; }
 
@@ -430,7 +430,7 @@ dialog::backdrop {
 
 ### Trap 5: Animating Non-Composite Properties (Triggering Continuous Reflow)
 - **Root Cause**: Animating `top`, `left`, `width`, `height`, or `margin` forces the browser to recalculate layout and repaint on every single frame, choking the CPU main thread and dropping frame rates to 15 FPS.
-```css`
+```css
 /* BAD: Forces Layout + Paint on every frame (JANKY!) */
 .tooltip {
   transition: top 0.3s, left 0.3s;
@@ -526,7 +526,7 @@ Rendering 20,000 DOM elements in a standard webpage crushes browser performance.
 
 Modern CSS provides **`content-visibility: auto`**and**`contain`**:
 
-```css`
+```css
 /* TURBOCHARGE LARGE LISTS & TABLES: */
 .massive-list-row {
   content-visibility: auto;      /* 1. BROWSER SKIPS LAYOUT & PAINT FOR OFF-SCREEN ROWS! */
@@ -553,7 +553,7 @@ DOM Node Off-Screen Rendering Optimization:
 
 ## Blueprint 1: Enterprise Design Token Architecture with CSS Custom Properties
 
-```css`
+```css
 /* ============================================================================
    Enterprise Multi-Theme Design Token Architecture (Light / Dark / High-Contrast)
    ============================================================================ */
@@ -605,7 +605,7 @@ DOM Node Off-Screen Rendering Optimization:
 
 Create modular, scalable design system architecture:
 
-```scss`
+```scss
 // ============================================================================
 // File: src/styles/abstracts/_tokens.scss
 // ============================================================================
@@ -681,7 +681,7 @@ Engineers analyzed the CSS bundle using Chrome Coverage tools:
 1. 94% of the CSS in the bundle was completely unused on any given page.
 2. Searching the compiled CSS file showed thousands of identical duplicates of `.btn-primary`, `.table`, and grid utility classes.
 3. Root cause: Every individual component SCSS file contained:
-```scss`
+```scss
 // THE DISASTROUS ANTI-PATTERN:
 @import 'bootstrap/scss/bootstrap'; // Re-compiles all 15,000 lines of Bootstrap into EVERY component!
 ```
@@ -689,7 +689,7 @@ Because legacy `@import` performs dumb string concatenation, importing `bootstra
 
 ### The Permanent Engineering Remediation
 The architecture was migrated to modern Dart Sass `@use`:
-```scss`
+```scss
 // PERMANENT FIX: Scoped Module Inclusion
 @use 'bootstrap/scss/functions' as bs;
 @use 'bootstrap/scss/variables' as bs-var;
@@ -721,14 +721,14 @@ To achieve CLS < 0.01 and 60 FPS:
    - Every dynamic widget, banner, and image must reserve its bounding box up front using `aspect-ratio: 16 / 9;` or explicit `min-height`.
 2. **Tabular Numerals for Live Prices**:
    - Standard proportional fonts cause price digits to vary in width (`1` is narrower than `8`), causing price containers to vibrate horizontally on every tick. Enforce monospace numbers via:
-   ```css`
+   ```css
    .ticker-price { font-variant-numeric: tabular-nums; }
    ```
 1. **CSS Containment**:
    - Isolate price card subtrees using `contain: layout style paint;`. This guarantees the browser that DOM changes inside a card **cannot affect the layout geometry of external sibling elements**, restricting reflow recalculations to that single card!
 2. **Hardware-Accelerated Price Flash Animations**:
    - Animate flash color indicators using CSS custom properties with `@property` or composite-only opacity overlays:
-   ```css`
+   ```css
    .price-card::after {
      content: '';
      position: absolute;

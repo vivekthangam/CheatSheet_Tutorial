@@ -48,7 +48,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Follow-Up Trap:** *"What is the difference between `@DirtiesContext(classMode = BEFORE_CLASS)` and `AFTER_METHOD`?"*
   - *Winning Answer:* "`AFTER_METHOD` tears down and recreates the entire Spring ApplicationContext after EVERY SINGLE test method inside the class! If the class has 10 test methods, Spring Boot restarts 10 times in a row, catastrophic for build performance. Avoid `AFTER_METHOD` completely."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 // Shared Base Test Class: Guarantees 100% ApplicationContext Cache Reuse!
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -82,7 +82,7 @@ public abstract class AbstractIntegrationTest {
 - **Follow-Up Trap:** *"Why does an unmocked `@Service` injected into a controller cause `@WebMvcTest` to fail startup with `NoSuchBeanDefinitionException`?"*
   - *Winning Answer:* "Because `@WebMvcTest` explicitly ignores `@Service` beans! Any service required by the controller under test must be explicitly provided using `@MockBean` inside the test class."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @WebMvcTest(OrderController.class)
 class OrderControllerSliceTest {
 
@@ -125,7 +125,7 @@ class OrderControllerSliceTest {
 - **Follow-Up Trap:** *"What happens if you omit `static` from a `@Container` declaration in JUnit 5?"*
   - *Winning Answer:* "If the container field is not `static`, JUnit 5 creates a brand new container instance for EVERY test method in the class! Docker spins up and tears down containers continuously, increasing test execution time exponentially. Declaring `static` ensures the container is started once per test class."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
 class ModernTestcontainersIntegrationTest {
@@ -171,7 +171,7 @@ class ModernTestcontainersIntegrationTest {
 - **Follow-Up Trap:** *"Why can mocking final classes or methods cause silent failures in older Mockito versions?"*
   - *Winning Answer:* "Historically, Mockito used CGLIB subclassing, which could not override `final` methods. Modern Mockito (and Mockito inline) uses the Java Instrumentation API to modify class bytecode directly on the fly, allowing mocking of final classes and methods safely."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @SpringBootTest
 class SpyNotificationTest {
 
@@ -208,7 +208,7 @@ class SpyNotificationTest {
 - **Follow-Up Trap:** *"How do you test external HTTP REST integrations deterministically using WireMock?"*
   - *Winning Answer:* "Use WireMock to spin up an in-memory HTTP mock server. WireMock stubs endpoints with specific status codes, delays, or malformed JSON, and verifies that the Spring application emitted the exact expected HTTP headers and request payload over the wire."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @SpringBootTest
 class AsyncOrderProcessingTest {
 

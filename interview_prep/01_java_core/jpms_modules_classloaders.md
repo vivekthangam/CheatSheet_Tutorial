@@ -98,7 +98,7 @@ Imagine an airport baggage claim.
 * The **Modulepath**(`-p` or `--module-path`) inspects `module-info.class` inside every modular JAR, resolves the complete dependency graph**before `main()` starts**, and detects missing dependencies or split packages immediately at boot time.
 
 #### 4. 💻 Quick Code Example
-```bash`
+```bash
 # Old Flat Classpath (Errors occur late at runtime):
 java -cp lib/app.jar:lib/guava.jar:lib/jackson.jar com.vortex.Main
 
@@ -123,7 +123,7 @@ Think of an automobile manufacturing factory. The showroom out front has glass d
 In `module-info.java`, writing `exports com.vortex.api;` makes the public types inside `com.vortex.api` accessible at compile time and runtime to any module that `requires` your module. Packages not exported cannot be imported, and cannot even be accessed via standard reflection!
 
 #### 4. 💻 Quick Code Example
-```java`
+```java
 // module-info.java of module 'com.vortex.engine'
 module com.vortex.engine {
     // Accessible to external consumers:
@@ -150,7 +150,7 @@ Think of a bank vault with a safety deposit box. Customers can use keys to open 
 By default in Java 17+, strong encapsulation blocks `setAccessible(true)` on non-exported or un-opened packages, throwing `InaccessibleObjectException`. Writing `opens com.vortex.model to com.fasterxml.jackson.databind;` allows Jackson to read private fields without opening those private fields to the rest of the world.
 
 #### 4. 💻 Quick Code Example
-```java`
+```java
 module com.vortex.order {
     // Public classes accessible for normal coding:
     exports com.vortex.order.service;
@@ -180,7 +180,7 @@ Imagine you are a contractor building a house.
 If module `B` exposes types from module `A` in its public method signatures or return types, module `B` must declare `requires transitive A`. Otherwise, any consumer module `C` that calls `B` will fail to compile unless `C` also manually writes `requires A`.
 
 #### 4. 💻 Quick Code Example
-```java`
+```java
 // Module: com.vortex.gateway
 module com.vortex.gateway {
     // Consumers don't see Netty directly:
@@ -215,7 +215,7 @@ Imagine a modern biometric apartment building.
 * A plain JAR without `module-info.class` placed on `--module-path` becomes an Automatic Module. Its module name is derived from the `Automatic-Module-Name` manifest header or its filename. It automatically reads all other modules and exports all its packages.
 
 #### 4. 💻 Quick Code Example
-```java`
+```java
 // Automatic module name inside old jar's META-INF/MANIFEST.MF:
 // Automatic-Module-Name: com.google.common
 
@@ -248,7 +248,7 @@ $$\text{Bootstrap ClassLoader} \longleftarrow \text{Platform ClassLoader} \longl
 When `loadClass("com.vortex.Order")` is invoked, it delegates up to Bootstrap. Bootstrap checks `java.base`. If not found, Platform checks extensions. If not found, Application checks the application classpath. If not found, `findClass()` in the Custom ClassLoader runs.
 
 #### 4. 💻 Quick Code Example
-```java`
+```java
 public class DelegationCheck {
     public static void main(String[] args) {
         // Core class loaded by Bootstrap (returns null in Java!):
@@ -284,7 +284,7 @@ Web containers (like Tomcat, Jetty) and plugin systems override `loadClass()`:
 4. Only if not found locally, delegate up to the parent application classloader.
 
 #### 4. 💻 Quick Code Example
-```java`
+```java
 // Conceptual Child-First override
 @Override
 protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
@@ -324,7 +324,7 @@ Imagine two people named "John Smith". One lives in London, England, and the oth
 If `ClassLoaderA` loads `com.vortex.User` and `ClassLoaderB` loads the identical bytes for `com.vortex.User`, the JVM treats them as two completely incompatible types! Passing an instance of `User` from A to B results in `ClassCastException: class com.vortex.User cannot be cast to class com.vortex.User`.
 
 #### 4. 💻 Quick Code Example
-```java`
+```java
 ClassLoader loader1 = new URLClassLoader(urls);
 ClassLoader loader2 = new URLClassLoader(urls);
 
@@ -356,7 +356,7 @@ $$\text{Live Thread} \to \text{ThreadLocal} \to \text{Plugin Object} \to \text{P
 The entire Metaspace allocation for that plugin cannot be freed!
 
 #### 4. 💻 Quick Code Example
-```java`
+```java
 // Production Leak Danger: ThreadLocal in a long-lived thread pool
 public class LeakyPluginTask {
     // ThreadLocal holds a reference to a plugin-loaded type:
@@ -389,7 +389,7 @@ Think of the USB-C standard on your laptop. Apple, Dell, and Lenovo do not hardc
 * At runtime, `ServiceLoader.load(PaymentGateway.class)` scans the module graph and instantiates the implementation without the consumer having a compile-time dependency on the provider module!
 
 #### 4. 💻 Quick Code Example
-```java`
+```java
 // 1. API Module (com.vortex.spi)
 module com.vortex.spi {
     exports com.vortex.spi;
@@ -417,7 +417,7 @@ Forgetting the no-arg public constructor. `ServiceLoader` uses reflection to ins
 
 Below is the complete architectural topology of JPMS Layer Resolution and the JVM ClassLoader Hierarchy operating in HotSpot.
 
-```mermaid`
+```mermaid
 graph TD
     subgraph HotSpot JVM Runtime
         subgraph JPMS Boot Layer
@@ -501,7 +501,7 @@ JPMS directives are compiled into `module-info.class` in the root of the artifac
 
 Under HotSpot, class loading involves three fundamental phases defined in `java.lang.ClassLoader`:
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Caller
@@ -565,7 +565,7 @@ This production-grade framework provides:
 2. **Dynamic JPMS `ModuleLayer` Instantiation** with runtime service discovery.
 3. **Hot-Reload & Safe Unload Capabilities**with an active**GC PhantomReference Sentinel Watchdog** to detect Metaspace leaks immediately upon undeploy.
 
-```java`
+```java
 package com.vortex.platform.modules;
 
 import java.io.ByteArrayOutputStream;
@@ -1129,7 +1129,7 @@ public final class VortexPluginModuleHost {
 * **Staff-Level Answer**:
   `java.lang.module.ModuleDescriptor` represents the compiled metadata of a `module-info.class`.
   At runtime, any module can inspect its own or other modules' descriptors:
-  ```java`
+  ```java
   Module module = OrderService.class.getModule();
   ModuleDescriptor descriptor = module.getDescriptor();
   if (descriptor != null) {
@@ -1568,7 +1568,7 @@ public final class VortexPluginModuleHost {
 
 ### Essential Production JVM Modular & Metaspace Flags
 
-```bash`
+```bash
 # 1. Metaspace Sizing and Tuning (Prevent Startup GC Thrashing)
 -XX:MetaspaceSize=256m \
 -XX:MaxMetaspaceSize=512m \
@@ -1588,7 +1588,7 @@ public final class VortexPluginModuleHost {
 
 ### HotSpot Diagnostics CLI Cheat Sheet
 
-```bash`
+```bash
 # 1. Inspect all active ClassLoaders and their Metaspace footprint:
 jcmd <PID> VM.classloader_stats
 
@@ -1611,7 +1611,7 @@ jcmd <PID> VM.native_memory detail.diff
 
 ### Automated SRE Runbook: Diagnosing Metaspace Leaks in Production
 
-```mermaid`
+```mermaid
 flowchart TD
     Alert["🚨 Alert: Metaspace Usage > 85%"] --> DumpStats["Run: jcmd PID VM.classloader_stats"]
     DumpStats --> CheckCount{"Are ClassLoader instances growing?"}
@@ -1640,7 +1640,7 @@ One of the greatest operational advantages of modularizing applications under JP
 
 Before linking, determine the exact minimal set of JDK platform modules required by your application and its third-party dependencies:
 
-```bash`
+```bash
 # Analyze modular and non-modular dependencies:
 jdeps --ignore-missing-deps \
       --multi-release 21 \
@@ -1650,7 +1650,7 @@ jdeps --ignore-missing-deps \
 ```
 
 * Output Example*:
-```text`
+```text
 java.base,java.logging,java.naming,java.net.http,java.sql,jdk.unsupported
 ```
 
@@ -1660,7 +1660,7 @@ java.base,java.logging,java.naming,java.net.http,java.sql,jdk.unsupported
 
 Using the module list generated by `jdeps`, invoke `jlink` to produce an optimized, headless custom runtime image:
 
-```bash`
+```bash
 jlink \
     --module-path "$JAVA_HOME/jmods" \
     --add-modules java.base,java.logging,java.naming,java.net.http,java.sql,jdk.unsupported \
@@ -1682,7 +1682,7 @@ jlink \
 
 ### Step 3: Hardened Multi-Stage Production Dockerfile
 
-```dockerfile`
+```dockerfile
 # ==============================================================================
 # Stage 1: Build & Custom JRE Assembly using Eclipse Temurin JDK
 # ==============================================================================
@@ -1761,7 +1761,7 @@ Below is `ClassLoaderLeakVerificationTest.java`, an automated verification suite
 4. Uses forced memory pressure and `GarbageCollectorMXBean` sweeps to assert that the ClassLoader is collected within 3 seconds.
 5. Fails the build with an automatic heap dump if a leak is detected.
 
-```java`
+```java
 package com.vortex.platform.modules.testing;
 
 import org.junit.jupiter.api.Assertions;
@@ -1908,7 +1908,7 @@ public class ClassLoaderLeakVerificationTest {
 
 To achieve true staff-level mastery, engineers must understand how the HotSpot JVM represents classes and ClassLoaders inside the C++ native kernel memory space.
 
-```mermaid`
+```mermaid
 graph TD
     subgraph HotSpot Native C++ Memory Layout
         subgraph ClassLoaderDataGraph
@@ -1990,7 +1990,7 @@ Migrating complex enterprise multi-module projects to JPMS requires specialized 
 
 The `moditect-maven-plugin` enables generating and injecting `module-info.java` into legacy third-party JARs that do not provide their own module descriptors:
 
-```xml`
+```xml
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 
@@ -2073,7 +2073,7 @@ The `moditect-maven-plugin` enables generating and injecting `module-info.java` 
 
 ### 2. Gradle Kotlin DSL Multi-Module JPMS Build Setup (`build.gradle.kts`)
 
-```kotlin`
+```kotlin
 plugins {
     `java-library`
     id("application")

@@ -93,7 +93,7 @@
 
 The following runnable configuration and processing engine demonstrates production-grade producer micro-batching, consumer group tuning, dead letter topic failover, and idempotent processing:
 
-```java`
+```java
 package com.cheatsheet.kafka.engine;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -306,7 +306,7 @@ public class PaymentEventStreamingEngine {
 * **Outage Incident**: During month-end invoice processing, the payment consumer group entered a permanent rebalance storm. Consumer lag grew to over 2,000,000 messages, freezing order fulfillment for 4 hours.
 * **Root Cause**: The developer fetched a batch of 500 records and called an external third-party tax API synchronously for each record. 500 records $\times$ 1 second = 500 seconds, exceeding the default `max.poll.interval.ms` of 300 seconds. Kafka assumed the consumer was dead and triggered a rebalance. When the next consumer took over, it fetched the same batch, timed out again, and rebalanced in an infinite loop.
 
-```java`
+```java
 // ❌ BUG: Sequential blocking I/O breaches max.poll.interval.ms, causing infinite rebalance loops
 @KafkaListener(topics = "invoices.process")
 public void processInvoices(List<InvoiceRecord> records, Acknowledgment ack) {
@@ -332,7 +332,7 @@ public void processInvoicesHardened(List<InvoiceRecord> records, Acknowledgment 
 * **Outage Incident**: A financial ledger lost 1,200 transaction events during an AWS availability zone maintenance event despite the producer explicitly configuring `acks=all`.
 * **Root Cause**: While the producer requested `acks=all`, the broker topic had `min.insync.replicas=1` (the default). When two broker replicas went down, the leader satisfied `acks=all` alone ($1 \ge 1$), acknowledged the producer, and then terminated before the second broker rejoined.
 
-```properties`
+```properties
 # ❌ BUG: Broker configuration renders acks=all useless against single-node failures
 min.insync.replicas=1
 replication.factor=3
@@ -345,7 +345,7 @@ replication.factor=3
 #### Bug 3: Poison Pill Halting Consumer Group with Infinite Deserialization Loop
 * **Outage Incident**: A rogue deployment sent an unparseable JSON string to the production events topic. The consumer threw `SerializationException`, crashed, and Spring's default container restarted the poll at the exact same offset, causing a 100% CPU lockup and total pipeline stall.
 
-```java`
+```java
 // ❌ BUG: Default Deserializer crashes the polling loop on any malformed byte array
 props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, JsonDeserializer.class);
 
@@ -361,7 +361,7 @@ props.put(ErrorHandlingDeserializer.VALUE_DESERIALIZER_CLASS, JsonDeserializer.c
 #### Sec 1: Unauthenticated Plaintext Kafka Transport (Eavesdropping & Packet Injection)
 * **Vulnerability Vector**: An attacker in the same VPC or Kubernetes cluster sniffs Kafka traffic on port 9092, capturing plaintext credit card numbers and injecting unauthorized fake transactions.
 
-```properties`
+```properties
 # 🚨 VULNERABILITY: Plaintext listener over untrusted cluster network
 listeners=PLAINTEXT://0.0.0.0:9092
 
@@ -377,7 +377,7 @@ ssl.client.auth=required
 #### Sec 2: Replay Attack on Transaction Consumers
 * **Vulnerability Vector**: An attacker replays previously captured `PaymentInitiatedEvent` messages from an alternate testing client, executing double payouts.
 
-```java`
+```java
 // 🛡️ MITIGATION: Cryptographic Nonce & Distributed Idempotency Key Verification
 @Service
 public class SecurePaymentConsumer {
@@ -407,7 +407,7 @@ public class SecurePaymentConsumer {
 #### Arch 1: Publishing Directly to Kafka Inside a Relational Database Transaction
 * **Anti-Pattern**: Calling `kafkaTemplate.send()` inside `@Transactional`. If the database commit fails, the Kafka event was already emitted to consumers, creating permanent state inconsistency.
 
-```java`
+```java
 // ⚠️ ANTI-PATTERN: Dual-Write Hazard — Kafka sends even if DB transaction rolls back!
 @Transactional
 public void createOrder(Order order) {
@@ -428,7 +428,7 @@ public void createOrderHardened(Order order) {
 #### Arch 2: Unkeyed Messages Leading to Partition Imbalance & Out-of-Order Execution
 * **Anti-Pattern**: Sending stateful entity updates without a partition key (`kafkaTemplate.send(topic, payload)`), causing concurrent consumer partitions to process updates out of order.
 
-```java`
+```java
 // ⚠️ ANTI-PATTERN: Null partition key round-robins across partitions; race condition on status updates!
 kafkaTemplate.send("order-updates", orderUpdate);
 
@@ -463,7 +463,7 @@ t=5ms:  Broker 2 becomes new leader → message never replicated → LOST! ❌
 ```
 
 **Producer Configuration for Zero Data Loss:**
-```java`
+```java
 @Configuration
 public class KafkaProducerConfig {
 
@@ -497,7 +497,7 @@ public class KafkaProducerConfig {
 ```
 
 **Broker Configuration (Must match producer):**
-```properties`
+```properties
 min.insync.replicas=2
 default.replication.factor=3
 unclean.leader.election.enable=false
@@ -537,7 +537,7 @@ Under **Incremental Cooperative Rebalancing** (`CooperativeStickyAssignor`):
 2. Consumers processing unaffected partitions continue reading and processing messages **without any interruption**!
 3. Rebalancing completes in milliseconds without global pauses.
 
-```java`
+```java
 @Configuration
 public class KafkaConsumerConfig {
 
@@ -581,7 +581,7 @@ A developer sets `enable.auto.commit = false` in their consumer properties. Insi
 ##### 3. Standout Technical Answer
 When you set `enable.auto.commit = false`, the raw Kafka client does not commit, but **Spring Kafka's `ConcurrentMessageListenerContainer` commits on your behalf** according to its configured `AckMode`:
 
-```java`
+```java
 @Configuration
 public class KafkaListenerContainerConfig {
 
@@ -643,7 +643,7 @@ A consumer processes order events. Occasionally, a malformed JSON message ("Pois
 - Using `@RetryableTopic` for multi-stage non-blocking retries.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Configuration
 public class KafkaErrorHandlingConfig {
 
@@ -718,7 +718,7 @@ Kafka's default partitioner hashes the message key using the **Murmur2 algorithm
 
 If you use low-cardinality keys with skewed distributions (like `cityId = "NYC"`), all events for NYC hash to the **exact same partition**, creating a massive hotspot.
 
-```java`
+```java
 // Solution 1: Salted Partition Key (Distributes NYC across 10 sub-partitions)
 public String createSaltedKey(String cityId, int saltBuckets) {
     if ("NYC".equalsIgnoreCase(cityId)) {
@@ -769,7 +769,7 @@ Your microservice ecosystem uses Apache Avro with Confluent Schema Registry. A p
 - Why new fields must ALWAYS declare a `default` value in Avro schemas.
 
 ##### 3. Standout Technical Answer
-```json`
+```json
 // orders-v1.avsc - Backwards and Forwards Compatible Schema:
 {
   "type": "record",
@@ -852,7 +852,7 @@ In Kafka consumers, there are two distinct health signals:
 **The Outage Cause:**
 Processing 500 records took 1,000 seconds (> 300s). The coordinator kicked the consumer out. When the consumer finally finished and attempted to commit, its partition assignment was already revoked, throwing `CommitFailedException`.
 
-```yaml`
+```yaml
 # application.yml: Production Consumer Tuning
 spring:
   kafka:
@@ -884,7 +884,7 @@ Your `@KafkaListener` writes batches to an external database. The database goes 
 - Automated health check integration.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Service
 public class KafkaBackpressureManager {
 
@@ -944,7 +944,7 @@ In Spring Kafka, contrast traditional blocking retries (`DefaultErrorHandler` wi
 - **Blocking Retry**: The consumer pauses the entire partition thread while waiting to retry Message A. All subsequent messages (B, C, D) are completely blocked, destroying partition throughput.
 - **Non-Blocking Retry (`@RetryableTopic`)**: Message A is immediately forwarded to a secondary retry topic (`orders-retry-1000`) and the consumer thread advances to Message B immediately.
 
-```java`
+```java
 @Component
 public class NonBlockingOrderConsumer {
 
@@ -993,7 +993,7 @@ You deploy a new consumer group `analytics-v2` to read an existing topic contain
 - **`earliest`**: Starts reading from the beginning of the topic (offset 0 or lowest available).
 - **`latest`**: Starts reading strictly from newly arriving messages (Log End Offset - LEO), ignoring all historical messages.
 
-```java`
+```java
 // Repositioning Offsets Programmatically using ConsumerSeekAware:
 @Component
 public class RewindableConsumer implements ConsumerSeekAware {
@@ -1042,7 +1042,7 @@ When you call `kafkaTemplate.send()`:
 **Root Cause of `TimeoutException`:**
 If the Kafka cluster slows down or a broker fails, the `Sender` thread cannot flush batches. The in-memory `BufferPool` (32MB) fills up completely. Subsequent calls to `send()` block waiting for free buffer memory until `max.block.ms` (default 60s) expires, throwing `TimeoutException`.
 
-```yaml`
+```yaml
 # application.yml: Producer Tuning for High Throughput
 spring:
   kafka:
@@ -1077,7 +1077,7 @@ Kafka does **NOT** guarantee total ordering across multiple partitions in a topi
 **Guaranteeing Per-Entity Ordering:**
 Set the record **Key**to the entity identifier (`accountId`). All events for Account 101 are guaranteed to hash to the**exact same partition**, where Kafka preserves strict FIFO append order.
 
-```java`
+```java
 // Guaranteeing Strict Ordering During Retries:
 // Problem: If request 1 fails and retries while request 2 succeeds, order is inverted!
 props.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
@@ -1106,7 +1106,7 @@ Compare `KafkaMessageListenerContainer` and `ConcurrentMessageListenerContainer`
 - **`KafkaMessageListenerContainer`**: Single-threaded container that manages a single Kafka consumer loop.
 - **`ConcurrentMessageListenerContainer`**: Spawns $N$ independent `KafkaMessageListenerContainer` instances, each running on its own dedicated thread.
 
-```java`
+```java
 // Spawns 3 independent consumer threads in the same consumer group
 @KafkaListener(
     topics = "order-events", 
@@ -1143,7 +1143,7 @@ Standard deserializers (`JsonDeserializer`) throw exceptions directly inside `Ka
 
 **`ErrorHandlingDeserializer`**acts as a protective wrapper. If the delegate deserializer throws an exception, `ErrorHandlingDeserializer` catches it, creates a `null` value, and attaches the raw exception and bytes into**record headers**, allowing the message to reach the listener or `DefaultErrorHandler` cleanly!
 
-```java`
+```java
 @Bean
 public ConsumerFactory<String, Object> consumerFactory() {
     Map<String, Object> props = new HashMap<>();
@@ -1179,7 +1179,7 @@ You are ingesting clickstream events at 100,000 events/sec. Processing messages 
 - Handling partial batch failures with `BatchErrorHandler`.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Configuration
 public class KafkaBatchConfig {
 
@@ -1247,7 +1247,7 @@ You are implementing a money transfer pipeline: consume a `TransferRequest` from
 ##### 3. Standout Technical Answer
 Kafka's Transactional API guarantees that publishing to multiple topics and committing consumer offsets happen **atomically**. Either all messages are visible, or none are.
 
-```java`
+```java
 @Configuration
 public class KafkaTransactionConfig {
 
@@ -1287,7 +1287,7 @@ public class TransferProcessor {
 }
 ```
 
-```yaml`
+```yaml
 # Downstream Consumer MUST be configured with read_committed:
 spring:
   kafka:
@@ -1313,7 +1313,7 @@ To eliminate the dual-write problem between PostgreSQL and Kafka, your team adop
 
 ##### 3. Standout Technical Answer
 **The Dual-Write Problem:**
-```java`
+```java
 @Transactional
 public void createOrder(Order order) {
     orderRepo.save(order); // Database write succeeds
@@ -1327,7 +1327,7 @@ public void createOrder(Order order) {
 2. The database's ACID properties guarantee both exist or neither exists.
 3. **Debezium CDC Connector** tails PostgreSQL's Write-Ahead Log (WAL) asynchronously, extracts the outbox records, and publishes them to Kafka with guaranteed at-least-once delivery.
 
-```sql`
+```sql
 -- Outbox Table Schema
 CREATE TABLE outbox_events (
     id UUID PRIMARY KEY,
@@ -1339,7 +1339,7 @@ CREATE TABLE outbox_events (
 );
 ```
 
-```java`
+```java
 @Service
 @Transactional
 public class OrderService {
@@ -1385,7 +1385,7 @@ During marketing campaigns, consumer lag surges from 100 to 2,000,000 messages. 
 - Configuring KEDA `ScaledObject` with Kafka trigger.
 
 ##### 3. Standout Technical Answer
-```yaml`
+```yaml
 # KEDA ScaledObject: Autoscales Kubernetes consumer pods based on Kafka Lag
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
@@ -1410,7 +1410,7 @@ spec:
 ```
 
 * Micrometer Alerting Rule in Prometheus:*
-```promql`
+```promql
 # Alert when lag exceeds 10,000 for more than 5 minutes
 sum(kafka_consumergroup_lag{topic="orders-v1", consumergroup="order-fulfillment-group"}) > 10000
 ```
@@ -1437,7 +1437,7 @@ MirrorMaker 2 (MM2) runs as a Kafka Connect distributed cluster:
 2. **Offset Syncing (`OffsetSyncStore`)**: Consumer offsets in Cluster A do not match offsets in Cluster B (due to differing segment cleanups). MM2 computes an **offset translation mapping** and writes translated offsets to `__consumer_offsets` on Cluster B.__
 3. **Failover**: When failing over to `us-west-2`, consumers point to `us-west-2` and resume reading from the translated committed offset with minimal duplicate processing.
 
-```properties`
+```properties
 # mm2.properties Configuration
 clusters = us-east-1, us-west-2
 us-east-1.bootstrap.servers = kafka.us-east-1.internal:9092
@@ -1471,7 +1471,7 @@ You are building an event-driven fraud detection pipeline using Spring Cloud Str
 - **`KTable` (Changelog / Current State)**: Represents the latest state for each key. A new record with an existing key is an update; a null value is a delete/tombstone (e.g. User Profile).
 - **`GlobalKTable` (Fully Replicated Table)**: The entire dataset across all partitions is cached in local RocksDB on **every single application instance**.
 
-```java`
+```java
 @Configuration
 public class FraudDetectionTopology {
 
@@ -1517,7 +1517,7 @@ An ad-tech analytics platform must calculate: (1) Total clicks per banner every 
 - Managing grace periods for late-arriving out-of-order events.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Configuration
 public class WindowedAnalyticsTopology {
 
@@ -1569,7 +1569,7 @@ You are running 5 instances of a Spring Boot Kafka Streams microservice aggregat
 ##### 3. Standout Technical Answer
 In Kafka Streams, state stores are distributed. Each pod only holds the state for the partitions assigned to it.
 
-```java`
+```java
 @RestController
 @RequestMapping("/accounts")
 public class InteractiveQueryController {
@@ -1628,7 +1628,7 @@ Writing custom producer/consumer polling code creates technical debt: managing o
 - **Fault-Tolerant Tasks**: Workers automatically rebalance connector tasks across a cluster.
 - **Single Message Transforms (SMTs)**: Lightweight, inline modification of messages as they flow through the connector (e.g. masking PII, renaming fields, routing to topics).
 
-```json`
+```json
 // Snowflake Sink Connector Configuration (POST /connectors)
 {
   "name": "snowflake-sink-orders",
@@ -1665,7 +1665,7 @@ Your security compliance requires securing Kafka: (1) Wire encryption via TLS, (
 - Writing Kafka ACL management commands.
 
 ##### 3. Standout Technical Answer
-```yaml`
+```yaml
 # application.yml: Spring Kafka Enterprise Security
 spring:
   kafka:
@@ -1681,7 +1681,7 @@ spring:
 ```
 
 **Kafka Broker ACL Administration Commands:**
-```bash`
+```bash
 # 1. Grant billing-service READ access to billing-events topic:
 kafka-acls.sh --bootstrap-server kafka:9092 \
   --add --allow-principal User:billing-service \
@@ -1713,7 +1713,7 @@ How do you automatically provision Kafka topics with specific partition counts, 
 - Understanding when auto-creation should be disabled in production.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Configuration
 public class KafkaTopicProvisioningConfig {
 
@@ -1756,7 +1756,7 @@ An HTTP request with correlation ID `traceId: 4bf92f3577b34da6a3ce929d0e0e4736` 
 ##### 3. Standout Technical Answer
 In Spring Boot 3+, Micrometer Tracing natively instruments `KafkaTemplate` and `@KafkaListener` when observation is enabled:
 
-```yaml`
+```yaml
 # application.yml: Enable Spring Kafka Observation
 spring:
   kafka:
@@ -1767,7 +1767,7 @@ spring:
 ```
 
 * Manual Header Injection & Extraction if needed:*
-```java`
+```java
 // Producer:
 ProducerRecord<String, OrderEvent> record = new ProducerRecord<>("orders-v1", order.getId(), order);
 record.headers().add("X-Trace-Id", traceId.getBytes(StandardCharsets.UTF_8));
@@ -1807,7 +1807,7 @@ In a **compacted topic**, Kafka retains the latest record for each key indefinit
 
 **Deleting a Record via Tombstone:**
 To delete a key, the producer publishes a message with the target **Key**and a**`null` Value**:
-```java`
+```java
 // Deleting user-123 from compacted topic:
 kafkaTemplate.send("user-addresses", "user-123", null);
 ```
@@ -1832,7 +1832,7 @@ Your consumer buffers aggregated statistics in an in-memory map and commits offs
 - Distinguishing revocation from partition assignment.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Component
 public class SafeStatefulRebalanceListener implements ConsumerAwareRebalanceListener {
 
@@ -1913,7 +1913,7 @@ Your application must consume raw telemetry events from an on-premise Kafka clus
 - Specifying `containerFactory` in `@KafkaListener`.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Configuration
 public class MultiClusterKafkaConfig {
 
@@ -1992,7 +1992,7 @@ Security compliance mandates that all messages published to Kafka must have thei
 - Managing memory in `onAcknowledgement()`.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 public class SecurityAuditProducerInterceptor implements ProducerInterceptor<String, Object> {
 
     @Override
@@ -2039,7 +2039,7 @@ Why do Senior Architects discourage testing Kafka with `@EmbeddedKafka` in moder
 - **`@EmbeddedKafka`**: Runs an in-memory broker inside the test JVM. It diverges from production Linux I/O semantics, does not support KRaft easily, leaks native memory, and causes flaky tests due to port collisions.
 - **Testcontainers Kafka**: Runs the **exact official Confluent / Apache Kafka Docker container** in an isolated environment with true OS socket and disk semantics.
 
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 class OrderKafkaIntegrationTest {
@@ -2084,7 +2084,7 @@ A third-party payment gateway was down for 2 hours. 50,000 order events were rou
 - Rate-limiting the replay stream.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Service
 public class DltReplayService {
 
@@ -2203,7 +2203,7 @@ In dynamic membership, when a pod receives `SIGTERM`, it sends a `LeaveGroup` re
 3. The coordinator holds its partition assignments open without rebalancing for up to `session.timeout.ms` (e.g. 60 seconds).
 4. When `consumer-0` restarts and re-joins with the same `group.instance.id`, it reclaims its exact same partitions immediately. **Zero rebalances occur across the entire rolling deployment!**
 
-```yaml`
+```yaml
 # Kubernetes StatefulSet + Spring Boot Configuration
 env:
   - name: HOSTNAME
@@ -2211,7 +2211,7 @@ env:
       fieldRef:
         fieldPath: metadata.name
 ```
-```properties`
+```properties
 spring.kafka.consumer.properties.group.instance.id=${HOSTNAME}
 spring.kafka.consumer.properties.session.timeout.ms=60000
 ```
@@ -2265,7 +2265,7 @@ To achieve mathematical **Zero Data Loss**, all 4 gates must be configured in un
 | **3**|**Broker**: `default.replication.factor`     | `3`                | Maintains 3 physical partition copies across independent failure domains / availability zones, allowing survivability during a complete node loss. |
 | **4**|**Broker**: `unclean.leader.election.enable` | `false`            | Forbids out-of-sync replicas from ever becoming partition leader, eliminating silent message loss and timeline truncation.                         |
 
-```java`
+```java
 // Production Verification Runner:
 @Bean
 public ProducerFactory<String, Object> zeroLossProducerFactory() {
@@ -2295,7 +2295,7 @@ Due to a retry on an external network bridge, an `OrderShipped` event arrives be
 - Using state machine validation.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Service
 public class OrderEventStateMachineConsumer {
 
@@ -2367,7 +2367,7 @@ Increasing `message.max.bytes` to 50MB is dangerous: it exhausts broker JVM dire
 | **3. Claim Check Event Ingestion**  | Batch / Real-time Poll           | Long-poll binary TCP fetch from Kafka Broker                   | $< 2\text{ms}$                                    | Consumer reads lightweight pointer, commits offset without memory pressure.           |
 | **4. Out-of-Band Payload Download** | Direct Stream / Ephemeral Buffer | HTTPS / TLS 1.3 S3 GET stream directly to Consumer disk/memory | Dependent on network bandwidth                    | Streaming chunk download; failed downloads handled via retry policy or DLT.           |
 
-```java`
+```java
 public record ClaimCheckEvent(String eventId, String s3Bucket, String s3Key, long fileSize) {}
 
 @Service
@@ -2403,7 +2403,7 @@ In an ad-tech network, an `AdImpression` event and an `AdClick` event arrive on 
 - Handling asymmetric delays.
 
 ##### 3. Standout Technical Answer
-```java`
+```java
 @Configuration
 public class StreamJoinTopology {
 
@@ -2446,7 +2446,7 @@ Spring Kafka's `DeadLetterPublishingRecoverer` automatically attaches rich diagn
 - `KafkaHeaders.DLT_EXCEPTION_FQCN`: Fully qualified exception class name.
 - `KafkaHeaders.DLT_EXCEPTION_STACKTRACE`: Full Java stack trace string.
 
-```java`
+```java
 @DltHandler
 public void processDltAlert(
         ConsumerRecord<String, OrderEvent> record,
@@ -2488,7 +2488,7 @@ Even if two topics have the exact same partition count (12) and use the exact sa
 When Kafka Streams distributes processing across worker instances, Worker A processes Partition 4 of both topics. It will look for the payment record in Partition 4, but the payment was written to Partition 9! The join fails silently.
 
 **Solution: Explicit Repartitioning:**
-```java`
+```java
 KStream<String, PaymentEvent> repartitionedPayments = payments
     .selectKey((k, v) -> v.getOrderId())
     .repartition(Repartitioned.with(Serdes.String(), new JsonSerde<>(PaymentEvent.class)).numberOfPartitions(12));
@@ -2573,7 +2573,7 @@ A rogue batch job microservice begins producing 500MB/sec of data, saturating br
 ##### 3. Standout Technical Answer
 Kafka allows applying dynamic rate-limit quotas by **User**or**ClientId**:
 
-```bash`
+```bash
 # Apply a 20MB/sec (20,971,520 bytes/sec) Produce Quota to 'rogue-batch-service':
 kafka-configs.sh --bootstrap-server kafka:9092 --alter \
   --entity-type clients --entity-name rogue-batch-service \
@@ -2607,7 +2607,7 @@ Under **`BACKWARD` Compatibility**:
 4. **Adding an optional field with a default value**: ✅ **LEGAL**.
 
 **Proper Migration Pattern for Renaming a Field (`oldName` -> `newName`):**
-```json`
+```json
 {
   "name": "OrderEvent",
   "fields": [
@@ -2635,14 +2635,14 @@ During Kubernetes deployments, pod termination sends a `SIGTERM`. By default, ac
 - Pairing Kubernetes `preStop` hooks with Spring graceful shutdown.
 
 ##### 3. Standout Technical Answer
-```yaml`
+```yaml
 # application.yml: Graceful Draining Configuration
 spring:
   lifecycle:
     timeout-per-shutdown-phase: 30s # Allow up to 30s for in-flight records to finish
 ```
 
-```java`
+```java
 @Configuration
 public class GracefulShutdownConfig {
 
@@ -2662,7 +2662,7 @@ public class GracefulShutdownConfig {
 }
 ```
 
-```yaml`
+```yaml
 # Kubernetes Pod Spec:
 lifecycle:
   preStop:
@@ -2708,7 +2708,7 @@ To certify an Apache Kafka event-driven system for enterprise production, it mus
 | **9**|**Security & Transport**     | SASL/SCRAM-SHA-512 or mTLS authentication enforced; TLS 1.3 encryption on wire; strict topic ACLs           | Prevents unauthorized message injection, packet sniffing, or unauthorized topic reading across environments.     |
 | **10**|**Graceful Pod Draining**    | `server.shutdown=graceful` with 30s Kubernetes `terminationGracePeriodSeconds`                              | Allows in-flight record batches to finish and offsets to commit cleanly before SIGKILL kills pod containers.     |
 
-```java`
+```java
 // Production Sanity Auditor Bean:
 @Component
 public class KafkaProductionSanityAuditor implements ApplicationRunner {
@@ -2731,12 +2731,12 @@ public class KafkaProductionSanityAuditor implements ApplicationRunner {
 ## Section 2: Beginner Mistakes & Anti-Patterns (7 Critical Traps)
 
 ### ❌ Mistake 1: Relying on `acks = 1` for Mission-Critical Data
-```properties`
+```properties
 # ❌ BUG: Loses data if leader crashes before replication
 acks=1
 ```
 💥 **Why It Fails:** If the leader broker crashes after acknowledging the producer but before replicating to followers, messages are silently lost.
-```properties`
+```properties
 # ✅ FIX: Wait for all in-sync replicas
 acks=all
 min.insync.replicas=2
@@ -2746,12 +2746,12 @@ min.insync.replicas=2
 ---
 
 ### ❌ Mistake 2: Leaving Auto-Commit Enabled (`enable.auto.commit = true`)
-```properties`
+```properties
 # ❌ BUG: Background thread commits offsets regardless of processing success
 enable.auto.commit=true
 ```
 💥 **Why It Fails:** If the consumer crashes while processing a message, the offset was already committed. The message is permanently lost.
-```properties`
+```properties
 # ✅ FIX: Disable auto-commit and acknowledge manually
 enable.auto.commit=false
 ```
@@ -2760,14 +2760,14 @@ enable.auto.commit=false
 ---
 
 ### ❌ Mistake 3: Unbounded Processing Exceeding `max.poll.interval.ms`
-```java`
+```java
 // ❌ BUG: Processing takes 15 minutes; default timeout is 5 minutes!
 for (ConsumerRecord record : records) {
     heavySlowProcessing(record); // 15 mins total
 }
 ```
 💥 **Why It Fails:** The broker assumes the consumer is dead, triggers a rebalance, and reassigns the partition to another pod, causing an infinite reprocessing loop.
-```yaml`
+```yaml
 # ✅ FIX: Tune batch size down and increase interval
 spring.kafka.consumer.properties.max.poll.records: 20
 spring.kafka.consumer.properties.max.poll.interval.ms: 900000
@@ -2777,12 +2777,12 @@ spring.kafka.consumer.properties.max.poll.interval.ms: 900000
 ---
 
 ### ❌ Mistake 4: Missing `ErrorHandlingDeserializer` on JSON Topics
-```properties`
+```properties
 # ❌ BUG: Plain JsonDeserializer enters infinite crash loop on corrupted byte
 value.deserializer=org.springframework.kafka.support.serializer.JsonDeserializer
 ```
 💥 **Why It Fails:** A single poison pill crashes the consumer before the listener can catch it, stalling the partition forever.
-```properties`
+```properties
 # ✅ FIX: Wrap with ErrorHandlingDeserializer
 value.deserializer=org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
 spring.deserializer.value.delegate.class=org.springframework.kafka.support.serializer.JsonDeserializer
@@ -2792,7 +2792,7 @@ spring.deserializer.value.delegate.class=org.springframework.kafka.support.seria
 ---
 
 ### ❌ Mistake 5: Increasing Partitions Expecting Total Ordering
-```bash`
+```bash
 # ❌ BUG: Changing partition count from 1 to 10 destroys global ordering
 kafka-topics.sh --alter --topic orders --partitions 10
 ```
@@ -2802,12 +2802,12 @@ kafka-topics.sh --alter --topic orders --partitions 10
 ---
 
 ### ❌ Mistake 6: Auto-Creating Topics in Production
-```properties`
+```properties
 # ❌ BUG: Rogue typos auto-create single-partition topics
 auto.create.topics.enable=true
 ```
 💥 **Why It Fails:** Typos in topic names create un-monitored, single-replica topics in production.
-```properties`
+```properties
 # ✅ FIX: Disable auto-creation globally on brokers
 auto.create.topics.enable=false
 ```
@@ -2816,7 +2816,7 @@ auto.create.topics.enable=false
 ---
 
 ### ❌ Mistake 7: Swallowing Exceptions Inside `@KafkaListener`
-```java`
+```java
 // ❌ BUG: Swallowing exceptions prevents retries and DLT routing
 @KafkaListener(topics = "orders")
 public void consume(OrderEvent order) {
@@ -2828,7 +2828,7 @@ public void consume(OrderEvent order) {
 }
 ```
 💥 **Why It Fails:** Spring Kafka cannot trigger retries or route to DLT if the listener swallows the exception.
-```java`
+```java
 // ✅ FIX: Re-throw or let DefaultErrorHandler handle it
 @KafkaListener(topics = "orders")
 public void consume(OrderEvent order) {

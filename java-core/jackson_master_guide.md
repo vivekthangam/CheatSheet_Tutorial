@@ -34,7 +34,7 @@ Before diving into Jackson databinding and polymorphic pipelines, engineers must
 - **The Erasure Problem**: In Java, generic type parameters (`List<Order>`) exist only at compile-time. At runtime, bytecode stores raw `List<Object>`.
 - **Super Type Tokens**: Calling `objectMapper.readValue(json, List.class)` produces `List<LinkedHashMap>`, triggering downstream `ClassCastException`.
 - **Jackson Solution**: Jackson captures generic metadata via anonymous inner classes extending `TypeReference<T>`:
-  ```java`
+  ```java
   List<Order> orders = objectMapper.readValue(json, new TypeReference<List<Order>>() {});
   ```
   The compiler embeds the full generic signature into the subclass's generic superclass metadata (`getGenericSuperclass()`).
@@ -83,7 +83,7 @@ Raw JSON String ──► [ JsonParser (Tokenizer) ] ──► [ BeanDeserialize
 ## 3. Beginner Code Walkthrough: Clean POJO & Modern Java Record
 
 ### Modern Java 17/21 Record Serialization
-```java`
+```java
 package com.example.jackson.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -111,7 +111,7 @@ public record PaymentRequest(
 ```
 
 ### Basic Serialization / Deserialization Workflow
-```java`
+```java
 package com.example.jackson;
 
 import com.example.jackson.dto.PaymentRequest;
@@ -210,7 +210,7 @@ public class JacksonQuickstart {
 
 Loading a 2GB JSON export into memory via `objectMapper.readValue()` will instantly trigger `java.lang.OutOfMemoryError`. The Streaming API processes tokens sequentially with constant memory overhead.
 
-```java`
+```java
 package com.example.jackson.streaming;
 
 import com.fasterxml.jackson.core.JsonFactory;
@@ -268,7 +268,7 @@ public class LargeFileStreamingProcessor {
 
 When handling third-party webhooks (e.g. Stripe, GitHub) whose schemas change or contain arbitrary nested payloads, the Tree Model provides dynamic navigation:
 
-```java`
+```java
 package com.example.jackson.tree;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -311,7 +311,7 @@ public class DynamicWebhookHandler {
 
 Polymorphism allows serializing and deserializing inheritance hierarchies (e.g., `PaymentMethod` $\to$ `CreditCard`, `PayPal`, `CryptoWallet`).
 
-```java`
+```java
 package com.example.jackson.poly;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
@@ -334,7 +334,7 @@ public sealed interface PaymentMethod permits CreditCardPayment, PayPalPayment, 
 }
 ```
 
-```java`
+```java
 @JsonTypeName("CREDIT_CARD")
 public record CreditCardPayment(String cardNumber, String expiry) implements PaymentMethod {
     @Override public void process() { /* Execute card charge */ }
@@ -355,7 +355,7 @@ public record CryptoPayment(String walletAddress, String txHash) implements Paym
 
 ## 2.4 Custom Serializers & Deserializers: Precision Masking & Cryptographic Fields
 
-```java`
+```java
 package com.example.jackson.custom;
 
 import com.fasterxml.jackson.core.JsonGenerator;
@@ -378,7 +378,7 @@ public class MaskedCreditCardSerializer extends JsonSerializer<String> {
 }
 ```
 
-```java`
+```java
 public class SanitizedStringDeserializer extends JsonDeserializer<String> {
     @Override
     public String deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
@@ -394,7 +394,7 @@ public class SanitizedStringDeserializer extends JsonDeserializer<String> {
 
 ## 2.5 Modern Java 17/21 Features: JSR-310 Dates & Records
 
-```java`
+```java
 package com.example.jackson.modern;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -426,7 +426,7 @@ public class ModernObjectMapperFactory {
 
 Return distinct JSON representations for different user tiers without maintaining separate DTO classes:
 
-```java`
+```java
 package com.example.jackson.views;
 
 import com.fasterxml.jackson.annotation.JsonView;
@@ -438,7 +438,7 @@ public class UserViews {
 }
 ```
 
-```java`
+```java
 public record UserAccount(
     @JsonView(UserViews.Public.class)
     Long id,
@@ -457,7 +457,7 @@ public record UserAccount(
 ) {}
 ```
 
-```java`
+```java
 // Controller serialization filtered by view
 @GetMapping("/public/users/{id}")
 @JsonView(UserViews.Public.class)
@@ -476,7 +476,7 @@ public UserAccount getAdminProfile(@PathVariable Long id) {
 
 ## 2.7 Cyclic Reference Resolution: `@JsonIdentityInfo`
 
-```java`
+```java
 package com.example.jackson.cyclic;
 
 import com.fasterxml.jackson.annotation.ObjectIdGenerators;
@@ -508,7 +508,7 @@ public class Employee {
 
 While `ObjectMapper` is thread-safe for calls to `readValue()`, it constructs internal state maps on each invocation. For maximum throughput in ultra-low latency services, pre-build immutable `ObjectReader` and `ObjectWriter` instances:
 
-```java`
+```java
 package com.example.jackson.perf;
 
 import com.example.jackson.dto.PaymentRequest;
@@ -541,7 +541,7 @@ public class OptimizedPaymentCodec {
 The single greatest security vulnerability in Jackson's history was unchecked polymorphic deserialization via `enableDefaultTyping()`. Attackers exploit JNDI gadget chains (`org.apache.xalan...`, `org.springframework.context.support.FileSystemXmlApplicationContext`) to execute arbitrary bash commands.
 
 ### The Secure Defense Blueprint
-```java`
+```java
 package com.example.jackson.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -572,7 +572,7 @@ public class HardenedObjectMapperFactory {
 
 Never construct a raw `new ObjectMapper()` inside a Spring Boot application! Doing so breaks Spring's auto-configured modules (`ParameterNamesModule`, `JavaTimeModule`, `Jdk8Module`). Instead, customize the shared Spring Boot container mapper:
 
-```java`
+```java
 package com.example.jackson.config;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -640,7 +640,7 @@ The raw `Converter<IN, OUT>` interface requires defining three methods:
 
 Implementing `getInputType()` and `getOutputType()` manually requires verbose `TypeFactory` reflection logic. To eliminate this boilerplate, Jackson provides **`StdConverter<IN, OUT>`**. It automatically introspects the generic type parameters `<IN, OUT>` at runtime, leaving you to implement only the `convert()` method:
 
-```java`
+```java
 package com.example.jackson.converter;
 
 import com.fasterxml.jackson.databind.util.StdConverter;
@@ -659,7 +659,7 @@ public class EpochMillisToInstantConverter extends StdConverter<Long, Instant> {
 
 By pairing `@JsonSerialize(converter = ...)` and `@JsonDeserialize(converter = ...)` on the same field, you achieve transparent bidirectional transformation. For example, encrypting sensitive fields (SSN, credit card) on serialization and decrypting them on deserialization:
 
-```java`
+```java
 package com.example.jackson.converter;
 
 import com.fasterxml.jackson.annotation.JsonDeserialize;
@@ -701,7 +701,7 @@ public record EmployeeDto(
 
 When you want to convert **each individual item inside a collection or map** without altering the collection container itself, use `contentConverter`:
 
-```java`
+```java
 public class StringTrimConverter extends StdConverter<String, String> {
     @Override
     public String convert(String value) {
@@ -723,7 +723,7 @@ public record TaggedDocument(
 
 By default, Jackson instantiates converter classes via reflection using their default no-arg constructor. If your converter requires Spring services (e.g. `EncryptionService`, `ExchangeRateService`, `CustomerRepository`), register Spring's **`SpringHandlerInstantiator`**:
 
-```java`
+```java
 package com.example.jackson.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -746,7 +746,7 @@ public class JacksonConverterSpringWiringConfig {
 
 Now your converter can be a fully managed Spring bean with constructor injection:
 
-```java`
+```java
 @Component
 public class CurrencyConversionConverter extends StdConverter<BigDecimal, BigDecimal> {
     private final ForexRateService forexRateService;
@@ -767,7 +767,7 @@ public class CurrencyConversionConverter extends StdConverter<BigDecimal, BigDec
 
 Instead of annotating every single DTO field, you can register a `Converter<IN, OUT>` globally across an `ObjectMapper` by wrapping it in `StdDelegatingSerializer` and `StdDelegatingDeserializer`:
 
-```java`
+```java
 SimpleModule converterModule = new SimpleModule();
 // Global serialization converter for Money:
 converterModule.addSerializer(Money.class, new StdDelegatingSerializer(new MoneyToCentsConverter()));
@@ -783,7 +783,7 @@ objectMapper.registerModule(converterModule);
 > Jackson **WILL pass `null` to `Converter.convert(null)`** during deserialization if an explicit JSON `null` literal (`"field": null`) is encountered in the payload!
 > Never assume input to `convert()` is non-null. Always include:
 >
-```java`
+```java
 > if (value == null) return null;
 > ```
 > Omitting this check leads to widespread production `NullPointerException` outages when external clients pass explicit nulls.
@@ -836,7 +836,7 @@ This catalog provides an exhaustive reference for the 25 most critical Jackson a
 ### 1. `@JsonProperty`
 - **Purpose**: Maps an exact JSON key to a Java field, getter, setter, or constructor parameter. Supports access-level control (`READ_ONLY`, `WRITE_ONLY`, `AUTO`), required validation, and default values.
 - **Java Definition**:
-```java`
+```java
 public record UserProfile(
     @JsonProperty("user_id") 
     Long id,
@@ -852,7 +852,7 @@ public record UserProfile(
 ) {}
 ```
 - **Sample Input JSON (Deserialization)**:
-```json`
+```json
 {
   "user_id": 98412,
   "full_name": "Alice Vance",
@@ -861,12 +861,12 @@ public record UserProfile(
 }
 ```
 - **Execution**:
-```java`
+```java
 UserProfile profile = mapper.readValue(inputJson, UserProfile.class);
 String outputJson = mapper.writeValueAsString(profile);
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "user_id": 98412,
   "full_name": "Alice Vance",
@@ -882,7 +882,7 @@ String outputJson = mapper.writeValueAsString(profile);
 ### 2. `@JsonIgnore`
 - **Purpose**: Unconditionally strips a sensitive or transient property from serialization and ignores it during deserialization.
 - **Java Definition**:
-```java`
+```java
 public class InternalEmployee {
     public Long id;
     public String name;
@@ -903,7 +903,7 @@ public class InternalEmployee {
 }
 ```
 - **Sample Input JSON (Deserialization)**:
-```json`
+```json
 {
   "id": 101,
   "name": "Sarah Connor",
@@ -912,7 +912,7 @@ public class InternalEmployee {
 }
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "id": 101,
   "name": "Sarah Connor"
@@ -925,7 +925,7 @@ public class InternalEmployee {
 ### 3. `@JsonIgnoreProperties`
 - **Purpose**: Class-level annotation that suppresses known or unknown properties. `ignoreUnknown = true` prevents crashes when upstream microservices add new fields.
 - **Java Definition**:
-```java`
+```java
 @JsonIgnoreProperties(
     value = { "auditTimestamp", "internalNodeId" },
     ignoreUnknown = true
@@ -937,7 +937,7 @@ public record OrderEvent(
 ) {}
 ```
 - **Sample Input JSON (Deserialization with Unknown & Ignored Fields)**:
-```json`
+```json
 {
   "orderId": "ORD-9901",
   "totalAmount": 149.95,
@@ -949,7 +949,7 @@ public record OrderEvent(
 }
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "orderId": "ORD-9901",
   "totalAmount": 149.95,
@@ -963,7 +963,7 @@ public record OrderEvent(
 ### 4. `@JsonIgnoreType`
 - **Purpose**: Prevents any property belonging to the annotated type from being serialized or deserialized across the entire application.
 - **Java Definition**:
-```java`
+```java
 @JsonIgnoreType
 public class DatabaseConnectionHandle {
     public String connectionString = "jdbc:postgresql://db.prod:5432/main";
@@ -977,7 +977,7 @@ public class OrderRepositoryService {
 ```
 - **Input Java Object**: `new OrderRepositoryService()`
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "serviceName": "OrderIngestionService"
 }
@@ -989,7 +989,7 @@ public class OrderRepositoryService {
 ### 5. `@JsonInclude`
 - **Purpose**: Controls property inclusion during serialization based on nullity, emptiness, or default values.
 - **Java Definition**:
-```java`
+```java
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class CustomerSearchFilter {
     public String queryText;                 // Included if non-empty string
@@ -1000,7 +1000,7 @@ public class CustomerSearchFilter {
 }
 ```
 - **Sample Java Object State**:
-```java`
+```java
 CustomerSearchFilter filter = new CustomerSearchFilter();
 filter.queryText = "Mechanical Keyboard";
 filter.categories = List.of("Electronics", "Keyboards");
@@ -1008,7 +1008,7 @@ filter.attributes = Collections.emptyMap(); // Empty map!
 filter.minScore = null;                     // Null!
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "queryText": "Mechanical Keyboard",
   "categories": [
@@ -1024,7 +1024,7 @@ filter.minScore = null;                     // Null!
 ### 6. `@JsonPropertyOrder`
 - **Purpose**: Enforces an explicit, deterministic ordering of JSON fields in output payloads. Mandatory for cryptographically signed canonical JSON and readable configuration exports.
 - **Java Definition**:
-```java`
+```java
 @JsonPropertyOrder({ "id", "version", "event_type", "timestamp", "payload" })
 public record AuditLogEntry(
     String version,
@@ -1035,11 +1035,11 @@ public record AuditLogEntry(
 ) {}
 ```
 - **Sample Java Object**:
-```java`
+```java
 AuditLogEntry entry = new AuditLogEntry("1.0", 501L, "{\"action\":\"LOGIN\"}", "USER_AUTH", 1726058000L);
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "id": 501,
   "version": "1.0",
@@ -1055,7 +1055,7 @@ AuditLogEntry entry = new AuditLogEntry("1.0", 501L, "{\"action\":\"LOGIN\"}", "
 ### 7. `@JsonAutoDetect`
 - **Purpose**: Overrides default visibility rules to allow Jackson to directly inspect private fields without needing public getters/setters, or restrict getter scanning.
 - **Java Definition**:
-```java`
+```java
 @JsonAutoDetect(
     fieldVisibility = JsonAutoDetect.Visibility.ANY,
     getterVisibility = JsonAutoDetect.Visibility.NONE,
@@ -1069,7 +1069,7 @@ public class ImmutableToken {
 }
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "secretKey": "AES_SECRET_9872",
   "expiresAt": 1726090000
@@ -1082,7 +1082,7 @@ public class ImmutableToken {
 ### 8. `@JsonRootName`
 - **Purpose**: Wraps the serialized JSON inside a root element key or unwraps a root element key upon deserialization.
 - **Java Definition**:
-```java`
+```java
 @JsonRootName(value = "order_manifest", namespace = "billing")
 public record OrderManifest(
     String manifestId,
@@ -1090,13 +1090,13 @@ public record OrderManifest(
 ) {}
 ```
 - **Mapper Configuration**:
-```java`
+```java
 ObjectMapper rootMapper = new ObjectMapper();
 rootMapper.enable(SerializationFeature.WRAP_ROOT_VALUE);
 rootMapper.enable(DeserializationFeature.UNWRAP_ROOT_VALUE);
 ```
 - **Sample Input JSON (Deserialization)**:
-```json`
+```json
 {
   "order_manifest": {
     "manifestId": "MNF-8812",
@@ -1105,7 +1105,7 @@ rootMapper.enable(DeserializationFeature.UNWRAP_ROOT_VALUE);
 }
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "order_manifest": {
     "manifestId": "MNF-8812",
@@ -1120,7 +1120,7 @@ rootMapper.enable(DeserializationFeature.UNWRAP_ROOT_VALUE);
 ### 9. `@JsonValue`
 - **Purpose**: Indicates that a single method or field represents the entire serialized representation of the object or Enum.
 - **Java Definition**:
-```java`
+```java
 public enum HttpStatusCategory {
     SUCCESS(200, "Category: 2xx Success"),
     CLIENT_ERROR(400, "Category: 4xx Client Error"),
@@ -1144,14 +1144,14 @@ public record ApiResponse(String message, HttpStatusCategory category) {}
 ```
 - **Sample Java Object**: `new ApiResponse("Processed", HttpStatusCategory.SUCCESS)`
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "message": "Processed",
   "category": "200_SUCCESS"
 }
 ```
 - **Sample Input JSON (Deserialization)**:
-```json`
+```json
 {
   "message": "Processed",
   "category": "200_SUCCESS"
@@ -1164,7 +1164,7 @@ public record ApiResponse(String message, HttpStatusCategory category) {}
 ### 10. `@JsonRawValue`
 - **Purpose**: Injects a String property directly into the output JSON stream as verbatim, unescaped, raw JSON markup.
 - **Java Definition**:
-```java`
+```java
 public class DynamicWebhookDelivery {
     public String webhookId = "WH-10928";
 
@@ -1173,7 +1173,7 @@ public class DynamicWebhookDelivery {
 }
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "webhookId": "WH-10928",
   "rawPayload": {
@@ -1187,7 +1187,7 @@ public class DynamicWebhookDelivery {
 }
 ```
 - **Contrast Without `@JsonRawValue`**:
-```json`
+```json
 {
   "webhookId": "WH-10928",
   "rawPayload": "{\"event\":\"PAYMENT_SETTLED\",\"amount\":99.50,\"tags\":[\"ACH\",\"USD\"]}"
@@ -1200,7 +1200,7 @@ public class DynamicWebhookDelivery {
 ### 11. `@JsonFormat`
 - **Purpose**: Customizes the exact temporal pattern, timezone, locale, and shape (`STRING` vs `NUMBER`) for dates, times, and numbers.
 - **Java Definition**:
-```java`
+```java
 public record InvoiceSchedule(
     String invoiceId,
 
@@ -1215,7 +1215,7 @@ public record InvoiceSchedule(
 ) {}
 ```
 - **Sample Java Object**:
-```java`
+```java
 InvoiceSchedule schedule = new InvoiceSchedule(
     "INV-2026-001",
     new Date(1773081000000L),
@@ -1224,7 +1224,7 @@ InvoiceSchedule schedule = new InvoiceSchedule(
 );
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "invoiceId": "INV-2026-001",
   "dueDateTime": "2026-03-09 13:30:00",
@@ -1233,7 +1233,7 @@ InvoiceSchedule schedule = new InvoiceSchedule(
 }
 ```
 - **Sample Input JSON (Deserialization)**:
-```json`
+```json
 {
   "invoiceId": "INV-2026-001",
   "dueDateTime": "2026-03-09 13:30:00",
@@ -1248,7 +1248,7 @@ InvoiceSchedule schedule = new InvoiceSchedule(
 ### 12. `@JsonUnwrapped`
 - **Purpose**: Flattens the properties of a nested child object directly into the parent JSON object, eliminating intermediate nested JSON structures. Supports namespace prefixes and suffixes.
 - **Java Definition**:
-```java`
+```java
 public record GeoCoordinates(double latitude, double longitude) {}
 
 public record PhysicalAddress(
@@ -1264,14 +1264,14 @@ public record CustomerDeliveryProfile(
 ) {}
 ```
 - **Sample Java Object**:
-```java`
+```java
 CustomerDeliveryProfile profile = new CustomerDeliveryProfile(
     "CUST-7701",
     new PhysicalAddress("100 Tech Blvd", "Austin", "78701", new GeoCoordinates(30.2672, -97.7431))
 );
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "customerId": "CUST-7701",
   "shipping_street": "100 Tech Blvd",
@@ -1282,7 +1282,7 @@ CustomerDeliveryProfile profile = new CustomerDeliveryProfile(
 }
 ```
 - **Sample Input JSON (Deserialization)**:
-```json`
+```json
 {
   "customerId": "CUST-7701",
   "shipping_street": "100 Tech Blvd",
@@ -1299,7 +1299,7 @@ CustomerDeliveryProfile profile = new CustomerDeliveryProfile(
 ### 13. `@JsonView`
 - **Purpose**: Provides role-based field filtering during serialization and deserialization without requiring distinct DTO classes.
 - **Java Definition**:
-```java`
+```java
 public class SecurityViews {
     public interface Public {}
     public interface Internal extends Public {}
@@ -1324,7 +1324,7 @@ public record BankAccountRecord(
 ) {}
 ```
 - **Execution**:
-```java`
+```java
 BankAccountRecord account = new BankAccountRecord("Chase", "John Doe", "1122334455", "999-00-1111", new BigDecimal("54210.00"));
 
 // 1. Serialize for Public View:
@@ -1334,14 +1334,14 @@ String publicJson = mapper.writerWithView(SecurityViews.Public.class).writeValue
 String adminJson = mapper.writerWithView(SecurityViews.SuperAdmin.class).writeValueAsString(account);
 ```
 - **Public View Output JSON**:
-```json`
+```json
 {
   "bankName": "Chase",
   "accountHolderName": "John Doe"
 }
 ```
 - **SuperAdmin View Output JSON**:
-```json`
+```json
 {
   "bankName": "Chase",
   "accountHolderName": "John Doe",
@@ -1357,7 +1357,7 @@ String adminJson = mapper.writerWithView(SecurityViews.SuperAdmin.class).writeVa
 ### 14. `@JsonManagedReference` & `@JsonBackReference`
 - **Purpose**: Breaks infinite recursion cycles in parent-child bidirectional relationships (e.g., JPA `@OneToMany` and `@ManyToOne`).
 - **Java Definition**:
-```java`
+```java
 public class DepartmentNode {
     public Long id;
     public String departmentName;
@@ -1383,7 +1383,7 @@ public class EmployeeNode {
 }
 ```
 - **Input Java Object Graph**:
-```java`
+```java
 DepartmentNode dept = new DepartmentNode(10L, "Engineering");
 EmployeeNode emp1 = new EmployeeNode(101L, "Alice", dept);
 EmployeeNode emp2 = new EmployeeNode(102L, "Bob", dept);
@@ -1391,7 +1391,7 @@ dept.staff.add(emp1);
 dept.staff.add(emp2);
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "id": 10,
   "departmentName": "Engineering",
@@ -1414,7 +1414,7 @@ dept.staff.add(emp2);
 ### 15. `@JsonIdentityInfo`
 - **Purpose**: Resolves arbitrary object graph cycles by assigning unique identity tokens (`@id`) to objects and serializing subsequent occurrences as reference IDs.
 - **Java Definition**:
-```java`
+```java
 @JsonIdentityInfo(
     generator = ObjectIdGenerators.PropertyGenerator.class,
     property = "id"
@@ -1429,14 +1429,14 @@ public class ProjectTask {
 }
 ```
 - **Input Java Object Graph (Circular Dependency: Task 1 depends on Task 2; Task 2 depends on Task 1)**:
-```java`
+```java
 ProjectTask t1 = new ProjectTask(1L, "Database Migration");
 ProjectTask t2 = new ProjectTask(2L, "API Deployment");
 t1.dependencies.add(t2);
 t2.dependencies.add(t1);
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "id": 1,
   "title": "Database Migration",
@@ -1458,7 +1458,7 @@ t2.dependencies.add(t1);
 ### 16. `@JsonFilter`
 - **Purpose**: Enables dynamic, runtime programmatic property filtering using `PropertyFilter` and `SimpleFilterProvider`.
 - **Java Definition**:
-```java`
+```java
 @JsonFilter("dynamicFieldFilter")
 public record SensitivePayload(
     String publicId,
@@ -1468,7 +1468,7 @@ public record SensitivePayload(
 ) {}
 ```
 - **Execution Code**:
-```java`
+```java
 SimpleFilterProvider filters = new SimpleFilterProvider()
     .addFilter("dynamicFieldFilter", SimpleBeanPropertyFilter.serializeAllExcept("creditCardNumber"));
 
@@ -1477,7 +1477,7 @@ String resultJson = mapper.writer(filters).writeValueAsString(
 );
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "publicId": "PID-99",
   "username": "morpheus",
@@ -1491,7 +1491,7 @@ String resultJson = mapper.writer(filters).writeValueAsString(
 ### 17. `@JsonCreator` & `@JacksonInject`
 - **Purpose**: `@JsonCreator` defines the explicit constructor or factory method for deserialization. `@JacksonInject` injects context objects (e.g., current tenant ID, HTTP request IP, database connection) directly into the object during deserialization.
 - **Java Definition**:
-```java`
+```java
 public class InjectedOrderRequest {
     private final String orderId;
     private final BigDecimal amount;
@@ -1514,21 +1514,21 @@ public class InjectedOrderRequest {
 }
 ```
 - **Sample Input JSON**:
-```json`
+```json
 {
   "order_id": "ORD-7001",
   "amount": 250.00
 }
 ```
 - **Execution**:
-```java`
+```java
 InjectableValues injectValues = new InjectableValues.Std().addValue("currentTenantId", "TENANT_CORP_EU");
 InjectedOrderRequest request = mapper.reader(injectValues)
     .forType(InjectedOrderRequest.class)
     .readValue(inputJson);
 ```
 - **Hydrated Java Object State**:
-```text`
+```text
 InjectedOrderRequest{orderId='ORD-7001', amount=250.00, tenantId='TENANT_CORP_EU'}
 ```
 - **Transformation Notes**: Even though `tenantId` does not appear in the external JSON payload, Jackson injects `"TENANT_CORP_EU"` directly into the constructor parameter, enforcing multi-tenant isolation.
@@ -1538,7 +1538,7 @@ InjectedOrderRequest{orderId='ORD-7001', amount=250.00, tenantId='TENANT_CORP_EU
 ### 18. `@JsonAnyGetter` & `@JsonAnySetter`
 - **Purpose**: Handles unmapped, dynamic, or dynamic key-value pairs by packing them into a `Map<String, Object>` on deserialization and unpacking them as root properties on serialization.
 - **Java Definition**:
-```java`
+```java
 public class FlexibleMetadataEvent {
     @JsonProperty("event_name")
     public String eventName;
@@ -1557,7 +1557,7 @@ public class FlexibleMetadataEvent {
 }
 ```
 - **Sample Input JSON (Deserialization)**:
-```json`
+```json
 {
   "event_name": "PAGE_VIEW",
   "browser": "Chrome",
@@ -1569,7 +1569,7 @@ public class FlexibleMetadataEvent {
   - `eventName` = `"PAGE_VIEW"`
   - `dynamicAttributes` = `{"browser": "Chrome", "screen_resolution": "3840x2160", "session_duration_sec": 420}`
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "event_name": "PAGE_VIEW",
   "browser": "Chrome",
@@ -1584,7 +1584,7 @@ public class FlexibleMetadataEvent {
 ### 19. `@JsonSetter` & `@JsonGetter`
 - **Purpose**: Defines explicit property mutators and accessors, and configures null-coercion policies (`nulls = Nulls.SKIP`, `Nulls.AS_EMPTY`, `Nulls.FAIL`).
 - **Java Definition**:
-```java`
+```java
 public class UserSubscription {
     private String planName = "BASIC_FREE";
     private List<String> permissions = new ArrayList<>();
@@ -1611,20 +1611,20 @@ public class UserSubscription {
 }
 ```
 - **Sample Input JSON (Explicit Nulls Sent by Client)**:
-```json`
+```json
 {
   "planName": null,
   "permissions": null
 }
 ```
 - **Execution & Hydrated Object State**:
-```java`
+```java
 UserSubscription sub = mapper.readValue(inputJson, UserSubscription.class);
 // sub.getPlanName() == "BASIC_FREE" (null was SKIPPED, keeping the default)
 // sub.getPermissions() == Collections.emptyList() (null coerced to AS_EMPTY)
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "active_plan": "BASIC_FREE",
   "granted_permissions": []
@@ -1637,7 +1637,7 @@ UserSubscription sub = mapper.readValue(inputJson, UserSubscription.class);
 ### 20. `@JsonNaming`
 - **Purpose**: Class-level annotation that applies a global naming strategy (e.g., `snake_case`, `kebab-case`, `lowerCamelCase`) across all un-annotated properties.
 - **Java Definition**:
-```java`
+```java
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record DeviceTelemetry(
     String deviceSerialNumber,
@@ -1647,11 +1647,11 @@ public record DeviceTelemetry(
 ) {}
 ```
 - **Sample Java Object**:
-```java`
+```java
 DeviceTelemetry telemetry = new DeviceTelemetry("DEV-9092", 48.5, 1054320L, true);
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "device_serial_number": "DEV-9092",
   "cpu_temperature_celsius": 48.5,
@@ -1660,7 +1660,7 @@ DeviceTelemetry telemetry = new DeviceTelemetry("DEV-9092", 48.5, 1054320L, true
 }
 ```
 - **Sample Input JSON (Deserialization)**:
-```json`
+```json
 {
   "device_serial_number": "DEV-9092",
   "cpu_temperature_celsius": 48.5,
@@ -1675,7 +1675,7 @@ DeviceTelemetry telemetry = new DeviceTelemetry("DEV-9092", 48.5, 1054320L, true
 ### 21. `@JsonAlias`
 - **Purpose**: Defines one or more alternative JSON keys accepted during deserialization. Ideal for backward compatibility when transitioning from legacy API schemas.
 - **Java Definition**:
-```java`
+```java
 public record PaymentNotification(
     @JsonAlias({ "txn_id", "transactionIdentifier", "id", "payment_reference" })
     String transactionId,
@@ -1685,21 +1685,21 @@ public record PaymentNotification(
 ) {}
 ```
 - **Sample Input JSON 1 (Legacy V1 Webhook)**:
-```json`
+```json
 {
   "txn_id": "TXN-001A",
   "amt": 50.00
 }
 ```
 - **Sample Input JSON 2 (Third-Party Provider B)**:
-```json`
+```json
 {
   "payment_reference": "TXN-001A",
   "charge_amount": 50.00
 }
 ```
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "transactionId": "TXN-001A",
   "amount": 50.00
@@ -1712,7 +1712,7 @@ public record PaymentNotification(
 ### 22. `@JsonTypeInfo`, `@JsonSubTypes` & `@JsonTypeName`
 - **Purpose**: Enforces secure, explicit polymorphic subtyping across inheritance hierarchies using a discriminator field.
 - **Java Definition**:
-```java`
+```java
 @JsonTypeInfo(
     use = JsonTypeInfo.Id.NAME,
     include = JsonTypeInfo.As.PROPERTY,
@@ -1735,7 +1735,7 @@ public record SmsAlert(String phoneNumber, String textMessage) implements Notifi
 public record SlackAlert(String channelId, String messageText) implements NotificationAlert {}
 ```
 - **Sample Input JSON (Deserialization)**:
-```json`
+```json
 {
   "channel_type": "SMS",
   "phoneNumber": "+1-555-0199",
@@ -1744,7 +1744,7 @@ public record SlackAlert(String channelId, String messageText) implements Notifi
 ```
 - **Hydrated Java Object**: `SmsAlert[phoneNumber=+1-555-0199, textMessage=Your verification code is 491823]`
 - **Sample Output JSON (Serialization of EmailAlert)**:
-```json`
+```json
 {
   "channel_type": "EMAIL",
   "recipientEmail": "devops@corp.internal",
@@ -1759,7 +1759,7 @@ public record SlackAlert(String channelId, String messageText) implements Notifi
 ### 23. `@JsonSerialize` & `@JsonDeserialize`
 - **Purpose**: Binds custom serializers, deserializers, or converters to specific fields or classes.
 - **Java Definition**:
-```java`
+```java
 public class CentToDollarSerializer extends JsonSerializer<Long> {
     @Override
     public void serialize(Long cents, JsonGenerator gen, SerializerProvider serializers) throws IOException {
@@ -1787,7 +1787,7 @@ public record ProductListing(
 ) {}
 ```
 - **Sample Input JSON (Deserialization)**:
-```json`
+```json
 {
   "sku": "MACBOOK-M3",
   "priceInCents": "$1999.99"
@@ -1795,7 +1795,7 @@ public record ProductListing(
 ```
 - **Hydrated Java Record**: `ProductListing[sku=MACBOOK-M3, priceInCents=199999]`
 - **Sample Output JSON (Serialization)**:
-```json`
+```json
 {
   "sku": "MACBOOK-M3",
   "priceInCents": "$1999.99"
@@ -1808,7 +1808,7 @@ public record ProductListing(
 ### 24. `@JsonEnumDefaultValue`
 - **Purpose**: Designates a fallback enum value when deserializing an unrecognized or newly added enum string, preventing API breakages during rolling deployments.
 - **Java Definition**:
-```java`
+```java
 public enum AccountTier {
     FREE,
     PRO,
@@ -1824,12 +1824,12 @@ public record SubscriptionEvent(
 ) {}
 ```
 - **Mapper Configuration**:
-```java`
+```java
 ObjectMapper enumMapper = new ObjectMapper();
 enumMapper.enable(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE);
 ```
 - **Sample Input JSON (Upstream sent a new enum value "ULTRA_TIER" not in our codebase)**:
-```json`
+```json
 {
   "accountId": "ACC-5521",
   "tier": "ULTRA_TIER"
@@ -1843,7 +1843,7 @@ enumMapper.enable(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_
 ### 25. `@JsonMerge`
 - **Purpose**: Enables shallow or deep merge patch semantics, merging new JSON attributes directly into an existing object state rather than replacing the object.
 - **Java Definition**:
-```java`
+```java
 public class UserSettings {
     public String theme = "DARK";
     public boolean notificationsEnabled = true;
@@ -1861,7 +1861,7 @@ public class UserSettings {
   - `theme`: `"DARK"`
   - `featureFlags`: `{"beta_search": "ENABLED", "ai_summary": "DISABLED"}`
 - **Sample Input Merge JSON**:
-```json`
+```json
 {
   "theme": "HIGH_CONTRAST",
   "featureFlags": {
@@ -1871,12 +1871,12 @@ public class UserSettings {
 }
 ```
 - **Execution**:
-```java`
+```java
 UserSettings existingSettings = new UserSettings();
 UserSettings mergedSettings = mapper.readerForUpdating(existingSettings).readValue(patchJson);
 ```
 - **Sample Output JSON (Serialization of Merged Object)**:
-```json`
+```json
 {
   "theme": "HIGH_CONTRAST",
   "notificationsEnabled": true,
@@ -1895,7 +1895,7 @@ UserSettings mergedSettings = mapper.readerForUpdating(existingSettings).readVal
 
 ## 3.1 The Deserialization Pipeline: Tokenizer $\to$ BeanDeserializer
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph INGEST ["Byte Stream Ingestion"]
         IS["InputStream / byte[] Payload"]
@@ -1964,7 +1964,7 @@ flowchart TD
 <details>
 <summary>View Legacy ASCII Deserialization Pipeline</summary>
 
-```text`
+```text
 ┌────────────────────────────────────────────────────────────────────────┐
 │                      JACKSON DESERIALIZATION PIPELINE                  │
 │                                                                        │
@@ -2017,14 +2017,14 @@ Jackson optimizes GC pressure by recycling internal byte/char buffers using a `T
 4. **Use `AfterburnerModule` or `BlackbirdModule`**:
    - `BlackbirdModule` uses Java 9+ `MethodHandles` and `invokedynamic` bytecode generation to invoke getters and setters directly, matching hand-written serializer speed (up to 30% faster than standard reflection).
 
-```xml`
+```xml
 <dependency>
     <groupId>com.fasterxml.jackson.module</groupId>
     <artifactId>jackson-module-blackbird</artifactId>
 </dependency>
 ```
 
-```java`
+```java
 objectMapper.registerModule(new BlackbirdModule());
 ```
 
@@ -2038,7 +2038,7 @@ objectMapper.registerModule(new BlackbirdModule());
 - **Mean Time to Recovery (MTTR):** 18 minutes
 - **Symptoms:** Security Operations Center (SOC) detected unauthorized reverse shells spawned from production payment service containers.
 - **Root Cause:** A developer enabled global polymorphic typing:
-  ```java`
+  ```java
   objectMapper.enableDefaultTyping(); // ❌ VULNERABILITY
   ```
   An external attacker transmitted an HTTP POST request containing a known gadget class (`org.apache.xalan.xsltc.trax.TemplatesImpl`) embedded in the payload. Jackson instantiated the gadget, which executed injected Java bytecode in its constructor, executing a reverse shell bash script on the host Linux container.
@@ -2067,7 +2067,7 @@ objectMapper.registerModule(new BlackbirdModule());
 - **Root Cause:** The producer serialized Java `Instant` as fractional seconds (floating-point number: `1693987200.123`), while the consumer parsed timestamps as integer epoch milliseconds. The floating-point conversion truncated sub-second nanoseconds, shifting transaction timestamps by several hours due to timezone assumptions.
 - **The Permanent Fix:**
   1. Enforce strict ISO-8601 UTC string serialization across all microservices:
-  ```yaml`
+  ```yaml
   spring.jackson.serialization.write-dates-as-timestamps: false
   spring.jackson.time-zone: UTC
   ```
@@ -2082,7 +2082,7 @@ objectMapper.registerModule(new BlackbirdModule());
 - **Root Cause:** A custom converter `CardNumberMaskConverter extends StdConverter<String, String>` stripped and masked credit card strings: `return "****-" + value.substring(12);`. The vendor began sending `"card_number": null` for guest checkout tokens. Jackson passed `null` to `convert(null)`, throwing a `NullPointerException` that aborted the entire HTTP request pipeline.
 - **The Permanent Fix:**
   1. Mandate defensive null checks at the entrance of every `convert()` method:
-     ```java`
+     ```java
      @Override
      public String convert(String value) {
          if (value == null) return null;
@@ -2147,7 +2147,7 @@ The raw `Converter<IN, OUT>` interface requires implementing three methods: `con
 
 ### 13. How do you achieve transparent bidirectional transformation (e.g. encrypt on serialization, decrypt on deserialization) using paired Jackson converters?
 Pair `@JsonSerialize(converter = ...)` and `@JsonDeserialize(converter = ...)` on the target DTO field:
-```java`
+```java
 public record SecureCustomer(
     String id,
     @JsonSerialize(converter = AesGcmEncryptConverter.class)
@@ -2172,7 +2172,7 @@ HTTP request bodies (`@RequestBody`) are handled by `HttpMessageConverter` (spec
 
 ### 17. What fatal production issue occurs if a custom Jackson `Converter` does not explicitly check for `null` (`convert(null)`)?
 Jackson passes `null` to `Converter.convert(value)` during deserialization when the input JSON explicitly contains a null literal (e.g. `"amount": null`). If the converter method calls methods on the input parameter (e.g. `value.trim()` or `value.longValue()`), it immediately throws a `NullPointerException`, crashing the request pipeline. All Jackson converters MUST be defensively guarded:
-```java`
+```java
 if (value == null) return null;
 ```
 
@@ -2180,7 +2180,7 @@ if (value == null) return null;
 Jackson instantiates converters using their default no-arg constructor by default. To enable Spring dependency injection:
 1. Annotate the Converter with `@Component`.
 2. Register Spring's `SpringHandlerInstantiator` with the Jackson `ObjectMapper`:
-```java`
+```java
 @Bean
 public Jackson2ObjectMapperBuilderCustomizer customizer(AutowireCapableBeanFactory beanFactory) {
     return builder -> builder.handlerInstantiator(new SpringHandlerInstantiator(beanFactory));
@@ -2190,7 +2190,7 @@ Now the converter can use standard constructor injection to access Spring `@Serv
 
 ### 19. How do you register a Jackson `Converter` globally for a specific type across an `ObjectMapper` without annotating every DTO field?
 Wrap the converter in `StdDelegatingSerializer` (for serialization) or `StdDelegatingDeserializer` (for deserialization) and register it inside a `SimpleModule`:
-```java`
+```java
 SimpleModule module = new SimpleModule();
 module.addSerializer(Money.class, new StdDelegatingSerializer(new MoneyToCentsConverter()));
 module.addDeserializer(Money.class, new StdDelegatingDeserializer<>(new CentsToMoneyConverter()));
@@ -2205,7 +2205,7 @@ This rapidly exhausts Young Generation (Eden) space, triggering high-frequency S
 - **Remediation**: Replace `Converter<IN, OUT>` on hot paths with a zero-allocation `JsonSerializer<T>` writing directly to `JsonGenerator`.
 
 ### 21. How do you deserialize an integer cents value from an API into a domain `Money` object and serialize it back to cents using paired Jackson converters?
-```java`
+```java
 public class CentsToMoneyConverter extends StdConverter<Long, Money> {
     @Override
     public Money convert(Long cents) {
@@ -2232,7 +2232,7 @@ public record ProductPrice(
 
 ### 22. How do you unit test a custom Jackson `StdConverter` in isolation using JUnit 5 without booting the Spring container?
 Test the `convert()` method directly as a pure unit test, plus a verification test through a standalone `ObjectMapper`:
-```java`
+```java
 @Test
 void shouldConvertCentsToMoneyCorrectly() {
     CentsToMoneyConverter converter = new CentsToMoneyConverter();
@@ -2250,7 +2250,7 @@ void shouldConvertCentsToMoneyCorrectly() {
 
 ### 23. How can a `StdConverter<JsonNode, DomainEvent>` be utilized for dynamic polymorphic schema-less event deserialization?
 When incoming JSON payloads do not follow rigid `@JsonSubTypes` schemas or have versioned structures, deserialize into a `JsonNode` first and pass it to a converter:
-```java`
+```java
 public class DynamicEventConverter extends StdConverter<JsonNode, DomainEvent> {
     @Override
     public DomainEvent convert(JsonNode root) {

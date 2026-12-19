@@ -227,7 +227,7 @@ The Spring TestContext Framework is not an all-or-nothing container runner. It p
 
 Understanding how Spring decides whether to reuse an existing `ApplicationContext` or spawn a new one is critical to maintaining fast CI/CD builds:
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     participant Runner as JUnit 5 Test Runner
@@ -262,7 +262,7 @@ sequenceDiagram
 
 In Spring Boot 3.1+, the framework introduced `@ServiceConnection`, replacing verbose `@DynamicPropertySource` methods with automatic connection details discovery:
 
-```mermaid`
+```mermaid
 graph TD
     subgraph JUnit 5 Test Class
         A[Test Class Execution] --> B["@Container static PostgreSQLContainer postgres"]
@@ -287,7 +287,7 @@ graph TD
 
 ArchUnit scans compiled `.class` files using ASM, converting bytecodes into an in-memory graph of Java classes, methods, and fields, and asserts compliance with architectural constraints:
 
-```mermaid`
+```mermaid
 graph LR
     subgraph Production Codebase
         A[Domain Layer]
@@ -317,7 +317,7 @@ Why does adding a single `@MockBean` to one test class cause the entire Spring c
 
 Under the hood, Spring evaluates context equality using `org.springframework.test.context.MergedContextConfiguration`. Its `equals()` and `hashCode()` methods evaluate an extensive list of attributes:
 
-```java`
+```java
 // Simplified representation of MergedContextConfiguration cache key evaluation:
 public boolean equals(Object other) {
     MergedContextConfiguration that = (MergedContextConfiguration) other;
@@ -350,7 +350,7 @@ When a test class instantiates a container:
 2. **Ryuk Watchdog Spawning**: Testcontainers starts a companion container named `testcontainers/ryuk`. Ryuk opens a raw TCP socket back to the host JVM. As long as the JVM process is alive, the socket remains open. If the JVM crashes, is killed via `SIGKILL`, or exits abruptly, Ryuk detects the broken socket and executes `docker rm -f` on all container IDs created during that test session.
 3. **Random Port Mapping**: Containers bind internal ports (e.g., PostgreSQL `5432`, Redis `6379`) to **ephemeral random host ports** (e.g., `55234`, `49152`) assigned by the Linux kernel. This guarantees that multiple parallel test runs or CI workers on the same machine never collide on port allocations.
 
-```java`
+```java
 // How Testcontainers dynamically discovers host ports:
 PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 postgres.start();
@@ -366,7 +366,7 @@ String jdbcUrl = postgres.getJdbcUrl();       // jdbc:postgresql://localhost:549
 
 Prior to Spring Boot 3.1, engineers had to bridge dynamic container ports into Spring's environment using `@DynamicPropertySource`:
 
-```java`
+```java
 // ❌ VERBOSE LEGACY WAY (Spring Boot 2.x & 3.0)
 @Container
 static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
@@ -382,7 +382,7 @@ static void configureProperties(DynamicPropertyRegistry registry) {
 #### The Modern `@ServiceConnection` Solution
 In Spring Boot 3.1+, `@ServiceConnection` leverages `ServiceConnectionFactory` SPI. Spring Boot inspects the container type, discovers the appropriate factory (e.g., `PostgreSqlContainerConnectionDetailsFactory`), and registers a `JdbcConnectionDetails` bean directly into the `ApplicationContext`:
 
-```java`
+```java
 // ✅ MODERN STREAMLINED WAY (Spring Boot 3.1+)
 @Container
 @ServiceConnection
@@ -399,7 +399,7 @@ static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-
 #### Scenario 1: Standard JUnit 5 Unit Test with Pure Mockito
 - **Requirement:** Test a business calculation service in complete isolation without bootstrapping any Spring context.
 - **Implementation:**
-```java`
+```java
 @ExtendWith(MockitoExtension.class)
 class FeeCalculationServiceTest {
 
@@ -424,7 +424,7 @@ class FeeCalculationServiceTest {
 
 #### Scenario 2: Controller Sliced Testing with `@WebMvcTest` and MockMvc
 - **Requirement:** Test HTTP status codes, JSON validation, and error serialization for an order controller without loading database or service dependencies.
-```java`
+```java
 @WebMvcTest(OrderController.class)
 class OrderControllerTest {
 
@@ -456,7 +456,7 @@ class OrderControllerTest {
 
 #### Scenario 3: Repository Testing with `@DataJpaTest` on Embedded Database
 - **Requirement:** Verify custom Spring Data JPA repository queries, derived methods, and entity mappings.
-```java`
+```java
 @DataJpaTest
 class CustomerRepositoryTest {
 
@@ -484,7 +484,7 @@ class CustomerRepositoryTest {
 
 #### Scenario 4: JSON Serialization Testing with `@JsonTest`
 - **Requirement:** Verify that custom Jackson serializers and `@JsonFormat` annotations correctly serialize dates and format money values.
-```java`
+```java
 @JsonTest
 class TransactionJsonTest {
 
@@ -507,7 +507,7 @@ class TransactionJsonTest {
 
 #### Scenario 5: Testing `@ConfigurationProperties` Validation
 - **Requirement:** Ensure application fails to boot if required configuration properties are invalid or missing.
-```java`
+```java
 class StoragePropertiesTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
@@ -536,7 +536,7 @@ class StoragePropertiesTest {
 
 #### Scenario 6: Overriding Environment Properties via `@TestPropertySource`
 - **Requirement:** Test application behavior when a feature toggle is enabled without modifying `application.properties`.
-```java`
+```java
 @SpringBootTest
 @TestPropertySource(properties = {
     "features.instant-settlement.enabled=true",
@@ -556,7 +556,7 @@ class InstantSettlementFeatureTest {
 
 #### Scenario 7: Executing Pre-Test SQL Scripts with `@Sql`
 - **Requirement:** Populate complex relational test datasets into the database prior to test execution and clean up afterward.
-```java`
+```java
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Sql(scripts = "/sql/seed_test_merchants.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
@@ -577,7 +577,7 @@ class MerchantRepositoryTest {
 
 #### Scenario 8: Testing Custom JSR-380 Validator
 - **Requirement:** Assert that custom bean validation annotations reject malformed credit card numbers.
-```java`
+```java
 class CreditCardValidatorTest {
 
     private static Validator validator;
@@ -601,7 +601,7 @@ class CreditCardValidatorTest {
 
 #### Scenario 9: Testing REST Endpoints with `@WithMockUser`
 - **Requirement:** Verify role-based method security (`@PreAuthorize("hasRole('ADMIN')")`) on protected controller endpoints.
-```java`
+```java
 @WebMvcTest(AdminDashboardController.class)
 class AdminSecurityTest {
 
@@ -626,7 +626,7 @@ class AdminSecurityTest {
 
 #### Scenario 10: Testing Exception Handlers with `@ControllerAdvice`
 - **Requirement:** Verify that domain exceptions are translated into RFC 7807 Problem Details with proper HTTP status codes.
-```java`
+```java
 @WebMvcTest(AccountController.class)
 class ExceptionHandlingTest {
 
@@ -652,7 +652,7 @@ class ExceptionHandlingTest {
 
 #### Scenario 11: Testing Asynchronous Logic with Awaitility
 - **Requirement:** Verify that an asynchronous event listener eventually updates a database record within 3 seconds.
-```java`
+```java
 @SpringBootTest
 class AsyncNotificationListenerTest {
 
@@ -680,7 +680,7 @@ class AsyncNotificationListenerTest {
 
 #### Scenario 12: WireMock Basic HTTP Stubbing
 - **Requirement:** Stub an external currency conversion HTTP API returning static exchange rates.
-```java`
+```java
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWireMock(port = 0)
 class CurrencyClientWireMockTest {
@@ -704,7 +704,7 @@ class CurrencyClientWireMockTest {
 
 #### Scenario 13: Verifying Transactional Rollback Behavior in `@DataJpaTest`
 - **Requirement:** Confirm that database state mutated inside a test method is rolled back automatically by `TransactionalTestExecutionListener`.
-```java`
+```java
 @DataJpaTest
 class TransactionRollbackVerificationTest {
 
@@ -729,7 +729,7 @@ class TransactionRollbackVerificationTest {
 
 #### Scenario 14: Testing Reactive WebFlux Endpoints with `WebTestClient`
 - **Requirement:** Test a streaming reactive endpoint returning a continuous Flux of Server-Sent Events (SSE).
-```java`
+```java
 @WebFluxTest(StockTickerController.class)
 class StockTickerControllerTest {
 
@@ -760,7 +760,7 @@ class StockTickerControllerTest {
 
 #### Scenario 15: Mocking Spring Security JWT Authentication with SecurityMockMvcRequestPostProcessors
 - **Requirement:** Test a controller protected by OAuth2 Resource Server using a synthetic mock JWT with custom claims.
-```java`
+```java
 @WebMvcTest(UserProfileController.class)
 class JwtSecurityMockTest {
 
@@ -787,7 +787,7 @@ class JwtSecurityMockTest {
 
 #### Scenario 16: PostgreSQL Testcontainer with `@Container` and `@DynamicPropertySource`
 - **Requirement:** Run database integration tests against real PostgreSQL 16 container using Spring Boot 2.x/3.0 syntax.
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 class LegacyPostgresTestcontainersTest {
@@ -819,7 +819,7 @@ class LegacyPostgresTestcontainersTest {
 
 #### Scenario 17: Modern PostgreSQL with Spring Boot 3.1+ `@ServiceConnection`
 - **Requirement:** Eliminate all `@DynamicPropertySource` boilerplate using `@ServiceConnection`.
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 class ModernServiceConnectionPostgresTest {
@@ -842,7 +842,7 @@ class ModernServiceConnectionPostgresTest {
 
 #### Scenario 18: Kafka Integration Testing with `KafkaContainer` and `@ServiceConnection`
 - **Requirement:** Produce and consume events against real Apache Kafka Docker container without using `@EmbeddedKafka`.
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 class KafkaIntegrationTest {
@@ -872,7 +872,7 @@ class KafkaIntegrationTest {
 
 #### Scenario 19: Redis Integration Testing with `GenericContainer` and `@ServiceConnection`
 - **Requirement:** Test distributed caching and Redisson locks against real Redis container.
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 class RedisDistributedCacheTest {
@@ -895,7 +895,7 @@ class RedisDistributedCacheTest {
 
 #### Scenario 20: WireMock Fault Injection (Delays & HTTP 500s)
 - **Requirement:** Verify that Resilience4j Circuit Breaker trips to `OPEN` when external payment provider times out.
-```java`
+```java
 @SpringBootTest
 @AutoConfigureWireMock(port = 0)
 class CircuitBreakerWireMockTest {
@@ -927,7 +927,7 @@ class CircuitBreakerWireMockTest {
 
 #### Scenario 21: ArchUnit Enforcing Clean / Hexagonal Layer Boundaries
 - **Requirement:** Ensure domain model never imports Spring, Hibernate, or HTTP controller classes.
-```java`
+```java
 @AnalyzeClasses(packages = "com.enterprise.app", importOptions = {ImportOption.DoNotIncludeTests.class})
 class ArchitectureLayerRulesTest {
 
@@ -956,7 +956,7 @@ class ArchitectureLayerRulesTest {
 
 #### Scenario 22: Testing Optimistic Locking under Concurrent Contention
 - **Requirement:** Verify that concurrent modification of an entity with `@Version` throws `OptimisticLockingFailureException`.
-```java`
+```java
 @SpringBootTest
 class OptimisticLockingConcurrencyTest {
 
@@ -1005,7 +1005,7 @@ class OptimisticLockingConcurrencyTest {
 
 #### Scenario 23: ArchUnit Banning Field Injection (`@Autowired`)
 - **Requirement:** Enforce that constructor injection is used everywhere and field injection is strictly prohibited.
-```java`
+```java
 @AnalyzeClasses(packages = "com.enterprise.app")
 class DependencyInjectionArchTest {
 
@@ -1018,7 +1018,7 @@ class DependencyInjectionArchTest {
 
 #### Scenario 24: WireMock Stateful Scenario Testing
 - **Requirement:** Simulate an API that fails on the first 2 attempts with 503 Service Unavailable, and succeeds on the 3rd attempt.
-```java`
+```java
 @SpringBootTest
 @AutoConfigureWireMock(port = 0)
 class StatefulRetryWireMockTest {
@@ -1053,7 +1053,7 @@ class StatefulRetryWireMockTest {
 
 #### Scenario 25: Mocking AWS S3 with LocalStack Testcontainer
 - **Requirement:** Test document upload and presigned URL generation against real S3 API running in LocalStack.
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 class LocalStackS3IntegrationTest {
@@ -1086,7 +1086,7 @@ class LocalStackS3IntegrationTest {
 
 #### Scenario 26: Sliced Database Migration Testing with Flyway
 - **Requirement:** Verify Flyway migration scripts run cleanly from clean state to current schema without crashing.
-```java`
+```java
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers
@@ -1111,7 +1111,7 @@ class FlywayMigrationVerificationTest {
 
 #### Scenario 27: Custom `@WithMockCustomUser` SecurityContextFactory
 - **Requirement:** Inject custom domain principal (`CustomTenantUserPrincipal`) into test SecurityContext automatically.
-```java`
+```java
 @Target({ElementType.METHOD, ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)
 @WithSecurityContext(factory = WithCustomUserSecurityContextFactory.class)
@@ -1134,7 +1134,7 @@ public class WithCustomUserSecurityContextFactory implements WithSecurityContext
 
 #### Scenario 28: Testing Distributed Locks with Redis and Testcontainers
 - **Requirement:** Verify that Redisson distributed lock prevents concurrent processing of the exact same order ID across 10 threads.
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 class RedissonDistributedLockTest {
@@ -1175,7 +1175,7 @@ class RedissonDistributedLockTest {
 
 #### Scenario 29: Testing Custom Spring Boot Starter Autoconfiguration
 - **Requirement:** Test that custom auto-configuration registers beans conditionally when property is enabled.
-```java`
+```java
 class CustomFeatureAutoConfigurationTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
@@ -1200,7 +1200,7 @@ class CustomFeatureAutoConfigurationTest {
 
 #### Scenario 30: Spring Batch Testing with `JobLauncherTestUtils`
 - **Requirement:** Test a batch processing job from start to finish, asserting that all chunks committed and exit status is `COMPLETED`.
-```java`
+```java
 @SpringBatchTest
 @SpringBootTest
 @Testcontainers
@@ -1233,7 +1233,7 @@ class FinancialBatchJobTest {
 
 #### Scenario 31: Singleton Reusable Container Pattern
 - **Requirement:** Share a single PostgreSQL and Kafka container across 200 distinct test classes without recreating containers per test class.
-```java`
+```java
 // Abstract base test class pattern
 public abstract class AbstractIntegrationTest {
 
@@ -1262,7 +1262,7 @@ public abstract class AbstractIntegrationTest {
 
 #### Scenario 32: Chaos Testing with Toxiproxy Testcontainer
 - **Requirement:** Inject simulated network latency, packet jitter, and TCP connection resets into database queries.
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 class ChaosDatabaseResilienceTest {
@@ -1304,7 +1304,7 @@ class ChaosDatabaseResilienceTest {
 
 #### Scenario 33: ArchUnit Freezing Legacy Architectural Violations
 - **Requirement:** Enforce new architectural rules on modern code while freezing existing violations in legacy code so CI stays green.
-```java`
+```java
 @AnalyzeClasses(packages = "com.enterprise.app")
 class FreezingArchitectureTest {
 
@@ -1319,7 +1319,7 @@ class FreezingArchitectureTest {
 
 #### Scenario 34: WireMock Verification of HTTP Request Bodies and Headers
 - **Requirement:** Verify that an external webhook dispatch service sent exact HMAC signatures and headers over the wire.
-```java`
+```java
 @SpringBootTest
 @AutoConfigureWireMock(port = 0)
 class WebhookVerificationTest {
@@ -1343,7 +1343,7 @@ class WebhookVerificationTest {
 
 #### Scenario 35: Multi-Tenant Schema Routing Test with Real PostgreSQL
 - **Requirement:** Verify that multi-tenant `AbstractRoutingDataSource` correctly routes SQL queries to tenant-specific database schemas.
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 class MultiTenantSchemaRoutingTest {
@@ -1371,7 +1371,7 @@ class MultiTenantSchemaRoutingTest {
 
 #### Scenario 36: Parallel Test Execution Optimization in JUnit 5
 - **Requirement:** Configure JUnit 5 to run independent integration test classes concurrently on separate CPU cores without race conditions.
-```properties`
+```properties
 # src/test/resources/junit-platform.properties
 junit.jupiter.execution.parallel.enabled=true
 junit.jupiter.execution.parallel.mode.default=same_thread
@@ -1382,7 +1382,7 @@ junit.jupiter.execution.parallel.config.fixed.parallelism=4
 
 #### Scenario 37: Contract Testing with Pact Consumer
 - **Requirement:** Define a consumer contract expecting a JSON response from a user service, generating a `.pact` contract file for the provider.
-```java`
+```java
 @ExtendWith(PactConsumerTestExt.class)
 @PactTestFor(providerName = "UserService")
 class UserClientContractTest {
@@ -1416,7 +1416,7 @@ class UserClientContractTest {
 
 #### Scenario 38: Mutation Testing with PITest in Maven/Gradle
 - **Requirement:** Detect tests with high line coverage but zero boundary assertions using bytecode mutation testing.
-```xml`
+```xml
 <!-- pom.xml snippet -->
 <plugin>
     <groupId>org.pitest</groupId>
@@ -1436,7 +1436,7 @@ class UserClientContractTest {
 
 #### Scenario 39: Testing Dead-Letter Queue (DLQ) Publishing on Poison Pill
 - **Requirement:** Send an invalid message to a Kafka topic; verify that the listener error handler retries 3 times and redirects the record to `.DLT`.
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 class KafkaDeadLetterQueueTest {
@@ -1466,7 +1466,7 @@ class KafkaDeadLetterQueueTest {
 
 #### Scenario 40: Testing Custom Jackson Deserializer with Security Sanitization
 - **Requirement:** Verify custom JSON deserializer strips malicious HTML/XSS script tags from user comments.
-```java`
+```java
 @JsonTest
 class SanitizingDeserializerTest {
 
@@ -1485,7 +1485,7 @@ class SanitizingDeserializerTest {
 
 #### Scenario 41: Testing Database Deadlock Recovery
 - **Requirement:** Simulate two competing transactions updating resources in reverse order, verifying Spring `@Retryable` recovers on retry.
-```java`
+```java
 @SpringBootTest
 class DeadlockRecoveryTest {
 
@@ -1502,7 +1502,7 @@ class DeadlockRecoveryTest {
 
 #### Scenario 42: Testing Elasticsearch / OpenSearch with Testcontainers
 - **Requirement:** Test complex search aggregations and fuzzy text matching against a real OpenSearch container.
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 class OpenSearchIntegrationTest {
@@ -1532,7 +1532,7 @@ class OpenSearchIntegrationTest {
 
 #### Scenario 43: Testing Redis Cache Eviction on Database Updates
 - **Requirement:** Verify that updating an entity through service layer triggers `@CacheEvict` and clears stale Redis keys.
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 class CacheEvictionTest {
@@ -1560,7 +1560,7 @@ class CacheEvictionTest {
 
 #### Scenario 44: Testing RabbitMQ Message Acknowledgments (Manual ACK)
 - **Requirement:** Confirm that an exception in RabbitMQ consumer triggers `basicReject(requeue = true)` or dead-lettering.
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 class RabbitMqManualAckTest {
@@ -1581,7 +1581,7 @@ class RabbitMqManualAckTest {
 
 #### Scenario 45: Testing SSL/TLS Handshake Verification with WireMock HTTPS
 - **Requirement:** Verify that HTTP client configured with custom truststore successfully negotiates mutual TLS (mTLS).
-```java`
+```java
 @SpringBootTest
 @AutoConfigureWireMock(port = 0, httpsPort = 0)
 class HttpsMtlsClientTest {
@@ -1604,7 +1604,7 @@ class HttpsMtlsClientTest {
 
 #### Scenario 46: Testcontainers Cloud / Remote Docker Host Orchestration
 - **Requirement:** Configure CI runners to offload container execution to remote dedicated Docker engines via `DOCKER_HOST` SSH tunneling.
-```properties`
+```properties
 # .testcontainers.properties in user home
 docker.host=tcp://docker-remote-ci.internal:2375
 testcontainers.reuse.enable=true
@@ -1613,7 +1613,7 @@ checks.disable=true
 
 #### Scenario 47: Zero-Restart Spring Context Cache Optimization Strategy across 500+ Test Classes
 - **Requirement:** Audit and restructure 500 integration test classes to guarantee that exactly 1 `ApplicationContext` is created and shared across the entire test execution suite.
-```java`
+```java
 // Base architectural parent: Guarantees identical MergedContextConfiguration signature!
 @SpringBootTest
 @ActiveProfiles("test")
@@ -1627,7 +1627,7 @@ public abstract class CanonicalIntegrationTestSuite {
 
 #### Scenario 48: Synthetic Data Generation with Java Faker in Load Test Mock
 - **Requirement:** Generate 100,000 deterministic yet realistic credit transactions with valid credit card numbers and ISO country codes.
-```java`
+```java
 public class SyntheticDataFactory {
     private static final Faker FAKER = new Faker(new Random(42)); // Seeded random for reproducible tests
 
@@ -1643,7 +1643,7 @@ public class SyntheticDataFactory {
 
 #### Scenario 49: ArchUnit Enforcing Security Annotations on Service Methods
 - **Requirement:** Fail build if any public method in `@Service` beans residing in `com.enterprise.app.billing` lacks `@Secured` or `@PreAuthorize`.
-```java`
+```java
 @AnalyzeClasses(packages = "com.enterprise.app.billing")
 class SecurityRuleArchTest {
 
@@ -1658,7 +1658,7 @@ class SecurityRuleArchTest {
 
 #### Scenario 50: Testing Database Read-Write Replica Routing
 - **Requirement:** Verify that methods with `@Transactional(readOnly = true)` route queries to the read-replica DataSource, and write transactions route to the master DataSource.
-```java`
+```java
 @SpringBootTest
 @Testcontainers
 class ReadWriteReplicaRoutingTest {
@@ -1681,7 +1681,7 @@ class ReadWriteReplicaRoutingTest {
 
 #### Scenario 51: WireMock Record and Playback for Third-Party API Stub Generation
 - **Requirement:** Record live sandbox API traffic from an external payment gateway during integration staging, and automatically save captured interactions as offline WireMock JSON stubs.
-```java`
+```java
 @Test
 void recordLiveTrafficToWireMockStubs() {
     WireMockServer wireMock = new WireMockServer(wireMockConfig().port(8080));
@@ -1698,7 +1698,7 @@ void recordLiveTrafficToWireMockStubs() {
 
 #### Scenario 52: Testing Spring Security Filter Order
 - **Requirement:** Assert that custom API Key authentication filter executes strictly prior to `UsernamePasswordAuthenticationFilter` in the filter chain.
-```java`
+```java
 @SpringBootTest
 class SecurityFilterChainOrderTest {
 
@@ -1721,7 +1721,7 @@ class SecurityFilterChainOrderTest {
 
 #### Scenario 53: Ephemeral Kafka Cluster with Multiple Partitions and Topics
 - **Requirement:** Initialize a test Kafka container pre-configured with 5 distinct topics, each with 8 partitions, replicating production partition layouts.
-```java`
+```java
 @Container
 static KafkaContainer kafka = new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.5.0"))
         .withEnv("KAFKA_NUM_PARTITIONS", "8");
@@ -1739,13 +1739,13 @@ static void createTopics() throws Exception {
 
 #### Scenario 54: Testing Outbox Pattern Atomicity with Debezium CDC Container
 - **Requirement:** Verify that saving an entity into the database writes to the outbox table, and Debezium Change Data Capture streams the event to Kafka within 2 seconds.
-```java`
+```java
 // Testing full CDC pipeline end-to-end with real Postgres + Debezium + Kafka containers
 ```
 
 #### Scenario 55: High-Performance JMH Benchmark Assertions in CI Integration Tests
 - **Requirement:** Assert that a critical cryptographic signature verification method executes within 15 microseconds p99 latency threshold during integration testing.
-```java`
+```java
 @Test
 void shouldMeetStrictP99LatencySla() throws RunnerException {
     Options opt = new OptionsBuilder()
@@ -1771,7 +1771,7 @@ void shouldMeetStrictP99LatencySla() throws RunnerException {
 - **Symptom:** A release deploying new JSONB reporting queries passed all 1,200 integration tests in CI. Upon deploying to production, 100% of user report requests failed with `PSQLException: ERROR: operator does not exist: jsonb ->> unknown`.
 - **Root Cause:** CI tests ran with `@DataJpaTest` which defaulted to an in-memory H2 database. H2 did not support native PostgreSQL JSONB indexing and operator syntax. Developers wrote H2-compatible SQL in test mocks, hiding syntax errors.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Tests run against H2, masking Postgres-specific syntax bugs!
 @DataJpaTest
 class ReportRepositoryTest {
@@ -1779,7 +1779,7 @@ class ReportRepositoryTest {
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Disable test database replacement and use real PostgreSQL container
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -1798,14 +1798,14 @@ class ReportRepositoryTest {
 - **Symptom:** CI build time expanded from 4 minutes to 48 minutes, causing PR queues to freeze and developer deployments to stall.
 - **Root Cause:** A developer noticed a flaky test where one test's database state leaked to another. Rather than fixing the leak, they slapped `@DirtiesContext(classMode = ClassMode.AFTER_EACH_TEST_METHOD)` across 25 integration test classes. Spring was forced to destroy and recreate the `ApplicationContext` 350 times per CI run, running Flyway migrations on every test method.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Destroys and recreates full Spring container on every single test method!
 @SpringBootTest
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class OrderIntegrationTest { ... }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Remove @DirtiesContext, clean database state via repository or @Transactional
 @SpringBootTest
 class OrderIntegrationTest {
@@ -1825,14 +1825,14 @@ class OrderIntegrationTest {
 - **Symptom:** CI pipelines failed intermittently (1 in 5 runs) on Kafka integration tests with `AssertionError: Expected 1 event, but received 0`.
 - **Root Cause:** The test produced a Kafka event, called `Thread.sleep(1000)`, and immediately checked the database. On busy multi-tenant CI runners with high CPU contention, consumer group rebalance took 1200ms, causing the test to assert before the message was processed.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Fragile Thread.sleep race condition!
 kafkaTemplate.send("orders", event);
 Thread.sleep(1000); // ⚠️ Flaky on loaded CI machines!
 assertThat(repository.count()).isEqualTo(1);
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Use Awaitility declarative polling
 kafkaTemplate.send("orders", event);
 await().atMost(5, TimeUnit.SECONDS)
@@ -1847,7 +1847,7 @@ await().atMost(5, TimeUnit.SECONDS)
 - **Symptom:** `UserRegistrationTest` passed when executed alone, but failed whenever executed after `AdminDashboardTest`.
 - **Root Cause:** `AdminDashboardTest` inserted test data without `@Transactional` or `@AfterEach` cleanup. Because `@SpringBootTest` does not roll back transactions by default (unlike `@DataJpaTest`), seeded records persisted across test classes, violating unique email constraints in subsequent tests.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: @SpringBootTest commits to DB permanently across tests unless cleaned!
 @SpringBootTest
 class AdminDashboardTest {
@@ -1855,7 +1855,7 @@ class AdminDashboardTest {
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Explicitly annotate with @Transactional or clean up state
 @SpringBootTest
 @Transactional // Automatically rolls back database mutations upon test method exit
@@ -1871,11 +1871,11 @@ class AdminDashboardTest {
 - **Symptom:** Test suites ran fine locally, but failed on RedHat OpenShift CI runners with `Can not connect to Ryuk at localhost:49152`.
 - **Root Cause:** Corporate OpenShift CI enforced rootless Podman containers. Ryuk required root capabilities to bind and communicate over privileged container management sockets.
 - **Faulty Code:**
-```properties`
+```properties
 # Default Testcontainers configuration failed on hardened rootless Kubernetes
 ```
 - **Production Fix:**
-```properties`
+```properties
 # Add to CI environment variables:
 TESTCONTAINERS_RYUK_DISABLED=true
 TESTCONTAINERS_CHECKS_DISABLE=true
@@ -1889,13 +1889,13 @@ DOCKER_HOST=unix:///run/user/1000/podman/podman.sock
 - **Symptom:** Parallel CI test execution failed with `java.net.BindException: Address already in use: 8080`.
 - **Root Cause:** Hardcoding WireMock port to `8080` in test configuration. When JUnit 5 parallel execution ran multiple test classes concurrently, multiple WireMock instances attempted to bind port 8080.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Hardcoded port causes collisions under parallel execution!
 @AutoConfigureWireMock(port = 8080)
 class PaymentClientTest { ... }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Use port = 0 to dynamically allocate ephemeral random port
 @AutoConfigureWireMock(port = 0)
 class PaymentClientTest {
@@ -1910,14 +1910,14 @@ class PaymentClientTest {
 - **Symptom:** A production deployment failed because an internal security service bean was nullified. An audit showed that an integration test had replaced the real security bean with `@MockBean`, and because of context caching, the mock persisted into an end-to-end smoke test class that expected real authorization.
 - **Root Cause:** A test class declared `@MockBean SecurityEnforcer`. Subsequent tests relying on the same cached context unexpectedly inherited the mock instead of the real bean.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: @MockBean alters shared ApplicationContext!
 class SomeEndpointTest {
     @MockBean private SecurityEnforcer securityEnforcer; // Pollutes context!
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Use sliced test or ensure test classes with mocks isolate their config
 @WebMvcTest(SomeController.class) // Sliced test ensures mock is confined to web tier
 class SomeEndpointTest {
@@ -1932,12 +1932,12 @@ class SomeEndpointTest {
 - **Symptom:** CI failed with Awaitility timeout after 10 seconds. Developers increased timeout to 60 seconds, masking a production thread pool deadlock that crashed production under load.
 - **Root Cause:** A developer wrapped a deadlocked database transaction in Awaitility. Awaitility kept polling until timeout, masking the underlying deadlock exception.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: Masking deadlock by inflating timeout without inspecting thread dumps!
 await().atMost(60, TimeUnit.SECONDS).until(() -> service.isDone());
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Fail fast and dump threads upon timeout
 await().atMost(5, TimeUnit.SECONDS)
        .conditionEvaluationListener(condition -> {
@@ -1955,7 +1955,7 @@ await().atMost(5, TimeUnit.SECONDS)
 - **Symptom:** CI runners stopped accepting builds, reporting `docker: write /var/lib/docker: no space left on device`.
 - **Root Cause:** Test classes created new Testcontainers instances per test method without setting `.withReuse(true)`. 4,000 Docker images and stopped containers accumulated on the CI host's disk.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: New container spawned inside @BeforeEach!
 @BeforeEach
 void startContainer() {
@@ -1964,7 +1964,7 @@ void startContainer() {
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Use static container declared once at class or test-suite level
 static final PostgreSQLContainer<?> pg = new PostgreSQLContainer<>("postgres:16-alpine")
         .withReuse(true);
@@ -1979,7 +1979,7 @@ static { pg.start(); }
 - **Symptom:** Production multi-node deployment suffered double-spending payment bugs. Integration tests had passed with 100% success using an embedded in-memory Redis mock (`it.ozimov:embedded-redis`).
 - **Root Cause:** The in-memory Redis mock did not support Redisson's advanced atomic Lua scripts (`EVALSHA`) and cluster slot hashing. The mock quietly ignored the Lua script errors and returned mock success.
 - **Faulty Code:**
-```java`
+```java
 // ❌ BUG: In-memory Redis fake does not support Lua scripting!
 @Bean
 public RedisServer embeddedRedis() {
@@ -1987,7 +1987,7 @@ public RedisServer embeddedRedis() {
 }
 ```
 - **Production Fix:**
-```java`
+```java
 // ✅ REFACTORED: Test with true Redis Testcontainer executing official Redis engine
 @Container
 @ServiceConnection(name = "redis")
@@ -2110,7 +2110,7 @@ static GenericContainer<?> redis = new GenericContainer<>(DockerImageName.parse(
 
 When integration tests fail in continuous integration pipelines, diagnosing the root cause rapidly requires structured telemetry. Below is the battle-tested engineering triage protocol.
 
-```mermaid`
+```mermaid
 flowchart TD
     A[CI Test Suite Failure] --> B{Failure Classification}
     B -->|Timeout / Deadlock| C[Dump JVM Thread Stacks & Inspect Awaitility Conditions]
@@ -2127,7 +2127,7 @@ flowchart TD
 #### Step 1: Capturing Live Container Logs on Failure
 Testcontainers provides real-time streaming of stdout and stderr via `Slf4jLogConsumer`. To prevent losing container logs when assertions fail inside headless CI nodes:
 
-```java`
+```java
 package com.enterprise.testing.diagnostics;
 
 import org.junit.jupiter.api.extension.AfterTestExecutionCallback;
@@ -2164,7 +2164,7 @@ public class ContainerLogDumpExtension implements AfterTestExecutionCallback {
 #### Step 2: Diagnosing WireMock "Near-Miss" Stub Failures
 When an HTTP integration test fails because a stub did not match, WireMock's request journal records the nearest match, highlighting exact header or body diffs:
 
-```java`
+```java
 @AfterEach
 void verifyWireMockInteractions() {
     List<LoggedRequest> unmatched = wireMockServer.findAllUnmatchedRequests();
@@ -2206,7 +2206,7 @@ The production-grade pattern is pairing the database container with a **Toxiprox
 4. Configure Toxiproxy via its Java client (`ToxiproxyClient`) to proxy traffic to the database container's internal network alias and port (5432).
 5. Configure Spring Boot's DataSource URL to connect to Toxiproxy's exposed host port.
 6. In tests:
-```java`
+```java
 // Inject latency:
 proxy.toxics().latency("latency-toxic", ToxicDirection.DOWNSTREAM, 5000);
 
@@ -2223,7 +2223,7 @@ By default, tests annotated with `@Transactional` wrap the entire test method in
 1. It cannot test code that executes in a separate thread (e.g., `@Async`, parallel streams, or JMS/Kafka listeners), because database transactions are bound to the caller's `ThreadLocal`.
 2. It cannot verify `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)` because the transaction never commits!
 `@TestTransaction` provides programmatic control to start, commit, or roll back test-managed transactions mid-method:
-```java`
+```java
 @Test
 void testAfterCommitEventListenerFiresProperly() {
     // 1. Arrange & Execute within the first transaction
@@ -2249,7 +2249,7 @@ void testAfterCommitEventListenerFiresProperly() {
 When testing secure microservice-to-microservice integrations using mTLS:
 1. Generate an ephemeral PKCS12 keystore and truststore using `keytool` or Java `KeyStore` APIs.
 2. Configure WireMock server options:
-```java`
+```java
 WireMockServer wm = new WireMockServer(WireMockConfiguration.options()
     .httpsPort(8443)
     .needClientAuth(true)
@@ -2260,7 +2260,7 @@ WireMockServer wm = new WireMockServer(WireMockConfiguration.options()
 );
 ```
 1. In Spring Boot, configure the `RestClient` or `WebClient` with an `HttpClient` having the matching `SslContext`:
-```java`
+```java
 SslBundle sslBundle = sslBundles.getBundle("internal-service");
 RestClient restClient = RestClient.builder()
     .baseUrl("https://localhost:8443")
@@ -2328,7 +2328,7 @@ This standalone production cheatsheet implements an enterprise **Automated Verif
 
 ### 1. Complete Runnable Topic Code Cheatsheet (Automated Verification Harness & Testcontainers Testbed)
 
-```java`
+```java
 package com.cheatsheet.testing.harness;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -2763,7 +2763,7 @@ class ArchitectureFitnessTest {
 * **Outage Incident**: Production release failed on startup with SQL syntax errors when executing a query using PostgreSQL's `->>` JSONB extraction operator.
 * **Root Cause**: The test suite used an in-memory H2 database with MySQL/PostgreSQL compatibility mode. H2 accepts non-standard pseudo-syntax or silently fails to parse JSONB operators without error, giving engineers false confidence.
 
-```java`
+```java
 // ❌ BUG: Test passes on H2 in-memory DB, but crashes immediately in production PostgreSQL!
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.ANY) // 💥 Replaces with H2!
@@ -2797,7 +2797,7 @@ class OrderRepositoryTest {
 * **Outage Incident**: CI pipeline runtime swelled from 4 minutes to 48 minutes across 300 test classes, causing developer pull-request gridlock.
 * **Root Cause**: An engineer placed `@DirtiesContext` on a base test class to ensure a fresh database state between tests. This evicted Spring's `ContextCache` after every single test method, forcing Spring Boot to re-initialize all beans, DataSources, and Hikari pools 300 times.
 
-```java`
+```java
 // ❌ BUG: Evicts Spring ContextCache after every test method! 300 classes = 45+ minute CI build!
 @SpringBootTest
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD) // 💥 Build killer!
@@ -2825,7 +2825,7 @@ class BaseIntegrationTest {
 * **Outage Incident**: Nightly build failed intermittently with `AssertionError: expected <SETTLED> but was <PENDING>` on shared, CPU-constrained Jenkins workers.
 * **Root Cause**: Tests relied on `Thread.sleep(500)` to wait for asynchronous Kafka/event listeners. Under heavy CI load, thread scheduling delays caused the async event to take 550ms, resulting in test flakiness.
 
-```java`
+```java
 // ❌ BUG: Flaky arbitrary sleep! Fails whenever CI runner CPU is throttled!
 @Test
 void testAsyncOrderSettlement() throws Exception {
@@ -2854,7 +2854,7 @@ void testAsyncOrderSettlement() {
 * **Vulnerability Description**: Developers commit plaintext credentials (`spring.datasource.password=SuperSecretProdPassword123`) into `application-test.yml`, which are leaked when repositories are mirrored or public PRs are opened.
 * **Mitigation**: Ephemeral random credentials generated dynamically by Testcontainers, or masked via environment variables.
 
-```yaml`
+```yaml
 # 🚨 VULNERABILITY: Plaintext database and cloud credentials in src/test/resources/application.yml
 spring:
   datasource:
@@ -2872,7 +2872,7 @@ spring:
 * **Vulnerability Description**: WireMock stubs set to match any request (`anyUrl()`) without verifying cryptographic HMAC signatures or `Authorization: Bearer` headers, hiding vulnerabilities where controllers accept unsigned webhook events.
 * **Mitigation**: Strictly assert presence and validity of security headers in WireMock request matchers.
 
-```java`
+```java
 // 🚨 VULNERABILITY: Loose stubbing ignores authentication and signature validation
 stubFor(post(urlPathMatching("/api/v1/webhook"))
         .willReturn(ok())); // 💥 Passes even if client omits Authorization or HMAC signature!

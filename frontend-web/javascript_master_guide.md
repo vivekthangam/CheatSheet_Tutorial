@@ -136,7 +136,7 @@ Every V8 JSObject consists of:
 3. **Elements**: Points to a `FixedArray` for indexed array elements (e.g., `obj[0]`).
 4. **In-Object Properties**: The first few properties (typically 4–10) are allocated directly inside the object's contiguous memory block for lightning-fast cache locality.
 
-```javascript`
+```javascript
 // Hidden Class Transition Demonstration:
 function Point(x, y) {
   // 1. New object created: points to Initial Map M0
@@ -162,7 +162,7 @@ When V8 executes `obj.x`:
 2. **Polymorphic (2 to 4 Shapes - Fast)**: The call site has seen between 2 and 4 different hidden classes. V8 executes a small linear switch-case check across the known shapes.
 3. **Megamorphic (5+ Shapes - Catastrophic Slowness)**: The call site has seen 5 or more different hidden classes. V8 gives up inline caching and falls back to an expensive global hash table lookup, degrading performance by up to **30x**.
 
-```javascript`
+```javascript
 // Monomorphic vs Megamorphic Benchmark Reality:
 function readX(obj) {
   return obj.x; // Inline Cache site
@@ -249,7 +249,7 @@ Single Iteration of the Browser Event Loop:
 ### Part F: The Step-by-Step Nanosecond Trace: The Life of an Async Fetch
 
 What actually happens when you run:
-```javascript`
+```javascript
 console.log('1');
 setTimeout(() => console.log('2'), 0);
 fetch('/api/data').then(() => console.log('3'));
@@ -285,7 +285,7 @@ Final Output Order: 1 -> 6 -> 4 -> 5 -> 2 -> 3
 
 Below is a fully functional, specification-compliant implementation of the Promise/A+ microtask architecture in ~75 lines of pure vanilla JavaScript:
 
-```javascript`
+```javascript
 // ============================================================================
 // Zero-Dependency Mini-Promise & Microtask Scheduler
 // ============================================================================
@@ -417,7 +417,7 @@ Execution Context Structure:
 
 Below is a robust, production-grade JavaScript class demonstrating modern asynchronous iteration (`for await...of`), abortable network requests via `AbortController`, structured cloning, and private state encapsulation:
 
-```javascript`
+```javascript
 export class TelemetryPipeline {
   // Private class fields (Enforced at V8 engine level)
   #endpoint;
@@ -499,7 +499,7 @@ export class TelemetryPipeline {
 
 ### Trap 1: Loose Equality (`==`) vs Strict Equality (`===`)
 - **Root Cause**: `==` performs implicit type coercion using the complex ECMAScript Abstract Equality Comparison algorithm (e.g. `[] == ![]` evaluates to `true` because `![]` becomes `false`, then `[]` coerces to `""`, then both coerce to `0`).
-```javascript`
+```javascript
 // BAD: Unpredictable type coercion
 if (userRole == 0) grantAccess(); // Matches '', false, null, undefined, [0]!
 
@@ -509,7 +509,7 @@ if (userRole === 0) grantAccess();
 
 ### Trap 2: Floating Point Precision Drift (IEEE 754 Math)
 - **Root Cause**: JavaScript numbers are 64-bit IEEE 754 double-precision binary floats. Fractions like `0.1` and `0.2` cannot be represented precisely in base-2 binary, yielding `0.30000000000000004`.
-```javascript`
+```javascript
 // BAD: Financial billing error
 const balance = 0.1 + 0.2;
 if (balance === 0.3) executeTrade(); // NEVER EXECUTES!
@@ -521,7 +521,7 @@ if (cents === 30) executeTrade();
 
 ### Trap 3: Dangling Closures & Memory Leaks in Event Listeners
 - **Root Cause**: Inner functions retain outer scope references. Attaching an event listener retaining a massive array keeps that entire array alive in V8 heap indefinitely.
-```javascript`
+```javascript
 // BAD: 50MB retained in V8 heap forever!
 function setupChart() {
   const hugePayload = new Array(5_000_000).fill('data');
@@ -543,7 +543,7 @@ function setupChartClean() {
 
 ### Trap 4: Silent Error Swallowing in `Promise` Chains
 - **Root Cause**: Unhandled Promise rejections do not halt synchronous execution. Without `.catch()`, network or database failures fail silently.
-```javascript`
+```javascript
 // BAD: Silent failure
 fetch('/api/payment', { method: 'POST' })
   .then(res => res.json())
@@ -561,7 +561,7 @@ fetch('/api/payment', { method: 'POST' })
 
 ### Trap 5: `this` Context Loss in Callbacks
 - **Root Cause**: In standard functions, `this` is bound at runtime invocation time, not definition time. Passing an object method as a callback detaches `this` from the object instance.
-```javascript`
+```javascript
 // BAD: `this` becomes undefined in strict mode or window in loose mode
 class OrderService {
   discount = 0.15;
@@ -592,7 +592,7 @@ class OrderServiceFixed {
 
 ### Q3: What is Event Delegation and how does it work?
 - **ELI5**: Instead of putting a security guard at every single office door, you put one security guard at the main building entrance who checks everyone passing by.
-- **Staff+ Answer**: Event delegation leverages DOM **Event Bubbling**. When an event fires on a child element, it propagates upward through its ancestors (`target` $\to$ `currentTarget`). By attaching a single listener to a common parent (e.g. <ul>) and inspecting `e.target`, you handle events for hundreds of child nodes (`<li>`), slashing memory consumption and supporting dynamically added elements without re-binding.
+- **Staff+ Answer**: Event delegation leverages DOM **Event Bubbling**. When an event fires on a child element, it propagates upward through its ancestors (`target` $\to$ `currentTarget`). By attaching a single listener to a common parent (e.g. `<ul>`) and inspecting `e.target`, you handle events for hundreds of child nodes (`<li>`), slashing memory consumption and supporting dynamically added elements without re-binding.
 
 ### Q4: What is the difference between `.call()`, `.apply()`, and `.bind()`?
 - **ELI5**: `.call()` and `.apply()` run the function right now with a custom badge (`this`). `.call()` takes arguments separated by commas; `.apply()` takes arguments packed in a suitcase (array). `.bind()` gives you a copy of the function with the badge glued on to use later.
@@ -695,7 +695,7 @@ Because `SharedArrayBuffer` enables nanosecond-resolution timing attacks (Spectr
 
 ## Blueprint 1: Production High-Throughput Event Emitter with WeakRef Memory Leak Protection
 
-```javascript`
+```javascript
 // ============================================================================
 // Memory-Safe Enterprise Event Emitter with WeakRef Auto-Pruning
 // ============================================================================
@@ -765,7 +765,7 @@ export class WeakEventEmitter {
 
 ## Blueprint 2: Lock-Free Single-Producer Single-Consumer (SPSC) Ring Buffer over `SharedArrayBuffer`
 
-```javascript`
+```javascript
 // ============================================================================
 // Lock-Free SPSC Ring Buffer Queue for Ultra-Low Latency Audio/Trading Feeds
 // ============================================================================
@@ -843,7 +843,7 @@ Engineers inspected CPU flame graphs using Linux `perf` and Node `--perf-prof`. 
 
 ### The Permanent Engineering Remediation
 The team introduced an object normalization factory enforcing a single, immutable Hidden Class structure:
-```javascript`
+```javascript
 // PERMANENT FIX: Canonical Factory enforcing identical Hidden Class M0 -> M1 -> M2
 class NormalizedOrder {
   constructor(symbol, price, amount, type, id = null) {
@@ -866,7 +866,7 @@ During a bulk data export of 500,000 records in a SaaS web app, the browser tab 
 
 ### The Outage & War Room Triage
 Profiling with Chrome DevTools Performance panel showed a single continuous Long Task lasting 18,000ms:
-```javascript`
+```javascript
 // FLAWED CODE: Microtask recursion starving the event loop
 function processBatch(records) {
   if (records.length === 0) return;
@@ -880,7 +880,7 @@ Because `Promise.then` schedules a **Microtask**, the event loop drained the mic
 
 ### The Permanent Engineering Remediation
 Yield control back to the **Macrotask Queue** or use modern `scheduler.yield()`:
-```javascript`
+```javascript
 // PERMANENT FIX: Yielding to browser rendering frame via scheduler.yield() or setTimeout
 async function processBatchClean(records) {
   while (records.length > 0) {
@@ -971,7 +971,7 @@ According to the HTML5 event loop processing model, once a task finishes, the en
 When a microtask recursively schedules another microtask via `queueMicrotask()` or `Promise.resolve().then()`, new microtasks are appended to the queue faster than they are consumed. The event loop is permanently trapped in the microtask checkpoint. Rendering is starved, input events are blocked, and the process eventually crashes.
 
 To fix this, the task must yield control to the **Task Queue (Macrotask)**:
-```javascript`
+```javascript
 // Cooperative Task Chunking with scheduler.yield() fallback
 async function executeLongRunningTask(items, processItem) {
   let lastYield = performance.now();
@@ -1012,7 +1012,7 @@ async function executeLongRunningTask(items, processItem) {
 
 #### 3. Standout Technical Answer
 A production GC-safe cache with primitive keys requires combining a `Map<string, WeakRef<Canvas>>` with a `FinalizationRegistry`:
-```javascript`
+```javascript
 export class AutoPruningCanvasCache {
   #cache = new Map();
   #registry;
@@ -1062,7 +1062,7 @@ export class AutoPruningCanvasCache {
 - Clean resource management and memory leak prevention.
 
 #### 3. Standout Technical Answer
-```javascript`
+```javascript
 export async function fetchWithResilience(url, options = {}, userSignal = null) {
   const { maxRetries = 3, baseDelayMs = 200, maxDelayMs = 2000, requestTimeoutMs = 2000, overallTimeoutMs = 5000 } = options;
 

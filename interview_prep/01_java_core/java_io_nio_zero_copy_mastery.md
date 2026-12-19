@@ -157,7 +157,7 @@ Total Overhead: 2 System Context Switches + 0 CPU Copies + 2 DMA Copies + Zero U
 ### The Problem with Traditional Blocking I/O (`java.io`)
 
 In traditional Java stream programming (`FileInputStream`, `FileOutputStream`, `SocketInputStream`), all I/O invocations are fundamentally **synchronous and blocking**. When a thread executes:
-```java`
+```java
 int bytesRead = inputStream.read(buffer);
 ```
 the executing OS thread is suspended and transitioned by the kernel scheduler from the `RUNNING` state to the `BLOCKED` / `WAITING` state.
@@ -189,7 +189,7 @@ mark           position                 limit                                cap
 1. **`allocate(int capacity)`**: Initializes buffer in **write mode**. `position = 0`, `limit = capacity`, `mark = -1`.
 2. **`put(byte b)`**: Writes a byte at `position` and increments `position++`. If `position > limit`, throws `BufferOverflowException`.
 3. **`flip()`**: Prepares the buffer for **reading** after writing:
-   ```java`
+   ```java
    public Buffer flip() {
        limit = position;
        position = 0;
@@ -249,7 +249,7 @@ mark           position                 limit                                cap
 ### The Four Stages of Traditional Copying Dissected
 
 When an enterprise application transfers a 1 GB file from a local SSD to a remote microservice via a standard socket loop:
-```java`
+```java
 // Traditional I/O transfer loop
 byte[] buffer = new byte[8192];
 int bytesRead;
@@ -276,14 +276,14 @@ Total cost for 1 GB: **4 GB of data copied across system memory buses**, consumi
 ### Zero-Copy via `FileChannel.transferTo()` & Linux `sendfile(2)`
 
 Java NIO introduced `FileChannel.transferTo()` to eliminate user-space traversal entirely:
-```java`
+```java
 public abstract long transferTo(long position, long count, WritableByteChannel target)
     throws IOException;
 ```
 
 #### Under the Hood: `sun.nio.ch.FileChannelImpl`
 When running on Linux, the JVM HotSpot native method `FileChannelImpl.transferTo0()` directly invokes the POSIX `sendfile64(2)` system call:
-```c`
+```c
 // Native Linux syscall
 ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t count);
 ```
@@ -303,7 +303,7 @@ If the underlying network interface card supports hardware Scatter-Gather DMA (`
 ### Memory-Mapped Files (`MappedByteBuffer` & `mmap`)
 
 Memory-mapped I/O bridges the file system directly to the process virtual address space via the `mmap(2)` system call:
-```java`
+```java
 MappedByteBuffer mbb = fileChannel.map(FileChannel.MapMode.READ_WRITE, 0, fileSize);
 ```
 
@@ -406,7 +406,7 @@ Unlike standard NIO (which is **synchronous non-blocking**: the application is n
 ### Engine 1: High-Throughput Zero-Copy File Transfer Engine
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.nio.zerocopy;
 
 import java.io.File;
@@ -520,7 +520,7 @@ public class ZeroCopyFileTransferEngine {
 ### Engine 2: High-Throughput Direct Memory Buffer Pool
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.nio.pool;
 
 import java.lang.reflect.Field;
@@ -652,7 +652,7 @@ public class HighThroughputDirectBufferPool {
 ### Engine 3: High-Performance Non-Blocking NIO Reactor Server
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.nio.reactor;
 
 import java.io.IOException;
@@ -853,7 +853,7 @@ public class ReactorEventLoopServer implements Runnable {
 ### Engine 4: Ultra-Low Latency Off-Heap Memory-Mapped WAL Commit Log
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.nio.mmap;
 
 import java.io.File;
@@ -972,7 +972,7 @@ public class OffHeapMemoryMappedLog implements AutoCloseable {
 ### Engine 5: Zero-Copy Scatter-Gather Network Protocol Framing Pipeline
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.nio.scattergather;
 
 import java.io.IOException;
@@ -1079,7 +1079,7 @@ public class ScatterGatherNetworkPipeline {
 ### Engine 6: High-Throughput Asynchronous File I/O Engine (NIO.2 IOCP)
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.nio.async;
 
 import java.io.IOException;
@@ -1190,7 +1190,7 @@ public class AsyncFileIocpEngine implements AutoCloseable {
 ### Engine 7: Resilient High-Frequency File System Watch Service
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.nio.watchservice;
 
 import java.io.IOException;
@@ -1313,7 +1313,7 @@ public class LinuxWatchServiceDirectoryMonitor implements AutoCloseable {
 ### Engine 8: Modern Panama Foreign Function & Memory (FFM) Mapped File Engine (JDK 22+)
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.nio.panama;
 
 import java.io.File;
@@ -1716,7 +1716,7 @@ public class ModernPanamaArenaFileEngine implements AutoCloseable {
 - **Root Cause**: An HTTP proxy handler opened outbound `SocketChannel` connections to upstream backend services. Under high upstream timeouts, exception handlers caught `SocketTimeoutException` but failed to close the `SocketChannel` in a `finally` block or try-with-resources. Within 25 minutes of peak traffic, each pod hit its OS limit of 65,535 open file descriptors (`ulimit -n`), throwing `java.io.IOException: Too many open files`.
 
 #### Production Stacktrace
-```text`
+```text
 java.io.IOException: Too many open files
         at java.base/sun.nio.ch.ServerSocketChannelImpl.accept0(Native Method)
         at java.base/sun.nio.ch.ServerSocketChannelImpl.accept(ServerSocketChannelImpl.java:536)
@@ -1726,7 +1726,7 @@ java.io.IOException: Too many open files
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Leaking SocketChannel on timeout/exception
 public class UpstreamProxyHandler {
     public void forwardRequest(SelectionKey key, ByteBuffer request) throws IOException {
@@ -1784,7 +1784,7 @@ public class UpstreamProxyHandler {
 - **Root Cause**: The application implemented a custom NIO selector event loop. A load balancer performed TCP health checks that abruptly sent TCP RST packets. This triggered the infamous Linux epoll defect (JDK-6403933) where `epoll_wait` returns immediately with 0 ready keys instead of sleeping. The loop executed billions of empty iterations per second without sleeping.
 
 #### Production Stacktrace
-```text`
+```text
 "nio-event-loop-4" #31 prio=5 os_prio=0 cpu=498210.12ms elapsed=498.40s tid=0x00007f8b88014000 nid=0x19a0 runnable
    java.lang.Thread.State: RUNNABLE
         at java.base/sun.nio.ch.EPoll.wait(Native Method)
@@ -1797,7 +1797,7 @@ public class UpstreamProxyHandler {
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Vulnerable to Linux epoll spin defect
 public class NioEventLoop implements Runnable {
     private Selector selector;
@@ -1866,7 +1866,7 @@ public class NioEventLoop implements Runnable {
 - **Root Cause**: High-speed video packets were decoded using `ByteBuffer.allocateDirect(1024 * 1024)`. The application generated very few heap objects, so the young-generation heap never filled up and GC cycles were rarely triggered. Because direct memory is only collected when its phantom-reference `Cleaner` is executed during GC, hundreds of gigabytes of native off-heap memory accumulated uncollected.
 
 #### Production Stacktrace
-```text`
+```text
 java.lang.OutOfMemoryError: Direct buffer memory
         at java.base/java.nio.Bits.reserveMemory(Bits.java:175)
         at java.base/java.nio.DirectByteBuffer.<init>(DirectByteBuffer.java:118)
@@ -1876,7 +1876,7 @@ java.lang.OutOfMemoryError: Direct buffer memory
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Continuous unbounded direct buffer allocation without pooling or explicit deallocation
 public class PacketIngestor {
     public void ingestChunk(byte[] packetData) {
@@ -1919,7 +1919,7 @@ public class PacketIngestor {
 - **Root Cause**: A newly deployed performance optimization replaced heap arrays with a shared `ByteBuffer`. The developer read order book snapshots into the buffer and invoked `socketChannel.write(buffer)` without calling `buffer.flip()`. Because `position` was at the end of the buffer, the channel wrote 0 bytes. Subsequent write calls appended further bytes, eventually writing out-of-order, truncated frames that scrambled packet headers.
 
 #### Production Stacktrace
-```text`
+```text
 // Client-side parser exception:
 com.enterprise.market.MalformedPacketException: Expected packet header 0x4D4B5431 but received 0x00000000
         at com.enterprise.client.MarketDataDecoder.decode(MarketDataDecoder.java:62)
@@ -1927,7 +1927,7 @@ com.enterprise.market.MalformedPacketException: Expected packet header 0x4D4B543
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Missing buffer.flip() before writing out of the buffer
 public class MarketDataBroadcaster {
     private final ByteBuffer broadcastBuffer = ByteBuffer.allocateDirect(4096);
@@ -1973,7 +1973,7 @@ public class MarketDataBroadcaster {
 - **Root Cause**: The archiver used `fileChannel.transferTo(0, sourceFile.length(), targetChannel)` in a single call. When backing up a 45 GB file, the Linux kernel `sendfile(2)` system call clamped the transfer count to the 32-bit unsigned maximum ($2\text{ GB}$) and returned. Because the code did not verify that `returnedBytes == sourceFile.length()`, the backup terminated prematurely without an error.
 
 #### Production Stacktrace
-```text`
+```text
 // Restored archive validation error:
 java.util.zip.ZipException: Unexpected end of ZLIB input stream (expected 48318382080 bytes, found 2147483647 bytes)
         at java.base/java.util.zip.ZipInputStream.read(ZipInputStream.java:215)
@@ -1981,7 +1981,7 @@ java.util.zip.ZipException: Unexpected end of ZLIB input stream (expected 483183
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Single-call transferTo assumption on large files
 public class BackupArchiver {
     public void streamToStorage(File sourceFile, WritableByteChannel target) throws IOException {
@@ -2029,7 +2029,7 @@ public class BackupArchiver {
 - **Root Cause**: The build tool parsed index files using `FileChannel.map()`. At the end of the build, the runner attempted to delete the workspace directory via `Files.delete(path)`. On Windows NT, the underlying OS file handle remains locked as long as the virtual memory mapping exists. Because `MappedByteBuffer` was not yet garbage collected, the OS rejected file deletion.
 
 #### Production Stacktrace
-```text`
+```text
 java.nio.file.FileSystemException: D:\agent\_work\1\s\target\index.db: The process cannot access the file because it is being used by another process
         at java.base/sun.nio.fs.WindowsException.translateToIOException(WindowsException.java:92)
         at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:103)
@@ -2039,7 +2039,7 @@ java.nio.file.FileSystemException: D:\agent\_work\1\s\target\index.db: The proce
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Legacy MappedByteBuffer leaves unmanaged OS handle locks on Windows
 public class IndexReader {
     public void readIndex(Path path) throws IOException {
@@ -2079,14 +2079,14 @@ public class IndexReader {
 - **Root Cause**: The dispatcher configured client sockets as non-blocking (`channel.configureBlocking(false)`). When sending packets, the code called `channel.write(buffer)` once. Under heavy network traffic, the OS TCP socket send buffer filled up, causing `write(buffer)` to write only a fraction of the buffer (e.g., 200 bytes out of 1024). The code discarded the buffer without checking `buffer.hasRemaining()`.
 
 #### Production Stacktrace
-```text`
+```text
 // Client telemetry receiver error:
 java.io.IOException: Incomplete telemetry frame: Expected 1024 bytes, received 200 bytes before connection reset
         at com.enterprise.telemetry.FrameDecoder.decode(FrameDecoder.java:45)
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Assuming non-blocking write() sends the entire buffer in one invocation
 public class TelemetryDispatcher {
     public void dispatch(SocketChannel channel, ByteBuffer packet) throws IOException {
@@ -2128,7 +2128,7 @@ public class TelemetryDispatcher {
 - **Root Cause**: Worker threads accepted client sockets and attempted to register them with the main event loop's selector (`clientChannel.register(selector, OP_READ)`). Because the selector event loop was currently blocked inside `selector.select()`, `register()` acquired an internal lock and hung waiting for `select()` to return. Since no other network traffic was arriving, `select()` never returned, resulting in a permanent cross-thread deadlock.
 
 #### Production Stacktrace
-```text`
+```text
 "worker-thread-12" #45 prio=5 os_prio=0 tid=0x00007f8b8812a000 nid=0x2a11 waiting for monitor entry
    java.lang.Thread.State: BLOCKED (on object monitor)
         at java.base/sun.nio.ch.SelectorImpl.register(SelectorImpl.java:232)
@@ -2138,7 +2138,7 @@ public class TelemetryDispatcher {
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Cross-thread channel registration directly against a blocking Selector
 public class ConnectionManager {
     private final Selector selector;
@@ -2188,13 +2188,13 @@ public class ConnectionManager {
 - **Root Cause**: An automated script dropped 5,000 invoice PDF files into the watched directory in less than 2 seconds. The Linux kernel `inotify` queue filled up instantly, firing an `OVERFLOW` event. The Java `WatchService` consumer logged a debug message for `OVERFLOW` but took no action. All dropped file events were lost.
 
 #### Production Stacktrace
-```text`
+```text
 [DEBUG] com.enterprise.invoice.WatchServiceMonitor - Received watch event: OVERFLOW
 [INFO]  com.enterprise.invoice.WatchServiceMonitor - Processed 3,800 invoices. (1,200 missed!)
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Ignoring OVERFLOW events in WatchService loop
 public class WatchServiceMonitor {
     public void pollEvents(WatchService watchService) throws InterruptedException {
@@ -2256,7 +2256,7 @@ public class WatchServiceMonitor {
 - **Root Cause**: The time-series engine accessed memory-mapped metrics files via `MappedByteBuffer`. A cleanup script truncated a 10 GB metrics file to 1 GB while the JVM was actively querying data at offset 5 GB. When the CPU MMU attempted to translate the virtual memory page at 5 GB, the kernel detected an address past the physical file boundary and fired a `SIGBUS` signal. The JVM crashed instantly.
 
 #### Production Stacktrace
-```text`
+```text
 #
 # A fatal error has been detected by the Java Runtime Environment:
 #
@@ -2272,7 +2272,7 @@ C2: 8940  421  com.enterprise.tsdb.MappedSeriesReader::getPoint (48 bytes)
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Vulnerable to external file truncation crashes
 public class MappedSeriesReader {
     private MappedByteBuffer buffer;
@@ -2480,7 +2480,7 @@ Java NIO uses Level-Triggered mode because it is safer and avoids socket starvat
 
 ### Production-Grade Multi-Threaded JUnit 5 Test Suite
 
-```java`
+```java
 package com.enterprise.nio.test;
 
 import com.enterprise.nio.async.AsyncFileIocpEngine;

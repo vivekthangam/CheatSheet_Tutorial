@@ -40,7 +40,7 @@ In legacy Java (JDK 1.0 through 1.3), all input and output relied on standard Bl
 2. **Context-Switching Thrashing:** Operating system kernels cannot efficiently schedule 50,000 active threads. The CPU spent 70% of its execution cycles performing kernel context switches (saving registers, invalidating TLBs, flushing instruction pipelines) rather than processing business logic.
 3. **Synchronous Thread Freezing:** When a thread invoked `in.read()`, it was put to sleep by the kernel until data arrived over the wire. If a client connection went idle or sent data slowly (Slowloris attack), the server thread remained trapped indefinitely, starving connection pools.
 
-```mermaid`
+```mermaid
 graph TD
     subgraph Legacy_BIO ["Legacy Blocking I/O (Thread-Per-Connection)"]
         C1["Client 1"] -->|"Blocks"| T1["OS Kernel Thread 1<br/>(-Xss1m native stack)"]
@@ -92,7 +92,7 @@ graph TD
 <details>
 <summary>Text Representation (ASCII Paradigm Comparison)</summary>
 
-```text`
+```text
 LEGACY BLOCKING I/O (Thread-Per-Connection):
 Client 1 ──► [ OS Thread 1 (1MB Stack) ] ──► (Blocked waiting for network...)
 Client 2 ──► [ OS Thread 2 (1MB Stack) ] ──► (Blocked waiting for network...)
@@ -168,7 +168,7 @@ Client 3 ──┘                                                             A
 - **Physical Analogy:** A waiter's tray where items are loaded, flipped, and served.
 - **Technical Definition:** A fixed-capacity linear memory block governed by `position`, `limit`, and `capacity`.
 
-```mermaid`
+```mermaid
 stateDiagram-v2
     direction TB
     state "1. Initial Allocation: allocate(10)" as S1 {
@@ -239,7 +239,7 @@ stateDiagram-v2
 <details>
 <summary>View Legacy ASCII ByteBuffer Diagram</summary>
 
-```text`
+```text
 [ 0 ... position ... limit ... capacity ]
   └── Read/Written ──┘      └── Capacity ──┘
 ```
@@ -263,7 +263,7 @@ stateDiagram-v2
 
 ## 3. The Fundamental Contrast Matrix
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph BIO ["1. Traditional Stream I/O (BIO) - 4 Context Switches, 4 Data Copies"]
         direction TB
@@ -325,7 +325,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Comparison Diagram</summary>
 
-```text`
+```text
 I/O ARCHITECTURE COMPARISONS:
 
 1. Traditional Stream I/O (BIO):
@@ -353,7 +353,7 @@ I/O ARCHITECTURE COMPARISONS:
 ## 4. Beginner Hands-On Code Walkthrough (Step-by-Step "Hello World")
 
 ### Step 1: Project Setup & Dependency Declaration (`pom.xml`)
-```xml`
+```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -376,7 +376,7 @@ I/O ARCHITECTURE COMPARISONS:
 ### Step 2: Minimal Implementation Code with Production Annotations
 This program implements a complete, non-blocking echo server handling client connections via a single `Selector` thread:
 
-```java`
+```java
 package com.enterprise.io;
 
 import java.io.IOException;
@@ -452,20 +452,20 @@ public final class NioEchoServerMasterclass {
 ```
 
 ### Step 3: Exact Terminal Commands to Run
-```powershell`
+```powershell
 # Compile and run the server
 javac -d target/classes src/main/java/com/enterprise/io/NioEchoServerMasterclass.java
 java -cp target/classes com.enterprise.io.NioEchoServerMasterclass
 ```
 In a second terminal window, connect using Telnet, Netcat, or PowerShell:
-```powershell`
+```powershell
 # Test TCP connection
 Test-NetConnection -ComputerName localhost -Port 9090
 ```
 
 ### Step 4: Verification Step
 Verify that the server prints:
-```text`
+```text
 [INFO] NIO Server listening on port 9090...
 [INFO] Accepted client: /127.0.0.1:54321
 ```
@@ -500,7 +500,7 @@ This catalog provides an exhaustive, hands-on operational breakdown of the 9 fou
 - **Sample Input File (`source_firmware.bin`)**:
   - Size: 2,500 bytes of raw binary telemetry.
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.io.catalog;
 
 import java.io.File;
@@ -546,7 +546,7 @@ public class RawByteStreamOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Cycle 1: Transferred 1024 bytes (Running Total: 1024 bytes)
 Cycle 2: Transferred 1024 bytes (Running Total: 2048 bytes)
 Cycle 3: Transferred 452 bytes (Running Total: 2500 bytes)
@@ -563,7 +563,7 @@ Finished copying 2500 bytes across 3 cycles. Output file size: 2500 bytes
 - **Sample Input Data**:
   - High-frequency single-byte readings from an un-buffered network socket or sensor stream.
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.io.catalog;
 
 import java.io.*;
@@ -609,7 +609,7 @@ public class BufferedStreamOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Flushed 5000 bytes via BufferedOutputStream.
 Read first two bytes: 0, 1
 Read bytes 3 and 4: 2, 3
@@ -624,14 +624,14 @@ Skipped 1000 bytes forward. Next byte: 104
 ### 3. Character Streams: Encoding-Safe Text Processing with `BufferedReader` & `BufferedWriter`
 - **Use Case**: Reading and writing text files (`.csv`, `.json`, `.log`, `.txt`) with explicit UTF-8 character decoding, preventing platform-dependent corrupted characters.
 - **Sample Input File Content (`app_server.log`)**:
-```text`
+```text
 2026-09-11 18:00:00 [INFO] OrderService initialized with pool size 50
 2026-09-11 18:00:01 [WARN] Slow response from Payment Gateway (latency: 1250ms)
 2026-09-11 18:00:02 [ERROR] Connection timeout to database node db-replica-02
 2026-09-11 18:00:03 [INFO] Health check completed: 200 OK
 ```
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.io.catalog;
 
 import java.io.*;
@@ -682,7 +682,7 @@ public class CharacterStreamsOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Filtered Incident [Line 2]: 2026-09-11 18:00:01 [WARN] Slow response from Payment Gateway (latency: 1250ms)
 Filtered Incident [Line 3]: 2026-09-11 18:00:02 [ERROR] Connection timeout to database node db-replica-02
 Scanned 4 lines. Identified and wrote 2 critical incidents.
@@ -697,7 +697,7 @@ Scanned 4 lines. Identified and wrote 2 critical incidents.
 - **Sample Input Data**:
   - Config directory structure with subdirectories and `.yaml` config files.
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.io.catalog;
 
 import java.io.IOException;
@@ -745,7 +745,7 @@ public class Nio2FilesOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Written Config File to: application.properties
 
 --- Streaming Config Lines with Filter ---
@@ -767,7 +767,7 @@ Found Path: application.properties.bak
 ### 5. NIO `ByteBuffer` Mechanics: Direct vs. Heap Buffers, `flip()`, `compact()` & `rewind()`
 - **Use Case**: Managing raw memory blocks for Channel I/O. Understanding buffer pointer mechanics is the foundation of high-performance Netty and NIO servers.
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.io.catalog;
 
 import java.nio.ByteBuffer;
@@ -819,7 +819,7 @@ public class ByteBufferMechanicsOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 1. Allocated (16 bytes)                       -> Position:  0, Limit: 16, Capacity: 16
 2. After putting 5 bytes ('HELLO')            -> Position:  5, Limit: 16, Capacity: 16
 3. After flip() (Ready to drain)              -> Position:  0, Limit:  5, Capacity: 16
@@ -837,7 +837,7 @@ Remaining contents: LLO!
 ### 6. NIO `FileChannel`: Random-Access Positioning & File Locking
 - **Use Case**: Concurrent random-access read/write operations and inter-process file locking.
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.io.catalog;
 
 import java.io.File;
@@ -885,7 +885,7 @@ public class FileChannelOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Acquired Exclusive File Lock? true
 Channel size after sparse write at position 100: 130 bytes
 Read from offset 100: RECORD_PAYLOAD_DATA_OFFSET_100
@@ -900,7 +900,7 @@ Released File Lock cleanly.
 ### 7. Zero-Copy File Transfer: Hardware DMA Bypass with `FileChannel.transferTo()`
 - **Use Case**: Serving multi-gigabyte static assets, video streaming, or Kafka partition segment transfer directly from disk to network sockets or files with zero CPU memory copying.
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.io.catalog;
 
 import java.io.File;
@@ -945,7 +945,7 @@ public class ZeroCopyTransferOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Initiating Zero-Copy transfer for 10 MB file...
 Zero-Copy completed! Transferred 10485760 bytes in 8 ms.
 Destination file size verified: 10485760 bytes
@@ -959,7 +959,7 @@ Destination file size verified: 10485760 bytes
 ### 8. Memory-Mapped Files: `MappedByteBuffer` (`mmap`) for Multi-Gigabyte Indexing
 - **Use Case**: Ultra-high-speed memory access for Lucene search indices, LMDB, Chronicle Queue, and Kafka transaction logs. The OS maps disk blocks directly into the virtual memory page table.
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.io.catalog;
 
 import java.io.File;
@@ -1001,7 +1001,7 @@ public class MemoryMappedFileOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 MappedByteBuffer created! Is buffer loaded in physical RAM? true
 Flushed dirty pages to non-volatile disk storage.
 Read from Virtual Memory mapped buffer: ORDER_ID=98214;STATUS=SETTLED;AMOUNT=850.50
@@ -1016,7 +1016,7 @@ Read from Virtual Memory mapped buffer: ORDER_ID=98214;STATUS=SETTLED;AMOUNT=850
 ### 9. Non-Blocking Sockets: Event Multiplexing with `SocketChannel` & `Selector`
 - **Use Case**: High-concurrency network servers (e.g. Netty, Tomcat NIO, Redis-style event loops) servicing 10,000+ connections on a single thread.
 - **Executable Java Code**:
-```java`
+```java
 package com.enterprise.io.catalog;
 
 import java.net.InetSocketAddress;
@@ -1108,7 +1108,7 @@ public class SelectorMultiplexingOperationalDemo {
 }
 ```
 - **Exact Terminal Output**:
-```text`
+```text
 Multiplexed Server active on 127.0.0.1:9988. Monitored by single Selector thread.
 [Server Event]: OP_ACCEPT from /127.0.0.1:58432
 [Server Event]: OP_READ -> Received payload: PING_HEARTBEAT
@@ -1155,7 +1155,7 @@ NIO FAILURE STATES & TRAPS:
 
 ### Mistake 1: Forgetting `buffer.flip()` Before Channel Writes
 - **Anti-Pattern:**
-  ```java`
+  ```java
   ByteBuffer buffer = ByteBuffer.allocate(1024);
   buffer.put("PAYLOAD".getBytes());
   // INCORRECT: Writing without flipping!
@@ -1163,7 +1163,7 @@ NIO FAILURE STATES & TRAPS:
   ```
 - **Why It Crashes Production:** After writing 7 bytes, `position = 7` and `limit = 1024`. `channel.write()` reads data starting from `position` up to `limit`. It writes 1017 bytes of empty zeros instead of the payload.
 - **Corrected Baseline:**
-  ```java`
+  ```java
   buffer.put("PAYLOAD".getBytes());
   buffer.flip(); // Sets limit = position, position = 0!
   channel.write(buffer);
@@ -1174,14 +1174,14 @@ NIO FAILURE STATES & TRAPS:
 
 ### Mistake 2: Relying on Platform-Default Charset Encoding
 - **Anti-Pattern:**
-  ```java`
+  ```java
   // INCORRECT: Uses system default charset!
   FileWriter writer = new FileWriter("report.csv");
   writer.write(reportData);
   ```
 - **Why It Crashes Production:** If the developer runs on macOS (`UTF-8`) and the production container runs on Windows (`Windows-1252`), non-ASCII characters (e.g. `€`, `ñ`, `中文`) become silently corrupted into unreadable gibberish (`????`).
 - **Corrected Baseline:**
-  ```java`
+  ```java
   // CORRECT: Explicitly enforce UTF-8
   Files.writeString(Path.of("report.csv"), reportData, StandardCharsets.UTF_8);
   ```
@@ -1191,14 +1191,14 @@ NIO FAILURE STATES & TRAPS:
 
 ### Mistake 3: Assuming `channel.write()` Writes All Bytes in One Pass
 - **Anti-Pattern:**
-  ```java`
+  ```java
   // INCORRECT: Assumes all buffer bytes were written to the socket!
   channel.write(buffer);
   buffer.clear();
   ```
 - **Why It Crashes Production:** In non-blocking NIO, if the OS TCP send buffer is full, `channel.write()` writes only as many bytes as fit (possibly 0 bytes) and returns immediately. Unwritten bytes are silently dropped, causing truncated network packets.
 - **Corrected Baseline:**
-  ```java`
+  ```java
   // CORRECT: Loop until buffer is fully drained
   while (buffer.hasRemaining()) {
       channel.write(buffer);
@@ -1366,7 +1366,7 @@ ZERO-COPY FILE STREAMING TOPOLOGY:
 ```
 
 ### Production-Ready Implementation
-```java`
+```java
 package com.enterprise.io.blueprints;
 
 import java.io.IOException;
@@ -1417,7 +1417,7 @@ MEMORY-MAPPED FILE TOPOLOGY:
 ```
 
 ### Production-Ready Implementation
-```java`
+```java
 package com.enterprise.io.blueprints;
 
 import java.io.IOException;
@@ -1457,7 +1457,7 @@ public final class MemoryMappedFileParser {
 - **PagerDuty Severity:** P1 (Critical Outage)
 - **Symptoms:** High-throughput microservice abruptly refuses all incoming TCP connections. Health checks fail; all downstream database calls throw socket exceptions.
 - **Log Excerpt:**
-  ```text`
+  ```text
   [FATAL] [2026-09-07T11:42:01Z] [nio-event-loop-4] 
   java.io.IOException: Too many open files
       at java.base/sun.nio.ch.ServerSocketChannelImpl.accept(ServerSocketChannelImpl.java:452)
@@ -1472,22 +1472,22 @@ An automated integration job was written using standard `FileInputStream` withou
 
 ### 3. Emergency Mitigation Runbook (<15 Minutes)
 1. Identify leaking process PID and verify open descriptors:
-   ```bash`
+   ```bash
    lsof -p <PID> | wc -l
    ```
 1. Increase process descriptor limit dynamically on the host:
-   ```bash`
+   ```bash
    prlimit --pid <PID> --nofile=65536:65536
    ```
 1. Restart the service container with elevated descriptor limits.
 
 ### 4. Permanent Architectural Fix
 1. Enforce strict `try-with-resources` compiler checks and SonarQube rules across all I/O operations:
-   ```java`
+   ```java
    try (InputStream in = Files.newInputStream(path)) { ... }
    ```
 1. Configure production Docker / Kubernetes manifests with high descriptor limits:
-   ```yaml`
+   ```yaml
    securityContext:
      capabilities:
        add: ["SYS_RESOURCE"]
@@ -1510,7 +1510,7 @@ A custom network decoder invoked `ByteBuffer.allocateDirect(64 * 1024)` on every
 
 ### 3. Emergency Mitigation Runbook (<15 Minutes)
 1. Override JVM flag to restrict maximum direct memory allocation to 1GB:
-   ```bash`
+   ```bash
    -XX:MaxDirectMemorySize=1G
    ```
 1. Restart pods to immediately release native host memory.

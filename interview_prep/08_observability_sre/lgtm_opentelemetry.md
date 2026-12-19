@@ -138,12 +138,12 @@ A junior engineer sets up a CPU monitoring alert using the query `http_requests_
 
 ##### 1. Instant Vector vs Range Vector
 - **Instant Vector**: A set of time series containing a **single sample for each series**, all evaluated at the exact same evaluation timestamp (the current instant). Instant vectors are the *only* vector type that can be directly graphed in Grafana panels or compared using numeric threshold operators (`> 100`).
-  ```promql`
+  ```promql
   http_requests_total{status="200"}
   # Returns: [ {status="200", instance="10.0.1.5"} => 842109 ] @ timestamp 14:00:00
   ```
 - **Range Vector**: A set of time series containing a **buffer of historical samples over a time window** for each series. Demarcated by square brackets `[5m]`. It represents an array of `(timestamp, value)` tuples per series.
-  ```promql`
+  ```promql
   http_requests_total{status="200"}[5m]
   # Returns: [ {status="200"} => [(13:55:00, 840000), (13:56:00, 840500), ..., (14:00:00, 842109)] ]
   ```
@@ -502,7 +502,7 @@ Your organization maintains 200 legacy microservices written in Java 8, Go, C++,
 
 #### 1. Exact Scenario & Question
 A production OTel Collector cluster crashes under high load with repeated Kubernetes `OOMKilled` (Exit Code 137) errors. You review the `otel-collector-config.yaml` and discover the following processor pipeline:
-```yaml`
+```yaml
 service:
   pipelines:
     traces:
@@ -548,7 +548,7 @@ The interviewer asks: *"Identify all critical design flaws in this pipeline sequ
 ```
 
 ##### 3. Production Configuration
-```yaml`
+```yaml
 processors:
   memory_limiter:
     check_interval: 1s
@@ -644,7 +644,7 @@ Because Pod A never sees the error on Span 2, it drops Span 1. The trace becomes
 
 #### 1. Exact Scenario & Question
 Following a midnight deployment, the memory usage on your Grafana Mimir / Prometheus cluster spikes from 32GB to 512GB, and the ingestors begin crashing with out-of-memory errors. The root cause is a new metric:
-```java`
+```java
 httpRequestsCounter.labels(method, path, userId, customerIp).inc();
 ```
 The interviewer asks: *"What is metric cardinality? Why did adding `userId` destroy the TSDB? How do you calculate the active time-series footprint, and how can an OTel Collector filter or aggregate this label before it hits Mimir?"*
@@ -676,7 +676,7 @@ Every single time series requires an in-memory chunk head buffer (~4KB to 10KB i
 ##### 2. Mitigation via OTel Collector Transform Processor
 You do not need to wait for a microservice hotfix to be coded and deployed. You can drop or aggregate the toxic label immediately at the OTel Collector layer using the `transform` processor:
 
-```yaml`
+```yaml
 processors:
   transform:
     error_mode: ignore
@@ -693,7 +693,7 @@ processors:
 
 ##### 3. How to Detect High Cardinality in Production
 Execute this PromQL meta-query in Grafana against Prometheus to identify the offending label name immediately:
-```promql`
+```promql
 # Top 10 metrics with the highest active series count
 topk(10, count by (__name__) ({__name__=~".+"}))
 
@@ -832,7 +832,7 @@ A Spring Boot 3 service running on Java 21 migrates to Virtual Threads (`spring.
 ##### 1. Why Context Breaks
 The OpenTelemetry Java SDK stores the active Span in a `ThreadLocal` variable (`io.opentelemetry.context.ThreadLocalContextStorage`).
 When an application switches execution threads:
-```java`
+```java
 // Thread 1 (HTTP Request Worker) has active Span A in ThreadLocal
 CompletableFuture.supplyAsync(() -> {
     // Thread 2 (ForkJoinPool worker) has EMPTY ThreadLocal!
@@ -845,7 +845,7 @@ CompletableFuture.supplyAsync(() -> {
 To propagate context, the caller thread's active `Context` must be captured and explicitly bound to the asynchronous task.
 
 ##### Pattern A: Safe `try-with-resources` Scope Hand-Off
-```java`
+```java
 Context currentContext = Context.current(); // Capture active context from Thread 1
 
 CompletableFuture.supplyAsync(() -> {
@@ -863,7 +863,7 @@ CompletableFuture.supplyAsync(() -> {
 
 ##### Pattern B: Context-Aware Executor Wrapper
 Instead of polluting business code with try-finally blocks, wrap the `ExecutorService` using OpenTelemetry's built-in wrapper:
-```java`
+```java
 ExecutorService originalPool = Executors.newVirtualThreadPerTaskExecutor();
 // Wraps every submitted Runnable/Callable with Context.current().wrap(...)
 Executor wrappedExecutor = Context.taskWrapping(originalPool);
@@ -876,7 +876,7 @@ CompletableFuture.runAsync(() -> {
 
 ##### 3. Special Case: Spring Boot 3 Reactive / WebFlux
 In Project Reactor, threads hop constantly across `Schedulers.parallel()`. You must enable Micrometer Context Propagation:
-```java`
+```java
 // Place in application startup
 Hooks.enableAutomaticContextPropagation();
 ```
@@ -918,7 +918,7 @@ Context propagation requires two components:
 ##### 2. Java Implementation: TextMapSetter & TextMapGetter
 
 ###### The Kafka Header Injector (Producer Side)
-```java`
+```java
 TextMapSetter<ProducerRecord<?, ?>> setter = (record, key, value) -> {
     if (record != null) {
         record.headers().remove(key); // Remove stale headers
@@ -942,7 +942,7 @@ try (Scope scope = producerSpan.makeCurrent()) {
 ```
 
 ###### The Kafka Header Extractor (Consumer Side)
-```java`
+```java
 TextMapGetter<ConsumerRecord<?, ?>> getter = new TextMapGetter<>() {
     @Override
     public Iterable<String> keys(ConsumerRecord<?, ?> carrier) {
@@ -997,7 +997,7 @@ You are architecting a centralized observability platform for an enterprise with
 ##### 1. The `X-Scope-OrgID` Mechanism
 Grafana Mimir and Loki feature native, zero-leak multi-tenancy. Multi-tenancy is activated by setting `auth_enabled: true` in their configuration.
 When active, every single inbound HTTP request (both push and query) **must contain the HTTP header**:
-```http`
+```http
 X-Scope-OrgID: tenant-marketing-prod
 ```
 
@@ -1027,7 +1027,7 @@ X-Scope-OrgID: tenant-marketing-prod
 
 ##### 3. OTel Collector Tenant Routing
 The OTel Collector can dynamically inject `X-Scope-OrgID` using the `routing` or `headers` processor based on Kubernetes namespace or pod labels:
-```yaml`
+```yaml
 exporters:
   otlphttp/mimir:
     endpoint: http://mimir-gateway.monitoring:8080/otlp
@@ -1059,7 +1059,7 @@ A security audit reveals that user passwords, credit card numbers, and Bearer au
 The OpenTelemetry Collector provides the **`transform` processor**, which runs the high-performance **OpenTelemetry Transformation Language (OTTL)**. It operates directly on in-memory Protobuf objects without JSON serialization overhead.
 
 ##### Production PII Scrubbing Configuration
-```yaml`
+```yaml
 processors:
   transform:
     error_mode: ignore
@@ -1093,7 +1093,7 @@ processors:
 ```
 
 ##### Pipeline Placement
-```yaml`
+```yaml
 service:
   pipelines:
     traces:
@@ -1172,7 +1172,7 @@ No single deployment model solves all problems. The industry standard uses a **T
 
 #### 1. Exact Scenario & Question
 A senior developer creates a Grafana dashboard with the query:
-```promql`
+```promql
 rate(sum(http_requests_total{status="500"}[5m]))
 ```
 The query either returns a syntax error or produces wildly inaccurate, jagged spikes during pod restarts. The interviewer asks: *"Why is `rate(sum(...))` mathematically invalid in PromQL? What is the correct syntax, and what happens to counter reset detection when you aggregate before calculating the rate?"*
@@ -1188,7 +1188,7 @@ The query either returns a syntax error or produces wildly inaccurate, jagged sp
 `sum()` is an **aggregation operator** that takes an Instant Vector and aggregates it into a smaller Instant Vector.
 `rate()` is a **function**that**strictly requires a Range Vector** (e.g., `[5m]`).
 When you write:
-```promql`
+```promql
 sum(http_requests_total[5m]) # SYNTAX ERROR!
 ```
 Prometheus throws an error because `sum()` cannot operate on range vectors directly.
@@ -1215,7 +1215,7 @@ Assume you have 2 pods serving traffic. Pod 1 crashes and restarts:
 
 ##### 3. The Golden Rule of PromQL
 > **ALWAYS CALCULATE `rate()` FIRST, THEN AGGREGATE WITH `sum()`!**
-```promql`
+```promql
 # CORRECT:
 sum(rate(http_requests_total{status="500"}[5m])) by (service)
 ```
@@ -1223,7 +1223,7 @@ sum(rate(http_requests_total{status="500"}[5m])) by (service)
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"When calculating `histogram_quantile()` for p99 latency, should `histogram_quantile()` be inside or outside the `sum()` aggregation?"*
 - **Winning Answer**: `histogram_quantile` must be **outside** the `sum(rate(...))`. You must first calculate the per-second rate of increase across the bucket range vector, sum the buckets by the `le` (less-than-or-equal) label, and finally feed that aggregated instant vector into `histogram_quantile`:
-```promql`
+```promql
 histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
 ```
 
@@ -1247,7 +1247,7 @@ Grafana Loki can transform raw log streams into real-time Prometheus-compatible 
 
 ##### 1. Calculating Per-Second Request Rate
 To calculate the total query rate per second grouped by database name:
-```logql`
+```logql
 sum by (db) (
   rate(
     {container="monolith", env="prod"} 
@@ -1264,7 +1264,7 @@ sum by (db) (
 
 ##### 2. Calculating p95 Query Latency using `unwrap`
 To extract the numeric `duration_ms` field and calculate p95 latency:
-```logql`
+```logql
 quantile_over_time(0.95,
   {container="monolith", env="prod"}
   | logfmt
@@ -1278,7 +1278,7 @@ quantile_over_time(0.95,
 
 ##### 3. Formatting with Unit Conversion
 If the duration includes unit suffixes (e.g., `duration="412ms"` or `duration="1.2s"`), use the duration conversion function:
-```logql`
+```logql
 quantile_over_time(0.95,
   {app="monolith"} | logfmt | unwrap duration_ms(duration) [5m]
 )
@@ -1309,7 +1309,7 @@ A payment transaction is failing with an intermittent 5-second delay. You know t
 TraceQL allows expressive, structural querying across distributed trace trees. Unlike legacy tools that only search attributes on a single span in isolation, TraceQL can evaluate relationships between different spans across the same trace.
 
 ##### 2. The Solution TraceQL Query
-```traceql`
+```traceql
 { 
   span.http.route = "/api/v1/checkout" && duration < 6s 
 } 
@@ -1327,18 +1327,18 @@ TraceQL allows expressive, structural querying across distributed trace trees. U
 ##### 3. Other High-Value Production TraceQL Patterns
 
 ###### Finding Unhandled Errors with Specific HTTP Status:
-```traceql`
+```traceql
 { span.http.status_code >= 500 && status = error }
 ```
 
 ###### Isolating Microservices Calling Specific Database Tables:
-```traceql`
+```traceql
 { resource.service.name = "billing" } && { span.db.sql.table = "invoices" && duration > 1s }
 ```
 
 ###### Coalesced Multi-Condition Query:
 Find traces that touched both the `inventory` service and the `fraud-detection` service where fraud detection took $> 80\%$ of total trace time:
-```traceql`
+```traceql
 { resource.service.name = "fraud-detection" && duration > 2s } && { resource.service.name = "inventory" }
 ```
 
@@ -1438,7 +1438,7 @@ To eliminate false alarms, an alert requires **two conditions simultaneously**:
 | **Ticket (P3 Next Day)**|**$1\times$**| $10\%$ in 3 days |**3 days**|**6 hours**    | $> 0.1\%$                 |
 
 ##### 4. Production Prometheus Alerting Rule
-```yaml`
+```yaml
 groups:
   - name: slo_alerts
     rules:
@@ -1485,7 +1485,7 @@ A security compliance mandate requires that all application logs containing cust
 
 ##### 1. Global Retention via Compactor
 Loki does not use background database row deletes. Instead, the **Loki Compactor** is responsible for applying retention policies to S3 chunks.
-```yaml`
+```yaml
 compactor:
   working_directory: /var/loki/compactor
   retention_enabled: true
@@ -1526,7 +1526,7 @@ Loki solves this via the **Compactor Deletion Tombstone Protocol**:
 
 #### 1. Exact Scenario & Question
 During a performance audit, an engineer benchmarks an API using 10,000 requests. They calculate the exact 99th percentile latency in Java as $412\text{ms}$. However, when they query Prometheus using:
-```promql`
+```promql
 histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
 ```
 Prometheus reports $485\text{ms}$. The engineer claims Prometheus has a bug. The interviewer asks: *"How does `histogram_quantile()` calculate quantiles under the hood? Why is it a mathematical approximation, and how does bucket design affect measurement precision?"*
@@ -1563,7 +1563,7 @@ $$\text{Max Error} = \text{Upper Bound} - \text{Lower Bound}$$
 
 ##### 3. How to Fix Bucket Precision
 1. **Narrow Critical Latency Buckets**: Place exponentially denser buckets around your SLA boundary:
-   ```yaml`
+   ```yaml
    # Instead of: [0.1, 0.5, 1.0, 5.0]
    # Use targeted buckets around your 400ms SLA:
    buckets: [0.05, 0.1, 0.2, 0.3, 0.35, 0.4, 0.45, 0.5, 0.75, 1.0, 2.5]
@@ -1664,7 +1664,7 @@ OpenTelemetry overhauled HTTP semantic conventions to align with the Elastic Com
 ##### 3. How to Enforce Compliance Across a Global Organization
 1. **Zero-Code Instrumentation Injection**: Use the official OpenTelemetry Java/Node/Python Agents, which automatically adhere to the latest semantic conventions without manual developer input.
 2. **OTel Collector Schema Normalization**: Use the `transform` processor at the collector gateway to automatically remap legacy keys to standard keys:
-   ```yaml`
+   ```yaml
    processors:
      transform:
        trace_statements:
@@ -1757,7 +1757,7 @@ $$\text{Canary Error Rate} = \frac{\sum \text{rate}(http\_requests\_total\{statu
 If the canary error rate exceeds the allowable threshold relative to the baseline stable deployment, the deployment must immediately abort.
 
 ##### 2. Argo Rollouts Declarative `AnalysisTemplate`
-```yaml`
+```yaml
 apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
 metadata:
@@ -1795,7 +1795,7 @@ If the canary service throws unexpected 500s or suffers a latency regression, Ar
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer Trap**: *"What happens if the canary deployment receives so little traffic (e.g., 2 requests per minute) that a single 500 error causes the calculated error rate to jump to 50%?"*
 - **Winning Answer**: This is the **Small Sample Size Fallacy**. A single failed health-check probe would trigger a false-positive rollback. To prevent this, add a **traffic threshold guard** to the analysis query:
-  ```promql`
+  ```promql
   sum(rate(http_requests_total{role="canary"}[2m])) > 10
   ```
   If total traffic is below 10 requests/sec, the analysis step reports `Inconclusive` rather than `Failed`, preventing accidental rollbacks during low-traffic maintenance windows.
@@ -1831,7 +1831,7 @@ Achieving zero-drop telemetry requires hardening both the **Kubernetes Gateway I
 ```
 
 ##### 1. Kubernetes Gateway Hardening Manifest
-```yaml`
+```yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -1918,7 +1918,7 @@ Inspect the Prometheus logs to find the exact corrupt segment number (e.g., `000
 
 ###### Step 2: Use `promtool tsdb` to Analyze and Repair
 Exec into the container or mount the volume in a rescue container and run:
-```bash`
+```bash
 # Analyze the TSDB directory for corruption
 promtool tsdb analyze /prometheus/data
 
@@ -1928,7 +1928,7 @@ mv /prometheus/data/wal/00000412 /prometheus/data/wal/00000412.bak
 
 ###### Step 3: Emergency Flag Recovery
 If Prometheus still refuses to boot, restart Prometheus with the internal repair flag enabled:
-```yaml`
+```yaml
 containers:
   - name: prometheus
     args:
@@ -1979,7 +1979,7 @@ In observability:
 ##### 2. Implementation Manifest
 
 ###### Step 1: The Prometheus Always-Firing Rule
-```yaml`
+```yaml
 groups:
   - name: watchdog_heartbeat
     rules:
@@ -1994,7 +1994,7 @@ groups:
 
 ###### Step 2: Alertmanager Route Configuration
 Route the `Watchdog` alert away from human on-call engineers and directly to the heartbeat webhook:
-```yaml`
+```yaml
 route:
   receiver: default-pagerduty
   routes:
@@ -2058,14 +2058,14 @@ cAdvisor never gets a chance to scrape the spike; the container is already dead!
 ##### 3. The Correct Production OOMKill Alert
 The fact that a container was terminated by the OOMKiller is recorded by the **Linux kernel in the container exit status (Exit Code 137)** and reported to the Kubernetes API server.
 This state is scraped and exposed as a metric by **`kube-state-metrics`**:
-```promql`
+```promql
 # ALERT: Container was OOMKilled within the last 5 minutes
 increase(kube_pod_container_status_terminated_reason{reason="OOMKilled"}[5m]) > 0
 ```
 
 ##### 4. Container CrashLoopBackOff Detection
 To alert on rapid container crashes regardless of reason:
-```promql`
+```promql
 # ALERT: Pod is restarting more than 3 times in 15 minutes
 increase(kube_pod_container_status_restarts_total[15m]) > 3
 ```
@@ -2091,7 +2091,7 @@ Your executive operations dashboard takes 45 seconds to load. It contains 32 pan
 ##### 1. Implement Prometheus Recording Rules (The 100x Speedup)
 If a panel calculates an expensive aggregation over a 30-day window (`sum(rate(http_requests_total[30d]))`), Mimir must read hundreds of millions of raw samples on every single dashboard refresh.
 - **Solution**: Pre-calculate the rate at scrape time using a **Recording Rule**:
-  ```yaml`
+  ```yaml
   groups:
     - name: http_recording_rules
       interval: 1m
@@ -2183,7 +2183,7 @@ Your enterprise operates a hybrid cloud architecture. Security regulations manda
 The OpenTelemetry Collector provides the **`routing` processor**(and in newer versions, the**`routing` connector**) to evaluate attribute values and direct spans, metrics, or logs to distinct downstream pipelines.
 
 ##### Production Dynamic Routing Configuration
-```yaml`
+```yaml
 receivers:
   otlp:
     protocols:
@@ -2267,7 +2267,7 @@ OpenTelemetry supports **Composite Propagators**. A composite propagator can:
 
 ##### 3. Configuration via Environment Variables
 No code changes are required. Set the standard OpenTelemetry configuration variable across all containers:
-```bash`
+```bash
 # Dual Extraction & Injection (W3C + B3 Multi-Header + Jaeger + Baggage)
 export OTEL_PROPAGATORS="tracecontext,b3multi,jaeger,baggage"
 ```
@@ -2325,7 +2325,7 @@ eBPF hooks directly into the Linux kernel network subsystem:
 
 ##### 3. Pinpointing the Root Cause via eBPF Metrics
 Deploying eBPF node exporters exposes kernel TCP metrics directly to Prometheus:
-```promql`
+```promql
 # ALERT: TCP Retransmissions spiking between Gateway and Search Node
 rate(node_netstat_Tcp_RetransSegs[1m]) > 50
 
@@ -2494,7 +2494,7 @@ Your enterprise operates applications across AWS EKS and an on-premises air-gapp
 
 ##### 1. On-Premises Edge Collector Manifest (Client)
 The edge collector acts as the mTLS **Client**:
-```yaml`
+```yaml
 exporters:
   otlp/cross_cloud:
     endpoint: "telemetry.corp.aws.domain.com:4317"
@@ -2507,7 +2507,7 @@ exporters:
 
 ##### 2. AWS Ingress Gateway Collector Manifest (Server)
 The AWS collector acts as the mTLS **Server**:
-```yaml`
+```yaml
 receivers:
   otlp:
     protocols:
@@ -2622,7 +2622,7 @@ An enterprise observability platform must monitor itself using a dedicated, isol
 - **`tempo_discarded_spans_total`**: Spans dropped by Tempo due to live block memory overflow or rate limiting.
 
 ##### 3. Automated Alerting Rule for Telemetry Dropping
-```yaml`
+```yaml
 groups:
   - name: observability_self_monitoring
     rules:
@@ -2680,7 +2680,7 @@ ERROR BUDGET REMAINING:
 ##### 2. Technical CI/CD Deployment Gate (GitHub Actions)
 Integrate an automated gate into the deployment pipeline that queries Mimir before allowing a deployment to proceed:
 
-```yaml`
+```yaml
 jobs:
   check-error-budget:
     runs-on: ubuntu-latest
@@ -2795,7 +2795,7 @@ By default, the OTel Collector buffers outgoing spans in an **in-memory queue** 
 ##### 2. The Solution: File-Backed Persistent Storage Buffer
 Configure the OTel Collector to spill overflow telemetry onto a fast local NVMe SSD persistent volume using the **`file_storage` extension**:
 
-```yaml`
+```yaml
 extensions:
   file_storage:
     directory: /var/otel/buffer
@@ -2881,7 +2881,7 @@ Your company operates in two AWS regions: `us-east-1` (Primary) and `us-west-2` 
 
 ##### 2. Core Architectural Pillars
 1. **Dual-Shipping at the Collector**: The OTel Collector exporter pipeline is configured to push telemetry to **both regional gateways simultaneously**:
-   ```yaml`
+   ```yaml
    exporters:
      otlp/region_east: { endpoint: "mimir.us-east-1.internal:4317" }
      otlp/region_west: { endpoint: "mimir.us-west-2.internal:4317" }
@@ -2998,12 +2998,12 @@ You are hired as the Principal Observability Architect for a global banking plat
 
 ### Anti-Pattern 1: Injecting High-Cardinality Variables into Prometheus Labels
 - ❌ **Wrong**: Adding user IDs, order IDs, or timestamps into metric labels:
-  ```java`
+  ```java
   Metrics.counter("checkout_failures", "user_id", userId, "order_id", orderId).increment();
   ```
 - 💥 **Production Blast**: Generates 10 million distinct time series in Mimir/Prometheus. Ingestor pods exceed memory limits, enter `OOMKilled` crash loops, and crash the entire company-wide monitoring stack.
 - ✅ **Fix**: Keep Prometheus metric labels bounded to low-cardinality enumerations (`status`, `payment_method`, `region`). Place high-cardinality IDs (`user_id`, `order_id`) in **OpenTelemetry Span Attributes**or**Loki Log Payloads**:
-  ```java`
+  ```java
   Metrics.counter("checkout_failures", "payment_method", "credit_card").increment();
   Span.current().setAttribute("user_id", userId);
   ```
@@ -3023,7 +3023,7 @@ You are hired as the Principal Observability Architect for a global banking plat
 - ❌ **Wrong**: Running an OpenTelemetry Collector pipeline without the `memory_limiter` processor, or placing it after `batch` and `tail_sampling`.
 - 💥 **Production Blast**: During traffic surges, incoming telemetry saturates heap memory. The Linux kernel OOMKiller abruptly kills the collector process (Exit Code 137), dropping all buffered telemetry instantly.
 - ✅ **Fix**: Place `memory_limiter` as the **strict first processor** in every pipeline:
-  ```yaml`
+  ```yaml
   processors:
     memory_limiter:
       check_interval: 1s
@@ -3051,14 +3051,14 @@ You are hired as the Principal Observability Architect for a global banking plat
 
 ### Anti-Pattern 5: Failing to Close OpenTelemetry `Scope` in Multi-Threaded Code
 - ❌ **Wrong**: Creating a span and calling `makeCurrent()` without wrapping it in a `try-with-resources` block:
-  ```java`
+  ```java
   Scope scope = span.makeCurrent();
   doSomeWork();
   span.end(); // FORGOT scope.close()!
   ```
 - 💥 **Production Blast**: The `ThreadLocal` context storage is never popped. When the worker thread is returned to the thread pool and re-used by another user's request, the old span is erroneously treated as the parent of the new user's actions. Traces become corrupted and customer IDs leak across traces.
 - ✅ **Fix**: Always enforce `try-with-resources`:
-  ```java`
+  ```java
   try (Scope scope = span.makeCurrent()) {
       doSomeWork();
   } finally {
@@ -3071,12 +3071,12 @@ You are hired as the Principal Observability Architect for a global banking plat
 
 ### Anti-Pattern 6: Searching High-Volume Loki Logs with Unindexed Global Regex Filters
 - ❌ **Wrong**: Running a global LogQL query across all logs without specifying stream selector labels:
-  ```logql`
+  ```logql
   {job=~".+"} |= "NullPointerException"
   ```
 - 💥 **Production Blast**: Loki queriers attempt to download and decompress petabytes of raw S3 chunks across the entire company. The query times out after 10 minutes, consuming 100% of cluster CPU and starving all other engineers' dashboards.
 - ✅ **Fix**: Always scope queries using precise indexed stream labels (`namespace`, `app`, `env`):
-  ```logql`
+  ```logql
   {namespace="production", app="payment-service"} |= "NullPointerException"
   ```
 - 🧠 **Architecture Insight**: Loki's index points to streams, not words. Without a narrow stream filter, Loki is forced to perform a brute-force `grep` across the entire universe of data in S3.
@@ -3085,11 +3085,11 @@ You are hired as the Principal Observability Architect for a global banking plat
 
 ### Anti-Pattern 7: Alerting on Raw Gauges or Instant Rates instead of Multi-Burn-Rate SLOs
 - ❌ **Wrong**: Creating alerts based on raw thresholds:
-  ```promql`
+  ```promql
   http_requests_failed > 10
   ```
   or single-window instant rates:
-  ```promql`
+  ```promql
   rate(http_requests_total{status="500"}[1m]) > 0.05
   ```
 - 💥 **Production Blast**: On-call engineers are paged 15 times a night for 30-second transient spikes that resolve themselves immediately. Engineers mute PagerDuty notifications, leading to catastrophic undetected outages.
@@ -3107,7 +3107,7 @@ You are hired as the Principal Observability Architect for a global banking plat
   Within 10 minutes, this single metric generated **14 million unique time series**, overflowing the Mimir TSDB head memory and triggering an avalanche of unrecoverable OOMKilled crashes.
 - 🛠️ **War-Room Remediation**:
   1. The SRE team injected an emergency metric drop rule on the ingress OTel Collector gateways:
-     ```yaml`
+     ```yaml
      processors:
        filter:
          metrics:
@@ -3138,7 +3138,7 @@ You are hired as the Principal Observability Architect for a global banking plat
 ### Incident 3: The Loki OOM Pod Eviction Storm Triggered by an Unbounded Label Stream Avalanche
 - 🚨 **The Crisis**: The Grafana Loki logging cluster entered a continuous CrashLoopBackOff state. Every time the ingester pods booted, they ran out of memory within 90 seconds and were evicted by the Kubernetes scheduler.
 - 🔍 **Root Cause**: A developer added a dynamic label to the Promtail/Fluentbit log shipper:
-  ```yaml`
+  ```yaml
   labels:
     user_id: "$user_id"
   ```
@@ -3202,7 +3202,7 @@ You are hired as the Principal Observability Architect for a global banking plat
 
 ### 3. Core PromQL / LogQL / TraceQL Formula Reference
 
-```promql`
+```promql
 # 1. Standard RED Method: Request Rate (Per-Second)
 sum(rate(http_requests_total[5m])) by (service)
 
@@ -3220,7 +3220,7 @@ and
 (sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > (14.4 * 0.001))
 ```
 
-```logql`
+```logql
 # 5. LogQL: Real-Time Request Rate from Logs
 sum(rate({app="checkout"} | json | status >= 500 [1m])) by (endpoint)
 
@@ -3228,7 +3228,7 @@ sum(rate({app="checkout"} | json | status >= 500 [1m])) by (endpoint)
 quantile_over_time(0.95, {app="checkout"} | logfmt | unwrap duration_ms [5m])
 ```
 
-```traceql`
+```traceql
 # 7. TraceQL: Cross-Service Latency Bottleneck Isolation
 { span.http.route = "/checkout" && duration > 3s } >> { span.db.system = "postgresql" && duration > 2s }
 ```

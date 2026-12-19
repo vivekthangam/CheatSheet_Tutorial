@@ -253,7 +253,7 @@ To innovate rapidly without permanently locking the JVM into flawed or rushed sy
 A **Preview Feature**is a fully specified and fully implemented language construct (e.g., `switch` expressions, records, pattern matching) or core VM feature that is included in a GA release, but is**NOT yet permanent**.
 - **Purpose**: To allow real-world developers to write code using the feature, evaluate the ergonomics, and report edge-case flaws to OpenJDK leads *before* the syntax is carved into stone forever.
 - **Safety Lock (The Flag Guard)**: You **cannot** accidentally compile or run preview code in production. The compiler and runtime explicitly reject it unless unlocked via command-line flags:
-  ```bash`
+  ```bash
   # Step 1: Compile with preview enabled
   javac --release 21 --enable-preview OrderProcessor.java
 
@@ -272,7 +272,7 @@ A **Preview Feature**is a fully specified and fully implemented language constru
 An **Incubator Module** is an experimental API distributed in isolated, non-standard modules under the `jdk.incubator.*` namespace (outside the core `java.*` namespace).
 - **Purpose**: To test complex new APIs that require community feedback without polluting the standard Java Class Library.
 - **Safety Lock**: Requires passing `--add-modules jdk.incubator.xxx` at compile time and runtime:
-  ```bash`
+  ```bash
   javac --add-modules jdk.incubator.vector VectorMath.java
   java --add-modules jdk.incubator.vector VectorMath
   ```
@@ -281,7 +281,7 @@ An **Incubator Module** is an experimental API distributed in isolated, non-stan
 ### 3. Experimental VM Options
 An **Experimental Option** is an underlying HotSpot engine flag that is disabled by default because it is still undergoing performance tuning or hardware stabilization.
 - **Safety Lock**: The JVM will refuse to start if you supply an experimental flag without first unlocking experimental VM options:
-  ```bash`
+  ```bash
   java -XX:+UnlockExperimentalVMOptions -XX:+UseZGC MyApp
   ```
   * (Note: ZGC was experimental in Java 11–14, but became a standard, production-ready GC in Java 15).*
@@ -364,7 +364,7 @@ In older Java versions, marking an API with `@Deprecated` was a gentle warning t
 
 ## 1.1 Visual Release Evolution Timeline (Java 8 to 25)
 
-```mermaid`
+```mermaid
 timeline
     title The Evolution of Modern Java (2014 - 2025+)
     section The Historic Era
@@ -467,7 +467,7 @@ timeline
 Before Java 8, passing behavior as data required creating anonymous inner classes. This was ridiculously verbose, created clutter, obscured intent, and created an unnecessary `$1.class` binary file on disk for every single anonymous instance.
 
 ### 🔄 3. Before vs. After Code Comparison
-```java`
+```java
 // BEFORE (Java 7): Verbose Anonymous Inner Class
 Collections.sort(names, new Comparator<String>() {
     @Override
@@ -483,7 +483,7 @@ names.sort(String::compareToIgnoreCase);
 ```
 
 ### 💻 4. How to Use It
-```java`
+```java
 @FunctionalInterface
 public interface TaxCalculator {
     double calculate(double amount);
@@ -516,7 +516,7 @@ Java does **not**compile lambdas into anonymous inner classes! Instead, `javac` 
 Before Java 8, filtering, transforming, and aggregating collections required manual imperative `for` and `while` loops with nested `if` statements and mutable accumulator variables. Parallelizing a loop across multi-core CPUs required complex thread pools and synchronization.
 
 ### 🔄 3. Before vs. After Code Comparison
-```java`
+```java
 // BEFORE (Java 7): Imperative Loop with Mutability
 List<String> activeUserNames = new ArrayList<>();
 for (User user : users) {
@@ -534,7 +534,7 @@ List<String> activeUserNames = users.stream()
 ```
 
 ### 💻 4. How to Use It
-```java`
+```java
 Map<Department, Double> averageSalaryByDept = employees.stream()
     .collect(Collectors.groupingBy(
         Employee::getDepartment,
@@ -560,7 +560,7 @@ Streams are backed by **Spliterators** and execute via a linked pipeline of `Sin
 Tony Hoare called `null` his "billion-dollar mistake." Returning `null` from a method forces developers to remember defensive `if (x != null)` checks everywhere. Forgetting one check triggers a catastrophic runtime `NullPointerException` (NPE).
 
 ### 🔄 3. Before vs. After Code Comparison
-```java`
+```java
 // BEFORE (Java 7): Unsafe null return
 public User findUser(String id) {
     if (notFound) return null; // Caller must remember to null-check!
@@ -579,7 +579,7 @@ String email = findUser("123")
 ```
 
 ### 💻 4. How to Use It
-```java`
+```java
 Optional<String> result = Optional.of("Hello Modern Java");
 result.ifPresent(System.out::println);
 
@@ -604,7 +604,7 @@ String value = result.orElseThrow(() -> new EntityNotFoundException("Missing val
 The older `java.util.concurrent.Future` interface had no non-blocking callback mechanism. The only way to retrieve a result was `future.get()`, which completely blocked the calling thread. Combining multiple async operations was almost impossible.
 
 ### 🔄 3. Before vs. After Code Comparison
-```java`
+```java
 // BEFORE (Java 5-7): Blocking Future.get()
 Future<Order> orderFuture = executor.submit(this::fetchOrder);
 Order order = orderFuture.get(); // BLOCKS thread!
@@ -619,7 +619,7 @@ CompletableFuture.supplyAsync(this::fetchOrder)
 ```
 
 ### 💻 4. How to Use It
-```java`
+```java
 CompletableFuture<String> userFuture = CompletableFuture.supplyAsync(() -> fetchUserData());
 CompletableFuture<String> balanceFuture = CompletableFuture.supplyAsync(() -> fetchBalanceData());
 
@@ -647,7 +647,7 @@ CompletableFuture<String> dashboard = userFuture.thenCombine(balanceFuture,
 Legacy `java.util.Date` and `Calendar` were among the worst-designed APIs in software history: mutable (thread-unsafe), months were 0-indexed (January was `0`), years were offset by 1900, and `SimpleDateFormat` crashed in multi-threaded code.
 
 ### 🔄 3. Before vs. After Code Comparison
-```java`
+```java
 // BEFORE (Java 7): Flawed Date & Calendar
 Calendar cal = Calendar.getInstance();
 cal.set(2025, Calendar.JANUARY, 15); // 0-indexed month!
@@ -661,7 +661,7 @@ ZonedDateTime tokyoTime = now.atZone(ZoneId.of("Asia/Tokyo"));
 ```
 
 ### 💻 4. How to Use It
-```java`
+```java
 LocalDate today = LocalDate.now();
 LocalDate nextWeek = today.plus(1, ChronoUnit.WEEKS);
 Duration duration = Duration.between(LocalTime.of(9, 0), LocalTime.of(17, 30));
@@ -683,7 +683,7 @@ System.out.println("Work hours: " + duration.toHours());
 In older Java, adding a new method to an interface (e.g., adding `.stream()` to `java.util.Collection`) immediately broke **every single implementing class in the entire world**! Java needed a way to evolve interfaces without breaking backward compatibility.
 
 ### 🔄 3. Before vs. After Code Comparison
-```java`
+```java
 // Java 8 Interface with Default Method
 public interface PaymentProvider {
     void process(double amount);
@@ -707,7 +707,7 @@ public interface PaymentProvider {
 In Java 1 through 8, the entire JDK was a monolithic 60MB `rt.jar`. Any `public` class was accessible to any code on the classpath ("JAR Hell"). Internal JDK classes like `sun.misc.Unsafe` were freely accessed, preventing the JVM engineers from improving internals.
 
 ### 💻 4. How to Use It (`module-info.java`)
-```java`
+```java
 module com.company.billing {
     requires java.sql;
     requires com.company.security;
@@ -733,7 +733,7 @@ module com.company.billing {
 Creating a small immutable collection in Java 7/8 required multiple lines, mutable helper lists, or clumsy `Arrays.asList()` wrapped in `Collections.unmodifiableList()`.
 
 ### 🔄 3. Before vs. After Code Comparison
-```java`
+```java
 // BEFORE (Java 7): Clumsy & Verbose
 List<String> list = Collections.unmodifiableList(Arrays.asList("A", "B", "C"));
 
@@ -759,7 +759,7 @@ Java was notorious for repetitive, stuttering type declarations like:
 It wasted typing and obscured the variable's true name.
 
 ### 🔄 3. Before vs. After Code Comparison
-```java`
+```java
 // BEFORE (Java 9): Verbose Stuttering
 ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
 Map<String, List<Transaction>> history = getTransactionHistory();
@@ -785,7 +785,7 @@ var history = getTransactionHistory();
 The legacy `HttpURLConnection` was created in 1996, supported only HTTP/1.1, was blocking, and was notoriously difficult to configure. Developers were forced to add third-party libraries (Apache HttpClient, OkHttp).
 
 ### 💻 4. How to Use It
-```java`
+```java
 HttpClient client = HttpClient.newHttpClient();
 HttpRequest request = HttpRequest.newBuilder()
     .uri(URI.create("https://api.github.com/users/octocat"))
@@ -812,7 +812,7 @@ Java beginners hated that running a simple 10-line script required `javac HelloW
 
 ### 💻 4. How to Use It
 You can run a `.java` file directly like a Python script:
-```bash`
+```bash
 java HelloWorld.java
 ```
 Or add a Unix Shebang line (`#!/usr/bin/env java --source 11`) to make scripts directly executable: `./deploy.java`!
@@ -832,7 +832,7 @@ Legacy `switch` statements were error-prone:
 3. Verbose and repetitive scoping.
 
 ### 🔄 3. Before vs. After Code Comparison
-```java`
+```java
 // BEFORE (Java 7-11): Error-prone statement with break leaks
 int numLetters;
 switch (day) {
@@ -885,7 +885,7 @@ The JVM inspects the exact bytecode instruction and pinpoints the null reference
 Embedding SQL queries, JSON payloads, or HTML templates in Java was an ugly nightmare of escaped quotes (`\"`) and concatenated `\n` characters.
 
 ### 🔄 3. Before vs. After Code Comparison
-```java`
+```java
 // BEFORE (Java 14): Escaped string concatenation hell
 String json = "{\n" +
               "  \"name\": \"Alice\",\n" +
@@ -913,7 +913,7 @@ String json = """
 In Java, writing a simple immutable Data Transfer Object (DTO) holding 3 fields required **60 to 100 lines of boilerplate**: private final fields, constructor, getters, `equals()`, `hashCode()`, and `toString()`. Developers relied on Lombok or IDE generation, which caused maintenance headaches.
 
 ### 🔄 3. Before vs. After Code Comparison
-```java`
+```java
 // BEFORE (Java 15): 80 Lines of JavaBean Boilerplate
 public final class Point {
     private final int x;
@@ -931,7 +931,7 @@ public record Point(int x, int y) {}
 ```
 
 ### 💻 4. How to Use It (Compact Constructors)
-```java`
+```java
 public record User(String username, int age) {
     // Compact constructor for validation (no need to re-assign fields!)
     public User {
@@ -959,7 +959,7 @@ Every Java developer has written this repetitive ceremony a thousand times:
 Testing the type and casting it are redundant operations.
 
 ### 🔄 3. Before vs. After Code Comparison
-```java`
+```java
 // BEFORE (Java 15): Test, Cast, Use
 if (obj instanceof String) {
     String s = (String) obj; // Redundant explicit cast!
@@ -984,7 +984,7 @@ if (obj instanceof String s && !s.isBlank()) {
 Java only had two inheritance extremes: `final` (nobody can extend) or `public` (any class in the world can extend). There was no way for an API designer to declare: *"Only these specific 3 subclasses can ever extend this interface."*
 
 ### 💻 4. How to Use It
-```java`
+```java
 // Define sealed interface restricting permitted implementations:
 public sealed interface PaymentResult 
     permits PaymentSuccess, PaymentFailed, PaymentPending {}
@@ -1009,7 +1009,7 @@ public final record PaymentPending(long timeoutMs) implements PaymentResult {}
 In older Java, `switch` only worked on primitives, Strings, and Enums. To handle different object types, developers were forced to write ugly, error-prone `if-else if-else` chains with explicit casting.
 
 ### 🔄 3. Modern Pattern Matching Switch
-```java`
+```java
 public static String formatPayment(PaymentResult result) {
     return switch (result) {
         case PaymentSuccess s -> "Success with Transaction ID: " + s.txId();
@@ -1031,7 +1031,7 @@ public static String formatPayment(PaymentResult result) {
 
 ### 💻 4. How to Use It
 Deconstruct record components directly in-place:
-```java`
+```java
 record Point(int x, int y) {}
 
 public void printLocation(Object obj) {
@@ -1054,7 +1054,7 @@ public void printLocation(Object obj) {
 Traditional Java platform threads are 1-to-1 wrappers around heavy Operating System (OS) kernel threads. Each OS thread reserves **1MB of RAM stack** and costs high CPU context-switching overhead. A server running 5,000 threads crashes with OutOfMemoryError. Developers were forced into reactive asynchronous programming (WebFlux, Netty, RxJava), which is notoriously difficult to read, debug, and trace.
 
 ### 🔄 3. Before vs. After Code Comparison
-```java`
+```java
 // BEFORE (Java 8-20): Thread Pool Starvation under load
 ExecutorService executor = Executors.newFixedThreadPool(200); // Max 200 threads!
 
@@ -1090,7 +1090,7 @@ For 25 years, getting the first and last element of a collection had no uniform 
 - `LinkedHashSet`: `set.iterator().next()` (and last element required an entire loop!)
 
 ### 🔄 3. Modern Uniform Sequenced Collections API
-```java`
+```java
 SequencedCollection<String> list = new ArrayList<>(List.of("A", "B", "C"));
 
 String first = list.getFirst(); // "A"
@@ -1112,7 +1112,7 @@ SequencedCollection<String> reversed = list.reversed(); // ["C", "B", "A"]
 Calling native C/C++ libraries or operating on off-heap memory historically required **JNI (Java Native Interface)** or `sun.misc.Unsafe`. JNI required compiling tedious C-wrapper stub files, had massive JNI transition overhead, and was a notorious source of memory leaks and JVM crashes.
 
 ### 💻 4. How to Use It (Calling C standard library from Pure Java)
-```java`
+```java
 // Call C 'strlen()' in 5 lines of pure Java:
 Linker linker = Linker.nativeLinker();
 SymbolLookup stdlib = linker.defaultLookup();
@@ -1138,7 +1138,7 @@ try (Arena arena = Arena.ofConfined()) {
 
 ### 💻 4. How to Use It
 Denotes intentional unused variables using `_` to eliminate compiler warnings:
-```java`
+```java
 // Unused exception variable:
 try {
     int num = Integer.parseInt(str);
@@ -1162,7 +1162,7 @@ map.forEach((_, value) -> System.out.println(value));
 The Streams API was missing a way to write custom **intermediate operations**. While `Collectors` allowed custom terminal operations, you could not easily chunk a stream into fixed windows of 3 elements (`[1,2,3], [4,5,6]`).
 
 ### 💻 4. How to Use It
-```java`
+```java
 // Windowing a stream into groups of 3 elements:
 List<List<Integer>> windows = Stream.of(1, 2, 3, 4, 5, 6, 7, 8)
     .gather(Gatherers.windowFixed(3))
@@ -1182,7 +1182,7 @@ List<List<Integer>> windows = Stream.of(1, 2, 3, 4, 5, 6, 7, 8)
 In older multithreaded code, spawned async threads were unbounded: if a subtask failed, other sibling threads continued running in the background wasting CPU ("orphan thread leaks"). Structured Concurrency treats related async tasks as a single unit of work!
 
 ### 💻 4. How to Use It
-```java`
+```java
 try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
     Supplier<User> userTask = scope.fork(() -> fetchUser(id));
     Supplier<Order> orderTask = scope.fork(() -> fetchOrder(id));
@@ -1330,7 +1330,7 @@ Starting in **Java 16 & 17**, JDK internal packages are strictly encapsulated. I
 `java.lang.reflect.InaccessibleObjectException: Unable to make field private accessible`
 
 ### Remediation:
-```bash`
+```bash
 # Explicitly open internal packages to reflection:
 java --add-opens java.base/java.lang=ALL-UNNAMED \
      --add-opens java.base/java.util=ALL-UNNAMED \
@@ -1663,7 +1663,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - Every stream instance in HotSpot extends `AbstractPipeline`.
   - `AbstractPipeline` maintains a boolean internal flag `linkedOrConsumed`.
   - When a terminal operation begins, it checks:
-    ```java`
+    ```java
     if (linkedOrConsumed) throw new IllegalStateException(...);
     linkedOrConsumed = true;
     ```
@@ -1796,7 +1796,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - `.map(Function<T, R>)` wraps the returned value into an `Optional<R>`. If the mapper itself returns an `Optional<Address>`, `.map()` produces `Optional<Optional<Address>>`.
   - `.flatMap(Function<T, Optional<U>>)` flattens the nested structure: it requires the mapping function to return an `Optional` directly and unwraps one layer:
-    ```java`
+    ```java
     Optional<String> zip = userOpt
         .flatMap(User::getAddress)    // Flattens Optional<Address>
         .flatMap(Address::getZipCode); // Flattens Optional<String>
@@ -1836,7 +1836,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - `allOf()` returns `CompletableFuture<Void>`. When `.join()` is called and multiple stages fail, it throws `CompletionException` wrapping **only one** of the underlying exceptions (typically whichever completed first). The others are suppressed unless explicitly inspected.
   - To safely aggregate results and catch all errors:
-    ```java`
+    ```java
     List<CompletableFuture<Response>> futures = ...;
     CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
         .thenApply(v -> futures.stream()
@@ -1875,7 +1875,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - `ReentrantReadWriteLock` (RRWL) readers must acquire a shared lock by performing a CAS on the lock state. If writes are frequent or readers are numerous, this CAS causes contention and cache invalidation. Furthermore, readers can starve writers.
   - `StampedLock` introduces **Optimistic Reading**:
-    ```java`
+    ```java
     long stamp = lock.tryOptimisticRead();
     int curX = x, curY = y; // read fields into local variables
     if (!lock.validate(stamp)) { // checks if a write occurred in between
@@ -1973,7 +1973,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
     1. **Classes win over interfaces**: If a superclass defines a concrete method, it always overrides any interface default method.
     2. **Sub-interfaces win**: If interface `B extends A`, `B`'s default method wins over `A`'s.
     3. **Explicit disambiguation**: If neither applies, the implementing class must explicitly override the method and choose which default to call:
-       ```java`
+       ```java
        public void print() {
            A.super.print(); // or B.super.print(); or custom logic
        }
@@ -2108,7 +2108,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - `jlink` analyzes the application module's transitive dependency graph starting from the root modules (`--add-modules com.mycompany.app`). It traverses `requires` directives and copies **only the required JDK modules** (e.g., `java.base`, `java.logging`, `java.sql`) into a standalone binary image.
   - Optimized command:
-    ```bash`
+    ```bash
     jlink --module-path $JAVA_HOME/jmods:out \
           --add-modules com.mycompany.app \
           --strip-debug \
@@ -2129,7 +2129,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - Heap dump analysis of thousands of enterprise applications showed that 50%+ of live heap memory was consumed by `String` objects, and over 85% of those strings contained only Latin-1 characters (ASCII range 0-255), which only require 1 byte per character.
   - Java 8's `char[]` always allocated 2 bytes per char (16 bits) regardless of character content, wasting 50% of string heap memory.
   - Java 9 changed internal storage to:
-    ```java`
+    ```java
     private final byte[] value;
     private final byte coder; // 0 = LATIN1 (1 byte/char), 1 = UTF16 (2 bytes/char)
     ```
@@ -2186,7 +2186,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - Prior to Java 9, obtaining a process PID required hacky reflection on `UNIXProcess` or native JNI.
   - `ProcessHandle` provides a direct, cross-platform abstraction:
-    ```java`
+    ```java
     ProcessHandle current = ProcessHandle.current();
     long pid = current.pid();
     ProcessHandle.Info info = current.info();
@@ -2208,7 +2208,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - `Thread.getStackTrace()` and `Throwable.getStackTrace()` eagerly capture an entire snapshot of the current thread's call stack, allocating an array of `StackTraceElement` objects for every single frame on the stack (often 50-100+ frames in Spring/Hibernate). This produces severe GC heap allocation and CPU traversal costs.
   - `StackWalker` (JEP 259) provides **lazy, stream-based stack walking**:
-    ```java`
+    ```java
     StackWalker walker = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
     String callerClass = walker.walk(frames -> frames
         .skip(1)
@@ -2279,14 +2279,14 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** Monadic unwrapping, stream composition, code conciseness.
 - **Standout Technical Answer:**
   - In Java 8, flattening a `Stream<Optional<T>>` required either:
-    ```java`
+    ```java
     // Java 8: Verbose, two-step filter + get
     stream.filter(Optional::isPresent).map(Optional::get)
     // Or flatMap with manual stream creation:
     stream.flatMap(o -> o.map(Stream::of).orElseGet(Stream::empty))
     ```
   - In Java 9, `Optional.stream()` returns a 1-element stream if present, or an empty stream if empty. This allows seamless flattening with `flatMap`:
-    ```java`
+    ```java
     // Java 9: Clean and idiomatic
     List<User> users = userIds.stream()
         .map(this::findById) // returns Optional<User>
@@ -2314,7 +2314,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - The legacy flags were fragmented and inconsistent across JVM subsystems. JEP 158 unified all JVM logging under `-Xlog`.
   - Modern production equivalent:
-    ```bash`
+    ```bash
     -Xlog:gc*,gc+phases=debug:file=/var/log/jvm/gc.log:time,uptime,pid:filecount=5,filesize=100M
     ```
   - Components:
@@ -2361,7 +2361,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - `var map = new HashMap<>();` combines two inference mechanisms: `var` infers from the right-hand expression, while `<>` infers generic type arguments from the left-hand side. Because neither side provides type arguments, the compiler defaults to `HashMap<Object, Object>`, silently stripping compile-time type safety.
   - *Type Drift Bug:* Consider:
-    ```java`
+    ```java
     var result = service.execute(); // Originally returns int
     process(result); // overloaded method process(int) and process(long)
     ```
@@ -2402,7 +2402,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - As soon as the Java heap expanded beyond 2 GB, the Linux kernel OOM Killer immediately terminated the container with `SIGKILL` (Exit 137) because it breached the Docker cgroup quota.
   - Java 10 (JEP 10) integrated container awareness: HotSpot reads `/sys/fs/cgroup/memory/memory.limit_in_bytes` (or cgroups v2 equivalent).
   - It sizes the heap relative to the container limit using modern flags:
-    ```bash`
+    ```bash
     -XX:MaxRAMPercentage=75.0 -XX:InitialRAMPercentage=50.0
     ```
 - **Follow-Up Trap Question & Winning Answer:**
@@ -2429,7 +2429,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - `BodyHandlers.ofString()` and `BodyHandlers.ofByteArray()` buffer the **entire response body in heap memory** before completing the future. Downloading a 10 GB file immediately triggers `OutOfMemoryError: Java heap space`.
   - `BodyHandlers.ofInputStream()` creates a reactive bridge:
-    ```java`
+    ```java
     HttpRequest request = HttpRequest.newBuilder(URI.create(url)).build();
     HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
     try (InputStream is = response.body();
@@ -2449,7 +2449,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - JEP 330 allows the `java` launcher to compile and execute a single source file in one step: `java Script.java arg1 arg2`.
   - *Internal Mechanics:* HotSpot invokes an in-memory instance of the Java compiler (`com.sun.tools.javac`). Bytecode is emitted directly into an isolated in-memory classloader; no `.class` files are ever written to the disk filesystem.
   - *Unix Shebang Support:*
-    ```bash`
+    ```bash
     #!/usr/bin/java --source 11
     public class CliScript {
         public static void main(String[] args) {
@@ -2470,7 +2470,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - This created massive JDK bloat and slowed down JDK release cycles because developers could not easily upgrade JAXB independently of the installed JRE.
   - In Java 9, these modules were deprecated and disabled by default. In Java 11 (JEP 320), they were **permanently removed** from the JDK.
   - *Remediation:* Explicitly declare standalone Jakarta/Glassfish dependencies in `pom.xml`:
-    ```xml`
+    ```xml
     <dependency>
         <groupId>jakarta.xml.bind</groupId>
         <artifactId>jakarta.xml.bind-api</artifactId>
@@ -2494,7 +2494,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - Java 11 open-sourced JFR into OpenJDK (JEP 328).
   - *Architectural Superiority:* Unlike traditional Java profilers that use safe-point polling or byte-code instrumentation (which introduce 15% to 30% performance overhead and observer-effect distortion), JFR is **baked directly into the C++ runtime of HotSpot**.
   - Events are recorded into thread-local lock-free circular ring buffers with **less than 1% CPU overhead**, making it safe to run permanently in 24/7 production workloads:
-    ```bash`
+    ```bash
     -XX:StartFlightRecording=disk=true,dumponexit=true,filename=recording.jfr,settings=profile
     ```
 - **Follow-Up Trap Question & Winning Answer:**
@@ -2560,7 +2560,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - To the Java language, an inner class and its enclosing outer class are part of the same logical entity and should share private access.
   - However, to the JVM, every classfile is an independent top-level entity (`Outer.class` and `Outer$Inner.class`). Before Java 11, the JVM strictly forbade any class from accessing private members of another classfile.
   - To work around this, `javac` silently generated synthetic package-private bridge methods:
-    ```java`
+    ```java
     static int access$000(Outer obj) { return obj.privateField; }
     ```
   - This bloated classfiles, confused debuggers, bypassed security encapsulation (any class in the same package could call `access$000`), and broke reflection (`Method.setAccessible(true)` was required).
@@ -2599,7 +2599,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** Charset handling, boilerplate reduction, memory pre-allocation.
 - **Standout Technical Answer:**
   - In Java 8, reading a text file into a string required:
-    ```java`
+    ```java
     String content = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
     ```
     This allocated a `byte[]` array first, and then allocated a second `char[]`/`byte[]` inside the resulting `String`.
@@ -2615,7 +2615,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - In Java 8, `list.toArray(new String[0])` created an empty dummy array solely to pass runtime type information to the generic method. If the list was non-empty, the JVM reflected on the component type and allocated a *second* array of size `list.size()`, discarding the zero-length array.
   - Java 11 introduced the overloaded default method:
-    ```java`
+    ```java
     default <T> T[] toArray(IntFunction<T[]> generator) {
         return toArray(generator.apply(0));
     }
@@ -2631,14 +2631,14 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** Functional programming aesthetics, method reference negation, eliminating verbose lambda wrappers.
 - **Standout Technical Answer:**
   - In Java 8, if you wanted to filter non-empty strings using a method reference, you couldn't negate `String::isEmpty` directly. You were forced to write:
-    ```java`
+    ```java
     // Java 8: Verbose lambda
     stream.filter(s -> !s.isEmpty())
     // Or complex method reference casting:
     stream.filter(((Predicate<String>) String::isEmpty).negate())
     ```
   - Java 11 introduced `Predicate.not()`:
-    ```java`
+    ```java
     // Java 11: Clean, declarative, and readable
     stream.filter(Predicate.not(String::isEmpty))
     ```
@@ -2732,7 +2732,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - Streams cannot be traversed twice. In Java 8, calculating both average and sum required either buffering the entire stream into a `List` (consuming massive heap RAM) or running two separate streams over the database source.
   - Java 12 introduced `Collectors.teeing(c1, c2, merger)`:
-    ```java`
+    ```java
     record Summary(double sum, double average) {}
 
     Summary summary = transactions.stream().collect(
@@ -2858,7 +2858,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
     2. Run a second `java -Xshare:dump` command to compile the archive.
     3. Run application with `-XX:SharedArchiveFile=app.jsa`.
   - Java 13 Dynamic CDS (JEP 350) streamlined this into **one single execution step**:
-    ```bash`
+    ```bash
     java -XX:ArchiveClassesAtExit=app.jsa -cp app.jar com.example.Main
     ```
   - When the application shuts down, HotSpot automatically writes all newly loaded application and framework classes into `app.jsa`. The resulting archive can be directly copied into production Docker containers for instant startup.
@@ -2906,7 +2906,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - Prior to sealed classes, an interface or class could be extended by an arbitrary number of unknown subclasses across different packages or JARs. As a result, any switch statement required a defensive `default:` branch to catch unforeseen subclasses.
   - Sealed classes restrict inheritance to an explicit, closed set:
-    ```java`
+    ```java
     public sealed interface PaymentMethod permits CreditCard, PayPal, Crypto {}
     public final class CreditCard implements PaymentMethod { ... }
     public final class PayPal implements PaymentMethod { ... }
@@ -2938,7 +2938,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** JEP 395 language specification, record normalization semantics, defense against mutation.
 - **Standout Technical Answer:**
   - A standard **Canonical Constructor** explicitly declares the parameter list matching the record header:
-    ```java`
+    ```java
     public record Order(String id, double amount) {
         public Order(String id, double amount) {
             if (amount < 0) throw new IllegalArgumentException();
@@ -2948,7 +2948,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
     }
     ```
   - A **Compact Constructor** completely omits the parameter list:
-    ```java`
+    ```java
     public record Order(String id, double amount) {
         public Order {
             if (amount < 0) throw new IllegalArgumentException();
@@ -3009,13 +3009,13 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** JEP 394, compile-time type narrowing, flow scoping rules.
 - **Standout Technical Answer:**
   - In legacy Java, testing and casting were separate operations:
-    ```java`
+    ```java
     if (obj instanceof String) {
         String s = (String) obj; // Redundant boilerplate and cast hazard
     }
     ```
   - Java 16 combines predicate evaluation and variable extraction:
-    ```java`
+    ```java
     if (obj instanceof String s) {
         System.out.println(s.toUpperCase()); // 's' is immediately available
     }
@@ -3072,7 +3072,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - HotSpot's C2 compiler attempts auto-vectorization via the "Superword" optimization. However, it is fragile: small code changes (a method call, branching condition, array index alignment issue, or loop boundary) cause C2 to silently abandon vectorization and fall back to slow scalar CPU instructions.
   - The **Vector API** (`jdk.incubator.vector`) provides an explicit, portable API to express vector computations directly in Java code:
-    ```java`
+    ```java
     var species = FloatVector.SPECIES_256;
     for (int i = 0; i < a.length; i += species.length()) {
         var va = FloatVector.fromArray(species, a, i);
@@ -3128,7 +3128,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - Java 9 introduced static serialization filters (JEP 290), but they were global and could not adapt to different application contexts (e.g., RMI vs Web vs Kafka).
   - Java 17 (JEP 415) introduced a **JVM-wide filter factory**:
-    ```java`
+    ```java
     BinaryOperator<ObjectInputFilter> factory = ...;
     ObjectInputFilter.Config.setSerialFilterFactory(factory);
     ```
@@ -3160,7 +3160,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
     - Splits generators into categories: `SplittableGenerator`, `JumpableGenerator`, `LeapableGenerator`, and `ArbitrarilyJumpableGenerator`.
     - Adds state-of-the-art LXM algorithms (e.g., `L32X64MixRandom`, `L64X128MixRandom`) with periods up to $2^{128}$, superior statistical quality, and minimal CPU overhead.
   - *Factory Usage:*
-    ```java`
+    ```java
     RandomGenerator rng = RandomGeneratorFactory.of("L64X256MixRandom").create();
     ```
 - **Follow-Up Trap Question & Winning Answer:**
@@ -3214,7 +3214,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - `flatMap(Function<T, Stream<R>>)` has an inherent design penalty: for **every single input element**, the mapper function must instantiate and return a **new `Stream` object**.
   - If processing 1,000,000 events, `flatMap` creates 1,000,000 temporary `Stream` and `Spliterator` instances on the heap, triggering heavy young-generation GC pauses.
   - `mapMulti(BiConsumer<T, Consumer<R>>)` uses an imperative push model:
-    ```java`
+    ```java
     orders.stream()
         .<Item>mapMulti((order, consumer) -> {
             for (Item item : order.getItems()) {
@@ -3235,7 +3235,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - When a Java microservice communicates with a local sidecar (e.g., Envoy, Istio, Redis, or local DB) on `localhost:8080`, it uses standard TCP loopback.
   - Even on loopback, TCP incurs TCP packet framing, TCP checksum validation, TCP flow control ACKs, and routing through the network stack.
   - Java 16 added native **Unix-Domain Socket Channels** (`SocketChannel.open(StandardProtocolFamily.UNIX)`):
-    ```java`
+    ```java
     var address = UnixDomainSocketAddress.of("/var/run/sidecar.sock");
     var channel = SocketChannel.open(address);
     ```
@@ -3268,7 +3268,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** JEP 408 CLI tool, out-of-the-box static HTTP serving, security boundaries and design scope.
 - **Standout Technical Answer:**
   - Java 18 introduced `jwebserver` (and programmatic `SimpleFileServer` API): an out-of-the-box, zero-configuration HTTP server to serve static files from a local directory:
-    ```bash`
+    ```bash
     jwebserver -p 8000 -d /var/www/static
     ```
   - *Design Scope & Limitations:*
@@ -3286,7 +3286,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - In legacy JavaDoc, `<pre>{@code ...}</pre>` was raw text: it could not be validated by `javac`, meaning code samples in documentation routinely became stale, failed to compile, or contained syntax errors over time.
   - Java 18's `@snippet` tag (JEP 413) transforms documentation snippets into first-class, verifiable artifacts:
-    ```java`
+    ```java
     /**
      * Parsing example:
      * {@snippet class="Snippets" region="parseOrder"}
@@ -3376,21 +3376,21 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** JEP 405, pattern destructuring, decomposing record components directly in `instanceof`.
 - **Standout Technical Answer:**
   - In Java 16, Type Patterns only matched the class and cast the object:
-    ```java`
+    ```java
     if (obj instanceof Point p) {
         int x = p.x(); // Still required manual extraction
         int y = p.y();
     }
     ```
   - Java 19 Record Patterns introduced **Deconstruction Patterns**:
-    ```java`
+    ```java
     if (obj instanceof Point(int x, int y)) {
         System.out.println(x + ", " + y); // Extracted and bound directly!
     }
     ```
   - The pattern verifies the type `Point`, tests for non-null, and automatically extracts and binds `x` and `y` directly into local variables in a single expression.
   - It also enables **Nested Record Destructuring**:
-    ```java`
+    ```java
     if (obj instanceof Rectangle(Point(int x1, int y1), Point(int x2, int y2))) { ... }
     ```
 - **Follow-Up Trap Question & Winning Answer:**
@@ -3402,12 +3402,12 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** JEP 427 syntax evolution, resolving grammatical ambiguity between boolean expressions and pattern guards.
 - **Standout Technical Answer:**
   - In Java 17 and 18 previews (JEP 406), guards used `&&`:
-    ```java`
+    ```java
     case String s && s.length() > 5 -> ...
     ```
   - *The Grammatical Ambiguity:* As pattern matching expanded to record patterns and boolean combinations (e.g., `case Point(int x, int y) && (x > 0)`), the parser encountered severe ambiguity between logical AND expressions inside expressions versus top-level pattern guard separators.
   - Java 19 resolved this cleanly by introducing the contextual keyword **`when`** for pattern guards:
-    ```java`
+    ```java
     case String s when s.length() > 5 -> ...
     ```
   - `when` unambiguously separates the structural pattern from the boolean condition.
@@ -3433,7 +3433,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - With `CompletableFuture` or unbounded `ExecutorService`, if task A spawns subtasks B and C, and B throws an exception, subtask C continues running indefinitely in the background as an "orphan thread", wasting CPU, database connections, and memory.
   - Java 19 introduced **Structured Concurrency** (`StructuredTaskScope`):
-    ```java`
+    ```java
     try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
         Future<User> user = scope.fork(() -> fetchUser(id));
         Future<Order> order = scope.fork(() -> fetchOrder(id));
@@ -3470,7 +3470,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
     2. **Inheritance Overhead**: `InheritableThreadLocal` copies all values from parent to child threads. Creating 10,000 child virtual threads duplicates maps 10,000 times!
     3. **Mutability & Security Leaks**: Any code can call `threadLocal.set(newValue)` anywhere in the call stack, leading to hard-to-trace bugs and data leaking across reused threads.
   - Java 20 introduced **Scoped Values** (`ScopedValue<T>`):
-    ```java`
+    ```java
     public final static ScopedValue<User> CURRENT_USER = ScopedValue.newInstance();
 
     ScopedValue.where(CURRENT_USER, user).run(() -> {
@@ -3490,17 +3490,17 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** JEP 432 syntax refinement, generic argument inference in patterns, loop destructuring preview.
 - **Standout Technical Answer:**
   - In Java 19, record pattern matching required explicitly stating generic types:
-    ```java`
+    ```java
     // Java 19
     if (obj instanceof Box<String>(String s)) { ... }
     ```
   - Java 20 added **Generic Record Pattern Type Inference**:
-    ```java`
+    ```java
     // Java 20: Compiler infers type argument automatically!
     if (obj instanceof Box(var s)) { ... }
     ```
   - Java 20 also previewed **Record Patterns in Enhanced For-Loops**:
-    ```java`
+    ```java
     List<Point> points = ...;
     for (Point(int x, int y) : points) {
         System.out.println(x + ", " + y); // Deconstructed directly in the loop header!
@@ -3517,7 +3517,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - In traditional switch statements, switching on an enum requires unqualified constant names (`case RED:`).
   - When pattern matching was introduced to switch, developers switching over a combination of types and enums had issues when combining generic sealed hierarchies with enums.
   - Java 20 allowed **qualified enum constants** inside pattern switches when switching on interfaces implemented by enums:
-    ```java`
+    ```java
     sealed interface Status permits OpStatus, CustomStatus {}
     enum OpStatus implements Status { ACTIVE, INACTIVE }
 
@@ -3624,13 +3624,13 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** Production diagnostics, `-Djdk.tracePinnedThreads`, JDK Flight Recorder `jdk.VirtualThreadPinned` event.
 - **Standout Technical Answer:**
   - *Method 1: System Property (Development/Staging):*
-    ```bash`
+    ```bash
     - Djdk.tracePinnedThreads=full
     ```
     Whenever a virtual thread blocks while pinned, HotSpot prints a complete stack trace to standard error, highlighting the exact `synchronized` method and the blocking call site. (Use `=short` to print only the top frame).
   - *Method 2: JDK Flight Recorder (Production Low-Overhead):*
     - In production, printing stack traces to `stderr` causes severe I/O stalls. Instead, enable the JFR event **`jdk.VirtualThreadPinned`**:
-    ```bash`
+    ```bash
     - XX:StartFlightRecording=settings=profile,filename=pinning.jfr
     ```
     - JFR records the event with carrier thread ID, duration, and stack trace with &lt;1% overhead. In JDK Mission Control (JMC), filter on "Virtual Thread Pinned" events lasting >20ms to immediately pinpoint blocking monitors.
@@ -3696,7 +3696,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - *AutoCloseable Lifecycle in Java 21:*
     - In Java 19+, `ExecutorService` implements `AutoCloseable`.
     - Wrapping it in try-with-resources:
-      ```java`
+      ```java
       try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
           executor.submit(task1);
           executor.submit(task2);
@@ -3771,7 +3771,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - Traditional `jstack <pid>` or `kill -3` dumps only **Platform/Carrier Threads** by default! If it attempted to format 500,000 virtual thread stack traces into a single text output, it would generate a 2 GB text file, pausing the JVM for minutes and crashing log aggregators.
   - Java 21 introduced **`jcmd <pid> Thread.dump_to_file`**:
-    ```bash`
+    ```bash
     jcmd `<pid>` Thread.dump_to_file -format=json /var/log/threads.json
     ```
   - *Key Advantages:*
@@ -3820,7 +3820,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - *Modern Java 21 Refactoring:*
     - Use a **Virtual Thread per task** for execution.
     - Use a **`Semaphore`** strictly for rate limiting:
-      ```java`
+      ```java
       private final Semaphore rateLimiter = new Semaphore(50);
 
       public void callExternalApi() {
@@ -3920,7 +3920,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - Historically, `switch (obj)` tested `obj.getClass()` under the hood, making an NPE unavoidable if `obj == null`.
   - In Java 21 LTS (JEP 441), `null` is now a first-class citizen inside switch:
-    ```java`
+    ```java
     String result = switch (obj) {
         case null -> "It's null!";
         case String s -> "String of length " + s.length();
@@ -3929,7 +3929,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
     };
     ```
   - You can also combine null with default:
-    ```java`
+    ```java
     case null, default -> "Invalid or missing input";
     ```
   - *Backward Compatibility Rule:* If a switch expression does **not** declare an explicit `case null` branch, the switch will still throw `NullPointerException` if a null is passed, preserving historical safety.
@@ -3939,7 +3939,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 
 ### Q162: Guarded Patterns (`when`) & Dominance Checking in Java 21
 - **Exact Scenario & Question:**In Java 21 switch pattern matching, what is**Pattern Dominance**, and why does the following fail to compile?
-  ```java`
+  ```java
   switch (obj) {
       case String s -> handleString(s);
       case String s when s.length() > 5 -> handleLongString(s);
@@ -3954,7 +3954,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
     - Because the first branch dominates the second, the second branch can never physically execute.
   - The Java 21 compiler flags this with an immediate compilation error: `this case label is dominated by a preceding case label`.
   - *Fix:* Specific guarded patterns must always be placed **before** unguarded general patterns:
-    ```java`
+    ```java
     switch (obj) {
         case String s when s.length() > 5 -> handleLongString(s);
         case String s -> handleString(s);
@@ -3970,7 +3970,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Standout Technical Answer:**
   - When switching over a sealed type, the compiler queries the sealed class metadata (`permits Circle, Square`).
   - If the switch expression contains:
-    ```java`
+    ```java
     double area = switch (shape) {
         case Circle c -> Math.PI * c.radius() * c.radius();
         case Square s -> s.side() * s.side();
@@ -3989,7 +3989,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - `MatchException` is thrown at runtime by the JVM in two specific scenarios:
     1. **Binary Incompatibility Drift**: A sealed interface or enum was compiled with 2 subclasses. At runtime, an updated dependency JAR containing a 3rd subclass is loaded without recompiling the switch. When the 3rd subclass arrives at the switch, no branch matches, throwing `MatchException`.
     2. **Exception in Record Accessor during Destructuring**: When evaluating a record pattern:
-       ```java`
+       ```java
        if (obj instanceof Order(String id, double amount)) { ... }
        ```
        The JVM invokes the record component accessor `amount()`. If the accessor method throws an unexpected exception (e.g., `ArithmeticException` or `NullPointerException`), the JVM wraps it in a `MatchException` and propagates it.
@@ -4002,14 +4002,14 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** JEP 440 final specification, type inference in pattern decomposition, component matching.
 - **Standout Technical Answer:**
   - In Java 16, records reduced class definition boilerplate; Java 21 Record Patterns reduce record *consumption* boilerplate:
-    ```java`
+    ```java
     // Java 21: Destructuring directly in pattern matching
     if (response instanceof ApiResponse(int statusCode, String payload)) {
         if (statusCode == 200) process(payload);
     }
     ```
   - Instead of typing explicit types for every component, Java 21 allows using `var` for inferred component bindings:
-    ```java`
+    ```java
     if (response instanceof ApiResponse(var code, var body)) { ... }
     ```
   - The compiler infers `code` as `int` and `body` as `String`, providing complete static type safety with zero manual getter invocations.
@@ -4022,14 +4022,14 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** Deep pattern matching, algebraic data types, eliminating null checks across nested graphs.
 - **Standout Technical Answer:**
   - Consider nested records:
-    ```java`
+    ```java
     record Point(int x, int y) {}
     record Box(Point topLeft, Point bottomRight) {}
     record Window(Box frame, String title) {}
     ```
   - In Java 8, safely extracting `topLeft.x` required 4 lines of null-checks and getter calls.
   - In Java 21, deep nested destructuring handles type checking, non-null validation, and extraction in a single step:
-    ```java`
+    ```java
     if (obj instanceof Window(Box(Point(int x1, int y1), Point(int x2, int y2)), String title)) {
         System.out.printf("Window '%s' width: %d%n", title, (x2 - x1));
     }
@@ -4147,7 +4147,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** Production GC tuning for Java 21 LTS, sizing parameters.
 - **Standout Technical Answer:**
   - Production startup configuration:
-    ```bash`
+    ```bash
     java -XX:+UseZGC \
          -XX:+ZGenerational \
          -Xms32g -Xmx32g \
@@ -4171,7 +4171,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - Traditional public-key key exchange protocols (Diffie-Hellman, ECDH) rely on mathematical hardness assumptions (discrete logarithms, integer factorization) that will be trivially broken by quantum computers running Shor's algorithm.
   - Modern Post-Quantum Cryptography standards (NIST standards like ML-KEM / Kyber) do not support traditional key agreement; they use **Key Encapsulation Mechanisms (KEM)**.
   - Java 21 introduced standard **`javax.crypto.KEM`** API:
-    ```java`
+    ```java
     KEM kem = KEM.getInstance("DHKEM");
     KEM.Encapsulator enc = kem.newEncapsulator(publicKey);
     KEM.Encapsulated encapsulated = enc.encapsulate();
@@ -4207,7 +4207,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
       `WARNING: A {Java,JVM TI} agent has been loaded dynamically...`
     - In future Java versions, dynamic loading will be disabled by default.
   - *Proper Production Best Practice:* Load agents statically at JVM startup via the command line:
-    ```bash`
+    ```bash
     java -javaagent:apm-agent.jar -jar app.jar
     ```
 - **Follow-Up Trap Question & Winning Answer:**
@@ -4219,7 +4219,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** JEP 430 preview syntax, string interpolation safety, template processors (`STR`, `FMT`, `RAW`).
 - **Standout Technical Answer:**
   - Previewed in Java 21, String Templates combined literal text with embedded expressions using `\{expression}`:
-    ```java`
+    ```java
     String name = "Alice";
     String greeting = STR."Hello \{name}!";
     ```
@@ -4227,7 +4227,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - *Security Architecture:*
     - The compiler compiles the template into a `StringTemplate` object holding the fragments and expression values separately.
     - Domain processors (like a custom `SQL` processor) can inspect the parameters *before* constructing the final output:
-      ```java`
+      ```java
       PreparedStatement ps = DB."SELECT * FROM users WHERE name = \{name}";
       ```
     - The `DB` processor automatically binds `\{name}` as a JDBC query parameter `?`, completely preventing SQL injection at compile-time!
@@ -4240,7 +4240,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** JEP 443 preview, code cleanliness, compiler unused variable warnings.
 - **Standout Technical Answer:**
   - In Java 8–20, when a variable was syntactically required but intentionally unused, developers wrote dummy names like `ignored` or `e`:
-    ```java`
+    ```java
     catch (NumberFormatException ignored) { ... }
     ```
   - Java 21 introduced **Unnamed Variables and Patterns (`_`)** as a preview:
@@ -4257,7 +4257,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **What the Interviewer Evaluates:** Java on-ramp evolution, eliminating `public static void main(String[] args)` ceremony.
 - **Standout Technical Answer:**
   - To write "Hello World" in Java 1.0–20, beginners had to understand classes, `public`, `static`, `void`, and `String[] args`:
-    ```java`
+    ```java
     public class HelloWorld {
         public static void main(String[] args) {
             System.out.println("Hello, World!");
@@ -4265,7 +4265,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
     }
     ```
   - Java 21 previewed **Unnamed Classes and Instance Main Methods**:
-    ```java`
+    ```java
     void main() {
         System.out.println("Hello, World!");
     }
@@ -4297,7 +4297,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - **The JNI Problem:** Traditional JNI required developers to write fragile C glue code, compile platform-specific shared libraries (`.so`/`.dll`), run `javah`, and risk uncatchable JVM crashes (segmentation faults) whenever raw pointers became corrupted. Crossing the JNI boundary also prevented JIT inlining and imposed high overhead.
   - **The FFM API Architecture (Java 22 JEP 454):**
     - **`Linker` & `SymbolLookup`:** Interacts with native libraries directly from pure Java code without a single line of C:
-      ```java`
+      ```java
       Linker linker = Linker.nativeLinker();
       SymbolLookup stdlib = linker.defaultLookup();
       MemorySegment strlenAddress = stdlib.find("strlen").orElseThrow();
@@ -4307,7 +4307,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
       );
       ```
     - **`MemorySegment` & `Arena`:** Manages contiguous off-heap memory regions safely:
-      ```java`
+      ```java
       try (Arena arena = Arena.ofConfined()) {
           MemorySegment nativeString = arena.allocateFrom("Antigravity Engine");
           long len = (long) strlen.invoke(nativeString);
@@ -4328,7 +4328,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - In earlier Java releases, developers were forced to name variables even when their values were completely ignored. This produced compiler warnings (unused variable), linting suppressions, and confusing names like `ignored`, `unused`, or `e1`.
   - Java 22 finalized JEP 456, designating a single underscore `_` as an unnamed variable or unnamed pattern:
     1. **Catch Blocks (Suppress Unused Exceptions):**
-       ```java`
+       ```java
        try {
            int value = Integer.parseInt(input);
        } catch (NumberFormatException _) {
@@ -4336,17 +4336,17 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
        }
        ```
     1. **Try-With-Resources (Side-Effect Closables):**
-       ```java`
+       ```java
        try (var _ = ScopedContext.acquire()) {
            executeTransaction();
        }
        ```
     1. **Lambdas (Unused Parameters):**
-       ```java`
+       ```java
        map.computeIfAbsent(cacheKey, _ -> loadFromDatabase(cacheKey));
        ```
     1. **Record Patterns (Ignoring Components):**
-       ```java`
+       ```java
        if (response instanceof HttpResponse(int statusCode, _, _)) {
            if (statusCode == 200) System.out.println("Success!");
        }
@@ -4364,7 +4364,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - **The Pre-Java 22 Limitation:** In Java 11–21, running `java App.java` worked only if the entire application was contained in a single source file. If `App.java` referenced `Helper.java` in the same directory, the JVM threw `NoClassDefFoundError` unless `javac` was explicitly invoked or a build tool (Maven/Gradle) packaged them into JARs.
   - **Java 22 Multi-File Execution (JEP 458):**
     - You can directly execute an application spanning multiple source files:
-      ```bash`
+      ```bash
       java src/com/app/Main.java
       ```
     - **Resolution Mechanics:** When `Main.java` references an uncompiled class `com.app.util.Helper`, the launcher searches the source tree for a matching file (`src/com/app/util/Helper.java`), compiles it in-memory, loads it, and links it dynamically.
@@ -4382,7 +4382,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - **The Core Problem:** The terminal stage of streams was always extensible via `Stream.collect(Collector)`. However, intermediate operations were hardcoded into the `Stream` interface. Writing custom intermediate transformations—like fixed chunking, sliding windows, deduplication, or concurrency—required cumbersome external libraries or writing entire custom `Spliterator` implementations.
   - **The Gatherer Solution:** `Stream.gather(Gatherer<T, A, R>)` introduces an extensible intermediate transformation pipeline.
   - **Standard Built-In Gatherers:**
-    ```java`
+    ```java
     // 1. Fixed windowing (chunking elements into batches of N)
     List<List<Integer>> chunks = Stream.of(1, 2, 3, 4, 5)
         .gather(Gatherers.windowFixed(2))
@@ -4411,7 +4411,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - **The Unstructured Concurrency Flaw:** With `CompletableFuture.supplyAsync()` or thread pools, if Task A fails, Task B continues running in the background unaware. If the caller times out, background threads remain orphaned, burning database connections and CPU cycles.
   - **Structured Concurrency Mechanics:**
     - Tasks are bound to a strict lexical syntactic block using `StructuredTaskScope`:
-      ```java`
+      ```java
       Response fetchDashboard(String userId) throws InterruptedException, ExecutionException {
           try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
               Supplier<UserProfile> userTask = scope.fork(() -> userService.getProfile(userId));
@@ -4443,7 +4443,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
     3. **Heap Proliferation:** When using `InheritableThreadLocal`, child threads allocate new copies of the parent's map. Creating 1,000,000 virtual threads causes massive heap allocation and GC pressure.
   - **The `ScopedValue` Solution (Java 22 JEP 464):**
     - Scoped Values are **immutable**, **stack-bounded**, and safely shared between virtual threads:
-      ```java`
+      ```java
       public static final ScopedValue<SecurityContext> CONTEXT = ScopedValue.newInstance();
 
       // Bound to a single execution block
@@ -4478,10 +4478,10 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
 - **Exact Scenario & Question:** What problem with traditional JavaDoc does Java 23 solve with JEP 467 (Markdown Documentation Comments), and what is the syntax?
 - **What the Interviewer Evaluates:** Documentation tooling evolution, developer productivity, and syntax changes in Java 23.
 - **Standout Technical Answer:**
-  - **The Problem:** Traditional JavaDoc comments used `/** ... */` syntax mixed with raw HTML (<p>, <ul>, <li>, <code>, <pre>) and clunky inline tags (`{@code ...}`, `{@link ...}`). This made raw Java source code difficult to read and maintain inside modern IDEs.**
+  - **The Problem:** Traditional JavaDoc comments used `/** ... */` syntax mixed with raw HTML (`<p>`, `<ul>`, `<li>`, `<code>`, `<pre>`) and clunky inline tags (`{@code ...}`, `{@link ...}`). This made raw Java source code difficult to read and maintain inside modern IDEs.**
   - **The Java 23 Markdown Solution (JEP 467):**
     - Java 23 introduces the triple-slash `///` syntax, allowing standard GitHub-Flavored Markdown directly in doc comments:
-      ```java`
+      ```java
       /// Calculates the compound interest for an account.
       ///
       /// ### Example Usage:
@@ -4532,7 +4532,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
     - A standard, official JVM API bundled directly inside the JDK.
     - Guarantees immediate zero-day support for every new bytecode instruction and class file format version on the day the JDK ships.
     - Built using modern Java paradigms: immutable models, pattern matching, value-oriented class hierarchy (`ClassModel`, `MethodModel`, `CodeModel`):
-      ```java`
+      ```java
       ClassModel cm = ClassFile.of().parse(bytes);
       for (ClassElement ce : cm) {
           if (ce instanceof MethodModel mm) {
@@ -4553,7 +4553,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - **The Problem:** Developers writing modern Java frequently need dozens of import statements for standard utilities (`java.util.List`, `java.util.Map`, `java.util.stream.Stream`, `java.io.IOException`, `java.nio.file.Path`).
   - **The Java 23 Solution (JEP 476 Preview):**
     - Allows importing **all public packages exported by an entire module** with a single concise statement:
-      ```java`
+      ```java
       import module java.base;
 
       public class ModernApp {
@@ -4618,7 +4618,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - **The Memory Wall Problem:**In standard Java, every object has**identity** (state mutability, synchronization monitor, `==` reference comparison). An array of 1,000,000 `Point(x, y)` objects is stored as an array of 1,000,000 64-bit pointer references scattered across the heap. Accessing them causes continuous CPU cache misses and pointer dereferences.
   - **The Project Valhalla Solution (`value class`):**
     - Developers declare classes without identity:
-      ```java`
+      ```java
       public value class Point {
           public int x;
           public int y;
@@ -4647,7 +4647,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
     - Java 8 bundled Java EE packages (`java.xml.bind` / JAXB, `javax.activation`, `javax.annotation`) directly inside `rt.jar`.
     - Java 9 deprecated them; Java 11 **permanently removed** them from the JDK distribution.
     - *Fix:* Explicitly add standard standalone dependencies in `pom.xml` / `build.gradle`:
-      ```xml`
+      ```xml
       <dependency>
           <groupId>jakarta.xml.bind</groupId>
           <artifactId>jakarta.xml.bind-api</artifactId>
@@ -4680,7 +4680,7 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
   - **Remediation Strategy:**
     1. **Primary Fix (Recommended):** Upgrade frameworks and libraries to versions designed for Java 17+ (e.g., Spring Framework 5.3+/6.x, Jackson 2.13+, Lombok 1.18.22+).
     2. **Emergency Hotfix (No Code Changes):** Explicitly open specific internal packages to the unnamed module via JVM startup arguments:
-       ```bash`
+       ```bash
        --add-opens java.base/java.lang=ALL-UNNAMED
        --add-opens java.base/java.util=ALL-UNNAMED
        ```
@@ -4701,12 +4701,12 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
     - If 16 concurrent virtual threads enter `synchronized` blocks and block on slow database calls, **all 16 carrier threads become pinned**. The entire `ForkJoinPool` is starved, freezing hundreds of thousands of waiting virtual threads and causing latency to spike catastrophically.
   - **Diagnostic & Resolution Protocol:**
     1. **Detect Pinning in Canary Environments:**
-       ```bash`
+       ```bash
        - Djdk.tracePinnedThreads=full
        ```
        This outputs stack traces identifying the exact `synchronized` method causing pinning.
     1. **Remediation:** Replace legacy `synchronized` blocks inside blocking critical paths with `java.util.concurrent.locks.ReentrantLock`:
-       ```java`
+       ```java
        // OLD: Causes carrier pinning
        synchronized(lock) {
            socket.read();
@@ -4738,11 +4738,11 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
     - In future releases, dynamic agent loading is **disabled by default**, causing dynamic attach calls to fail with an exception.
   - **Production Remediation:**
     - SRE and DevOps teams must shift from dynamic attachment to **static agent loading at JVM launch** via the command line in Docker entrypoints:
-      ```bash`
+      ```bash
       java -javaagent:/opt/agents/datadog-agent.jar -jar app.jar
       ```
     - For tools that genuinely require dynamic attach (e.g., local debuggers or profilers), explicitly opt-in using the JVM flag:
-      ```bash`
+      ```bash
       - XX:+EnableDynamicAgentLoading
       ```
 - **Follow-Up Trap Question & Winning Answer:**
@@ -4763,13 +4763,13 @@ java --add-opens java.base/java.lang=ALL-UNNAMED \
     - When the legacy Windows application read historical files encoded in `windows-1252` using Java 21's default UTF-8, multi-byte sequence mismatches corrupted extended ASCII characters into replacement characters (``).
   - **Remediation Strategy:**
     1. **Best Practice (Code-Level):** Always specify character encodings explicitly in all I/O calls:
-       ```java`
+       ```java
        // Never use default charset
        Files.readString(path, StandardCharsets.ISO_8859_1);
        new OutputStreamWriter(out, StandardCharsets.UTF_8);
        ```
     1. **Temporary Migration Hotfix:** Force the JVM to emulate legacy platform encoding behavior:
-       ```bash`
+       ```bash
        - Dfile.encoding=COMPAT
        ```
 - **Follow-Up Trap Question & Winning Answer:**

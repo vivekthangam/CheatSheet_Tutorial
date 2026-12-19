@@ -93,7 +93,7 @@ Here is your phase-by-phase roadmap from scratch to advanced.
 ### 🛠️ Quick Start Guide for You
 Since you have a **Grand i10 Nios**and a**34-inch curved monitor**, you clearly value efficiency and a good setup. I recommend starting with this CLI command to see the magic:
 
-```bash`
+```bash
 # Run a quick Nginx server to test your installation
 docker run -d -p 8080:80 --name my-web nginx
 ```
@@ -240,7 +240,7 @@ This is the most common point of confusion.
     * If the user runs `docker run my-image script.py`, the `CMD` is replaced, so it runs `python script.py`.
 
 ### **Complete Dockerfile Example**
-```dockerfile`
+```dockerfile
 # 1. Base Image
 FROM node:18-alpine
 
@@ -303,7 +303,7 @@ Compose is a tool for defining and running multi-container Docker applications.
 * **Compose V2 (The New Way):** You no longer need to specify a `version` tag at the top! Docker now automatically detects the latest features.
 
 ### **The Syntax (`docker-compose.yml`)**
-```yaml`
+```yaml
 services:
   web:
     build: .             # Look for Dockerfile in current folder
@@ -515,7 +515,7 @@ To make this clear for a newbie, let's compare a **"Bad" Dockerfile**(slow, heav
 ## ❌ The "Bad" Dockerfile
 * What a newbie usually writes first.*
 
-```dockerfile`
+```dockerfile
 FROM node:18                # Problem: Too heavy (includes full OS tools)
 COPY . /                    # Problem: No WORKDIR; copies files to root /
 RUN npm install             # Problem: Runs as Root (Security risk)
@@ -533,7 +533,7 @@ CMD ["node", "app.js"]      # Problem: No signal handling
 ## ✅ The "Good" Dockerfile
 * What a professional writes for production.*
 
-```dockerfile`
+```dockerfile
 # 1. Use a slim base image
 FROM node:18-alpine 
 
@@ -579,7 +579,7 @@ CMD ["app.js"]
 * **Purpose:** Self-healing.
 * **Problem it solves:** Sometimes a container is "Running" but the app inside is "Frozen" (Zombie state).
 * **Real World:**
-    ```dockerfile`
+    ```dockerfile
     HEALTHCHECK --interval=30s --timeout=3s \
       CMD curl -f http://localhost:3000/health || exit 1
     ```
@@ -656,13 +656,13 @@ To give a newbie a "Master Manual," we will break down every single Dockerfile i
 ### **RUN**
 * **Purpose:** Building the environment (Installing software).
 * **Junior:**
-```dockerfile`
+```dockerfile
     RUN apt-get update
     RUN apt-get install -y git
     ```
     (Creates two layers, increasing image size).
 * **Senior:**
-```dockerfile`
+```dockerfile
     RUN apt-get update && apt-get install -y \
         git \
         curl && \
@@ -697,7 +697,7 @@ To give a newbie a "Master Manual," we will break down every single Dockerfile i
 ### **ENTRYPOINT vs. CMD**
 * **Purpose:** What happens when you double-click the container?
 * **The Pro Combo:**
-```dockerfile`
+```dockerfile
     ENTRYPOINT ["python"]
     CMD ["main.py"]
     ```
@@ -798,12 +798,12 @@ To create a high-level guide for a newbie, you should present these as the **"Bu
 * **Purpose:** Executes commands to install software.
 * **Features:** Each `RUN` creates a new layer in the image.
 * **Bad Example:**
-```dockerfile`
+```dockerfile
     RUN apt-get update
     RUN apt-get install -y git
     ``` (Two layers = bigger image).`
 * **Good Example:**
-```dockerfile`
+```dockerfile
     RUN apt-get update && apt-get install -y git && rm -rf /var/lib/apt/lists/*
     ``` (One layer + cleanup = slim image).`
 * **Real World:** This is where you "bake" the dependencies into the image so they are ready to use.
@@ -921,7 +921,7 @@ Compose is a tool that lets you define and run multi-container apps (Frontend + 
 * **The Problem it Solves:** Running 5 different `docker run` commands with 20 arguments each is a nightmare for a newbie.
 
 ### **The "Bad" Compose File**
-```yaml`
+```yaml
 services:
   web:
     image: my-app
@@ -936,7 +936,7 @@ services:
 ```
 
 ### **The "Good" Compose File (Professional)**
-```yaml`
+```yaml
 services:
   app:
     build: .                 # Automatically builds the Dockerfile
@@ -977,7 +977,7 @@ networks:
 ### **Volumes in Compose**
 * **Purpose:** Mapping local code for "Live Reload."
 * **The Secret:** You can mount your local folder into the container:
-    ```yaml`
+    ```yaml
     volumes:
       - .:/usr/src/app
     ```
@@ -1026,7 +1026,7 @@ There are three main types of storage in Docker. Here is the breakdown of each.
     * Easily backed up.
     * Faster than Bind Mounts on Mac and Windows.
 * **How to use:**
-    ```bash`
+    ```bash
     # Create a volume
     docker volume create my_db_data
     # Use it in a container
@@ -1044,7 +1044,7 @@ There are three main types of storage in Docker. Here is the breakdown of each.
     * "Live Reload": Change a file in VS Code, and the container sees it instantly.
     * Highly dependent on your host's file system (can be slow on some OS).
 * **How to use:**
-    ```bash`
+    ```bash
     # $(pwd) means "Current Working Directory"
     docker run -d -v $(pwd):/app node:alpine
     ```
@@ -1060,7 +1060,7 @@ There are three main types of storage in Docker. Here is the breakdown of each.
     * Extremely fast (RAM speed).
     * Secure (nothing is ever saved to disk).
 * **How to use:**
-    ```bash`
+    ```bash
     docker run -d --tmpfs /app/secrets my-secure-app
     ```
 
@@ -1080,7 +1080,7 @@ There are three main types of storage in Docker. Here is the breakdown of each.
 ## 🐙 How to use them in Docker Compose
 Since most newbies will use Compose, show them this syntax. It’s much cleaner than long CLI commands.
 
-```yaml`
+```yaml
 services:
   web:
     image: nginx
@@ -1124,7 +1124,7 @@ Here is the step-by-step creation of a project using **Dockerfile**, **Volumes**
 ## 🏗️ Step 1: Create the Project Structure
 First, have the newbie create a clean folder. This is the "Context."
 
-```text`
+```text
 my-fintech-app/
 ├── app.py             # The Python Code
 ├── requirements.txt   # Dependencies
@@ -1136,7 +1136,7 @@ my-fintech-app/
 ## 📄 Step 2: Create the Dockerfile (The Blueprint)
 This converts the code into an **Image**. We will use the "Good" practices we discussed.
 
-```dockerfile`
+```dockerfile
 # 1. Base Image (The Foundation)
 FROM python:3.11-slim
 
@@ -1166,7 +1166,7 @@ CMD ["python", "app.py"]
 ## 🐙 Step 3: Create the Docker Compose File (The Manager)
 This is where we define how the **App**, the **Database**, the **Network**, and the **Volumes** work together.
 
-```yaml`
+```yaml
 services:
   # --- SERVICE 1: THE DATABASE ---
   db:
@@ -1212,19 +1212,19 @@ networks:
 Explain to the newbie that they only need to remember **three main commands** to manage this entire setup:
 
 ### 1. Start Everything
-```bash`
+```bash
 docker compose up -d
 ```
 * **What happens:** Docker builds the image, creates the `backend-net` network, creates the `postgres_data` volume, and starts both containers.
 
 ### 2. Check the Status
-```bash`
+```bash
 docker compose ps
 ```
 * **What happens:** Shows if the containers are "Up" or if they crashed (Exit 1).
 
 ### 3. Stop and Clean Up
-```bash`
+```bash
 docker compose down -v
 ```
 * **What happens:** Stops containers and removes the network.
@@ -1250,7 +1250,7 @@ Before they run their first build, tell them to create a file named `.dockerigno
 **The Problem:** Without this, Docker copies the massive `node_modules` or `__pycache__` folders from your laptop into the image, making it huge and slow.
 
 **The Solution:**
-```text`
+```text
 # .dockerignore
 node_modules
 __pycache__
@@ -1282,13 +1282,13 @@ In Docker, we use **Bind Mounts**for local folders and**Named Volumes** for mana
 **The Problem it Solves:** Prevents the "Build-Run-Check-Repeat" cycle. You edit code in VS Code, and the container updates instantly.
 
 ### **How to use it in Docker CLI**
-```bash`
+```bash
 # -v [Absolute Path on Host]:[Path in Container]
 docker run -p 3000:3000 -v $(pwd):/app my-node-app
 ```
 
 ### **How to use it in Docker Compose**
-```yaml`
+```yaml
 services:
   web:
     build: .
@@ -1305,7 +1305,7 @@ services:
 **The Problem it Solves:** If you delete a container to update the app version, your database records (Remote/Production data) stay safe.
 
 ### **How to use it in Docker CLI**
-```bash`
+```bash
 # Create the "Remote" storage bucket first
 docker volume create pg_data
 
@@ -1316,7 +1316,7 @@ docker run -v pg_data:/var/lib/postgresql/data postgres
 ### **How to use it in Docker Compose**
 In Compose, you must **declare** the volume at the bottom of the file so Docker knows it is a managed entity.
 
-```yaml`
+```yaml
 services:
   db:
     image: postgres:15
@@ -1338,7 +1338,7 @@ Create a folder called `fintech-project`. Inside it, create `index.html`.
 ### **Step 2: The `docker-compose.yml`**
 Explain to the newbie that this file handles the "Wiring" for both types of storage.
 
-```yaml`
+```yaml
 services:
   frontend:
     image: nginx:alpine
@@ -1380,7 +1380,7 @@ When using local folders for a newbie, teach them the `:ro` (Read-Only) flag.
 
 **The Problem:** Sometimes a buggy container might accidentally delete files on your actual laptop!
 **The Solution:**
-```yaml`
+```yaml
 volumes:
   - ./src:/app/src:ro  # The container can SEE the code but cannot DELETE it.
 ```
@@ -1415,7 +1415,7 @@ Here are all the types of volumes/mounts available in Docker, ranked from most c
     * **Performance:** High performance because it uses the native Docker storage driver.
 * **How to use (CLI):** `docker run -v my_data:/var/lib/mysql mysql`
 * **How to use (Compose):**
-    ```yaml`
+    ```yaml
     services:
       db:
         volumes:
@@ -1436,7 +1436,7 @@ Here are all the types of volumes/mounts available in Docker, ranked from most c
     * **Bidirectional:** The container can also write files back to your computer (like logs or build artifacts).
 * **How to use (CLI):** `docker run -v $(pwd):/app node`
 * **How to use (Compose):**
-    ```yaml`
+    ```yaml
     services:
       web:
         volumes:
@@ -1454,7 +1454,7 @@ Here are all the types of volumes/mounts available in Docker, ranked from most c
     * **Deleted easily:** Usually disappears when the container is removed with the `-v` flag.
 * **How to use (CLI):** `docker run -v /var/lib/mysql mysql` (Note: No name before the colon).
 * **How to use (Compose):**
-    ```yaml`
+    ```yaml
     services:
       web:
         volumes:
@@ -1471,7 +1471,7 @@ Here are all the types of volumes/mounts available in Docker, ranked from most c
     * **Security:** Data is wiped instantly when the container stops.
 * **How to use (CLI):** `docker run --tmpfs /app/secrets my-app`
 * **How to use (Compose):**
-    ```yaml`
+    ```yaml
     services:
       app:
         tmpfs:
@@ -1523,7 +1523,7 @@ In the real world, you don't always store data on the same server where the cont
 * **Purpose:** Connects Docker to a shared network drive.
 * **Problem it solves:** You have 3 different servers running the same app, and they all need to read/write to the same "Shared Folder."
 * **How to use (Compose):**
-```yaml`
+```yaml
 volumes:
   nfs_data:
     driver: local
@@ -1603,7 +1603,7 @@ To finish your newbie manual, we will walk through a **step-by-step implementati
 **When to use:** 99% of development and single-server production.
 
 ### **How to do it (Docker Compose):**
-```yaml`
+```yaml
 services:
   database:
     image: postgres:15-alpine
@@ -1625,7 +1625,7 @@ volumes:
 **When to use:** When you have a "Cluster" and want every server to access the same PDF uploads or shared logs.
 
 ### **How to do it (Docker Compose):**
-```yaml`
+```yaml
 volumes:
   shared_nfs_data:
     driver: local
@@ -1648,7 +1648,7 @@ volumes:
 ### **How to do it (AWS Example using RexRay):**
 * Note: You must install the plugin first:* `docker plugin install rexray/ebs`
 
-```yaml`
+```yaml
 volumes:
   cloud_ebs_volume:
     driver: rexray/ebs
@@ -1667,7 +1667,7 @@ volumes:
 **When to use:** Coding and testing configuration files.
 
 ### **How to do it (Docker Compose):**
-```yaml`
+```yaml
 services:
   web:
     image: nginx
@@ -1696,7 +1696,7 @@ services:
 ## 🛠️ Complete "All-In-One" Example
 Show this to the newbie to show how they can mix and match drivers in one project:
 
-```yaml`
+```yaml
 services:
   app:
     image: my-fintech-api
@@ -1749,7 +1749,7 @@ Here are the 5 types of Docker networks, explained from "Beginner" to "Advanced.
     * **DNS Resolution:** (Only in custom bridges) You can call a container by its name (e.g., `http://api:8080`) instead of an IP.
 * **Real World:** Your "Fintech-API" and "Postgres-DB" sit on the same bridge. They talk to each other privately.
 * **How to Use:**
-    ```bash`
+    ```bash
     docker network create my-net
     docker run --network my-net --name db postgres
     ```
@@ -1765,7 +1765,7 @@ Here are the 5 types of Docker networks, explained from "Beginner" to "Advanced.
     * **No Port Mapping:** You don't need `-p 80:80`. If the app runs on 80 inside the container, it’s instantly on 80 on your PC.
 * **Real World:** Used for system monitoring tools or high-speed media streaming where every millisecond matters.
 * **How to Use:**
-    ```bash`
+    ```bash
     docker run --network host nginx
     ```
 
@@ -1779,7 +1779,7 @@ Here are the 5 types of Docker networks, explained from "Beginner" to "Advanced.
     * **Routing Mesh:** Docker handles the "traffic police" work of finding which server the container is on.
 * **Real World:**This is the backbone of**Docker Swarm**. It allows a Fintech app to scale across an entire data center.
 * **How to Use:**
-    ```bash`
+    ```bash
     docker network create --driver overlay my-global-net
     ```
 
@@ -1794,7 +1794,7 @@ Here are the 5 types of Docker networks, explained from "Beginner" to "Advanced.
     * **Only Loopback:** Only the container can talk to itself (`localhost`).
 * **Real World:** A "Secret Generator" tool that takes an input, spits out a hash, and closes—with zero risk of leaking data over the network.
 * **How to Use:**
-    ```bash`
+    ```bash
     docker run --network none alpine
     ```
 
@@ -1808,7 +1808,7 @@ Here are the 5 types of Docker networks, explained from "Beginner" to "Advanced.
     * **Visibility:** Your router sees the container as a separate device, just like a laptop or a printer.
 * **Real World:** Used when migrating old enterprise software into Docker without changing the network architecture.
 * **How to Use:**
-    ```bash`
+    ```bash
     docker network create -d macvlan --subnet=192.168.1.0/24 --gateway=192.168.1.1 -o parent=eth0 pub_net
     ```
 
@@ -1830,7 +1830,7 @@ Here are the 5 types of Docker networks, explained from "Beginner" to "Advanced.
 
 Show the newbie that **Custom Bridges** are the "Golden Standard" for Compose.
 
-```yaml`
+```yaml
 services:
   web:
     image: nginx
@@ -1882,7 +1882,7 @@ For a newbie, Docker networking can feel like magic. In the real world, it’s j
 * **Real World:** Your Fintech-API and Postgres-DB sit on the same bridge. They talk to each other privately, and only the API is "Exposed" to your laptop's browser.
 * **How to use (CLI):** `docker network create my-net`
 * **How to use (Compose):**
-    ```yaml`
+    ```yaml
     networks:
       my-net:
         driver: bridge
@@ -1948,7 +1948,7 @@ For a newbie, Docker networking can feel like magic. In the real world, it’s j
 
 Show the newbie how to "Segment" their network for security. This is a common Fintech practice.
 
-```yaml`
+```yaml
 services:
   # FRONTEND: Can see the user, but CANNOT see the database.
   frontend:
@@ -2040,7 +2040,7 @@ To complete your manual, let's look at the **"Decision Matrix."** A newbie needs
 
 Show the newbie how to swap drivers easily:
 
-```yaml`
+```yaml
 services:
   # Scenario A: Standard (Bridge)
   web-app:
@@ -2090,7 +2090,7 @@ For a newbie, think of them as **Input Parameters** for your infrastructure.
 **Purpose:** To set "Hardcoded Defaults" that stay with the image.
 * **Problem it Solves:** Your app needs to know it's running in "Production" mode by default.
 * **How to use:**
-```dockerfile`
+```dockerfile
 FROM node:18-alpine
 # Feature: Sets a persistent variable
 ENV APP_COLOR=blue
@@ -2108,7 +2108,7 @@ CMD ["node", "server.js"]
 **Purpose:** To change a setting *while* starting the container.
 * **Problem it Solves:** You have one image, but you want to run one container as "Blue" and another as "Red."
 * **How to use (`-e` flag):**
-```bash`
+```bash
 docker run -d -e APP_COLOR=red -p 3000:3000 my-app
 ```
 * **Feature:**This**overwrites** whatever was inside the Dockerfile.
@@ -2118,7 +2118,7 @@ docker run -d -e APP_COLOR=red -p 3000:3000 my-app
 ## 🐙 3. In Docker Compose (The Manager)
 **Purpose:** Centralized configuration for multiple services.
 * **How to use:**
-```yaml`
+```yaml
 services:
   webapp:
     image: my-fintech-api
@@ -2135,14 +2135,14 @@ services:
 **Problem it Solves:** You don't want to accidentally commit your database password to a public repository.
 
 ### **Step 1: Create a `.env` file**
-```text`
+```text
 # .env file
 DB_PASSWORD=super_secret_123
 API_KEY=fintech_key_xyz
 ```
 
 ### **Step 2: Reference it in Compose**
-```yaml`
+```yaml
 services:
   api:
     image: my-app
@@ -2195,7 +2195,7 @@ To complete the "Master Manual," here is the full list of the **4 Types of Envir
 * **Problem it Solves:** Your app needs to know it's a "Production" build by default, or it needs a default port number so it doesn't crash if the user forgets to set one.
 * **Feature:**These are**"Baked In."** Anyone who downloads your image will have these variables by default.
 * **How to Use:**
-```dockerfile`
+```dockerfile
 FROM alpine
 ENV APP_MODE=production
 ENV API_PORT=8080
@@ -2209,7 +2209,7 @@ ENV API_PORT=8080
 * **Problem it Solves:** You have one "Database" image, but you want to run a "Test DB" with one password and a "Prod DB" with another without rebuilding the image.
 * **Feature:** **Highest Priority.** This will overwrite any `ENV` set in the Dockerfile.
 * **How to Use:**
-```bash`
+```bash
 docker run -e APP_MODE=development -e DB_PASS=12345 my-app
 ```
 
@@ -2220,7 +2220,7 @@ docker run -e APP_MODE=development -e DB_PASS=12345 my-app
 * **Problem it Solves:** When you have a Frontend, Backend, and Redis, you need to tell the Backend exactly where the Redis is. Doing this in a single YAML file is much cleaner than a long CLI command.
 * **Feature:** Clean and readable. Great for "Wiring" services together.
 * **How to Use:**
-```yaml`
+```yaml
 services:
   api:
     image: my-fintech-api
@@ -2237,12 +2237,12 @@ services:
 * **Feature:** **Security.** It separates "Configuration" from "Infrastructure."
 * **How to Use:**
 1. Create a file named `.env`:
-   ```text`
+   ```text
    SECRET_KEY=ABC123XYZ
    DB_PASSWORD=admin_pass
    ```
 1. Reference it in your Compose file:
-   ```yaml`
+   ```yaml
    services:
      app:
        env_file:
@@ -2292,7 +2292,7 @@ In Docker, there are **5 distinct ways** to use environment variables, depending
 * **Problem Solved:** You want your app to always know it is in "Production" mode by default, or you want to set a default port number so the app doesn't crash if the user forgets to provide one.
 * **Features:**These are**baked into the image layers**. Anyone who downloads your image will see these variables.
 * **How to do it:**
-    ```dockerfile`
+    ```dockerfile
     FROM node:18-alpine
     ENV APP_COLOR=blue
     ENV API_PORT=3000
@@ -2306,7 +2306,7 @@ In Docker, there are **5 distinct ways** to use environment variables, depending
 * **Problem Solved:** You have one "Database" image, but you want to run a "Test DB" with one password and a "Production DB" with a stronger password without rebuilding the image.
 * **Features:**This has the**highest priority**. It will overwrite anything written in the Dockerfile.
 * **How to do it:**
-    ```bash`
+    ```bash
     docker run -d -e APP_COLOR=red -e DB_PASSWORD=123 my-app
     ```
 
@@ -2317,7 +2317,7 @@ In Docker, there are **5 distinct ways** to use environment variables, depending
 * **Problem Solved:** When you have 5 different services, typing 50 `-e` flags in the terminal is impossible. This organizes everything in one place.
 * **Features:** Very readable; perfect for "Wiring" services together (e.g., telling the Backend where the Database is).
 * **How to do it:**
-    ```yaml`
+    ```yaml
     services:
       api:
         image: fintech-api
@@ -2336,7 +2336,7 @@ In Docker, there are **5 distinct ways** to use environment variables, depending
 * **How to do it:**
     1.  Create a file named `.env`: `DB_PASS=secret123`
     2.  In `docker-compose.yml`:
-        ```yaml`
+        ```yaml
         services:
           app:
             env_file:
@@ -2350,7 +2350,7 @@ In Docker, there are **5 distinct ways** to use environment variables, depending
 * **Problem Solved:** You want to choose which version of a library to install (e.g., `VERSION=1.2`) during the `docker build` phase, but you don't need that info once the app is running.
 * **Features:**It**disappears** after the image is built. It is not available to the running container.
 * **How to do it:**
-    ```dockerfile`
+    ```dockerfile
     ARG VERSION=1.0
     RUN apt-get install my-app-${VERSION}
     ```
@@ -2409,7 +2409,7 @@ Here is how to handle secrets from "Beginner" to "Enterprise" levels.
 **The Solution:** **Docker Secrets.** This is the "Gold Standard" for native Docker.
 * **How it works:**Docker encrypts the secret and sends it only to the container that needs it. It doesn't use environment variables; it mounts the secret as a**file** inside the container at `/run/secrets/`.
 * **Real World:**
-```yaml`
+```yaml
 services:
   db:
     image: postgres
@@ -2439,7 +2439,7 @@ Since many newbies use standard Docker Compose, you can mimic "Real Secrets" usi
 Create a folder called `secrets/` and a file inside called `db_password.txt`. Put your password there.
 
 ### **Step 2: Use the `secrets` syntax in Compose**
-```yaml`
+```yaml
 services:
   db:
     image: postgres:15-alpine
@@ -2505,7 +2505,7 @@ In a professional environment, "Secret" means anything that shouldn't be in your
 **Purpose:**To pass secrets into containers as**Files** instead of environment variables.
 * **Problem it Solves:** Environment variables are easily leaked in logs or system checks. Files at `/run/secrets/` are much harder to "accidentally" see.
 * **How to Use:**
-```yaml`
+```yaml
 services:
   db:
     image: postgres
@@ -2529,7 +2529,7 @@ secrets:
 * **Problem it Solves:** You have 10 servers. You don't want to manually copy a `.txt` password file to all 10.
 * **How it Works:**Docker encrypts the secret and stores it in its own internal database (Raft log). It only sends the secret to the specific container that needs it, and only in**memory** (it never hits the hard drive of the worker node).
 * **How to Use:**
-```bash`
+```bash
 echo "my_password" | docker secret create db_password -
 ```
 
@@ -2578,14 +2578,14 @@ To wrap up your guide for a newbie, here is a practical "All-in-One" example sho
 This is the most common way to start. It keeps secrets out of your code but stores them as environment variables.
 
 ### **The `.env` File**
-```text`
+```text
 # .env
 DB_PASSWORD=my_simple_password
 API_KEY=12345-fintech-key
 ```
 
 ### **The `docker-compose.yml`**
-```yaml`
+```yaml
 services:
   app:
     build: .
@@ -2594,7 +2594,7 @@ services:
 ```
 
 ### **The Docker CLI**
-```bash`
+```bash
 # Overriding the secret manually
 docker run -e DB_PASSWORD=new_pass my-app
 ```
@@ -2606,7 +2606,7 @@ This is the **Gold Standard** for local production. It moves secrets into a prot
 
 ### **The Dockerfile**
 Your app must be coded to read a **file** instead of an environment variable.
-```dockerfile`
+```dockerfile
 FROM python:3.11-slim
 WORKDIR /app
 COPY . .
@@ -2615,7 +2615,7 @@ CMD ["python", "app.py"]
 ```
 
 ### **The `docker-compose.yml`**
-```yaml`
+```yaml
 services:
   db:
     image: postgres:15-alpine
@@ -2637,7 +2637,7 @@ secrets:
 In a cluster, secrets are stored in the Docker Manager's encrypted memory.
 
 ### **The Docker CLI**
-```bash`
+```bash
 # 1. Create the secret in the cluster
 echo "admin123" | docker secret create my_db_secret -
 
@@ -2653,7 +2653,7 @@ In a Fintech environment, you use a tool like **HashiCorp Vault**.
 ### **The `docker-compose.yml`**
 You usually run a "Sidecar" or an agent that fetches the secret and gives it to your app.
 
-```yaml`
+```yaml
 services:
   api:
     image: my-fintech-app
@@ -2731,7 +2731,7 @@ This is a common point of confusion for beginners. Here is the evolution:
 ### 1. The Simple Setup (Junior)
 The goal here is just to get two things talking.
 
-```yaml`
+```yaml
 services:
   web:
     image: nginx:alpine
@@ -2745,7 +2745,7 @@ services:
 ### 2. The Multi-Service Setup (Intermediate)
 Adding a database and internal networking.
 
-```yaml`
+```yaml
 services:
   api:
     build: .                 # Use the local Dockerfile
@@ -2777,7 +2777,7 @@ networks:
 ### 3. The Production Setup (Advanced)
 Handling secrets, healthchecks, and resource limits.
 
-```yaml`
+```yaml
 services:
   payment-gateway:
     build: 
@@ -2854,7 +2854,7 @@ Here are 20+ features of Docker Compose with technical examples and the "Real Wo
 ### 🏗️ 1. Service Definition (`services`)
 * **Purpose:** The core building block. Defines an individual container.
 * **Example:**
-    ```yaml`
+    ```yaml
     services:
       api:
         image: my-node-app:1.0
@@ -2863,7 +2863,7 @@ Here are 20+ features of Docker Compose with technical examples and the "Real Wo
 ### 🛠️ 2. Build Context (`build`)
 * **Purpose:** Automatically builds a Dockerfile instead of pulling a pre-made image.
 * **Example:**
-    ```yaml`
+    ```yaml
     services:
       webapp:
         build:
@@ -2878,7 +2878,7 @@ Here are 20+ features of Docker Compose with technical examples and the "Real Wo
 ### 📂 4. Volumes (Named & Bind)
 * **Purpose:** Persists data (Named) or syncs code (Bind).
 * **Example:**
-    ```yaml`
+    ```yaml
     volumes:
       - .:/app                # Bind Mount (Code Sync)
       - db_data:/var/lib/db   # Named Volume (Data Safety)
@@ -2888,7 +2888,7 @@ Here are 20+ features of Docker Compose with technical examples and the "Real Wo
 ### 🌐 5. Custom Networks (`networks`)
 * **Purpose:** Isolates groups of containers.
 * **Example:**
-    ```yaml`
+    ```yaml
     networks:
       backend:
         driver: bridge
@@ -2897,7 +2897,7 @@ Here are 20+ features of Docker Compose with technical examples and the "Real Wo
 ### 🧬 6. Environment Variables (`environment`)
 * **Purpose:** Passes settings to the app without changing code.
 * **Example:**
-    ```yaml`
+    ```yaml
     environment:
       - DEBUG=true
       - DB_URL=postgres://db:5432
@@ -2910,7 +2910,7 @@ Here are 20+ features of Docker Compose with technical examples and the "Real Wo
 ### 🚦 8. Dependency Management (`depends_on`)
 * **Purpose:** Controls startup order.
 * **Example:**
-    ```yaml`
+    ```yaml
     services:
       app:
         depends_on:
@@ -2921,7 +2921,7 @@ Here are 20+ features of Docker Compose with technical examples and the "Real Wo
 ### 🏥 9. Healthchecks (`healthcheck`)
 * **Purpose:** Allows Compose to check if the app *inside* the container is actually working.
 * **Example:**
-    ```yaml`
+    ```yaml
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
       interval: 10s
@@ -2932,7 +2932,7 @@ Here are 20+ features of Docker Compose with technical examples and the "Real Wo
 ### 💎 10. Secrets (`secrets`)
 * **Purpose:** Mounts sensitive data as secure files.
 * **Example:**
-    ```yaml`
+    ```yaml
     secrets:
       - db_password
     ```
@@ -2940,7 +2940,7 @@ Here are 20+ features of Docker Compose with technical examples and the "Real Wo
 ### 📊 11. Resource Limits (`deploy.resources`)
 * **Purpose:** Prevents a container from eating all your RAM/CPU.
 * **Example:**
-    ```yaml`
+    ```yaml
     deploy:
       resources:
         limits:
@@ -2963,7 +2963,7 @@ Here are 20+ features of Docker Compose with technical examples and the "Real Wo
 ### 🖥️ 15. Interactive Mode (`stdin_open` & `tty`)
 * **Purpose:** Keeps the container open for interactive debugging (like `it` in CLI).
 * **Example:**
-    ```yaml`
+    ```yaml
     stdin_open: true
     tty: true
     ```
@@ -2983,7 +2983,7 @@ Here are 20+ features of Docker Compose with technical examples and the "Real Wo
 ### 📝 19. Logging Configuration (`logging`)
 * **Purpose:** Limits log file size so your hard drive doesn't get full.
 * **Example:**
-    ```yaml`
+    ```yaml
     logging:
       driver: "json-file"
       options:
@@ -2998,7 +2998,7 @@ Here are 20+ features of Docker Compose with technical examples and the "Real Wo
 ### 🤝 21. Profiles (`profiles`)
 * **Purpose:** Groups services so you only start what you need.
 * **Example:**
-    ```yaml`
+    ```yaml
     services:
       db-admin:
         image: pgadmin
@@ -3041,7 +3041,7 @@ When a beginner starts using advanced Compose features, these are the 3 walls th
 ### 1. The "Database Not Ready" Loop
 * **The Problem:** The API starts, tries to connect to Postgres, and crashes because Postgres is still "initializing" internally. Even with `depends_on`, the API fails.
 * **The Solution:**Use**Healthchecks** with a `condition`.
-    ```yaml`
+    ```yaml
     services:
       db:
         image: postgres
@@ -3059,14 +3059,14 @@ When a beginner starts using advanced Compose features, these are the 3 walls th
 ### 2. The "Ghost Volume" Problem
 * **The Problem:** You change a setting in your `docker-compose.yml` (like a DB password), but the container keeps using the old one.
 * **The Solution:**Named volumes are**persistent**. Docker will not overwrite a volume that already exists. You must "Nuke" it to reset:
-    ```bash`
+    ```bash
     docker compose down -v  # The -v flag deletes the volumes
     ```
 
 ### 3. The "Port Conflict" Error
 * **The Problem:** `Bind for 0.0.0.0:8080 failed: port is already allocated`.
 * **The Solution:**Another app (or another Docker project) is using that port. Change the**Left Side** of the port mapping:
-    ```yaml`
+    ```yaml
     ports:
       - "9000:8080" # Change 8080 to 9000 on your host
     ```
@@ -3171,20 +3171,20 @@ The most important concept for a newbie is **Desired State**.
 
 ### 1. Initialize the Swarm
 Turn your single Docker machine into a "Manager."
-```bash`
+```bash
 docker swarm init --advertise-addr <YOUR_IP>
 ```
 * **Result:** Docker gives you a "Join Token." You copy this token to other servers to make them join your cluster.
 
 ### 2. Join Workers
 On your second or third server, you paste that token:
-```bash`
+```bash
 docker swarm join --token <TOKEN> <MANAGER_IP>:2377
 ```
 
 ### 3. Create a Service (The First App)
 Instead of `docker run`, we use `docker service create`.
-```bash`
+```bash
 docker service create --name fintech-api --replicas 3 -p 80:80 nginx
 ```
 * **Problem it Solves:** If you used `docker run`, you'd have to go to every server and type it manually. With `service`, the Manager does it for you.
@@ -3194,7 +3194,7 @@ docker service create --name fintech-api --replicas 3 -p 80:80 nginx
 ## 🐙 Phase 4: Swarm + Docker Compose (Stack)
 In Swarm, we don't call it "Compose" anymore; we call it a **Stack**. You use the same `docker-compose.yml` file, but with a few extra features.
 
-```yaml`
+```yaml
 services:
   web:
     image: my-fintech-app:v1
@@ -3210,7 +3210,7 @@ services:
 ```
 
 **How to deploy it:**
-```bash`
+```bash
 docker stack deploy -c docker-compose.yml my_bank_app
 ```
 
@@ -3347,7 +3347,7 @@ To use Swarm, you must follow these 4 steps to go from a single machine to a hig
 
 ### **Step 1: Initialize the "Manager"**
 Pick one computer to be the "Boss."
-```bash`
+```bash
 # Run this on your main server
 docker swarm init --advertise-addr <MANAGER-IP>
 ```
@@ -3355,7 +3355,7 @@ docker swarm init --advertise-addr <MANAGER-IP>
 
 ### **Step 2: Add "Workers"**
 On your other computers/VMs, paste the token provided by the Manager.
-```bash`
+```bash
 # Run this on Server 2, Server 3, etc.
 docker swarm join --token <TOKEN-ID> <MANAGER-IP>:2377
 ```
@@ -3363,7 +3363,7 @@ docker swarm join --token <TOKEN-ID> <MANAGER-IP>:2377
 
 ### **Step 3: Create a "Service"**
 In Swarm, we don't use `docker run`. We use `docker service`.
-```bash`
+```bash
 # Tell the Manager to keep 3 copies of Nginx running
 docker service create --name my-web --replicas 3 -p 80:80 nginx
 ```
@@ -3371,7 +3371,7 @@ docker service create --name my-web --replicas 3 -p 80:80 nginx
 
 ### **Step 4: Scale and Update**
 Need more power? One command handles all servers at once.
-```bash`
+```bash
 docker service scale my-web=10
 ```
 
@@ -3400,7 +3400,7 @@ docker service scale my-web=10
 A newbie will love **Stacks**. It allows you to use your `docker-compose.yml` file to deploy to 100 servers at once.
 
 **The `docker-stack.yml` Example:**
-```yaml`
+```yaml
 services:
   api:
     image: my-fintech-app:latest
@@ -3422,7 +3422,7 @@ networks:
 ```
 
 **The Command to Launch:**
-```bash`
+```bash
 docker stack deploy -c docker-stack.yml my-fintech-system
 ```
 

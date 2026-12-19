@@ -49,7 +49,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
   2. Simultaneously, the **Kubelet** on the local node sends a `SIGTERM` signal to the container process.
   Because network propagation across the cluster takes 1 to 3 seconds, the container receives `SIGTERM` and starts shutting down **before** upstream load balancers and node `iptables` have stopped forwarding new packets to it! Any request dispatched during that 2-second window hits a dying or closed socket.
   **The Fix:** Add a `preStop` hook that executes a non-blocking sleep:
-  ```yaml`
+  ```yaml
   lifecycle:
     preStop:
       exec:
@@ -70,7 +70,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
 - **Standout Technical Answer:**
   With `maxSurge: 0` and `maxUnavailable: 25%`, Kubernetes is forbidden from creating any temporary extra pods above 20. To make progress, it immediately terminates 25% of active replicas ($20 \times 0.25 = 5$ pods). The total cluster capacity instantly drops to 15 pods (a 25% capacity deficit). During peak Black Friday traffic, 100% of incoming customer traffic is forced onto the remaining 15 pods, pushing CPU utilization to 100%, causing thread starvation, queuing delays, and latency spikes.
   **The Fix:** For latency-critical production workloads, configure:
-  ```yaml`
+  ```yaml
   rollingUpdate:
     maxSurge: 25%        # Spin up 5 new pods first (capacity rises to 25 pods)
     maxUnavailable: 0    # NEVER reduce capacity below the 20 healthy replica baseline
@@ -442,7 +442,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
 - **Standout Technical Answer:**
   A `VirtualService` defines *how* traffic is routed (the routing weights and URIs), but it relies on an accompanying **`DestinationRule`** to define *what* those subsets actually mean by mapping them to Kubernetes pod labels.
   If the `DestinationRule` is missing or has a label selector typo:
-  ```yaml`
+  ```yaml
   apiVersion: networking.istio.io/v1beta1
   kind: DestinationRule
   metadata:
@@ -775,7 +775,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
 - **Standout Technical Answer:**
   By default, the Kubernetes scheduler places pods on nodes with the most available allocatable resources. If nodes in `us-east-1a` happened to have slightly more free CPU/memory when the rolling update surged, the scheduler greedily placed all 9 new pods into that single zone!
   **The Fix:**Enforce**`topologySpreadConstraints`** in your Pod spec:
-  ```yaml`
+  ```yaml
   topologySpreadConstraints:
   - maxSkew: 1
     topologyKey: topology.kubernetes.io/zone
@@ -837,7 +837,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
 - **Standout Technical Answer:**
   **The Step-by-Step Automated Protocol:**
   1. **Enforce PodDisruptionBudgets (PDB)**: Every production service must declare a PDB specifying the minimum available instances:
-     ```yaml`
+     ```yaml
      apiVersion: policy/v1
      kind: PodDisruptionBudget
      metadata:
@@ -989,7 +989,7 @@ Every scenario strictly adheres to the **Tier-1 Product Company & GCC Bar-Raiser
 - **What the Interviewer Evaluates:**
   Executive-level systems architecture, GitOps mechanics, cross-cluster orchestration, control plane decoupling, and comprehensive risk mitigation.
 - **Standout Technical Answer:**
-  ```text`
+  ```text
   ┌─────────────────────────────────────────────────────────────────────────────┐
   │              ENTERPRISE AUTONOMOUS PROGRESSIVE DELIVERY ARCHITECTURE         │
   ├─────────────────────────────────────────────────────────────────────────────┤

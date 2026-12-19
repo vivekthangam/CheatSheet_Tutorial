@@ -119,7 +119,7 @@ The default connector in modern Tomcat (Tomcat 9, 10, 11) is **`org.apache.coyot
 
 ## 2.2 Thread Pool Sizing: `maxThreads`, `minSpareThreads`, `acceptCount`, `maxConnections`
 
-```xml`
+```xml
 <Connector port="8080" 
            protocol="org.apache.coyote.http11.Http11NioProtocol"
            maxThreads="300"
@@ -162,7 +162,7 @@ The default connector in modern Tomcat (Tomcat 9, 10, 11) is **`org.apache.coyot
 
 Configured inside `conf/context.xml`:
 
-```xml`
+```xml
 <Context>
     <Resource name="jdbc/ProductionDB"
               auth="Container"
@@ -200,7 +200,7 @@ Configured inside `conf/context.xml`:
 
 Created at `/opt/tomcat/bin/setenv.sh`:
 
-```bash`
+```bash
 #!/bin/sh
 # ==============================================================================
 # Enterprise Tomcat 10 Production JVM Environment Tuning
@@ -232,7 +232,7 @@ export CATALINA_OPTS="${CATALINA_OPTS} -Dfile.encoding=UTF-8"
 
 # 5. Complete Production Blueprint: Hardened `server.xml`
 
-```xml`
+```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <Server port="8005" shutdown="SHUTDOWN">
   <Listener className="org.apache.catalina.core.ThreadLocalLeakPreventionListener"/>

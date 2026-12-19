@@ -64,7 +64,7 @@ In real life, things go wrong in two very different ways:
 1. **The Fire Alarm (Exception)**: Smoke is detected in the kitchen. The alarm sounds. You grab the fire extinguisher and handle it. Life goes on.
 2. **The Building Collapse (Error)**: The physical foundations crack and the skyscraper collapses. You cannot fix this with a fire extinguisher. The only option is evacuation.
 
-```mermaid`
+```mermaid
 flowchart TD
     T["java.lang.Throwable"]
     E["java.lang.Error<br/>(Fatal System Disaster)"]
@@ -136,7 +136,7 @@ Microbenchmark results for 1,000,000 operations on JDK 21:
 
 If you must throw exceptions for framework compatibility (e.g. Spring transaction rollbacks), create **Stackless Exceptions**:
 
-```java`
+```java
 public class FastValidationException extends RuntimeException {
 
     public FastValidationException(String message) {
@@ -159,7 +159,7 @@ public class FastValidationException extends RuntimeException {
 ## 3.1 The Flaws of Legacy `finally`
 
 In Java 6 and earlier, cleaning up resources was error-prone:
-```java`
+```java
 // Legacy Error-Prone Pattern:
 InputStream in = null;
 OutputStream out = null;
@@ -179,7 +179,7 @@ try {
 
 Java 7 introduced `try-with-resources`. The compiler rewrites this into robust synthetic bytecode:
 
-```java`
+```java
 // What you write:
 try (AutoCloseableResource res = new AutoCloseableResource()) {
     res.doWork();
@@ -217,7 +217,7 @@ try {
 
 Modern Spring Boot 3 applications standardize errors using **RFC 7807**:
 
-```json`
+```json
 {
   "type": "https://api.enterprise.com/errors/insufficient-funds",
   "title": "Insufficient Funds",
@@ -233,7 +233,7 @@ Modern Spring Boot 3 applications standardize errors using **RFC 7807**:
 
 For performance-critical code paths, avoid throwing exceptions entirely:
 
-```java`
+```java
 public record Result<T, E>(T value, E error, boolean isSuccess) {
 
     public static <T, E> Result<T, E> success(T value) {
@@ -262,7 +262,7 @@ During a Black Friday flash sale, an e-commerce checkout service handling 25,000
 
 ### Root Cause Analysis (RCA):
 A new coupon validation rule checked user eligibility by throwing `CouponNotEligibleException`:
-```java`
+```java
 // Inside hot-path validation loop:
 if (!isEligible(user, coupon)) {
     throw new CouponNotEligibleException("Invalid coupon code");

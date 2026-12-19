@@ -50,7 +50,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
 - **Follow-Up Trap:** *"What happens if you use an in-memory `ResourcelessTransactionManager` in Spring Batch?"*
   - *Winning Answer:* "A `ResourcelessTransactionManager` commits transactions only in memory and never touches the database. If you use it, your database operations are executed in autocommit mode without any real transaction rollback guarantees, leading to partial commits if a chunk fails midway!"
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Configuration
 public class OptimizedBatchStepConfig {
 
@@ -92,7 +92,7 @@ public class OptimizedBatchStepConfig {
 - **Follow-Up Trap:** *"Why must `JdbcPagingItemReader` have an unambiguous, unique `ORDER BY` clause?"*
   - *Winning Answer:* "If the sort key is not unique (e.g. sorting only by `creation_date`), rows with identical timestamps can shift between pages when records are inserted or modified during job execution, resulting in duplicate processing or skipped records!"
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Configuration
 public class PagingReaderConfig {
 
@@ -148,7 +148,7 @@ public class PagingReaderConfig {
 - **Follow-Up Trap:** *"Does `ItemReader` skip re-read the failed item?"*
   - *Winning Answer:* "No! When an exception occurs during `ItemReader.read()`, the reader simply drops that item, logs the skip, and immediately attempts to read the next item. Only write failures trigger the scan-and-retry mechanism."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Component
 public class QuarantineSkipListener implements ItemSkipListener<BillingRecord, InvoiceEntity> {
 
@@ -198,7 +198,7 @@ public class QuarantineSkipListener implements ItemSkipListener<BillingRecord, I
 - **Follow-Up Trap:** *"How does Remote Chunking differ from Remote Partitioning?"*
   - *Winning Answer:* "In Remote Chunking, reading happens centrally on the master node, and chunks of items are sent across a message broker to remote workers for processing and writing. In Remote Partitioning, only metadata instructions (ranges/queries) are sent to workers, and each worker reads its own data locally, resulting in vastly lower network overhead!"
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Configuration
 public class PartitionScalingConfig {
 
@@ -243,7 +243,7 @@ public class PartitionScalingConfig {
 - **Follow-Up Trap:** *"What happens if a job crashes due to an OS `kill -9` signal while in state `STARTED`?"*
   - *Winning Answer:* "Because the process was killed instantly, Spring Batch could not update the database state from `STARTED` to `FAILED`. When you try to restart, Spring Batch sees an active `STARTED` execution and rejects the run! An administrator must manually update `BATCH_JOB_EXECUTION.STATUS` to `FAILED` via SQL or `JobExplorer` before restarting."
 - **Production Sample Code & Walkthrough:**
-```java`
+```java
 @Service
 public class BatchJobLauncherService {
 
@@ -279,7 +279,7 @@ public class BatchJobLauncherService {
 - **Symptoms:** Nightly file ingestion jobs caused worker pods to crash repeatedly with exit code 137 (OOMKilled) after processing 300,000 lines of a 5GB file.
 - **Root Cause Forensics:**
   A developer constructed the `FlatFileItemReader` inside a `@Bean` without registering it as a Spring step-scoped bean or maintaining the `ItemStream` lifecycle:
-  ```java`
+  ```java
   // ANTI-PATTERN: Not step-scoped, missing ItemStream registration!
   @Bean
   public ItemReader<String> badFileReader() {

@@ -60,7 +60,7 @@
 
 ## 2. Guide Architecture Overview
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph L8 ["Layer 8: Production CLI Automation & Build Matrix"]
         direction LR
@@ -174,7 +174,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Overview</summary>
 
-```text`
+```text
 ========================================================================================================================
                                      APACHE MAVEN BUILD ENGINE INTERVIEW GUIDE
 ========================================================================================================================
@@ -228,7 +228,7 @@ Every preceding phase must execute and succeed. If compilation fails in `compile
 
 #### Technical Deep Dive
 Phases are empty orchestration steps. Plugins define **Mojo** (Maven plain Old Java Object) goals:
-```xml`
+```xml
 <plugin>
     <groupId>org.jacoco</groupId>
     <artifactId>jacoco-maven-plugin</artifactId>
@@ -267,7 +267,7 @@ Every Maven project implicitly inherits from the **Super POM** located in `maven
 #### Technical Deep Dive
 - Global Maven installations introduce environmental discrepancies: Maven 3.6 parses plugin configuration schemas differently than Maven 3.9.
 - The Wrapper script (`mvnw`) reads `.mvn/wrapper/maven-wrapper.properties`:
-  ```properties`
+  ```properties
   distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.6/apache-maven-3.9.6-bin.zip
   distributionSha256Sum=706f01b20dec0305a822e8360f524371a254d0fa099fedbc739344b2352855a8
   ```
@@ -288,7 +288,7 @@ Every Maven project implicitly inherits from the **Super POM** located in `maven
 **Interviewer Evaluation:** Assesses conditional environment packaging (dev vs staging vs prod).
 
 #### Technical Deep Dive
-```xml`
+```xml
 <profiles>
     <profile>
         <id>coverage</id>
@@ -336,11 +336,11 @@ App (Root)
 
 #### Technical Deep Dive
 Running:
-```bash`
+```bash
 mvn dependency:tree -Dverbose -Dincludes=org.slf4j:slf4j-api
 ```
 Outputs:
-```text`
+```text
 [INFO] com.example:my-app:jar:1.0.0
 [INFO] +- com.example:service-a:jar:1.0.0:compile
 [INFO] |  \- org.slf4j:slf4j-api:jar:1.7.30:compile
@@ -356,7 +356,7 @@ The `omitted for conflict with ...` marker reveals exactly which library lost th
 **Interviewer Evaluation:** Evaluates cleanly pruning unwanted transitive libraries.
 
 #### Technical Deep Dive
-```xml`
+```xml
 <dependency>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-web</artifactId>
@@ -379,7 +379,7 @@ The `omitted for conflict with ...` marker reveals exactly which library lost th
 **Interviewer Evaluation:** Assesses proactive CI guardrails against classpath corruption.
 
 #### Technical Deep Dive
-```xml`
+```xml
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-enforcer-plugin</artifactId>
@@ -427,7 +427,7 @@ When Project A depends on B, and B depends on C:
 
 #### Technical Deep Dive
 If Library B declares:
-```xml`
+```xml
 <dependency>
     <groupId>com.redis</groupId>
     <artifactId>redis-client</artifactId>
@@ -463,7 +463,7 @@ In Java, the JVM loads classes from the `-classpath` on a first-found basis. Mav
 **Interviewer Evaluation:** Evaluates enterprise dependency harmonization across microservices.
 
 #### Technical Deep Dive
-```xml`
+```xml
 <dependencyManagement>
     <dependencies>
         <dependency>
@@ -485,7 +485,7 @@ Imports all version definitions from the BOM directly into the current POM's dep
 
 #### Technical Deep Dive
 When importing multiple BOMs:
-```xml`
+```xml
 <dependencyManagement>
     <dependencies>
         <!-- BOM 1 declares Jackson 2.15 -->
@@ -571,7 +571,7 @@ The modern `<release>17</release>` flag configures `javac --release 17`:
 **Interviewer Evaluation:** Optimizes unit test execution speed across CPU cores.
 
 #### Technical Deep Dive
-```xml`
+```xml
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-surefire-plugin</artifactId>
@@ -600,7 +600,7 @@ The modern `<release>17</release>` flag configures `javac --release 17`:
 **Interviewer Evaluation:** Step-by-step mechanics of how Shade rewrites bytecode to resolve JAR hell.
 
 #### Technical Deep Dive
-```xml`
+```xml
 <configuration>
     <relocations>
         <relocation>
@@ -625,7 +625,7 @@ During the `package` phase:
 #### Technical Deep Dive
 - **On-The-Fly (Default)**: JaCoCo attaches a Java Agent (`-javaagent:jacocoagent.jar`) during Surefire execution, modifying bytecode in memory as classes are loaded.
 - **Enforcing Coverage Gate**:
-```xml`
+```xml
 <execution>
     <id>check-coverage</id>
     <goals><goal>check</goal></goals>
@@ -733,7 +733,7 @@ Executing `mvn clean install -T 4` (or `-T 1C` for 1 thread per CPU core):
 
 #### Technical Deep Dive
 If a build fails at module 45 of 50:
-```bash`
+```bash
 mvn install -rf :failing-service
 ```
 Maven skips modules 1 through 44 (which already succeeded) and resumes execution starting from `:failing-service`.
@@ -744,7 +744,7 @@ Maven skips modules 1 through 44 (which already succeeded) and resumes execution
 **Interviewer Evaluation:** Automates bulk version bumps across hundreds of child modules.
 
 #### Technical Deep Dive
-```bash`
+```bash
 mvn versions:set -DnewVersion=2.0.0-SNAPSHOT -DgenerateBackupPoms=false
 ```
 Traverses the reactor tree, updating parent declarations, module versions, and inter-module dependency versions in a single atomic pass.
@@ -768,7 +768,7 @@ Production checkout service crashed with `java.lang.NoSuchMethodError: com.googl
 
 #### Remediation
 1. Pin Guava explicitly in `<dependencyManagement>`:
-   ```xml`
+   ```xml
    <dependency>
        <groupId>com.google.guava</groupId>
        <artifactId>guava</artifactId>
@@ -790,7 +790,7 @@ A CI worker was killed (OOM killer or timeout) while Maven was in the middle of 
 
 #### Remediation
 Executed:
-```bash`
+```bash
 mvn dependency:purge-local-repository -DactTransitively=false -DreResolve=true
 ```
 Purges corrupted entries and re-downloads verified artifacts from Nexus.
@@ -848,7 +848,7 @@ Log4Shell vulnerability discovered. 80 microservices used transitive vulnerable 
 
 #### Remediation
 In the global corporate parent BOM `<dependencyManagement>`, pinned:
-```xml`
+```xml
 <dependency>
     <groupId>org.apache.logging.log4j</groupId>
     <artifactId>log4j-core</artifactId>

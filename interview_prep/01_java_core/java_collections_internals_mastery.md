@@ -195,7 +195,7 @@ Developers often recommend `LinkedList` because "insertions in the middle are $O
 
 ### 2.1 `HashMap` Collision Resolution: Bucket Chaining to Red-Black Tree
 
-```mermaid`
+```mermaid
 flowchart TD
     Key["Inbound Key: key.hashCode()"] --> HashCalc["Spreading Function: (h) ^ (h >>> 16)"]
     HashCalc --> Index["Compute Bucket Index: (n - 1) & hash"]
@@ -230,7 +230,7 @@ flowchart TD
 
 ### 2.2 `ConcurrentHashMap` Bin-Level Locking & Concurrent Transfer
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     participant ClientA as Thread A (Put Key)
@@ -266,7 +266,7 @@ sequenceDiagram
 
 ### 2.3 `ConcurrentSkipListMap` Index Towers & Lock-Free Traversal
 
-```mermaid`
+```mermaid
 flowchart LR
     subgraph Level3 ["Level 3 (Top Index Tower)"]
         Head3["Head"] --> N10_3["Node 10"] --> N40_3["Node 40"] --> Tail3["NIL"]
@@ -299,7 +299,7 @@ flowchart LR
 
 ### 2.4 `ArrayDeque` Power-of-Two Head/Tail Pointer Wrapping
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph BufferArray ["Underlying Array: elements (Capacity = 8, Mask = 7)"]
         E0["[0] Item E"]
@@ -330,7 +330,7 @@ flowchart TD
 
 ### 2.5 Java 21 Sequenced Collections Hierarchy Integration
 
-```mermaid`
+```mermaid
 flowchart TD
     SeqCol["<<SequencedCollection>><br/>addFirst(), addLast()<br/>getFirst(), getLast()<br/>reversed()"] --> SeqSet["<<SequencedSet>><br/>Enforces Uniqueness + Encounter Order"]
     SeqCol --> List["List<br/>(ArrayList, Vector)"]
@@ -357,7 +357,7 @@ flowchart TD
 When an `ArrayList` overflows its capacity, it invokes `grow(minCapacity)`.
 In Java 8 through 25, the growth formula is:
 
-```java`
+```java
 int newCapacity = oldCapacity + (oldCapacity >> 1);
 ```
 
@@ -378,7 +378,7 @@ int newCapacity = oldCapacity + (oldCapacity >> 1);
 HotSpot `HashMap` requires table capacity to always be a power of two ($2^k$).
 
 #### 1. The `tableSizeFor` Bit-Twiddling Function:
-```java`
+```java
 static final int tableSizeFor(int cap) {
     int n = -1 >>> Integer.numberOfLeadingZeros(cap - 1);
     return (n < 0) ? 1 : (n >= MAXIMUM_CAPACITY) ? MAXIMUM_CAPACITY : n + 1;
@@ -395,7 +395,7 @@ static final int tableSizeFor(int cap) {
 
 #### 2. Power-of-Two Index Masking:
 When calculating the bucket for a key:
-```java`
+```java
 index = (capacity - 1) & hash;
 ```
 Because `capacity` is $2^k$, `capacity - 1` is a continuous binary bitmask of $k$ ones.
@@ -445,7 +445,7 @@ How does `ConcurrentHashMap.size()` return an accurate count across dozens of co
 
 HotSpot employs **CounterCell Striping** (identical to `java.util.concurrent.atomic.LongAdder`):
 
-```java`
+```java
 // CounterCell representation in ConcurrentHashMap
 @jdk.internal.vm.annotation.Contended static final class CounterCell {
     volatile long value;
@@ -470,7 +470,7 @@ HotSpot employs **CounterCell Striping** (identical to `java.util.concurrent.ato
 ### Engine 1: High-Performance Cache-Conscious Dynamic Array Engine
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.collections.array;
 
 import java.util.*;
@@ -623,7 +623,7 @@ public class MechanicalSympathyArrayList<E> implements Iterable<E> {
 ### Engine 2: Lock-Free Bitwise Open-Addressing Primitive Hash Map Engine
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.collections.map;
 
 /**
@@ -785,7 +785,7 @@ public class IntIntOpenAddressingHashMap {
 ### Engine 3: Red-Black Tree Balanced Map & Treeification Engine
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.collections.tree;
 
 import java.util.Objects;
@@ -948,7 +948,7 @@ public class RedBlackTreeEngine<K extends Comparable<K>, V> {
 ### Engine 4: High-Throughput Circular Ring Buffer Deque
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.collections.deque;
 
 import java.util.*;
@@ -1074,7 +1074,7 @@ public class LockFreeRingDeque<E> {
 ### Engine 5: Concurrent Bin-Locked Hash Map
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.collections.map;
 
 import java.util.*;
@@ -1322,7 +1322,7 @@ public class ConcurrentBinLockMap<K, V> {
 ### Engine 6: Lock-Free SkipList Map Engine
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.collections.skiplist;
 
 import java.util.concurrent.ThreadLocalRandom;
@@ -1535,7 +1535,7 @@ public class LockFreeSkipListEngine<K extends Comparable<K>, V> {
 ### Engine 7: High-Throughput Snapshot CopyOnWrite Set
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.collections.set;
 
 import java.util.*;
@@ -1680,7 +1680,7 @@ public class SnapshotCopyOnWriteSet<E> implements Iterable<E> {
 ### Engine 8: Java 21 Sequenced Collections LRU Cache
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.collections.sequenced;
 
 import java.util.*;
@@ -2132,7 +2132,7 @@ The following matrix documents the mechanical internals, edge cases, subtle conc
 - **Root Cause**: An attacker submitted HTTP requests with JSON header payloads containing 50,000 keys specifically generated to produce identical polynomial hash codes (`"Aa"`, `"BB"`, etc.). The service parsed headers into a standard `HashMap<String, Object>`, causing all 50,000 entries to collapse into bucket index 0. While modern Java treeifies `String` buckets into Red-Black Trees, the sheer volume of JSON deserialization parsing passes before reaching threshold degraded gateway processing time to 18 seconds per request.
 
 #### Production Stacktrace
-```text`
+```text
 "http-nio-8080-exec-14" #42 daemon prio=5 os_prio=0 cpu=17950.21ms elapsed=18.23s tid=0x00007f9c8821a000 nid=0x1a4b runnable
    java.lang.Thread.State: RUNNABLE
         at java.lang.String.hashCode(java.base@21.0.2/String.java:1690)
@@ -2144,7 +2144,7 @@ The following matrix documents the mechanical internals, edge cases, subtle conc
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Vulnerable to algorithmic complexity attack with unbounded keys
 public class HeaderParser {
     public Map<String, String> parseCustomHeaders(HttpServletRequest request) {
@@ -2198,7 +2198,7 @@ public class HeaderParser {
 - **Root Cause**: Legacy code shared a non-thread-safe `HashMap<String, InventoryItem>` across multiple worker threads. During concurrent resizing, racing threads corrupted the linked list bucket pointers, creating a cyclic reference ($Node\_A \to Node\_B \to Node\_A$). Subsequent `get()` calls entered an infinite traversal loop.
 
 #### Production Stacktrace
-```text`
+```text
 "inventory-worker-3" #29 prio=5 os_prio=0 cpu=129840.11ms elapsed=130.40s tid=0x00007f31c8012000 nid=0x2b0f runnable
    java.lang.Thread.State: RUNNABLE
         at java.util.HashMap.getNode(java.base@21.0.2/HashMap.java:574)
@@ -2208,7 +2208,7 @@ public class HeaderParser {
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Standard HashMap used concurrently without synchronization
 public class InventoryCache {
     private final Map<String, InventoryItem> cache = new HashMap<>(); // Race conditions during resize!
@@ -2258,7 +2258,7 @@ public class InventoryCache {
 - **Root Cause**: The service parsed 100,000 document records into an `ArrayList<DocRecord>`, extracted a 2-element summary slice using `list.subList(0, 2)`, and cached the sublist in a long-lived singleton cache. The `SubList` inner class held a strong reference to the entire 100,000-element root `elementData[]`, pinning 80 MB per document indefinitely in old-gen heap memory.
 
 #### Production Stacktrace
-```text`
+```text
 java.lang.OutOfMemoryError: Java heap space
 Dumping heap to java_pid1.hprof ...
 Heap dump file created [16843545600 bytes in 14.218 secs]
@@ -2271,7 +2271,7 @@ Memory Analyzer Tool (MAT) Dominator Tree:
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Retains strong reference to 100,000-element backing array
 public class DocumentProcessor {
     private final Map<String, List<DocRecord>> summaryCache = new ConcurrentHashMap<>();
@@ -2313,7 +2313,7 @@ public class DocumentProcessor {
 - **Root Cause**: An event listener registry used a standard `ArrayList<OrderEventListener>`. While iterating through listeners during an order dispatch, one of the listener callbacks registered a secondary audit listener (`listeners.add(auditListener)`). This incremented `modCount` during active iteration, triggering immediate `ConcurrentModificationException`.
 
 #### Production Stacktrace
-```text`
+```text
 java.util.ConcurrentModificationException: null
         at java.util.ArrayList$Itr.checkForComodification(ArrayList.java:1013)
         at java.util.ArrayList$Itr.next(ArrayList.java:967)
@@ -2323,7 +2323,7 @@ java.util.ConcurrentModificationException: null
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Modifying list during enhanced for-loop iteration throws CME
 public class OrderEventBus {
     private final List<OrderEventListener> listeners = new ArrayList<>();
@@ -2379,7 +2379,7 @@ public class OrderEventBus {
 - **Root Cause**: An `AccountRiskProfile` object was added to a `HashSet`. Downstream business logic mutated the account's `riskScore` field in-place. Because `hashCode()` depended on `riskScore`, the hash value changed. Subsequent calls to `set.contains(profile)` searched the new bucket, found nothing, and concluded the account was not present. Furthermore, calling `set.remove(profile)` failed silently, leaving the zombie object in memory forever.
 
 #### Production Stacktrace
-```text`
+```text
 // Silent logic error - no exception thrown!
 riskSet.add(profile);          // Hash = 100, placed in bucket 4
 profile.setRiskScore(99);      // Hash becomes 850
@@ -2388,7 +2388,7 @@ riskSet.remove(profile);       // Searches bucket 10 -> returns false! (Entry le
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Mutable fields used in hashCode and equals contracts
 public class AccountRiskProfile {
     private String accountId;
@@ -2447,7 +2447,7 @@ public record AccountRiskProfile(
 - **Root Cause**: Developers replaced a non-thread-safe list with `CopyOnWriteArrayList<AuditRecord>` to ensure thread safety under concurrent writes. At 45,000 writes/sec, every single log addition allocated a new array of size $N + 1$ and copied the entire previous array. When the list grew to 200,000 entries, a single `add()` copied 800 KB of memory, inducing catastrophic young-gen allocation storms.
 
 #### Production Stacktrace
-```text`
+```text
 "audit-worker-7" #51 prio=5 os_prio=0 cpu=45120.34ms elapsed=46.12s tid=0x00007fe98c01a000 nid=0x3104 runnable
    java.lang.Thread.State: RUNNABLE
         at java.util.Arrays.copyOf(java.base@21.0.2/Arrays.java:3537)
@@ -2457,7 +2457,7 @@ public record AccountRiskProfile(
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: CopyOnWriteArrayList in write-heavy 45k ops/sec hot path
 public class AuditLogger {
     // Every append duplicates the ENTIRE array!
@@ -2504,7 +2504,7 @@ public class AuditLogger {
 - **Root Cause**: A custom `Comparator<Alert>` violated the mathematical transitivity property. It compared alerts based on dynamic timestamps and floating-point severity scores with non-transitive rounding logic ($A < B$, $B < C$, but $A > C$). This broke the binary heap sift-down invariant, placing critical alerts into deep child nodes where they were never surfaced by `.poll()`.
 
 #### Production Stacktrace
-```text`
+```text
 // Silent structural corruption inside PriorityQueue:
 Alert criticalAlert = new Alert(SEVERITY_P0, now);
 alertQueue.add(criticalAlert); 
@@ -2513,7 +2513,7 @@ alertQueue.add(criticalAlert);
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Comparator violates transitivity due to inconsistent logic
 public class InconsistentAlertComparator implements Comparator<Alert> {
     @Override
@@ -2555,7 +2555,7 @@ public class ProductionAlertComparator implements Comparator<Alert> {
 - **Root Cause**: The pricing engine calculated formula dependencies recursively. Thread 1 called `cache.computeIfAbsent(tokenA, k -> cache.computeIfAbsent(tokenB, ...))`. Both `tokenA` and `tokenB` happened to hash to the exact same bin index. The outer call acquired the synchronized monitor lock on the bin head node. The inner recursive call attempted to acquire the same monitor lock, resulting in an unrecoverable recursive deadlock.
 
 #### Production Stacktrace
-```text`
+```text
 "pricing-thread-42" #88 prio=5 os_prio=0 tid=0x00007fc028114000 nid=0x18ab waiting for monitor entry
    java.lang.Thread.State: BLOCKED (on object monitor)
         at java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1721)
@@ -2567,7 +2567,7 @@ public class ProductionAlertComparator implements Comparator<Alert> {
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Recursive computeIfAbsent on the same ConcurrentHashMap instance
 public class PricingEngine {
     private final ConcurrentHashMap<String, PriceResult> priceCache = new ConcurrentHashMap<>();
@@ -2624,7 +2624,7 @@ public class PricingEngine {
 - **Root Cause**: Custom `SessionToken` keys did not implement `Comparable<SessionToken>`. When a large batch of tokens collided in a `HashMap` bucket, the map treeified the bucket into a Red-Black Tree. However, lacking `Comparable`, the tree had to invoke `tieBreakOrder` on every operation, falling back to `System.identityHashCode()`. Because identity hash codes are not sorted consistently with data content, tree searches incurred substantial comparison overhead.
 
 #### Production Stacktrace
-```text`
+```text
 "session-worker-12" #38 prio=5 os_prio=0 cpu=8910.12ms elapsed=9.14s tid=0x00007f8b90012000 nid=0x2c10 runnable
    java.lang.Thread.State: RUNNABLE
         at java.util.HashMap.tieBreakOrder(java.base@21.0.2/HashMap.java:1882)
@@ -2635,7 +2635,7 @@ public class PricingEngine {
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: Custom key lacks Comparable; triggers tieBreakOrder fallback
 public final class SessionToken {
     private final String tokenId;
@@ -2692,7 +2692,7 @@ public final class SessionToken implements Comparable<SessionToken> {
 - **Root Cause**: An LRU cache was implemented using `LinkedHashMap` with `accessOrder = true` wrapped in `Collections.synchronizedMap()`. In `LinkedHashMap`, calling `get()` modifies the internal doubly-linked list pointers (`before` and `after`) to move accessed nodes to the end. While synchronized, this turned every read operation into an exclusive write operation, eliminating concurrency. Worse, unsynchronized iterations bypassed the wrapper and corrupted the linked list pointers, causing eviction to stall silently.
 
 #### Production Stacktrace
-```text`
+```text
 "catalog-http-exec-88" #120 prio=5 os_prio=0 tid=0x00007f8b90118000 nid=0x34a1 waiting for monitor entry
    java.lang.Thread.State: BLOCKED (on object monitor)
         at java.util.Collections$SynchronizedMap.get(Collections.java:2602)
@@ -2701,7 +2701,7 @@ public final class SessionToken implements Comparable<SessionToken> {
 ```
 
 #### Code Remediation
-```java`
+```java
 // ❌ BUG: LinkedHashMap with accessOrder turns every read into an exclusive lock
 public class CatalogCache {
     private final Map<String, Product> cache = Collections.synchronizedMap(
@@ -2906,7 +2906,7 @@ Java 21 introduced `SequencedCollection`, `SequencedSet`, and `SequencedMap`, pr
 
 ### Production-Grade Multi-Threaded JUnit 5 Test Suite
 
-```java`
+```java
 package com.enterprise.collections.test;
 
 import com.enterprise.collections.array.MechanicalSympathyArrayList;

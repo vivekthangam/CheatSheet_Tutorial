@@ -112,7 +112,7 @@ Imagine you run a courier company transferring money between bank vaults.
 ### 3.2 Step 1: The Raw JDBC Catastrophe (Manual Plumbing & Leak Hazards)
 Here is how transaction management was written in raw JDBC before Spring. Notice the dangerous resource leaks, missing exception propagation, and manual connection passing:
 
-```java`
+```java
 package com.enterprise.transactions.legacy;
 
 import javax.sql.DataSource;
@@ -215,7 +215,7 @@ public class RawJdbcOrderProcessor {
 ### 3.3 Step 2: Programmatic Transaction Management with `TransactionTemplate`
 `TransactionTemplate` eliminates all connection-passing, try-catch boilerplate, and pool leak hazards while avoiding AOP proxy bypass traps:
 
-```java`
+```java
 package com.enterprise.transactions.programmatic;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -297,7 +297,7 @@ public class ProgrammaticOrderService {
 ### 3.4 Step 3: Enterprise Declarative Management with `@Transactional`
 The modern declarative approach: pure domain logic, clean separation of concerns, and full declarative rollback control:
 
-```java`
+```java
 package com.enterprise.transactions.declarative;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -368,7 +368,7 @@ public class DeclarativeOrderService {
 ### 4.1 Spring Transaction Lifecycle Architecture
 The following sequence diagram details the full request lifecycle from the calling client through the AOP proxy, `TransactionInterceptor`, `PlatformTransactionManager`, `TransactionSynchronizationManager`, and the physical JDBC Connection:
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client as Caller Client / Controller
@@ -420,7 +420,7 @@ sequenceDiagram
 ### 4.2 Transaction Propagation Decision Matrix Architecture
 How Spring evaluates propagation rules when Method A calls Method B:
 
-```mermaid`
+```mermaid
 flowchart TD
     Start["Method A invokes Method B<br/>with Propagation rule"] --> CheckActive{"Active Transaction<br/>Exists on ThreadLocal?"}
 
@@ -457,7 +457,7 @@ flowchart TD
 ### 4.3 HikariCP Connection Pool Lock-Free Mechanics
 HikariCP achieves near-zero locking overhead using `ConcurrentBag` and thread-local caching:
 
-```mermaid`
+```mermaid
 flowchart LR
     Thread["Application Worker Thread<br/>(Requesting Connection)"] --> FastList["Step 1: Check ThreadLocal Cache<br/>(FastList: Recently returned conn)"]
     FastList -- "Hit (State = NOT_IN_USE)" --> Acquire1["CAS state to IN_USE<br/>(Zero lock contention!)"]
@@ -480,7 +480,7 @@ flowchart LR
 ### 5.1 The `PlatformTransactionManager` Class Hierarchy & SPI Contracts
 Spring's transaction management is decoupled from specific database drivers by the `PlatformTransactionManager` SPI:
 
-```java`
+```java
 // Spring Core Transaction SPI Contract
 public interface PlatformTransactionManager extends TransactionManager {
     TransactionStatus getTransaction(@Nullable TransactionDefinition definition) throws TransactionException;
@@ -508,7 +508,7 @@ The concrete class hierarchy:
 ### 5.2 Deep-Dive: How `TransactionSynchronizationManager` Binds Connections
 `TransactionSynchronizationManager` uses `NamedThreadLocal` variables to bind state to the current thread. Here is the architectural layout of its internal storage:
 
-```java`
+```java
 public abstract class TransactionSynchronizationManager {
     // ThreadLocal 1: Map of Resource Keys (DataSource) to Resource Holders (ConnectionHolder)
     private static final ThreadLocal<Map<Object, Object>> resources =
@@ -553,7 +553,7 @@ When `JdbcTemplate` executes `update()` or `query()`:
 ### 5.3 `DataSourceTransactionManager.doBegin()` Execution Disassembly
 Let us trace the exact Java execution path inside `DataSourceTransactionManager` when a transaction starts:
 
-```java`
+```java
 @Override
 protected void doBegin(Object transaction, TransactionDefinition definition) {
     DataSourceTransactionObject txObject = (DataSourceTransactionObject) transaction;
@@ -638,7 +638,7 @@ OrderService.createOrder(...)  [Original Target Method Execution]
 Because Spring AOP works via **proxies**, calling a `@Transactional` method from another method inside the *same class* bypasses the proxy entirely!
 
 #### ❌ The Buggy Code:
-```java`
+```java
 @Service
 public class OrderService {
 
@@ -659,7 +659,7 @@ public class OrderService {
 1. **Solution 1: Refactor to a Separate Delegate Service Bean (Recommended)**:
    Extract the transactional method into a dedicated component (`OrderPersistenceService`) and inject it into `OrderService`. Calls go through the Spring proxy.
 2. **Solution 2: Self-Injection via `@Lazy`**:
-   ```java`
+   ```java
    @Service
    public class OrderService {
        @Autowired @Lazy private OrderService self;
@@ -671,7 +671,7 @@ public class OrderService {
    ```
 1. **Solution 3: `AopContext.currentProxy()`**:
    Requires `@EnableAspectJAutoProxy(exposeProxy = true)`.
-   ```java`
+   ```java
    ((OrderService) AopContext.currentProxy()).saveOrderWithTx(order);
    ```
 1. **Solution 4: AspectJ Compile-Time / Load-Time Weaving (LTW)**:
@@ -760,7 +760,7 @@ Service A (@Transactional REQUIRED)
 3. Instead, it calls `TransactionStatus.setRollbackOnly()`.
 4. The exception bubbles up to Service A.
 5. If Service A contains a `try-catch` block that catches the exception and swallows it:
-   ```java`
+   ```java
    try {
        serviceB.doSomething();
    } catch (Exception ex) {
@@ -796,7 +796,7 @@ Traditional Two-Phase Commit (XA/2PC) across databases and message brokers coord
 ### Engine 1: Low-Level `TransactionSynchronizationManager` Resource Binder & Connection Tracker
 This engine provides low-level diagnostic insight and manual connection binding without violating Spring's transaction contracts:
 
-```java`
+```java
 package com.enterprise.transactions.engines;
 
 import org.slf4j.Logger;
@@ -907,7 +907,7 @@ public class TransactionDiagnosticsEngine {
 ### Engine 2: Programmatic Resilient Engine with `TransactionTemplate` & Safe Fallbacks
 Engine providing bulletproof programmatic execution with fine-grained error isolation and fallback persistence:
 
-```java`
+```java
 package com.enterprise.transactions.engines;
 
 import org.slf4j.Logger;
@@ -1002,7 +1002,7 @@ public class ResilientProgrammaticEngine {
 ### Engine 3: Dynamic Multi-Tenant `AbstractRoutingDataSource` with Transaction Context
 Enables seamless multi-tenant database routing where the target `DataSource` is selected per tenant while preserving transaction boundaries:
 
-```java`
+```java
 package com.enterprise.transactions.engines;
 
 import org.slf4j.Logger;
@@ -1046,7 +1046,7 @@ public class TenantAwareRoutingDataSource extends AbstractRoutingDataSource {
 }
 ```
 
-```java`
+```java
 package com.enterprise.transactions.engines;
 
 import org.springframework.stereotype.Service;
@@ -1087,7 +1087,7 @@ public class MultiTenantOrderService {
 ### Engine 4: High-Throughput Batch Upsert Engine with `JdbcTemplate` & PostgreSQL `ON CONFLICT`
 Achieves 100,000+ records/sec bulk inserts using JDBC batching, statement rewriting, and atomic database-level upsert semantics:
 
-```java`
+```java
 package com.enterprise.transactions.engines;
 
 import org.slf4j.Logger;
@@ -1162,7 +1162,7 @@ public class HighThroughputBatchEngine {
 ### Engine 5: Distributed Transactional Outbox Engine with `afterCommit` Synchronization
 Guarantees At-Least-Once event publishing without distributed 2PC XA transactions by persisting the outbox event in the same transaction, then triggering async broker publish only after commit:
 
-```java`
+```java
 package com.enterprise.transactions.engines;
 
 import org.slf4j.Logger;
@@ -1242,7 +1242,7 @@ public class TransactionalOutboxEngine {
 ### Engine 6: Resilient Deadlock & Lock Acquisition Retry Engine with Exponential Backoff
 Catches database lock acquisition timeouts and deadlock errors (PostgreSQL SQLState `40P01`, MySQL error `1213`) and executes retries with jitter:
 
-```java`
+```java
 package com.enterprise.transactions.engines;
 
 import org.slf4j.Logger;
@@ -1312,7 +1312,7 @@ public class DeadlockRetryEngine {
 ### Engine 7: HikariCP Production Telemetry & Connection Leak Watchdog
 Monitors pool metrics and automatically captures thread dumps if connection checkout durations cross danger thresholds:
 
-```java`
+```java
 package com.enterprise.transactions.engines;
 
 import com.zaxxer.hikari.HikariDataSource;
@@ -1375,7 +1375,7 @@ public class HikariPoolTelemetryWatchdog {
 ### Engine 8: Dual-DataSource Saga Coordinator with Compensating Reversible Actions
 Coordinates mutations across two separate physical databases (e.g., Orders DB and Customer Accounts DB) using compensating transactions:
 
-```java`
+```java
 package com.enterprise.transactions.engines;
 
 import org.slf4j.Logger;
@@ -1575,7 +1575,7 @@ public class DualDataSourceSagaCoordinator {
 #### Scenario 23: Programmatic Savepoints with `TransactionTemplate`
 * **Question**: How do you create and roll back to a savepoint programmatically in Spring?
 * **Answer**: Through `TransactionStatus`:
-  ```java`
+  ```java
   Object savepoint = status.createSavepoint();
   try {
       // attempt risky operation
@@ -1723,7 +1723,7 @@ public class DualDataSourceSagaCoordinator {
 * **Incident Summary**: An e-commerce system processed $1.2M in Black Friday transactions. Customers were billed, but inventory was not deducted. Investigation revealed that the audit logging method called an internal `@Transactional` payment method directly on `this`.
 * **💥 Root Cause**: In `OrderService`, method `checkout()` invoked `this.deductInventoryAndBill()`. Because `this` bypassed the Spring CGLIB proxy, `TransactionInterceptor` was never invoked. The operations ran in raw auto-commit mode without rollback protection. When the inventory step failed, the payment had already auto-committed!
 
-```java`
+```java
 // ❌ BUG: Self-invocation bypasses Spring AOP proxy!
 @Service
 public class OrderService {
@@ -1781,7 +1781,7 @@ public class OrderExecutionService {
 * **Incident Summary**: A high-frequency payment processing pipeline crashed during peak trading hours, generating 15,000 HTTP 500 errors.
 * **💥 Root Cause**: Service A called Service B. Service B had `@Transactional(propagation = Propagation.REQUIRED)` and threw a `CardDeclinedException` (`RuntimeException`). Service A caught `CardDeclinedException` in a `try-catch` block and attempted to record a decline reason and commit. However, Service B's failure had already marked the shared transaction as **rollback-only**. When Service A tried to commit, Spring threw `UnexpectedRollbackException`.
 
-```java`
+```java
 // ❌ BUG: Catching exception from REQUIRED inner method causes UnexpectedRollbackException
 @Service
 public class PaymentOrchestrator {
@@ -1820,7 +1820,7 @@ public class PaymentProcessor {
 * **Incident Summary**: An entire microservices cluster became unresponsive within 90 seconds of deploying a new feature. All CPU usage dropped to 2%, but all HTTP threads hung.
 * **💥 Root Cause**: A developer added a call to a third-party KYC validation REST API inside a `@Transactional` method. The KYC API experienced a 25-second latency spike. Because the method was `@Transactional`, each thread held an open HikariCP database connection while waiting for the HTTP response. Within 30 seconds, all 50 pool connections were exhausted, starving all other endpoints!
 
-```java`
+```java
 // ❌ BUG: Holding DB connection during slow external HTTP call!
 @Service
 public class UserRegistrationService {
@@ -1858,7 +1858,7 @@ public class UserRegistrationService {
 * **Incident Summary**: An automated payroll system double-paid 450 contractors during a file-export failure.
 * **💥 Root Cause**: Method `executePayroll()` threw `java.io.IOException` when writing the audit receipt file to an NFS mount. Because `IOException` is a **checked exception**, Spring's default rollback policy did not trigger! The transaction committed all salary transfers despite the thrown exception.
 
-```java`
+```java
 // ❌ BUG: Checked exceptions DO NOT trigger rollback by default!
 @Service
 public class PayrollService {
@@ -1892,7 +1892,7 @@ public class PayrollService {
 * **Incident Summary**: A batch ingestion job processing 100,000 sensor readings hung after 20 minutes, exhausting PostgreSQL shared memory.
 * **💥 Root Cause**: The batch loop used `Propagation.NESTED` on every single row to handle errors gracefully. In PostgreSQL, each savepoint allocates a subtransaction in the transaction's subxact buffer. Accumulating 100,000 savepoints in one transaction caused subtransaction buffer overflow, forcing PostgreSQL to scan on-disk transaction status pages, slowing down queries by 10,000x and locking the table.
 
-```java`
+```java
 // ❌ BUG: Accumulating thousands of NESTED savepoints in one transaction!
 @Service
 public class IngestionService {
@@ -1932,7 +1932,7 @@ public class IngestionService {
 * **Incident Summary**: Financial balances showed erratic calculation bugs under high load.
 * **💥 Root Cause**: A developer used `CompletableFuture.supplyAsync()` inside a `@Transactional` method to parallelize queries. The asynchronous tasks ran on `ForkJoinPool.commonPool()` threads where `TransactionSynchronizationManager` had no bound connection. Each task opened a separate connection in auto-commit mode, reading uncommitted or inconsistent snapshot states.
 
-```java`
+```java
 // ❌ BUG: Spawning threads inside @Transactional loses ThreadLocal connection!
 @Service
 public class FinancialReportService {
@@ -1969,7 +1969,7 @@ public class FinancialReportService {
 * **Incident Summary**: An order fulfillment microservice failed with `OrderNotFoundException` on 5% of all orders during peak sales.
 * **💥 Root Cause**: `OrderService` published an `OrderCreatedEvent` to RabbitMQ inside its `@Transactional` method before returning. The RabbitMQ message reached the consumer service in 2ms. The consumer immediately queried the database for the order. However, the producer's database transaction had not finished committing yet! The consumer read empty results and crashed.
 
-```java`
+```java
 // ❌ BUG: Publishing message before DB transaction commits!
 @Service
 public class OrderService {
@@ -2006,7 +2006,7 @@ public class OrderService {
 * **Incident Summary**: During a Black Friday flash sale, write queries were routed to the read-replica database, resulting in `ERROR: cannot execute INSERT in a read-only transaction`.
 * **💥 Root Cause**: A developer placed `@Transactional(readOnly = true)` at the class level on `CheckoutService`, and forgot to annotate the `processPayment()` method with `@Transactional(readOnly = false)`. The dynamic routing DataSource routed the payment insertion to the read replica.
 
-```java`
+```java
 // ❌ BUG: Class-level readOnly applies to all methods unless overridden!
 @Service
 @Transactional(readOnly = true) // Applies to entire class!
@@ -2037,7 +2037,7 @@ public class CheckoutService {
 * **Incident Summary**: In a medical dispatch system, two ambulances were dispatched to the same critical emergency simultaneously, leaving another emergency unanswered.
 * **💥 Root Cause**: The service checked if an emergency had an assigned ambulance (`SELECT ... WHERE status = 'UNASSIGNED'`). In `READ COMMITTED`, two concurrent dispatchers both read that the emergency was unassigned. Both updated the status, overwriting each other.
 
-```java`
+```java
 // ❌ BUG: Non-atomic read-then-write check!
 @Service
 public class DispatchService {
@@ -2081,7 +2081,7 @@ public class DispatchService {
 * **Why it's fatal**: Holding a database connection while waiting on network I/O exhausts connection pools and causes cascade outages.
 * **Architectural Fix**: Perform network calls before or after the transactional boundary.
 
-```diff`
+```diff
  @Service
  public class OrderService {
 -    @Transactional
@@ -2104,7 +2104,7 @@ public class DispatchService {
 * **Why it's fatal**: Unhandled checked exceptions commit the transaction, leaving corrupt partial states.
 * **Architectural Fix**: Always specify `rollbackFor = Exception.class`.
 
-```diff`
+```diff
 -@Transactional
 +@Transactional(rollbackFor = Exception.class)
  public void processTransfer(TransferRequest req) throws InsufficientBalanceException {
@@ -2119,7 +2119,7 @@ public class DispatchService {
 * **Why it's fatal**: Bypasses the Spring AOP proxy; runs non-transactionally with zero rollback protection.
 * **Architectural Fix**: Refactor to a separate service bean or use self-injection.
 
-```diff`
+```diff
  @Service
  public class AccountService {
 +    @Autowired @Lazy private AccountService self;
@@ -2140,7 +2140,7 @@ public class DispatchService {
 * **Why it's fatal**: Triggers `UnexpectedRollbackException` on outer commit.
 * **Architectural Fix**: Use `Propagation.REQUIRES_NEW` or `NESTED` for recoverable sub-tasks.
 
-```diff`
+```diff
  @Transactional
  public void executeParent() {
      try {
@@ -2158,7 +2158,7 @@ public class DispatchService {
 * **Why it's fatal**: Overwhelms database CPU with context-switching, degrades throughput, and causes disk thrashing.
 * **Architectural Fix**: Size pools based on database CPU cores: `((cpu_cores * 2) + effective_spindle_count)`.
 
-```diff`
+```diff
  spring:
    datasource:
      hikari:
@@ -2174,7 +2174,7 @@ public class DispatchService {
 * **Why it's fatal**: Background threads lose `ThreadLocal` connection binding; queries execute non-transactionally or cause race conditions.
 * **Architectural Fix**: Run asynchronous orchestration at the controller/facade level, with transactions scoped inside each individual thread.
 
-```diff`
+```diff
 -@Transactional
  public void generateReports() {
 -    CompletableFuture.runAsync(() -> dao.update()); // ❌ THREADLOCAL LOST!
@@ -2188,7 +2188,7 @@ public class DispatchService {
 * **Why it's fatal**: Millions of individual inserts run in auto-commit mode, generating millions of independent commits and fsync disk flushes.
 * **Architectural Fix**: Group batch writes into explicit chunks using `TransactionTemplate` and `batchUpdate()`.
 
-```diff`
+```diff
  public void importUsers(List<User> users) {
 -    for (User u : users) {
 -        jdbcTemplate.update("INSERT INTO users ..."); // ❌ 100,000 DISK FSYNCS!

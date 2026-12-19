@@ -159,7 +159,7 @@ Every WebRTC connection is negotiated between two roles:
 
 For a beginner, the exact order of operations is often the hardest part to visualize. Here is the chronological sequence of events from initial button click to live video streaming:
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Alice as 👩 Alice (Caller)
@@ -316,7 +316,7 @@ In WebSockets, all traffic travels over TCP. If 1 packet is dropped, the entire 
 
 Around 10% to 15% of real-world consumer connections sit behind Symmetric NATs (e.g. mobile 4G/5G carriers like T-Mobile, AT&T, Vodafone, or corporate VPNs). If your application only has STUN, **1 out of every 8 video calls will fail to connect**, displaying a permanent black screen!
 * **The Production Standard**: Always configure at least one TURN server with valid short-term credentials:
-```typescript`
+```typescript
 const configuration: RTCConfiguration = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -337,7 +337,7 @@ When two peers both try to initiate or renegotiate a call at the exact same mill
 
 * **The Production Solution**: The **Perfect Negotiation Pattern**(endorsed by W3C). Designate one peer as**Polite**(yields on collision) and the other as**Impolite** (insists on its offer):
 
-```typescript`
+```typescript
 let makingOffer = false;
 let ignoreOffer = false;
 const isPolite = myUserId > remoteUserId; // Deterministic tie-breaker
@@ -380,7 +380,7 @@ signaling.onmessage = async ({ description, candidate }) => {
 
 ## 3.3 Rule 3: Tune RTCDataChannel Delivery (Unordered & Unreliable for Gaming)
 By default, `RTCDataChannel` behaves like TCP (`ordered: true`, reliable). For high-frequency telemetry, sensor feeds, and multiplayer gaming, configure:
-```typescript`
+```typescript
 const telemetryChannel = peerConnection.createDataChannel('telemetry', {
   ordered: false,          // Out-of-order delivery allowed (zero HoL blocking)
   maxRetransmits: 0        // Zero retries on packet loss
@@ -392,7 +392,7 @@ const telemetryChannel = peerConnection.createDataChannel('telemetry', {
 ## 3.4 Rule 4: Handle Dynamic ICE Restarts on Network Handoff (Wi-Fi to Cellular)
 When a user walks out of their house, their phone drops home Wi-Fi and switches to cellular 5G. Their IP address changes instantaneously from `192.168.1.55` to `100.82.14.90`. The existing UDP socket dies immediately.
 * **The Production Solution**: Detect the disconnection and trigger an **ICE Restart**:
-```typescript`
+```typescript
 peerConnection.oniceconnectionstatechange = () => {
   if (peerConnection.iceConnectionState === 'disconnected') {
     console.warn('⚠️ Network handoff detected. Initiating ICE Restart...');
@@ -417,7 +417,7 @@ Follow this step-by-step recipe to get two real browser tabs streaming live vide
 
 Create a folder structure and install the dependencies:
 
-```bash`
+```bash
 mkdir webrtc-demo
 cd webrtc-demo
 npm init -y
@@ -431,7 +431,7 @@ npm install --save-dev typescript @types/ws tsx http-server
 
 ### Directory Structure
 
-```text`
+```text
 webrtc-demo/
 ├── package.json
 ├── public/
@@ -447,7 +447,7 @@ webrtc-demo/
 
 In your first terminal window, start the WebSocket signaling relay:
 
-```bash`
+```bash
 npx tsx src/webrtc/signalingServer.ts
 # Output: 🚀 WebRTC Signaling Server listening on ws://localhost:8080
 ```
@@ -456,7 +456,7 @@ npx tsx src/webrtc/signalingServer.ts
 
 In a second terminal window, serve the `public/` directory over HTTP:
 
-```bash`
+```bash
 npx http-server public -p 3000
 # Output: Available on http://localhost:3000
 ```
@@ -481,7 +481,7 @@ npx http-server public -p 3000
 ## 4.1 Component 1: Lightweight WebSocket Signaling Server
 
 Save as `src/webrtc/signalingServer.ts`:
-```typescript`
+```typescript
 import { WebSocketServer, WebSocket } from 'ws';
 
 interface SignalingMessage {
@@ -543,7 +543,7 @@ Below is the complete, production-grade browser client implementing **live webca
 
 ### The HTML5 User Interface (`public/index.html`)
 
-```html`
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -604,7 +604,7 @@ Below is the complete, production-grade browser client implementing **live webca
 
 ### The Browser Client Logic (`public/webrtcClient.js`)
 
-```typescript`
+```typescript
 // Production WebRTC Browser Client
 const SIGNALING_URL = 'ws://localhost:8080';
 const MY_ID = new URLSearchParams(window.location.search).get('user') || (Math.random() > 0.5 ? 'alice' : 'bob');
@@ -834,7 +834,7 @@ Transferring a 500 MB file over `RTCDataChannel` cannot be done in a single `dat
 
 If you push data faster than the network can send it, the browser runs out of memory or drops the connection. This requires **Chunking and Backpressure Monitoring**:
 
-```typescript`
+```typescript
 // src/webrtc/fileTransfer.ts
 const CHUNK_SIZE = 16384; // 16 KB per SCTP packet (RFC 8831 safe limit)
 
@@ -925,7 +925,7 @@ export function setupFileReceiver(dataChannel: RTCDataChannel) {
 
 When `pc.createOffer()` executes, it generates a text document formatted in **SDP (Session Description Protocol - RFC 4566)**:
 
-```text`
+```text
 v=0
 o=- 48291048201 2 IN IP4 127.0.0.1
 s=-
@@ -960,7 +960,7 @@ a=sctpmap:5000 webrtc-datachannel 1024
 
 Each prospective network route discovered by the browser produces an ICE Candidate JSON payload:
 
-```json`
+```json
 {
   "candidate": "candidate:84210481 1 udp 2122260223 203.0.113.8 42110 typ srflx raddr 192.168.1.15 rport 5000",
   "sdpMid": "0",
@@ -987,7 +987,7 @@ Each prospective network route discovered by the browser produces an ICE Candida
 When running the signaling server and both peers, this is the exact console output sequence:
 
 ### Signaling Server Log:
-```text`
+```text
 🚀 WebRTC Signaling Server listening on ws://localhost:8080
 👤 Client registered: [alice]
 👤 Client registered: [bob]
@@ -998,7 +998,7 @@ When running the signaling server and both peers, this is the exact console outp
 ```
 
 ### Peer A (Alice / Caller) Complete Browser Console Log:
-```text`
+```text
 🔗 [01:15:01] Connected to Signaling Server (ws://localhost:8080)
 👤 [01:15:01] Registered as user: [alice]
 📷 [01:15:02] Local Media Captured: 1280x720 video (VP8), 48kHz audio (Opus)
@@ -1026,7 +1026,7 @@ When running the signaling server and both peers, this is the exact console outp
 ```
 
 ### Peer B (Bob / Callee) Complete Browser Console Log:
-```text`
+```text
 🔗 [01:15:01] Connected to Signaling Server (ws://localhost:8080)
 👤 [01:15:01] Registered as user: [bob]
 📷 [01:15:02] Local Media Captured: 1280x720 video (VP8), 48kHz audio (Opus)
@@ -1055,7 +1055,7 @@ When running the signaling server and both peers, this is the exact console outp
 
 WebRTC provides access to low-level network telemetry directly in JavaScript via `pc.getStats()`:
 
-```typescript`
+```typescript
 async function pollNetworkQuality(pc: RTCPeerConnection) {
   const stats = await pc.getStats();
 
@@ -1088,7 +1088,7 @@ setInterval(() => pollNetworkQuality(pc), 3000);
 ```
 
 ### Sample Metrics Console Output:
-```text`
+```text
 🌐 [P2P Network] RTT: 18.4ms | Upload: 14.80 Mbps | Sent: 3.12MB | Recv: 3.08MB
 📊 [Video Inbound] Packets Lost: 0 | Jitter: 2.1ms | Decoded: 180 | Dropped: 0
 🌐 [P2P Network] RTT: 19.1ms | Upload: 14.75 Mbps | Sent: 6.24MB | Recv: 6.19MB
@@ -1272,7 +1272,7 @@ When graduating from simple 1-on-1 P2P calls to multi-party platforms, use these
 
 When debugging WebRTC in Google Chrome, navigate to the hidden internal diagnostic suite:
 
-```text`
+```text
 chrome://webrtc-internals
 ```
 

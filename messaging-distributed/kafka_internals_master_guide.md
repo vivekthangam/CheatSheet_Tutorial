@@ -101,7 +101,7 @@ PUBLISH-SUBSCRIBE COMMIT LOG (Apache Kafka):
 ## 4. Beginner Code Walkthrough
 
 ### 1. Minimal Java Producer
-```java`
+```java
 Properties props = new Properties();
 props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:9092");
 props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
@@ -125,7 +125,7 @@ try (KafkaProducer<String, String> producer = new KafkaProducer<>(props)) {
 ```
 
 ### 2. Minimal Java Consumer
-```java`
+```java
 Properties props = new Properties();
 props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:9092");
 props.put(ConsumerConfig.GROUP_ID_CONFIG, "order-processing-group");
@@ -264,7 +264,7 @@ Disk ──(DMA Transfer)──► OS Page Cache ──(sendfile DMA Descriptor)
 
 ## Blueprint 1: High-Concurrency Payment Outbox with Debezium CDC
 
-```sql`
+```sql
 -- 1. Payment Outbox Table inside Relational Database
 CREATE TABLE payment_outbox (
     outbox_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -275,7 +275,7 @@ CREATE TABLE payment_outbox (
 );
 ```
 
-```java`
+```java
 // 2. Idempotent Consumer Implementation in Java
 @Component
 public class PaymentEventConsumer {
@@ -316,7 +316,7 @@ public class PaymentEventConsumer {
 - **Log Trace**: `org.apache.kafka.clients.consumer.CommitFailedException: Commit cannot be completed since the group has already rebalanced and assigned the partitions to another member.`
 - **RCA**: Downstream database degraded, causing single-record processing time to exceed `max.poll.interval.ms` (default 300,000ms). The coordinator dropped the consumer, triggering group-wide rebalances.
 - **Remediation**:
-```properties`
+```properties
 # 1. Increase poll interval:
 max.poll.interval.ms=600000
 # 2. Reduce max records polled per loop:

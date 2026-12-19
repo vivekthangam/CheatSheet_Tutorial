@@ -39,7 +39,7 @@ A comprehensive masterclass on load testing, chaos experiment automation, distri
 ## ⚡ 1. Modern Load & Stress Testing: k6, JMeter & Gatling
 
 ### 1.1 High-Performance k6 Load Test Script (JavaScript/ES6)
-```javascript`
+```javascript
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
@@ -86,7 +86,7 @@ export default function () {
 
 ### 2.1 Toxiproxy: Simulating Network Chaos in Automated Integration Tests
 Toxiproxy runs as a proxy in front of databases/APIs to simulate real network conditions:
-```java`
+```java
 // Java TestContainers + Toxiproxy Setup
 ToxiproxyContainer toxiproxy = new ToxiproxyContainer("ghcr.io/shopify/toxiproxy:2.5.0");
 toxiproxy.start();
@@ -108,7 +108,7 @@ postgresProxy.toxics().get("latency-toxic").remove();
 ## 💥 3. 5+ Production Chaos Experiment Playbooks
 
 ### 3.1 Playbook 1: Injecting Network Latency (Chaos Mesh YAML)
-```yaml`
+```yaml
 apiVersion: chaos-mesh.org/v1alpha1
 kind: NetworkChaos
 metadata:
@@ -135,7 +135,7 @@ spec:
 ```
 
 ### 3.2 Playbook 2: Random Pod Termination (Chaos Mesh PodChaos)
-```yaml`
+```yaml
 apiVersion: chaos-mesh.org/v1alpha1
 kind: PodChaos
 metadata:
@@ -156,7 +156,7 @@ spec:
 ```
 
 ### 3.3 Playbook 3: Simulating DNS Resolution Failure
-```yaml`
+```yaml
 apiVersion: chaos-mesh.org/v1alpha1
 kind: DNSChaos
 metadata:
@@ -180,7 +180,7 @@ spec:
 ## 🔬 4. Deep JVM Forensics: Thread Dumps, Heap Dumps & MAT
 
 ### 4.1 Generating Thread Dumps Live without Service Restart
-```bash`
+```bash
 # 1. List Java processes
 jcmd
 
@@ -205,7 +205,7 @@ jstack -l <PID> > /tmp/thread_dump.txt
 ```
 
 ### 4.3 Triggering and Analyzing Heap Dumps with Eclipse MAT
-```bash`
+```bash
 # 1. Trigger live heap dump (active live objects only)
 jcmd <PID> GC.heap_dump /tmp/heap_dump.hprof
 
@@ -214,7 +214,7 @@ jcmd <PID> GC.heap_dump /tmp/heap_dump.hprof
 ```
 
 #### Eclipse MAT (Memory Analyzer Tool) OQL (Object Query Language) Queries:
-```sql`
+```sql
 -- Find all byte arrays larger than 5MB
 SELECT * FROM byte[] b WHERE b.@usedHeapSize > 5242880
 
@@ -231,7 +231,7 @@ SELECT m, m.size FROM java.util.HashMap m WHERE m.size > 10000
 
 **Async-profiler**is a low-overhead sampling profiler for Java that does not suffer from the**Safepoint Bias** problem of traditional profilers.
 
-```bash`
+```bash
 # Profile CPU usage for 30 seconds and output an interactive SVG FlameGraph
 ./profiler.sh -d 30 -f /tmp/flamegraph_cpu.svg <PID>
 
@@ -271,7 +271,7 @@ SELECT m, m.size FROM java.util.HashMap m WHERE m.size > 10000
 > **Senior Architect Answer:**
 > 1. **Find the High-CPU Native Thread ID:**
 >
-```bash`
+```bash
 >    top -H -p <PID>
 >    ```
 >    Locate the thread with the highest CPU % (e.g. TID `4921`).
@@ -279,7 +279,7 @@ SELECT m, m.size FROM java.util.HashMap m WHERE m.size > 10000
 >    $$4921\_{10} = \text{0x1339}\_{16}$$
 > 3. **Search for `nid=0x1339` in Thread Dump:**
 >
-```bash`
+```bash
 >    jcmd <PID> Thread.print | grep -A 25 "nid=0x1339"
 >    ```
 >    *Discovery:* The stack trace points directly to `HashMap.get()` spinning in an infinite loop due to unsafe multi-threaded mutation on a non-concurrent map.

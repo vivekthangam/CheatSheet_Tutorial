@@ -1,0 +1,16 @@
+# Render Blueprint for CheatSheet Tutorial FastAPI Docs Viewer
+# Docs: https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: cheatsheet-docs-viewer
+    runtime: docker
+    dockerfilePath: ./docs_viewer/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DOCS_REPO_ROOT
+        value: /app/docs
+      - key: PYTHONUNBUFFERED
+        value: "1"

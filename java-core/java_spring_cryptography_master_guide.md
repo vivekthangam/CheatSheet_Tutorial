@@ -36,7 +36,7 @@ A production-grade engineering handbook for building zero-trust cryptographic ar
 
 ## 🧠 The Cryptographic Fortress
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph Fortress ["The Cryptographic Fortress: The 4 Pillars of Information Security"]
         direction TB
@@ -109,7 +109,7 @@ flowchart TB
 <details>
 <summary>View Legacy ASCII Fortress Diagram</summary>
 
-```text`
+```text
 +----------------------------------------------------------------------------------------------------+
 |                                    THE 4 PILLARS OF INFORMATION SECURITY                           |
 +----------------------------------------------------------------------------------------------------+
@@ -165,7 +165,7 @@ flowchart TB
 
 ## 2. Production AES-256-GCM Blueprint with Nonce Management
 
-```java`
+```java
 package com.example.crypto;
 
 import javax.crypto.Cipher;
@@ -235,7 +235,7 @@ public final class AesGcmCipherService {
 
 The Java Cryptography Architecture (JCA) uses a dynamically pluggable provider model. By default, Oracle OpenJDK ships with `SunJCE`, `SunPKCS11`, and `SunRsaSign`. To unlock advanced algorithms (Post-Quantum, ChaCha20, Argon2, BCFIPS compliance), register the **Bouncy Castle Provider**:
 
-```java`
+```java
 package com.example.crypto.config;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
@@ -259,7 +259,7 @@ public final class CryptoProviderInitializer {
 ### 1. AES-GCM with Associated Authenticated Data (AAD)
 Additional Authenticated Data (AAD) allows authenticating unencrypted metadata (e.g. `tenant_id`, `account_number`, `timestamp`) alongside ciphertext:
 
-```java`
+```java
 public static byte[] encryptWithAad(byte[] plaintext, SecretKey key, byte[] aad) throws Exception {
     byte[] iv = new byte[12];
     new SecureRandom().nextBytes(iv);
@@ -275,7 +275,7 @@ public static byte[] encryptWithAad(byte[] plaintext, SecretKey key, byte[] aad)
 
 ### 2. ChaCha20-Poly1305 (Stream Cipher AEAD - Java 11+)
 ChaCha20-Poly1305 is an AEAD cipher that executes in **constant time on any CPU architecture without hardware AES-NI instructions**, making it ideal for mobile devices and ARM servers:
-```java`
+```java
 public static byte[] encryptChaCha20(byte[] plaintext, SecretKey key) throws Exception {
     byte[] nonce = new byte[12];
     new SecureRandom().nextBytes(nonce);
@@ -295,7 +295,7 @@ public static byte[] encryptChaCha20(byte[] plaintext, SecretKey key) throws Exc
 > [!WARNING]
 > Never use PKCS#1 v1.5 padding for RSA encryption! It is vulnerable to Bleichenbacher's Million Message padding oracle attack. Always use **RSA/ECB/OAEPWithSHA-256AndMGF1Padding**:
 
-```java`
+```java
 package com.example.crypto.asymmetric;
 
 import javax.crypto.Cipher;
@@ -347,7 +347,7 @@ public final class RsaOaepCipher {
 | **Ed25519 (EdDSA)**        | RFC 8032              | Twisted Edwards Curve | Digital Signatures, SSH, JWT | 128-bit (Deterministic, blazing speed)      |
 
 ### 2. Ed25519 Digital Signatures in Java 15+
-```java`
+```java
 public class Ed25519SignatureService {
 
     public static KeyPair generateKeyPair() throws NoSuchAlgorithmException {
@@ -401,7 +401,7 @@ Modern systems adopt a **Hybrid Approach** (`X25519Kyber768Draft00`): combining 
 ```
 
 ### Bulletproof Argon2id Configuration in Spring Security:
-```java`
+```java
 @Configuration
 public class SecurityCryptoConfig {
 
@@ -466,7 +466,7 @@ public class SecurityCryptoConfig {
 | **Factory Class**       | `KeyManagerFactory`                                   | `TrustManagerFactory`                       |
 
 ### Programmatic PKCS12 KeyStore Creation:
-```java`
+```java
 KeyStore keyStore = KeyStore.getInstance("PKCS12");
 keyStore.load(null, "SecretPassword".toCharArray()); // Initialize new empty store
 
@@ -559,7 +559,7 @@ Envelope encryption decouples key management from bulk data encryption:
 
 ## 2.12 Spring Data JPA Column Encryption via `AttributeConverter`
 
-```java`
+```java
 @Converter
 public class EncryptedAttributeConverter implements AttributeConverter<String, String> {
 
@@ -610,7 +610,7 @@ public class EncryptedAttributeConverter implements AttributeConverter<String, S
 
 ## 3.1 Constant-Time Comparison to Thwart Remote Timing Attacks
 
-```java`
+```java
 // ❌ VULNERABLE: Exposes timing side-channel via early-exit loop
 if (computedHmac.equals(clientProvidedHmac)) { ... }
 
@@ -622,7 +622,7 @@ if (MessageDigest.isEqual(computedHmac.getBytes(StandardCharsets.UTF_8), clientP
 
 ## 3.2 JVM Memory Hygiene: Zeroing Sensitive Buffers
 
-```java`
+```java
 public void processSensitiveKey(byte[] rawKey) {
     try {
         // Perform crypto operations...
@@ -643,7 +643,7 @@ public void processSensitiveKey(byte[] rawKey) {
 [ Key Version: 2 bytes ("v1") ] : [ IV: 12 bytes ] : [ Ciphertext & Tag ]
 ```
 
-```java`
+```java
 public String decryptWithRotation(String payload) {
     if (payload.startsWith("v1:")) {
         return decryptWithKey(payload.substring(3), keyV1);

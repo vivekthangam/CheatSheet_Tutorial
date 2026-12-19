@@ -61,7 +61,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Simulate an Inventory failure triggering automatic backward compensating refunds.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.saga;
 
 import java.util.*;
@@ -142,7 +142,7 @@ public class OrderSagaOrchestrator {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [SAGA-START] Beginning transaction sequence for Order: 4f1a28cb-b09e-4e4f-b6ec-7d0e80816912
 [STEP-1] Order recorded in PENDING state.
 [STEP-2] Authorizing payment of $250.0 via Stripe...
@@ -161,7 +161,7 @@ Zero locks held, zero database connection pool starvation.
 ## Q2: How does the Dual-Write Problem cause catastrophic data divergence, and how does the Transactional Outbox Pattern with Debezium solve it?
 ### Q2: How does the Dual-Write Problem cause catastrophic data divergence, and how does the Transactional Outbox Pattern with Debezium solve it?
 - **Scenario Context:** An enterprise order service handles checkout. In a single REST request, the code runs:
-  ```java`
+  ```java
   orderRepository.save(order); // DB write 1
   kafkaTemplate.send("orders-topic", order); // Message write 2
   ```
@@ -176,7 +176,7 @@ Zero locks held, zero database connection pool starvation.
   - **The Transactional Outbox Pattern Architecture:**
     1. **Single Local ACID Transaction:**
        - Within the **same database transaction**, the application writes the business entity to the `orders` table AND writes an event message to an `outbox` table in PostgreSQL:
-         ```sql`
+         ```sql
          BEGIN TRANSACTION;
          INSERT INTO orders (id, total, status) VALUES (...);
          INSERT INTO outbox (id, aggregate_type, payload) VALUES (...);
@@ -198,7 +198,7 @@ Zero locks held, zero database connection pool starvation.
   3. Validate that duplicate event re-delivery is discarded safely without duplicate processing.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.outbox;
 
 import java.util.*;
@@ -259,7 +259,7 @@ public class TransactionalOutboxEngine {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [DB-TRANSACTION] BEGIN TRANSACTION
 [DB-TRANSACTION] COMMIT: Order + Outbox written to WAL atomically.
 
@@ -305,7 +305,7 @@ Zero dual-write inconsistency, zero phantom orders.
   3. Validate exact 429 rejection when the token bucket is depleted.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.ratelimit;
 
 public class DistributedTokenBucket {
@@ -383,7 +383,7 @@ public class DistributedTokenBucket {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [RATE-LIMITER] Initialized: Capacity=5, Refill=2 tokens/sec.
 Request #1: 200 OK (Processed)
 Request #2: 200 OK (Processed)
@@ -434,7 +434,7 @@ $O(1)$ constant memory footprint, zero boundary reset spike vulnerabilities.
   3. Validate that calls in OPEN state fail-fast immediately without touching the network.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.resilience;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -515,7 +515,7 @@ public class CircuitBreakerSimulator {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 --- Phase 1: Downstream Healthy ---
 200 OK: Downstream Response Received
 
@@ -571,7 +571,7 @@ Zero network socket reads initiated, thread pool protected from exhaustion.
   3. Validate sub-second completion with negligible RAM overhead.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.concurrency;
 
 import java.time.Duration;
@@ -612,7 +612,7 @@ public class VirtualThreadBenchmark {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [BENCHMARK] Launching 10000 concurrent tasks on Java 21 Virtual Threads...
 [BENCHMARK-SUCCESS] Completed 10000 tasks in 218ms!
 Memory overhead per thread: ~1 KB (Total Heap delta: < 25 MB).
@@ -656,7 +656,7 @@ If run on OS Platform Threads: 10,000 * 1MB = 10 GB RAM required -> OutOfMemoryE
   3. Extract trace context in consumer to maintain continuous distributed transaction timeline.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.tracing;
 
 import java.nio.charset.StandardCharsets;
@@ -724,7 +724,7 @@ public class DistributedTracingEngine {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [PRODUCER] Injected W3C traceparent into Kafka: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
 [CONSUMER] Extracted Trace ID: 4bf92f3577b34da6a3ce929d0e0e4736
 [CONSUMER] Parent Span ID:    00f067aa0ba902b7

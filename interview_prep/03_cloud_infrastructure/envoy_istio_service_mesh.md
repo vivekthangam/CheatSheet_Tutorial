@@ -121,7 +121,7 @@ Kubernetes Pod Scaling Event ---> Kube-Apiserver notifies Istiod
 - **Outlier Detection (Passive Health Checking)**:
   Envoy tracks real-time response codes from backend pods. If a pod returns consecutive HTTP 502/503 errors, Envoy **automatically ejects the pod** from the load balancing pool for a designated duration:
 
-```yaml`
+```yaml
 # VirtualService: 90% Production / 10% Canary Split
 apiVersion: networking.istio.io/v1alpha3
 kind: VirtualService
@@ -184,7 +184,7 @@ During an automated cluster node upgrade rolling out 200 nodes, all microservice
 #### Remediation & Prevention
 - Implemented **Istio `Sidecar` Resources**:
   Restricted each microservice's Envoy sidecar to only discover services it actually communicates with:
-  ```yaml`
+  ```yaml
   apiVersion: networking.istio.io/v1alpha3
   kind: Sidecar
   metadata:

@@ -66,7 +66,7 @@
 
 ![JVM Memory & Execution Substrate Architecture](../../assets/images/jvm/jvm_memory_substrate_architecture.jpg)
 
-```mermaid`
+```mermaid
 graph TB
     subgraph OS_RSS ["Linux OS Process Address Space (RSS)"]
         subgraph Native_Mem ["JVM Native Memory (Off-Heap / OS Malloc)"]
@@ -130,7 +130,7 @@ graph TB
 * **Kubernetes Exit 137 (OOMKilled)**: Occurs when engineers size container limit equal to `-Xmx` (e.g. limit 4Gi, `-Xmx4g`). Native memory pushes RSS to ~4.8GB, triggering kernel termination without creating a `.hprof` heap dump.
 * **DirectByteBuffer Silent Leak**: Netty buffers allocated outside the heap are not tracked by GC pause metrics. If reference counters are not decremented or direct memory is uncapped, the host crashes.
 * **Production Diagnostic Runbook**:
-  ```bash`
+  ```bash
   # Enable Native Memory Tracking at startup
   java -XX:NativeMemoryTracking=detail -XX:+UnlockDiagnosticVMOptions -jar app.jar
 
@@ -142,7 +142,7 @@ graph TB
 <details>
 <summary>Text Representation (ASCII Blueprint)</summary>
 
-```text`
+```text
 +---------------------------------------------------------------------------------------------------+
 |                                     OS Process Address Space (RSS)                                |
 |                                                                                                   |
@@ -190,7 +190,7 @@ graph TB
 
 The following production-grade implementation provides a comprehensive runtime memory diagnostic supervisor and deterministic off-heap buffer lifecycle manager:
 
-```java`
+```java
 package com.cheatsheet.jvm.engine;
 
 import java.lang.management.*;
@@ -330,7 +330,7 @@ public class SafeOffHeapBufferPool implements AutoCloseable {
 * **Outage Incident**: A production checkout service running on EKS was killed 40 times per hour during Black Friday. No Java `OutOfMemoryError` was thrown and no heap dump (`.hprof`) was generated.
 * **Root Cause**: The Kubernetes manifest specified `resources.limits.memory: 4Gi` with JVM arguments `-Xms4g -Xmx4g`. HotSpot allocated 4GB for the managed heap, but Metaspace (256MB), Thread Stacks (500 threads $\times$ 1MB = 500MB), Netty Direct Buffers (512MB), and JIT CodeCache (240MB) pushed total RSS to 5.5GB, triggering Linux kernel `SIGKILL`.
 
-```yaml`
+```yaml
 # ❌ BUG: Container limit equals JVM heap size; native memory triggers Linux SIGKILL!
 resources:
   limits:
@@ -342,7 +342,7 @@ env:
     value: "-Xms4g -Xmx4g"
 ```
 
-```yaml`
+```yaml
 # ✅ REFACTORED: Allocate 30-35% headroom for native RSS memory regions
 resources:
   limits:
@@ -358,7 +358,7 @@ env:
 * **Outage Incident**: A high-volume WebSocket gateway crashed every 3 hours due to native memory exhaustion, while JVM heap usage remained flat at 15%.
 * **Root Cause**: Netty ByteBuf instances allocated off-heap were forwarded across custom channel handlers without invoking `ReferenceCountUtil.release(msg)` when dropping unhandled frames.
 
-```java`
+```java
 // ❌ BUG: ByteBuf dropped without release; native direct memory leaked forever!
 @Override
 public void channelRead(ChannelHandlerContext ctx, Object msg) {
@@ -390,7 +390,7 @@ public void channelRead(ChannelHandlerContext ctx, Object msg) {
 * **Outage Incident**: A report generation service threw `java.lang.OutOfMemoryError: Metaspace` after generating 2,000 PDF reports.
 * **Root Cause**: The developer created a new Groovy script evaluator or CGLIB proxy generator for every individual report request without caching the generated class. Millions of unique `Class<?>` instances filled Metaspace until exhausted.
 
-```java`
+```java
 // ❌ BUG: Creating fresh classloaders/compilers per request fills Metaspace
 public Object executeReportScript(String script) {
     GroovyClassLoader loader = new GroovyClassLoader(); // New classloader every execution!
@@ -415,7 +415,7 @@ public Object executeReportScript(String script) {
 #### Sec 1: Native Memory Heap Snooping via Unzeroed Direct Buffers
 * **Vulnerability Vector**: When native memory is allocated via raw `Unsafe.allocateMemory()` instead of standard Java heap allocations, operating system memory pages previously occupied by passwords, private TLS keys, or other tenant processes may be returned un-zeroed. Reading this memory can expose cross-process secrets.
 
-```java`
+```java
 // 🚨 VULNERABILITY: Unsafe allocateMemory leaves dirty kernel RAM containing sensitive data
 long address = unsafe.allocateMemory(1024); // Contains whatever bytes were previously in physical RAM!
 
@@ -427,7 +427,7 @@ unsafe.setMemory(address, 1024, (byte) 0); // Deterministically wipe memory page
 #### Sec 2: Denial-of-Service via Uncapped Direct Memory Allocation
 * **Vulnerability Vector**: An unauthenticated endpoint accepts a file upload size header and calls `ByteBuffer.allocateDirect(requestSize)`. Without strict limits, an attacker requests 16GB of direct memory, starving host RAM and triggering operating system panics.
 
-```java`
+```java
 // 🛡️ MITIGATION: Enforce strict JVM Direct Memory limit and programmatic size check
 public static final int MAX_FRAME_SIZE = 10 * 1024 * 1024; // Max 10MB per buffer
 
@@ -446,7 +446,7 @@ public ByteBuffer allocateSafeDirectBuffer(int requestedBytes) {
 #### Arch 1: Explicit System.gc() Calls Stalling Latency-Sensitive Applications
 * **Anti-Pattern**: Invoking `System.gc()` after large batch jobs. In HotSpot, this initiates a full Stop-The-World garbage collection across Young and Old generations, freezing all threads for seconds.
 
-```java`
+```java
 // ⚠️ ANTI-PATTERN: Forcing full STW stop across all threads
 public void cleanupBatch() {
     this.batchData.clear();
@@ -463,7 +463,7 @@ public void cleanupBatch() {
 #### Arch 2: Premature Promotion Caused by Undersized Survivor Spaces
 * **Anti-Pattern**: Default survivor ratio causes Eden to flush short-lived objects straight into Tenured Old Generation before their lifecycle finishes, triggering frequent concurrent marking cycles and high CPU consumption.
 
-```bash`
+```bash
 # ⚠️ ANTI-PATTERN: Default undersized survivor spaces cause premature promotion
 java -jar app.jar
 
@@ -507,7 +507,7 @@ Breaking down the unaccounted consumption in this 5Gi pod:
 
 Total RSS: $4096 + 500 + 200 + 150 + 250 + 350 = 5546\text{ MB} > 5120\text{ MB}$ (5GiB). The Linux kernel immediately triggered `oom-killer`.
 
-```bash`
+```bash
 # Enable Native Memory Tracking to capture off-heap usage
 java -XX:+UnlockDiagnosticVMOptions \
      -XX:NativeMemoryTracking=summary \
@@ -556,7 +556,7 @@ To prevent this, HotSpot utilizes **TLAB (Thread-Local Allocation Buffer)**:
    - If the remaining space in the TLAB is *greater* than the waste limit, the object is allocated directly in the shared Eden space via a slow-path synchronized CAS (`Atomic::cmpxchg`). The thread keeps its TLAB.
    - If the remaining space is *less* than the waste limit, the current TLAB is "retired" (the unused space is filled with a dummy `int[]` to maintain heap parseability for GC), and a new TLAB is claimed from Eden using a CAS operation.
 
-```java`
+```java
 // Simulating high-frequency allocations to observe TLAB metrics
 public class TLABAllocationBenchmark {
     public static void main(String[] args) {
@@ -570,7 +570,7 @@ public class TLABAllocationBenchmark {
 }
 ```
 
-```bash`
+```bash
 # Diagnostic flags to monitor TLAB allocation and waste
 java -XX:+PrintTLAB \
      -XX:+UseTLAB \
@@ -648,7 +648,7 @@ If one thread is trapped in a loop that lacks a safepoint check, all other threa
 **The Cause: Counted Loops:**
 By default, the C2 compiler treats **counted int loops**(`for (int i = 0; i < N; i++)`) as finite and safe, optimizing them by**stripping out the safepoint poll instruction** to maximize register utilization and vectorized execution (loop unrolling). If $N$ is large (e.g., iterating a 100M-element array or computing cryptographic hashes), the thread will execute uninterrupted for 800ms. The GC cannot proceed until this loop completes.
 
-```java`
+```java
 public class TTSPLatencyTrap {
     public static void computeHeavy(int[] data) {
         // C2 optimizer removes safepoint polling from this counted loop!
@@ -660,7 +660,7 @@ public class TTSPLatencyTrap {
 }
 ```
 
-```bash`
+```bash
 # Flags to diagnose TTSP issues in production
 java -Xlog:safepoint=debug \
      -XX:+UnlockDiagnosticVMOptions \
@@ -683,7 +683,7 @@ java -Xlog:safepoint=debug \
 
 ##### 1. Exact Scenario & Question
 You are designing an in-memory cache holding 100 million cache entries. A developer declares a class:
-```java`
+```java
 class CacheEntry {
     boolean active;
     long id;
@@ -731,7 +731,7 @@ In HotSpot JVM (64-bit), every object allocated on the heap consists of three di
 
 For 100M entries: $100{,}000{,}000 \times 32\text{ bytes} = 3.2\text{ GB}$, plus the reference pointers inside the cache array ($100\text{M} \times 4\text{ bytes} = 400\text{ MB}$). Total is **3.6 GB**, nearly **3x** the developer's naive 1.3 GB estimate.
 
-```java`
+```java
 import org.openjdk.jol.info.ClassLayout;
 
 public class ObjectLayoutInspection {
@@ -775,7 +775,7 @@ Scanning the entire Old Generation during a Minor GC would turn a 10ms Young GC 
 **The JIT Post-Write Barrier:**
 Every time a reference assignment occurs in Java bytecode (`obj.field = target`), the JIT compiler appends a tiny snippet of assembly code immediately after the store:
 
-```assembly`
+```assembly
 ; Store the reference into the object field
 movq   %rax, 0x18(%rbx)
 
@@ -830,7 +830,7 @@ Where default `SoftRefLRUPolicyMSPerMB = 1000` (1 second per MB free).
 2. The clearing phase requires sequential processing by GC reference-processing threads, causing catastrophic spikes in GC pause time (`reference-processing`).
 3. Furthermore, evicting the entire cache forces application threads to re-fetch/re-decode data from databases or disk simultaneously, triggering a **cache stampede** that collapses backend systems.
 
-```java`
+```java
 import java.lang.ref.Cleaner;
 
 // Enterprise pattern: Safe native memory deallocation using Java 9+ Cleaner
@@ -882,7 +882,7 @@ public class NativeByteBufferResource implements AutoCloseable {
 
 ##### 1. Exact Scenario & Question
 A high-frequency trading application allocates 50 million `OrderPrice` objects per second:
-```java`
+```java
 public double calculateSpread(double bid, double ask) {
     OrderPrice op = new OrderPrice(bid, ask);
     return op.getAsk() - op.getBid();
@@ -910,7 +910,7 @@ When an object is classified as `NoEscape`, the C2 compiler dismantles the objec
 - The fields (`double bid`, `double ask`) are transformed into local variables placed directly into **CPU registers** (e.g., `%xmm0`, `%xmm1` on x86_64) or the thread's native stack frame.
 - Zero heap allocation occurs. Zero GC pressure is generated.
 
-```java`
+```java
 // Testing Scalar Replacement via JVM flags
 public class EscapeAnalysisTest {
     static class Point {
@@ -929,7 +929,7 @@ public class EscapeAnalysisTest {
 }
 ```
 
-```bash`
+```bash
 # Compare execution time with and without escape analysis:
 # Disabling EA causes 100M heap allocations, triggering heavy GC:
 java -XX:-DoEscapeAnalysis EscapeAnalysisTest
@@ -969,7 +969,7 @@ However, the JVM calculates an effective **Dynamic Tenuring Threshold** at the c
 **The Failure Mode:**
 If an influx of concurrent requests allocates 60MB of data that survives the first GC cycle, cumulative age 1 objects (60MB) immediately exceed the 50MB threshold. The dynamic threshold drops to **1**. On the very next GC cycle, all those objects are dumped into the Old Generation, even though they will die 500ms later.
 
-```bash`
+```bash
 # Print the exact survivor age distribution at every GC
 java -Xlog:gc+age=trace \
      -XX:SurvivorRatio=6 \
@@ -1049,7 +1049,7 @@ Async-Profiler operates completely outside HotSpot safepoints:
 4. `AsyncGetCallTrace` walks the C/C++ native and JIT-compiled stack frames asynchronously without requiring a JVM safepoint.
 5. This delivers a mathematically accurate, unbiased flamegraph of actual CPU execution.
 
-```bash`
+```bash
 # Capture a 60-second unbiased CPU flame graph in production:
 ./async-profiler/bin/asprof -d 60 -e cpu -f /tmp/cpu_flamegraph.html <PID>
 
@@ -1088,7 +1088,7 @@ Every garbage collector imposes non-trivial runtime costs: JIT post-write barrie
    - Systems designed with ring buffers, object pools, and off-heap memory allocate zero objects on the heap during steady-state trading hours.
    - If an unexpected memory leak occurs, rather than freezing the trading engine in a 5-second Full GC panic, Epsilon crashes the JVM instantly (`OOM`), allowing the hardware cluster failover mechanism to route traffic to the hot-standby replica within 50 milliseconds.
 
-```bash`
+```bash
 # Running an ultra-lean serverless batch job with Epsilon
 java -XX:+UnlockExperimentalVMOptions \
      -XX:+UseEpsilonGC \
@@ -1132,7 +1132,7 @@ In performance engineering, **Throughput**and**Latency** are fundamentally inver
 3. **Compaction Density**:
    - Parallel Old uses a sliding compaction algorithm that packs live objects contiguously at the start of the heap, yielding maximal spatial locality for CPU prefetchers during sequential batch processing.
 
-```bash`
+```bash
 # Optimal JVM configuration for offline batch processing:
 java -XX:+UseParallelGC \
      -XX:ParallelGCThreads=32 \
@@ -1222,7 +1222,7 @@ G1 divides the entire heap into typically **2,048 contiguous memory regions**, r
      - *Black*: Live objects whose entire reference graph has been traversed.
    - If a mutator thread breaks an existing reference from a Black object to a White object and attaches it to another Black object, a standard mark would miss the White object, incorrectly collecting live data.
    - G1 enforces **SATB via a Pre-Write Barrier**: Before overwriting an existing reference field (`obj.field = newRef`), the JIT injects assembly to push the *previous* reference into a thread-local SATB buffer:
-     ```assembly`
+     ```assembly
      ; SATB Pre-Write Barrier
      movq   0x18(%rax), %rbx     ; Read old reference value
      testq  %rbx, %rbx           ; Is it null?
@@ -1266,7 +1266,7 @@ In G1 GC, any object whose size exceeds **50% of the G1 Region Size**is classifi
 4. **Catastrophic Full GC Fallback**:
    - If G1 cannot locate a contiguous sequence of free regions, it immediately triggers an emergency **Full GC** to compact the entire heap.
 
-```java`
+```java
 // Production Anti-Pattern: Deserializing entire large payloads in one chunk
 public class HumongousAllocationAntiPattern {
     public void processIncomingKafkaPayload(InputStream socketStream, int payloadLength) {
@@ -1278,7 +1278,7 @@ public class HumongousAllocationAntiPattern {
 }
 ```
 
-```bash`
+```bash
 # Solution 1: Increase G1 Region Size to ensure allocations stay < 50%
 java -XX:+UseG1GC \
      -Xms16g -Xmx16g \
@@ -1401,7 +1401,7 @@ G1 (Java 8u20+) and Shenandoah provide transparent, background string deduplicat
 5. It maintains an internal weak-reference hash table of seen byte arrays. If an identical byte array is found, it modifies the new `String` instance to point to the **existing `byte[]` array**, leaving the duplicate `byte[]` orphaned to be reclaimed in the next minor GC.
 6. The `String` instances remain distinct objects, but their heavy array payloads are unified.
 
-```bash`
+```bash
 # Enable transparent GC String Deduplication
 java -XX:+UseG1GC \
      -XX:+UseStringDeduplication \
@@ -1480,7 +1480,7 @@ G1 introduces periodic background checks to uncommit memory automatically when a
 3. During this idle cycle, G1 identifies empty regions and invokes the OS syscall `madvise(addr, len, MADV_DONTNEED)` (Linux) to release the physical memory pages back to the OS kernel while retaining the virtual address space.
 4. If `-XX:+G1PeriodicGCInvokesConcurrent` is enabled, this is done concurrently without a Stop-The-World Full GC.
 
-```bash`
+```bash
 # Production configuration for elastic cloud microservices
 java -XX:+UseG1GC \
      -Xms1g -Xmx8g \
@@ -1524,7 +1524,7 @@ If application threads execute millions of pointer writes per second, dirty card
 - G1 engages **emergency backpressure**: it **forces the mutator threads themselves** to stop executing business logic and process their own dirty card buffers!
 - Application threads freeze while parsing RSets, causing immediate latency spikes in REST/gRPC endpoints.
 
-```bash`
+```bash
 # Tuning Concurrent Refinement to prevent mutator throttling
 java -XX:+UseG1GC \
      -XX:G1ConcRefinementThreads=8 \
@@ -1583,7 +1583,7 @@ An ad-tech bidding engine on Java 21 has a hard requirement: **p99.9 latency mus
 - Mitigating GC thread preemption and OS page faults.
 
 ##### 3. Standout Technical Answer
-```bash`
+```bash
 java -server \
      -Xms32g -Xmx32g \
      -XX:+AlwaysPreTouch \
@@ -1712,13 +1712,13 @@ In G1GC, threads stop during an evacuation pause to copy objects and update refe
 ##### 3. Standout Technical Answer
 In ZGC, mutator threads never wait for evacuation to finish. ZGC enforces data consistency through a JIT-injected **Load Barrier** executed whenever an application thread loads a reference from the heap:
 
-```java`
+```java
 // Java code
 Order order = customer.currentOrder; // Loading a reference from heap
 ```
 
 **Assembly Generated by C2 with ZGC:**
-```assembly`
+```assembly
 ; Fast Path: Load the reference
 movq   0x18(%rax), %rbx
 
@@ -1844,7 +1844,7 @@ Generational ZGC restores the **Weak Generational Hypothesis** without sacrifici
    - CPU utilization consumed by GC threads drops by up to 50%.
    - Pause times remain strictly **under 1 millisecond** (typically $0.1\text{ms} - 0.2\text{ms}$) across 99.99th percentiles!
 
-```bash`
+```bash
 # Enable Generational ZGC in Java 21 LTS
 java -XX:+UseZGC \
      -XX:+ZGenerational \
@@ -1893,7 +1893,7 @@ Modern Shenandoah completely eliminated Brooks pointers:
    - If *yes*, it inspects the object's Mark Word. If the object has been forwarded, it returns the forwardee address; if not, the mutator thread assists in evacuating the object.
 4. This completely restored 100% standard Java object layout with zero 8-byte memory overhead!
 
-```bash`
+```bash
 # Enable modern Shenandoah GC with Load-Reference Barriers
 java -XX:+UseShenandoahGC \
      -XX:ShenandoahGCMode=satb \
@@ -1966,7 +1966,7 @@ In bare metal, HotSpot invokes `sysconf(_SC_PHYS_PAGES)`. Inside a container, it
 - When legacy Java 8 runs on a modern cgroup v2 Linux node, it attempts to read `/sys/fs/cgroup/memory/memory.limit_in_bytes`, fails to find the file, silently falls back to reading the **underlying EC2 host's physical RAM**, inflates its heap, and gets terminated by `oom-killer exit code 137`.
 - Java 17 LTS natively parses both cgroup v1 and v2 hierarchies automatically via `-XX:+UseContainerSupport` (enabled by default).
 
-```bash`
+```bash
 # Debugging JVM container detection inside a Kubernetes pod:
 java -XshowSettings:system -version
 ```
@@ -2022,7 +2022,7 @@ Even though Metaspace is unbounded by default, HotSpot enforces an internal **Dy
 **Remediation:**
 Set `-XX:MetaspaceSize` (the *initial* threshold) to a realistic enterprise baseline (e.g., 256MB) so the JVM does not execute repeated Full GCs while warming up.
 
-```bash`
+```bash
 # Production tuning for dynamic class generation workloads
 java -XX:MetaspaceSize=256m \
      -XX:MaxMetaspaceSize=512m \
@@ -2075,7 +2075,7 @@ High-performance frameworks like Netty **bypass JVM `ByteBuffer.allocateDirect()
 - If a developer forgets to release a `ByteBuf` in a Netty pipeline handler (`ReferenceCountUtil.release(msg)`), the native memory remains allocated indefinitely.
 - The tiny 64-byte wrapper on the heap is not enough to trigger a standard Heap GC. Because Heap GC never fires, the native Cleaner is never invoked, and off-heap memory leaks silently until container crash.
 
-```java`
+```java
 // Production Leak Detection: Enabling Netty's advanced leak detector
 // VM option: -Dio.netty.leakDetection.level=PARANOID
 public class NettyPipelineHandler extends ChannelInboundHandlerAdapter {
@@ -2114,7 +2114,7 @@ When heap dumps reveal no memory growth, the leak is located in **Native C-Heap 
 **Activating Native Memory Tracking (NMT):**
 NMT is built directly into HotSpot to track internal JVM native allocations:
 
-```bash`
+```bash
 # 1. Start JVM with NMT baseline tracking enabled (5-10% CPU overhead)
 java -XX:NativeMemoryTracking=detail \
      -Xms3g -Xmx3g \
@@ -2168,7 +2168,7 @@ In Java 9, the legacy GC flags (`-XX:+PrintGCDetails`, `-XX:+PrintGCTimeStamps`,
 
 ##### 3. Standout Technical Answer
 **The Ultimate Production Unified GC Logging Configuration:**
-```bash`
+```bash
 -Xlog:gc*,gc+phases=debug,gc+age=trace,safepoint=info:file=/var/log/jvm/gc-%t.log:time,uptime,pid,level,tags:filecount=10,filesize=100M
 ```
 
@@ -2236,7 +2236,7 @@ Traditional APMs use Java Bytecode Instrumentation (`java.lang.instrument.ClassF
 **Configuring Continuous Emergency Circular Recording:**
 You can configure the JVM to maintain a rolling **6-hour circular buffer** on disk. If the application crashes, throws an OOM, or suffers an incident, the entire flight recording is preserved:
 
-```bash`
+```bash
 java -XX:StartFlightRecording=disk=true,dumponexit=true,filename=/var/log/jvm/crash-recording.jfr,maxsize=2g,maxage=6h,settings=profile \
      -XX:+FlightRecorder \
      -jar enterprise-service.jar
@@ -2316,7 +2316,7 @@ Eclipse MAT features an **Object Query Language (OQL)** engine allowing SQL-styl
 
 **Query 1: Identify Orphaned `ThreadLocal` Entries (Memory Leak Vector)**
 In `ThreadLocalMap`, entries extend `WeakReference<ThreadLocal<?>>`. If a thread local is garbage collected without calling `.remove()`, the entry's `referent` becomes `null`, but the `value` remains strongly retained in the thread's array:
-```sql`
+```sql
 /* Find ThreadLocalMap$Entry objects where the weak key was cleared but value remains */
 SELECT 
     toString(entry.key) AS threadLocalKey,
@@ -2328,7 +2328,7 @@ WHERE entry.referent = null AND entry.value != null
 
 **Query 2: Extract Strings Exceeding 1MB (Large Payload Bloat)**
 In Java 9+, strings store data in `byte[] value`:
-```sql`
+```sql
 /* Query all Strings whose underlying byte array exceeds 1,000,000 bytes */
 SELECT 
     s AS stringInstance,
@@ -2339,7 +2339,7 @@ WHERE s.value.@length > 1000000
 ```
 
 **Query 3: Inspect ThreadPoolExecutors and Pending Tasks**
-```sql`
+```sql
 /* Query ThreadPoolExecutors to detect task queue backup */
 SELECT 
     tpe AS executor,
@@ -2440,7 +2440,7 @@ In production Kubernetes clusters, when a JVM experiences an `OutOfMemoryError`,
 When an `OutOfMemoryError` is thrown, the JVM's internal state is irrevocably corrupted. Mutator threads may die while holding application locks (`ReentrantLock`, database connections), causing cascading deadlocks across the entire system. **A JVM that encounters an OOM must be executed immediately.**
 
 **Battle-Tested Production Configuration:**
-```bash`
+```bash
 java -XX:+HeapDumpOnOutOfMemoryError \
      -XX:HeapDumpPath=/var/dumps/oom-%p-%t.hprof \
      -XX:+ExitOnOutOfMemoryError \
@@ -2496,7 +2496,7 @@ When `-Xmx` is set to **34GB**:
 6. The application requires ~38GB of heap just to hold the **exact same number of business objects** that previously fit comfortably in 30GB!
 7. Furthermore, 8-byte pointers saturate CPU L1/L2/L3 cache lines twice as fast, triggering frequent CPU cache misses and degrading overall transaction throughput by 20–30%.
 
-```bash`
+```bash
 # Rule of Thumb:
 # Never size a JVM heap between 31GB and 38GB!
 # 30GB with Compressed OOPs holds MORE objects than 34GB without!
@@ -2593,7 +2593,7 @@ In HotSpot's Card Table, each byte represents a 512-byte block of the Java heap.
 
 **The Solution: `-XX:+UseCondCardMark`:**
 HotSpot provides the **Conditional Card Mark** flag:
-```assembly`
+```assembly
 ; Standard Write Barrier (Always dirty)
 movb   $0x0, (%r10, %rbx)
 
@@ -2627,7 +2627,7 @@ In Tomcat or any standard enterprise application server, HTTP requests are servi
 **The Reference Chain Anatomy:**
 1. Every `Thread` instance contains an internal field `ThreadLocal.ThreadLocalMap threadLocals`.
 2. The `ThreadLocalMap` stores an array of `Entry` objects:
-   ```java`
+   ```java
    static class Entry extends WeakReference<ThreadLocal<?>> {
        Object value; // STRONG REFERENCE TO USER DATA!
    }
@@ -2645,7 +2645,7 @@ In Tomcat or any standard enterprise application server, HTTP requests are servi
   remains permanently intact!
 - With every request handled by the thread, new context objects are abandoned in the map, leaking gigabytes of memory until the JVM crashes.
 
-```java`
+```java
 // Production Best Practice: Enforcing ThreadLocal cleanup via AutoCloseable
 public class TenantContextHolder implements AutoCloseable {
     private static final ThreadLocal<TenantContext> CONTEXT = new ThreadLocal<>();
@@ -2707,7 +2707,7 @@ When hundreds of Java threads execute native operations (JNI calls, file I/O, so
 **The Production Fix:**
 Restrict `glibc` arena creation via environment variables, or switch to an advanced multi-threaded allocator like **jemalloc**:
 
-```bash`
+```bash
 # Fix 1: Restrict glibc arenas (Standard enterprise baseline: 2-4 arenas)
 export MALLOC_ARENA_MAX=2
 
@@ -2753,7 +2753,7 @@ $$\text{Interpret} \to \text{Compile (C1)} \to \text{Optimize (C2)} \to \text{De
 - While running in interpreted mode, execution speed is **20x to 50x slower** than native code.
 - Mutators queue up, response times breach SLAs, and CPU usage hits 100%.
 
-```bash`
+```bash
 # Monitor deoptimization events via unified logging
 java -Xlog:deopt=debug:file=/var/log/jvm/deopt.log \
      -jar checkout-service.jar
@@ -2769,7 +2769,7 @@ java -Xlog:deopt=debug:file=/var/log/jvm/deopt.log \
 
 ##### 1. Exact Scenario & Question
 A software engineer writes a microbenchmark to evaluate the performance of a custom hash algorithm:
-```java`
+```java
 public void testHashing() {
     long start = System.nanoTime();
     for (int i = 0; i < 10_000_000; i++) {
@@ -2801,7 +2801,7 @@ JMH (written by OpenJDK performance engineers) is the only legitimate tool for J
 - It manages warm-up iterations to ensure C2 optimization reaches steady-state.
 - It provides a **`Blackhole`** utility: a synthetic sink designed with assembly volatile writes that prevents C2 from eliminating dead code without imposing significant measurement overhead.
 
-```java`
+```java
 import org.openjdk.jmh.annotations.*;
 import org.openjdk.jmh.infra.Blackhole;
 import java.util.concurrent.TimeUnit;
@@ -2874,7 +2874,7 @@ Outline the exact, non-destructive CLI commands you execute in order to isolate 
 **The 120-Second Command Sequence:**
 
 **Command 1 (0 to 15 seconds): Check GC Health via `jstat`**
-```bash`
+```bash
 jstat -gcutil <PID> 1000 5
 ```
 - *Interpretation*:
@@ -2882,7 +2882,7 @@ jstat -gcutil <PID> 1000 5
   - **Verdict**: **(A) Garbage Collection Thrashing / Memory Leak**. The JVM is suffocating in a Full GC loop. Immediately capture a heap dump (`jcmd <PID> GC.heap_dump /tmp/dump.hprof`) and restart the pod.
 
 **Command 2 (15 to 45 seconds): Interrogate Thread States via `jcmd`**
-```bash`
+```bash
 jcmd <PID> Thread.print > /tmp/threads.tdump
 grep "java.lang.Thread.State:" /tmp/threads.tdump | sort | uniq -c
 ```
@@ -2894,7 +2894,7 @@ grep "java.lang.Thread.State:" /tmp/threads.tdump | sort | uniq -c
 
 **Command 3 (45 to 90 seconds): Isolate CPU Runaway Threads**
 If threads are `RUNNABLE` and CPU is 100%:
-```bash`
+```bash
 # Find top CPU-consuming OS thread ID in hex
 top -H -p <PID> -b -n 1 | head -n 20
 # Convert top thread PID to Hex (e.g., PID 12345 -> 0x3039)

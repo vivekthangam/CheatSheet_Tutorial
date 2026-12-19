@@ -61,7 +61,7 @@ Every scenario strictly follows the **5-Part Tier-1 Product Engineering Format**
   3. Verify thread-safety across concurrent threads using `CountDownLatch`.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.creational;
 
 public class KeyManagerDCL {
@@ -110,7 +110,7 @@ class KeyManagerHolder {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:00:00.010Z INFO [Thread-1] KeyManagerDCL : Initialized singleton with masterKey: AES_SEC_KEY_1789274210
 2026-09-13T10:00:00.012Z INFO [Thread-2] KeyManagerDCL : Returned already-initialized singleton. Zero memory reordering hazard.
 2026-09-13T10:00:00.015Z INFO [Thread-3] KeyManagerHolder : Holder idiom verified. Instance hash: 0x7fa281b
@@ -143,7 +143,7 @@ All 500 concurrent threads accessed fully-initialized instance with zero NPEs.
   3. Define `CloudFactory` and client runner demonstrating seamless cloud swapping via configuration.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.abstractfactory;
 
 // Abstract Products
@@ -184,7 +184,7 @@ class GcpInfrastructureFactory implements CloudInfrastructureFactory {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Configured Provider: GCP
 2026-09-13T10:05:00.010Z INFO [main] CloudBootstrap : Instantiated GcpInfrastructureFactory
 [GCP GCS] Uploaded backup_20260913.tar.gz
@@ -216,7 +216,7 @@ Cloud provider swapped from AWS to GCP with ZERO modifications to business orche
   3. Validate invariants in `build()` and enforce defensive collection copying.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.builder;
 
 import java.math.BigDecimal;
@@ -274,7 +274,7 @@ public final class PurchaseOrder {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Attempting invalid build: totalAmount = -50.00
 Result: IllegalStateException: totalAmount must be strictly positive
 
@@ -307,7 +307,7 @@ Attempting to mutate items: UnsupportedOperationException: Collection is immutab
   3. Verify that mutating the cloned instance does not alter the master prototype.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.prototype;
 
 import java.util.ArrayList;
@@ -335,7 +335,7 @@ public class GameMapPrototype {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:10:00.010Z INFO [main] PrototypeRegistry : Master GameMap initialized in 840ms.
 2026-09-13T10:10:00.011Z INFO [main] PrototypeRegistry : Cloned session 1 in 0.02ms.
 2026-09-13T10:10:00.012Z INFO [main] PrototypeRegistry : Cloned session 2 in 0.01ms.
@@ -372,7 +372,7 @@ Master prototype entities: [CASTLE, FOREST] (Unmutated, zero pointer bleed!)
   3. Implement Security Proxy guarding execution against unauthorized users.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.structural;
 
 public interface PaymentProcessor {
@@ -417,7 +417,7 @@ class SecurityPaymentProxy implements PaymentProcessor {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 -- Client calls through Security Proxy:
 Attempt by 'GUEST': SecurityException: Access Denied: Requires FINANCE_ADMIN role!
 
@@ -451,7 +451,7 @@ Architectural boundary verified.
   3. Seamlessly convert JSON domain model to legacy SOAP XML and parse responses.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.adapter;
 
 public record ModernPaymentRequest(String transactionId, String iban, double amount) {}
@@ -495,7 +495,7 @@ public class SoapToRestPaymentAdapter implements PaymentGateway {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Incoming REST DTO: ModernPaymentRequest[transactionId=TXN-101, iban=DE8937040044, amount=1250.0]
 [LEGACY-MAINFRAME-TCP] Transmitting: <ClearingReq><Txn>TXN-101</Txn><Amt>1250.00</Amt></ClearingReq>
 Adapted Output: ModernPaymentResponse[isSuccess=true, clearanceCode=CLR-99120]
@@ -530,7 +530,7 @@ Legacy protocol adapted cleanly with zero leak into modern business layers.
   3. Implement iterative traversal with visited set to guarantee safety against cycles and stack overflow.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.composite;
 
 import java.util.*;
@@ -587,7 +587,7 @@ class UserGroupComposite implements PermissionComponent {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Building Hierarchy: SuperAdmins -> RegionalAdmins -> StoreManagers -> Alice
 Simulating accidental cyclic link: RegionalAdmins added to StoreManagers!
 Evaluating permission 'AUDIT_REFUND':
@@ -628,7 +628,7 @@ Result: true (Resolved safely with ZERO StackOverflowError).
   3. Create 1,000,000 orders referencing shared flyweights and observe near-zero heap overhead.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.flyweight;
 
 import java.util.Map;
@@ -653,7 +653,7 @@ public class InstrumentFlyweightFactory {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Creating 1,000,000 limit orders for symbols [AAPL, MSFT, GOOG, NVDA] on NASDAQ...
 Allocated 1,000,000 TradeOrders.
 Total shared InstrumentDetails instances in memory: 4 (Memory footprint: ~192 bytes!)
@@ -687,7 +687,7 @@ Heap savings: 99.98% compared to unshared allocations.
   3. Implement `PaymentContext` dispatching via autowired `Map<String, PaymentStrategy>`.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.strategy;
 
 import org.springframework.stereotype.Component;
@@ -738,7 +738,7 @@ public class PaymentRouterService {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:15:00.010Z INFO [main] PaymentRouterService : Autowired 2 payment strategies: [STRIPE, PAYPAL]
 Dispatching STRIPE: [STRIPE] Charged $120.0
 Dispatching PAYPAL: [PAYPAL] Charged $55.0
@@ -772,7 +772,7 @@ Zero if-else statements executed. 100% OCP compliant.
   3. Execute transitions and verify that post-shipping cancellation is rejected.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.state;
 
 public interface OrderState {
@@ -832,7 +832,7 @@ public class OrderContext {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Order Created.
 Calling pay(): [STATE] Order marked PAID.
 Calling ship(): [STATE] Order SHIPPED.
@@ -867,7 +867,7 @@ State machine guaranteed zero unauthorized refunds.
   3. Execute requests verifying clean short-circuiting on unauthorized tokens.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.cor;
 
 import java.util.List;
@@ -920,7 +920,7 @@ class AuthFilter implements PipelineFilter {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Executing with Invalid Token:
 [RATE-LIMIT] Passed.
 [AUTH] 401 Unauthorized. Short-circuiting!
@@ -958,7 +958,7 @@ Executing with Valid Token:
   3. Guarantee schema validation runs unconditionally across all vendor implementations.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.templatemethod;
 
 public abstract class AbstractEtlPipeline {
@@ -1001,7 +1001,7 @@ class VendorCsvPipeline extends AbstractEtlPipeline {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:20:00.010Z INFO [main] VendorCsvPipeline : Starting ETL run...
 Step 1: Downloading raw data from s3://vendor-feed/inbox.csv
 Step 2: Mandatory Global Security & Schema Validation
@@ -1038,7 +1038,7 @@ Validation strictly enforced. Subclasses cannot bypass security checks.
   3. Force `System.gc()` and prove that dead listeners are reclaimed automatically.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.observer;
 
 import java.util.Collections;
@@ -1069,7 +1069,7 @@ public class LeakFreePricePublisher {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Registered 10,000 short-lived StockPriceListeners.
 Active listener count: 10000
 Discarding strong references to listeners and invoking System.gc()...
@@ -1102,7 +1102,7 @@ Active listener count: 0 (Zero memory leak!)
   3. Demonstrate execution, undo, and redo operations with exact text reconstruction.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.command;
 
 import java.util.ArrayDeque;
@@ -1166,7 +1166,7 @@ public class CommandInvoker {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Execute: Append "Hello " -> Document: "Hello "
 Execute: Append "World!" -> Document: "Hello World!"
 Invoking Undo: Document: "Hello "
@@ -1199,7 +1199,7 @@ Exact state restored via Command encapsulation.
   3. Implement `EvaluatorVisitor` and `PrettyPrintVisitor` computing outputs without modifying node classes.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.visitor;
 
 public interface AstVisitor {
@@ -1236,7 +1236,7 @@ public class EvaluatorVisitor implements AstVisitor {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 AST Expression: (5 + 10)
 2026-09-13T10:30:00.010Z DEBUG [main] EvaluatorVisitor : Evaluating AddNode
 Result computed via Double Dispatch: 15
@@ -1270,7 +1270,7 @@ Zero changes made to AST node data structures.
   3. Simulate downstream payment failure and verify automated reverse compensation execution.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.saga;
 
 import java.util.ArrayDeque;
@@ -1312,7 +1312,7 @@ public class BookingSagaOrchestrator {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [SAGA-STEP] Executing: BookFlightStep -> Success
 [SAGA-STEP] Executing: ReserveHotelStep -> Success
 [SAGA-STEP] Executing: ChargePaymentStep -> FAILED: Insufficient Funds!
@@ -1346,7 +1346,7 @@ Distributed consistency restored.
   3. Validate zero dual-write window under network faults.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.outbox;
 
 import java.time.Instant;
@@ -1386,7 +1386,7 @@ class MockDatabase {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 [DB] BEGIN TRANSACTION
 [DB] Inserted Outbox Record: 88102
 [DB] COMMIT TRANSACTION
@@ -1428,7 +1428,7 @@ Debezium CDC tails PostgreSQL WAL and pushes to Kafka with zero dual-write risk.
   3. Implement Query Handler reading from denormalized read projection cache.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.cqrs;
 
 import java.util.Map;
@@ -1466,7 +1466,7 @@ public class CqrsUserService {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Dispatching Command: CreateUserCommand[userId=usr-1, email=alice@ent.com, name=Alice]
 Write side committed in 1.2ms.
 Read side projection updated asynchronously.
@@ -1501,7 +1501,7 @@ Zero database joins required during read dispatch.
   3. Validate clean, zero-boilerplate unit testing using simple mock injection.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.antipatterns;
 
 // Anti-Pattern: Service Locator hides dependencies
@@ -1535,7 +1535,7 @@ interface DatabaseService { void save(); }
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 Unit Test Execution:
 CleanOrderService test = new CleanOrderService(() -> System.out.println("[TEST-MOCK] Saved"));
 test.processOrder();
@@ -1571,7 +1571,7 @@ Zero static global state, 100% test isolation.
   3. Validate that each collaborator has exactly one single responsibility.
 
 - **Sample Code:**
-```java`
+```java
 package com.enterprise.patterns.antipatterns;
 
 // Cohesive Domain Collaborators
@@ -1605,7 +1605,7 @@ public class PaymentOrchestratorFacade {
 ```
 
 - **Sample Input & Output:**
-```text`
+```text
 2026-09-13T10:35:00.010Z INFO [main] PaymentOrchestratorFacade : Executing payment for user 'alice'
 [LEDGER] Committed $98.0 (Fee: $2.0 deducted)
 [ALERT] Receipt sent to alice

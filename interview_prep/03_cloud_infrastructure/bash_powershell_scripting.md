@@ -39,7 +39,7 @@ By default, Bash is notoriously forgiving: it executes uninitialized variables a
 | ----------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
   1. `IFS=$'\n\t'`: Configures the Internal Field Separator to split only on newlines and tabs, preventing accidental word-splitting on spaces in file names.
 
-```bash`
+```bash
 #!/usr/bin/env bash
 set -euo pipefail
 IFS=$'\n\t'
@@ -53,7 +53,7 @@ readonly RETENTION_DAYS=7
 * Trap:* "How do you execute a command that is allowed to fail without tripping `set -e` and aborting your entire script?"
 | *Answer:* Append `` |     | true` to the command, or wrap it in an `if` block:` |
 | ------------------- | --- | --------------------------------------------------- |
-```bash`
+```bash
 # Permitted to fail without aborting script:
 systemctl is-active my-service || true
 ```
@@ -68,7 +68,7 @@ If a script creates temporary files in `/tmp` and crashes midway or is killed by
 - **The `trap` Built-In**:
   Registers an exit handler that is guaranteed to execute upon script termination (`EXIT`) or when specific signals (`SIGINT`, `SIGTERM`) are received.
 
-```bash`
+```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -104,7 +104,7 @@ trap cleanup EXIT INT TERM
   - `NF`: Number of fields in the current line.
   - `$1, $2, ... $NF`: Individual columns.
 
-```bash`
+```bash
 # Production SRE Analysis: Parse NGINX access log and calculate Top 10 IP addresses by HTTP 500 error count:
 awk '$9 ~ /^50/ { count[$1]++ } END { for (ip in count) print count[ip], ip }' /var/log/nginx/access.log | sort -rn | head -n 10
 ```
@@ -120,7 +120,7 @@ Processing 5,000 files sequentially in a bash loop takes hours. `xargs -P` execu
 - `-n <max-args>`: Passes $N$ arguments per process invocation.
 - `-0` / `--null`: Handles filenames with spaces safely when paired with `find -print0`.
 
-```bash`
+```bash
 # Compressing 10,000 log files using 8 parallel CPU cores safely:
 find /var/log/archive/ -type f -name "*.log" -print0 | xargs -0 -n 1 -P 8 gzip -9
 ```
@@ -142,7 +142,7 @@ find /var/log/archive/ -type f -name "*.log" -print0 | xargs -0 -n 1 -P 8 gzip -
    - Passes live, strongly-typed **.NET Objects** between Cmdlets (`[System.IO.FileInfo]`, `[System.Diagnostics.Process]`).
    - Downstream Cmdlets query structured properties directly without string manipulation (`$_.CPU`, `$_.Size`).
 
-```powershell`
+```powershell
 # PowerShell: Filter processes consuming > 500MB RAM, sort by CPU, and export structured JSON:
 Get-Process | 
     Where-Object { $_.WorkingSet -gt 500MB } | 

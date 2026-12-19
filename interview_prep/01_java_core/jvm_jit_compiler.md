@@ -61,7 +61,7 @@
 
 ## 2. Architecture Blueprint: The HotSpot Tiered Compilation Engine
 
-```mermaid`
+```mermaid
 flowchart TB
     subgraph S0 ["Tier 0: Interpreter"]
         Interp["Template Interpreter<br/>• Bytecode Dispatch Loop<br/>• Method & Backedge Invoc Counters"]
@@ -151,7 +151,7 @@ flowchart TB
 
 ### Scenario 3: Escape Analysis & Scalar Replacement Failure
 * **Interview Question**: Look at the code below. Will HotSpot allocate `Point` on the heap or eliminate it via Scalar Replacement?
-```java`
+```java
 public double calculateDistance(int x, int y) {
     Point p = new Point(x, y);
     return Math.sqrt(p.getX() * p.getX() + p.getY() * p.getY());
@@ -170,7 +170,7 @@ public double calculateDistance(int x, int y) {
 
 ### Scenario 4: The Escape Analysis Trap: Subtle Escaping
 * **Interview Question**: Why does adding a simple logging statement break Escape Analysis in the following method?
-```java`
+```java
 public double calculateDistance(int x, int y) {
     Point p = new Point(x, y);
     log.debug("Created point: {}", p); // Added logging
@@ -223,7 +223,7 @@ public double calculateDistance(int x, int y) {
 
 ### Scenario 8: Safepoint Poll Placement & The Uncounted Loop Hazard
 * **Interview Question**: Why does the following loop cause massive GC pause time spikes (TTSP - Time To Safepoint) on Java 8 through 10?
-```java`
+```java
 public void computeMatrix(long iterations) {
     for (long i = 0; i < iterations; i++) { // long loop counter!
         processCell(i);
@@ -299,7 +299,7 @@ public void computeMatrix(long iterations) {
 * **Interview Question**: How does HotSpot optimize a call site that alternates between exactly two implementations?
 * **Architecture Answer**:
   - **Bimorphic Inline Cache (BIC)**: If type profiling observes two classes (e.g. `Circle` and `Square`), C2 splits the call site into an explicit branch test:
-    ```java`
+    ```java
     if (shape.klass == Circle.class) {
         // inlined Circle.draw()
     } else if (shape.klass == Square.class) {
@@ -335,13 +335,13 @@ public void computeMatrix(long iterations) {
 * **Interview Question**: How does HotSpot evaluate `obj.getField()` without emitting an explicit native `CMP obj, 0` null-check instruction?
 * **Architecture Answer**:
   - **Implicit Null Checks**: C2 assumes references are non-null in the happy path. Instead of generating a conditional branch:
-    ```x86`
+    ```x86
     TEST RAX, RAX
     JZ   handle_null
     MOV  RBX, [RAX + 16]
     ```
   - C2 directly emits the memory dereference:
-    ```x86`
+    ```x86
     MOV  RBX, [RAX + 16]
     ```
   - **Signal Handling**: If `RAX` is `null` (`0x0`), the CPU hardware memory management unit (MMU) faults on accessing page zero and emits an OS signal (`SIGSEGV` on Linux, `EXCEPTION_ACCESS_VIOLATION` on Windows).
@@ -364,7 +364,7 @@ public void computeMatrix(long iterations) {
 * **Architecture Answer**:
   - **Lock Elision**: If Escape Analysis proves that an object guarded by `synchronized` is thread-confined (**NoEscape**or**ArgEscape** without thread sharing), C2 completely deletes the `monitorenter` and `monitorexit` instructions from the machine code!
   - **Lock Coarsening**: If a loop repeatedly acquires and releases the same monitor in rapid succession:
-    ```java`
+    ```java
     for (int i = 0; i < N; i++) {
         synchronized(lock) { count++; }
     }
@@ -431,7 +431,7 @@ public void computeMatrix(long iterations) {
 * **Architecture Answer**:
   - **Limits of Auto-Vectorization**: C2's Superword analyzer is brittle. Subtle loop dependencies, non-contiguous memory layouts, or object indirection cause C2 to silently abandon vectorization.
   - **Explicit Vector API**: The developer explicitly programs against vector registers (`IntVector`, `FloatVector`):
-    ```java`
+    ```java
     var v1 = FloatVector.fromArray(SPECIES, a, i);
     var v2 = FloatVector.fromArray(SPECIES, b, i);
     v1.add(v2).intoArray(c, i);
@@ -445,7 +445,7 @@ public void computeMatrix(long iterations) {
 * **Architecture Answer**:
   - Install the native HotSpot Disassembler library (`hsdis.so` / `hsdis.dll`).
   - Run the JVM with diagnostic flags:
-    ```bash`
+    ```bash
     -XX:+UnlockDiagnosticVMOptions \
     -XX:+PrintAssembly \
     -XX:CompileCommand=print,com.example.OrderService.processOrder
@@ -458,7 +458,7 @@ public void computeMatrix(long iterations) {
 * **Interview Question**: How do you determine why a performance-critical method was rejected for inlining by C2?
 * **Architecture Answer**:
   - Enable compilation logging:
-    ```bash`
+    ```bash
     -XX:+UnlockDiagnosticVMOptions \
     -XX:+LogCompilation \
     -XX:LogFile=jit.log
@@ -523,7 +523,7 @@ public void computeMatrix(long iterations) {
 * **Interview Question**: Why do naive Java microbenchmarks produce false trillion-ops-per-second measurements?
 * **Architecture Answer**:
   - If benchmark code computes a value without returning it or passing it to a **Blackhole** consumer:
-    ```java`
+    ```java
     public void test() {
         int result = computeHeavyMath(); // result never consumed!
     }
@@ -537,7 +537,7 @@ public void computeMatrix(long iterations) {
 * **Interview Question**: How does C2 optimize loops containing loop-invariant conditional statements?
 * **Architecture Answer**:
   - **Loop Unswitching**: If a loop contains an `if (flag)` condition where `flag` never changes inside the loop, C2 hoists the condition outside the loop, creating two separate loops:
-    ```java`
+    ```java
     if (flag) {
         for (...) { /* body with flag true */ }
     } else {

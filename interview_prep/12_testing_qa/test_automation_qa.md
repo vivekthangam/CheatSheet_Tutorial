@@ -65,7 +65,7 @@ W3C WebDriver Architecture:
 - **CSS Selectors**: Fast, native browser engine execution, cleaner syntax, but cannot traverse up the DOM tree (no parent selector in CSS3) or select by inner text.
 - **XPath**: Supports bidirectional DOM traversal using XPath Axes, mathematical functions, and text evaluation.
 
-```xpath`
+```xpath
 -- Locate input field based on its preceding sibling label text:
 //label[normalize-space()='Email Address']/following-sibling::div//input
 
@@ -101,7 +101,7 @@ W3C WebDriver Architecture:
 3. **Fluent Wait**:
    - Extends Explicit Wait, allowing configuration of: custom polling intervals, ignoring specific exceptions (e.g., `StaleElementReferenceException`), and custom timeout messages.
 
-```java`
+```java
 // Fluent Wait Configuration in Java:
 Wait<WebDriver> wait = new FluentWait<>(driver)
     .withTimeout(Duration.ofSeconds(15))
@@ -131,7 +131,7 @@ In parallel test execution (e.g., 8 threads running test methods concurrently):
 - **ThreadLocal Pattern**:
   Enforces that each executing thread possesses an isolated, independent `WebDriver` instance.
 
-```java`
+```java
 public class DriverFactory {
     private static final ThreadLocal<WebDriver> driverThreadLocal = new ThreadLocal<>();
 
@@ -167,7 +167,7 @@ public class DriverFactory {
 - **Page Component Pattern**:
   Encapsulate reusable UI sections into component objects that are instantiated within page classes.
 
-```java`
+```java
 // Reusable Component:
 public class SearchTableComponent {
     private final WebElement rootElement;
@@ -211,7 +211,7 @@ public class AdminDashboardPage {
 #### Technical Deep Dive
 Selenium 4 exposes native CDP access via the `DevTools` interface:
 
-```java`
+```java
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.devtools.DevTools;
 import org.openqa.selenium.devtools.v122.network.Network;
@@ -250,7 +250,7 @@ public class NetworkMockingTest {
 | **Multi-Tab / Origin**     | Complex window handle switching       | First-class multi-page, multi-origin routing            |
 | **Network Mocking**        | Requires CDP integration (Selenium 4) | Native `page.route()` API with glob matching            |
 
-```javascript`
+```javascript
 // Playwright Native Auto-Waiting and Network Mocking:
 test('mock checkout API', async ({ page }) => {
   // Intercept and mock API call:
@@ -287,7 +287,7 @@ test('mock checkout API', async ({ page }) => {
   - Uses `@BeforeAll`, `@BeforeEach`, `@ParameterizedTest` with `@MethodSource`.
   - Highly extensible via `@ExtendWith(MyExtension.class)`.
 
-```xml`
+```xml
 <!-- TestNG Parallel Execution Configuration -->
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd" >
 <suite name="E2E Regression Suite" parallel="methods" thread-count="4">
@@ -315,7 +315,7 @@ test('mock checkout API', async ({ page }) => {
 #### Technical Deep Dive
 Standard `driver.findElement()` cannot search inside a Shadow DOM:
 - **Open Shadow Root**: Accessible via JavaScript `element.shadowRoot` or Selenium 4 native `getShadowRoot()`:
-  ```java`
+  ```java
   WebElement shadowHost = driver.findElement(By.cssSelector("custom-video-player"));
   SearchContext shadowRoot = shadowHost.getShadowRoot();
   WebElement playButton = shadowRoot.findElement(By.cssSelector("button.play-btn"));
@@ -342,7 +342,7 @@ Common root causes of headless execution failures:
 3. **GPU Rasterization & Animation Glitches**: Headless mode lacks hardware GPU acceleration, causing subtle CSS animation timing delays.
    - *Fix*: Pass `--disable-gpu` and `--no-sandbox`.
 
-```java`
+```java
 ChromeOptions options = new ChromeOptions();
 options.addArguments("--headless=new"); // Use modern headless mode
 options.addArguments("--window-size=1920,1080");
@@ -367,7 +367,7 @@ options.addArguments("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) Apple
 
 ### Technical Deep Dive
 - **Imperative Gherkin (Anti-Pattern)**:
-  ```gherkin`
+  ```gherkin
   Scenario: Add product to cart
     Given I click on the search input box
     And I type "iPhone 15" into search input
@@ -377,7 +377,7 @@ options.addArguments("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) Apple
     And I click on the button with id "#add-to-cart-btn"
   ```
 - **Declarative Gherkin (Best Practice)**:
-  ```gherkin`
+  ```gherkin
   Scenario: Verified user adds item to cart
     Given I am logged in as a "Verified Customer"
     When I search for and add "iPhone 15" to my shopping cart
@@ -399,7 +399,7 @@ In Cucumber, step definitions are divided across multiple classes: `LoginSteps`,
 - **PicoContainer**:
   Cucumber's default, zero-configuration Dependency Injection framework. It creates a new instance of shared context per scenario and injects it into step definition constructors:
 
-```java`
+```java
 // Shared Test Context:
 public class TestContext {
     private String orderId;
@@ -436,7 +436,7 @@ public class CheckoutSteps {
 #### Technical Deep Dive
 REST Assured provides domain-specific language (DSL) for testing HTTP services:
 
-```java`
+```java
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.specification.RequestSpecification;
 import static io.restassured.RestAssured.given;
@@ -504,7 +504,7 @@ Pact Workflow:
 #### Technical Deep Dive
 WireMock spins up an in-process HTTP mock server:
 
-```java`
+```java
 import com.github.tomakehurst.wiremock.WireMockServer;
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 
@@ -631,7 +631,7 @@ CI Pipeline Test Gate:
 - **Cause 1**: The page re-rendered (e.g., React virtual DOM reconciliation replaced the node).
 - **Cause 2**: The page navigated away or refreshed.
 
-```java`
+```java
 // Resilient Stale-Element Safe Wrapper:
 public static void clickWithRetry(WebDriver driver, By locator, int maxAttempts) {
     int attempts = 0;
@@ -658,13 +658,13 @@ public static void clickWithRetry(WebDriver driver, By locator, int maxAttempts)
 1. **File Upload**:
    - Never click the upload button (which opens native OS file dialogues that Selenium cannot control).
    - Send the absolute file path directly to the hidden `<input type="file">` element:
-     ```java`
+     ```java
      WebElement fileInput = driver.findElement(By.cssSelector("input[type='file']"));
      fileInput.sendKeys(new File("src/test/resources/payload.pdf").getAbsolutePath());
      ```
 1. **File Download in Headless Chrome**:
    - Headless Chrome disables file downloads by default. Enable via CDP:
-     ```java`
+     ```java
      Map<String, Object> params = new HashMap<>();
      params.put("behavior", "allow");
      params.put("downloadPath", "/tmp/downloads");
@@ -682,7 +682,7 @@ public static void clickWithRetry(WebDriver driver, By locator, int maxAttempts)
   1. **Disable Captcha in Staging**: Configure staging application flags to bypass Captchas for requests carrying an internal HMAC cryptographic header: `X-Internal-Test-Secret`.
   2. **Automated TOTP Generation (Google Authenticator)**:
      If MFA is mandatory, store the shared TOTP secret in secure CI secrets and compute the 6-digit one-time password dynamically in code using the Time-Based One-Time Password algorithm:
-     ```java`
+     ```java
      import org.jboss.aerogear.security.otp.Totp;
 
      Totp totp = new Totp("MZXW633PN5XW6MZX"); // Secret from CI Vault
@@ -706,7 +706,7 @@ A shared Jenkins CI server with 64GB RAM crashed daily with `kernel: Out of memo
 | 1. Inspection with `ps -ef` | grep chromedriver` revealed over **3,400 orphaned `chromedriver` and `chrome` processes** running simultaneously.` |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 1. The automation framework teardown used:
-   ```java`
+   ```java
    @AfterMethod
    public void tearDown() {
        driver.close(); // BUG: Closes window, does NOT terminate driver process!
@@ -717,7 +717,7 @@ A shared Jenkins CI server with 64GB RAM crashed daily with `kernel: Out of memo
 
 #### Remediation & Prevention
 - Replaced `driver.close()` with `driver.quit()` wrapped in an unskippable `try-finally` block:
-  ```java`
+  ```java
   @AfterMethod(alwaysRun = true)
   public void tearDown() {
       DriverFactory.quitDriver(); // Calls driver.quit() and threadLocal.remove()
@@ -754,7 +754,7 @@ A fintech engineering organization was blocked from deploying releases for 3 day
 #### Root Cause Analysis
 1. The frontend team had migrated to a Micro-Frontend architecture with dynamic lazy-loaded JavaScript chunks.
 2. The automation framework used arbitrary `Thread.sleep(2000)` pauses before clicking buttons:
-   ```java`
+   ```java
    Thread.sleep(2000);
    driver.findElement(By.id("submit-order")).click();
    ```
@@ -780,7 +780,7 @@ A comprehensive 4-hour regression test suite failed consistently at the 60-minut
 
 #### Remediation & Prevention
 - Implemented an automated **Token Interceptor** in REST Assured:
-  ```java`
+  ```java
   public class TokenManager {
       private static String token;
       private static Instant expiryTime;

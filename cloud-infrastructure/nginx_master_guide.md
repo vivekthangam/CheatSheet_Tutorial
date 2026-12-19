@@ -106,7 +106,7 @@ Linux **`epoll`** operates at $O(1)$ complexity:
 ## 1.4 The Mathematics of Sizing NGINX Workers & Connections
 
 Configured in `nginx.conf`:
-```nginx`
+```nginx
 worker_processes auto;
 events {
     worker_connections 16384;
@@ -165,7 +165,7 @@ When an incoming request arrives, NGINX evaluates location blocks in a **strict 
 ```
 
 ### Examples & Edge Cases:
-```nginx`
+```nginx
 location = /login {
     # 1. Matches ONLY exact URI "/login". Will NOT match "/login?id=1" or "/login/user"
 }
@@ -197,7 +197,7 @@ location /api/v1/ {
 
 ## 3.1 Zero-Copy Static Delivery: `sendfile`, `tcp_nopush` & `tcp_nodelay`
 
-```nginx`
+```nginx
 http {
     # Zero-Copy: Streams bytes from kernel disk page cache directly to network socket buffer
     sendfile on;
@@ -225,7 +225,7 @@ SENDFILE ZERO-COPY:
 ## 3.2 Kernel File Descriptor Caching: `open_file_cache`
 
 Eliminates expensive `stat()` and `open()` system calls on frequently requested static assets:
-```nginx`
+```nginx
 open_file_cache max=50000 inactive=60s;
 open_file_cache_valid 120s;
 open_file_cache_min_uses 2;
@@ -239,7 +239,7 @@ open_file_cache_errors on;
 
 ## 4.1 Load Balancing Algorithms
 
-```nginx`
+```nginx
 upstream api_cluster {
     # Algorithms:
     # 1. round-robin (default)
@@ -261,7 +261,7 @@ upstream api_cluster {
 By default, NGINX opens a brand-new TCP socket for *every single incoming request* to upstream servers and immediately closes it. Under 10,000 RPS, the server exhausts the Linux ephemeral port range ($32,768 - 60,999$), leaving thousands of sockets stuck in the kernel **`TIME_WAIT`** state!
 
 ### The Production Remedy:
-```nginx`
+```nginx
 upstream api_cluster {
     server 10.0.1.10:8080;
     server 10.0.1.11:8080;
@@ -287,7 +287,7 @@ server {
 
 ## 4.3 Reverse Proxy Header Engineering & WebSocket Upgrading
 
-```nginx`
+```nginx
 # Map directive for dynamic WebSocket upgrade
 map $http_upgrade $connection_upgrade {
     default upgrade;
@@ -319,7 +319,7 @@ server {
 
 ## 5.1 Modern TLS 1.3 & Cipher Suite Configuration
 
-```nginx`
+```nginx
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
@@ -356,7 +356,7 @@ server {
 
 ## 6.1 Leaky Bucket Rate Limiting: `limit_req` & `limit_conn`
 
-```nginx`
+```nginx
 http {
     # Shared memory zone 'api_ratelimit' (20MB holds ~320,000 client IP states)
     limit_req_zone $binary_remote_addr zone=api_ratelimit:20m rate=20r/s;
@@ -381,7 +381,7 @@ http {
 
 By caching dynamic API responses for just **1 to 3 seconds**, 98% of backend database read pressure is eliminated during traffic spikes:
 
-```nginx`
+```nginx
 http {
     proxy_cache_path /var/cache/nginx/api levels=1:2 keys_zone=micro_cache:50m max_size=2g inactive=10m use_temp_path=off;
 
@@ -408,7 +408,7 @@ http {
 
 # 7. Complete Production Blueprint: Enterprise Edge Reverse Proxy
 
-```nginx`
+```nginx
 # ==============================================================================
 # Hardened Enterprise NGINX Edge Reverse Proxy Configuration
 # ==============================================================================
@@ -509,7 +509,7 @@ http {
 - **Symptom**: During a routine Kubernetes rolling restart, NGINX returned `502 Bad Gateway` on 100% of API requests.
 - **Root Cause**: By default, standard NGINX resolves upstream domain names *only once* at startup. When Kubernetes pods rescheduled to new IP addresses, NGINX continued sending packets to dead IPs.
 - **Remediation**: Use dynamic DNS variables with a designated resolver:
-  ```nginx`
+  ```nginx
   resolver 10.96.0.10 valid=10s;
   set $upstream_target "http://service.default.svc.cluster.local:8080";
   proxy_pass $upstream_target;
@@ -576,7 +576,7 @@ http {
 #### Q10: How do you configure NGINX for zero-downtime canary traffic splitting?
 > **Answer**: Use the `split_clients` module based on a consistent request attribute (e.g. client IP or session cookie):
 >
-```nginx`
+```nginx
 > split_clients "${remote_addr}${http_user_agent}" $upstream_variant {
 >     10%     canary_backend;
 >     *       production_backend;

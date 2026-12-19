@@ -521,7 +521,7 @@ To help this stay in your memory, think of this `pom.xml` as a **Master Blueprin
 
 ## The "All-in-One" Maven Blueprint
 
-```xml`
+```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" 
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -682,7 +682,7 @@ In Fintech, you can't just ship code; it must be clean and secure.
 ## 3. How to Configure a Plugin (The "Job Description")
 Inside your `<build><plugins>` section, you give the worker instructions:
 
-```xml`
+```xml
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-enforcer-plugin</artifactId>
@@ -764,7 +764,7 @@ To force the entire team to follow strict environment rules.
 1. **The Goal:** `enforce` (The task: "Check if rules are met").
 2. **The Phase:** `validate` (The time: "Before we even start building").
 
-```xml`
+```xml
 <plugin>
     <groupId>org.apache.maven.plugins</groupId>
     <artifactId>maven-enforcer-plugin</artifactId>
@@ -810,7 +810,7 @@ To run custom scripts or legacy commands that aren't native to Maven.
 ### How it works & When it executes:
 * You define a `<target>` (the script) and bind it to **any** phase you want.
 
-```xml`
+```xml
 <plugin>
     <artifactId>maven-antrun-plugin</artifactId>
     <version>3.1.0</version>
@@ -879,7 +879,7 @@ To scan all your **Dependencies**(direct and transitive) against a global databa
 1.  **The Goal:** `check` (The Task: "Scan all JAR files").
 2.  **The Phase:** `verify` (The Time: "After the project is packaged but before it is installed/deployed").
 
-```xml`
+```xml
 <plugin>
     <groupId>org.owasp</groupId>
     <artifactId>dependency-check-maven</artifactId>
@@ -1045,7 +1045,7 @@ Groovy is like **Java's "cool" cousin**. It runs on the JVM (Java Virtual Machin
 * **Key Feature:** It feels like a scripting language (like Python or JavaScript).
 * **In Gradle:** This was the original language for Gradle. It uses strings and "closures" (functions) to define the build.
 * **The Look:**
-  ```groovy`
+  ```groovy
   dependencies {
       implementation 'org.springframework:spring-core:6.0.0'
   }
@@ -1061,7 +1061,7 @@ Kotlin is the modern successor to Java (created by JetBrains). It is now the **r
 * **In Gradle:**It is called**Kotlin DSL**.
 * **Why it’s better for you:**Since you use**TypeScript**, you will love Kotlin. It gives you "Auto-complete." When you start typing `dep...`, the IDE suggests `dependencies`. Groovy often doesn't do this well.
 * **The Look:**
-  ```kotlin`
+  ```kotlin
   dependencies {
       implementation("org.springframework:spring-core:6.0.0")
   }
@@ -1205,7 +1205,7 @@ Imagine you are building a smart coffee machine. You want a way to tell the mach
 ### The "Recipe" (The DSL)
 This is what the user writes. It is clean, easy to read, and looks almost like English:
 
-```kotlin`
+```kotlin
 // This is our DSL!
 coffee {
     name = "Morning Blast"
@@ -1237,7 +1237,7 @@ When you write that DSL, a "General Purpose" language (like **Kotlin**or**Groovy
 You have probably used DSLs without knowing it!
 
 * **HTML:**A DSL for**Web Pages**.
-  * *Keywords:* `<body>`, <h1>, `<a>`.
+  * *Keywords:* `<body>`, `<h1>`, `<a>`.
 * **SQL:**A DSL for**Databases**.
   * *Keywords:* `SELECT`, `FROM`, `WHERE`.
 * **Gradle:**A DSL for**Building Apps**.
@@ -1289,7 +1289,7 @@ Imagine we want to tell our Robot Chef how to make a snack.
 
 ### The DSL (What the human writes)
 If we were using a DSL, the "code" would look like this:
-```kotlin`
+```kotlin
 sandwich {
     bread = "Whole Wheat"
     toasting = true
@@ -1304,7 +1304,7 @@ sandwich {
 
 ### The "Underlying Code" (What the robot sees)
 Behind that simple DSL, there is a complex program (written in Java or Python) that does the heavy lifting:
-```python`
+```python
 # The "Robot" has to do all this work hidden in the background
 def make_sandwich(recipe):
     robot.grab_bread(recipe.bread)
@@ -1400,7 +1400,7 @@ You can trigger specialized functions that only exist in that block.
 #### C. Nested Blocks (Rooms inside Rooms)
 Some blocks have smaller blocks inside them.
 * **Example:**
-```kotlin`
+```kotlin
   android { // The Big Room
       defaultConfig { // The Small Room inside
           applicationId = "com.myapp"
@@ -1458,7 +1458,7 @@ Most developers get confused because they look similar. Here is a side-by-side o
 ### **Groovy DSL (`build.gradle`)**
 * Uses "Strings" and "Implicit" logic. Very flexible but easy to make typos.*
 
-```groovy`
+```groovy
 // 1. PLUGINS: Hiring the workers
 plugins {
     id 'java'
@@ -1495,7 +1495,7 @@ tasks.register('hello') {
 ### **Kotlin DSL (`build.gradle.kts`)**
 * Uses "Types" and "Functions". It’s like TypeScript—it tells you if you make a mistake.*
 
-```kotlin`
+```kotlin
 // 1. PLUGINS: Notice the parentheses ()
 plugins {
     java
@@ -1579,7 +1579,7 @@ When Gradle runs, it takes your script and turns it into a series of Java object
 In Gradle, every build file has an invisible "Owner" called the **Project Object**. When you write a line of code in Gradle, you are actually calling a method on that Java object.
 
 ### The Gradle DSL (What you write):
-```kotlin`
+```kotlin
 group = "com.fintech"
 version = "1.0.0"
 
@@ -1589,7 +1589,7 @@ repositories {
 ```
 
 ### The Equivalent Java Code (What Gradle does):
-```java`
+```java
 // Inside the Gradle Engine...
 Project myProject = new DefaultProject();
 
@@ -1612,14 +1612,14 @@ myProject.repositories(new Action<RepositoryHandler>() {
 The `dependencies { ... }` block is just a specialized Java object called a **DependencyHandler**.
 
 ### The Gradle DSL:
-```kotlin`
+```kotlin
 dependencies {
     implementation("org.json:json:20230227")
 }
 ```
 
 ### The Equivalent Java Code:
-```java`
+```java
 // Gradle gets the manager for dependencies
 DependencyHandler depHandler = myProject.getDependencies();
 
@@ -1633,7 +1633,7 @@ depHandler.add("implementation", "org.json:json:20230227");
 A **Task** is just a Java class that has an `execute()` method. When you "Register" a task, you are adding an object to a List.
 
 ### The Gradle DSL:
-```kotlin`
+```kotlin
 tasks.register("hello") {
     doLast {
         println("Hello World")
@@ -1642,7 +1642,7 @@ tasks.register("hello") {
 ```
 
 ### The Equivalent Java Code:
-```java`
+```java
 // 1. Create a new Task object
 Task helloTask = myProject.getTasks().create("hello");
 
@@ -1665,7 +1665,7 @@ Because Gradle is just Java/Kotlin objects behind the scenes, you can use **Logi
 * **Gradle**is like an**App**: You can use `if` statements, `for` loops, and variables because it is literally executing Java code.
 
 ### Example of Logic in Gradle:
-```kotlin`
+```kotlin
 // If I am on a Windows machine, add a specific library
 if (System.getProperty("os.name").contains("Windows")) {
     dependencies {
@@ -1706,7 +1706,7 @@ Below are the complete files for a standard Spring Boot project in both **Groovy
 ## 1. Groovy DSL (`build.gradle`)
 * The "Flexible" Scripting Language.*
 
-```groovy`
+```groovy
 // 1. The Plugins Block: Hiring the specialized workers
 plugins {
     id 'java' // Tells Gradle: "I am a Java project"
@@ -1745,7 +1745,7 @@ tasks.named('test') {
 ### 2. Kotlin DSL (`build.gradle.kts`)
 * The "Safe/Typed" Language (Recommended).*
 
-```kotlin`
+```kotlin
 // 1. Plugins: Notice the use of 'id("")' and property-style 'java'
 plugins {
     java
@@ -1844,7 +1844,7 @@ A **Task** is a single unit of work. To create a custom one, you "Register" it i
 This is used for simple scripts like moving files or printing messages.
 
 **Groovy (`build.gradle`):**
-```groovy`
+```groovy
 tasks.register('myCustomTask') {
     group = 'Custom' // Grouping it in the IDE
     description = 'My first custom task'
@@ -1856,7 +1856,7 @@ tasks.register('myCustomTask') {
 ```
 
 **Kotlin (`build.gradle.kts`):**
-```kotlin`
+```kotlin
 tasks.register("myCustomTask") {
     group = "Custom"
     description = "My first custom task"
@@ -1871,7 +1871,7 @@ tasks.register("myCustomTask") {
 If your task is complex (like uploading a file to a specific API), you should create a **Class**. This makes the code reusable.
 
 **Kotlin DSL Example:**
-```kotlin`
+```kotlin
 abstract class MyReportTask : DefaultTask() {
     @TaskAction
     fun run() {
@@ -1893,7 +1893,7 @@ Most projects use `mavenCentral()`. However, in a professional company, you ofte
 If your company has its own server, you tell Gradle the URL and the credentials (username/password) to get inside.
 
 **Groovy:**
-```groovy`
+```groovy
 repositories {
     maven {
         name = "CompanyPrivateRepo"
@@ -1907,7 +1907,7 @@ repositories {
 ```
 
 **Kotlin:**
-```kotlin`
+```kotlin
 repositories {
     maven {
         name = "CompanyPrivateRepo"
@@ -1923,7 +1923,7 @@ repositories {
 ### B. Custom Flat Directory (Local Folder)
 If you just have a folder on your computer full of JAR files and no internet, you can use a `flatDir` repository.
 
-```kotlin`
+```kotlin
 repositories {
     flatDir {
         dirs("libs") // Looks for JARs in a folder named 'libs'
@@ -1993,7 +1993,7 @@ The "Logic" of Groovy is: **"If the computer can guess what you mean, don't type
 
 ### A. No Semicolons & Optional Parentheses
 In Java, you need `;` and `()`. In Groovy, they are often optional.
-```groovy`
+```groovy
 // Java
 System.out.println("Hello");
 
@@ -2003,7 +2003,7 @@ println "Hello"
 
 ### B. The `def` Keyword (Dynamic Typing)
 You don't always have to say `String` or `Integer`. Use `def` and Groovy will figure it out at runtime.
-```groovy`
+```groovy
 def name = "Gemini"
 def age = 1
 def list = [1, 2, 3] // This is automatically an ArrayList!
@@ -2011,14 +2011,14 @@ def list = [1, 2, 3] // This is automatically an ArrayList!
 
 ### C. GStrings (Interpolation)
 You can put variables directly inside a String using `${}`.
-```groovy`
+```groovy
 def user = "Developer"
 println "Hello, ${user}!" // Prints: Hello, Developer!
 ```
 
 ### D. Closures (The "Magic" Blocks)
 This is the most important part for Gradle. A **Closure** is a block of code `{ }` that can be passed around like a variable.
-```groovy`
+```groovy
 def myTask = { name -> 
     println "Doing task for ${name}" 
 }
@@ -2033,7 +2033,7 @@ myTask("API Hub") // Calling the closure
 
 ### The "Safe Navigation" Operator (`?.`)
 Tired of `NullPointerException`? Groovy has a shortcut. If `user` is null, it just returns null instead of crashing.
-```groovy`
+```groovy
 // Java: if (user != null) { return user.getName(); }
 // Groovy:
 def name = user?.getName()
@@ -2041,14 +2041,14 @@ def name = user?.getName()
 
 ### The "Elvis" Operator (`?:`)
 A shortcut for default values.
-```groovy`
+```groovy
 // "If display name exists, use it. Otherwise, use 'Guest'."
 def displayName = user.name ?: "Guest"
 ```
 
 ### ExpandoMetaClass (The "Superpower")
 You can add new methods to *existing* classes (like `String` or `Integer`) at runtime.
-```groovy`
+```groovy
 String.metaClass.shout = { -> delegate.toUpperCase() + "!!!" }
 println "hello".shout() // Prints: HELLO!!!
 ```
@@ -2092,7 +2092,7 @@ Since you want to go deeper into **Groovy**, let's look at the "hidden" features
 In Java, creating a Map or a List takes multiple lines. In Groovy, it’s as easy as writing a JSON object.
 
 ### Lists
-```groovy`
+```groovy
 def techStack = ["Java", "Spring", "Maven"]
 techStack << "Gradle" // The "Left Shift" operator appends to the list
 
@@ -2101,7 +2101,7 @@ println techStack[-1] // Gradle (Negative index starts from the end!)
 ```
 
 ### Maps
-```groovy`
+```groovy
 def project = [name: "API Hun", version: 1.0, type: "Desktop"]
 
 println project.name // You can use "Dot Notation" like an object!
@@ -2117,7 +2117,7 @@ Forget the old `for(int i=0; i<n; i++)`. Groovy uses functional programming.
 * **`.each`**: Do something for every item.
 * **`.collect`**: Transform a list into a *new* list (like `.map()` in JavaScript).
 
-```groovy`
+```groovy
 def numbers = [1, 2, 3]
 
 // Multiply every number by 10
@@ -2133,7 +2133,7 @@ bigNumbers.each { println "Number is: ${it}" }
 ## 3. Groovy Beans (Automatic Getters/Setters)
 In Java, you write 50 lines for a simple User class. In Groovy, the compiler writes the boring parts for you.
 
-```groovy`
+```groovy
 class Developer {
     String name
     int experience
@@ -2148,7 +2148,7 @@ dev.experience = 8 // Calls setExperience(8) automatically
 
 ## 4. The "Spread" Operator (`*.`)
 Imagine you have a list of Objects and you want to get one specific field from all of them.
-```groovy`
+```groovy
 def users = [new Developer(name: "Alice"), new Developer(name: "Bob")]
 
 // Get all names as a new list
@@ -2209,7 +2209,7 @@ In Jenkins, we use two styles: **Declarative**(easier, structured) and**Scripted
 ## 1. The Declarative Pipeline (The Modern Standard)
 This uses a **DSL** (Domain Specific Language) block. It looks like a configuration, but it is running Groovy under the hood.
 
-```groovy`
+```groovy
 pipeline {
     agent any // Which "Robot" should do the work?
 
@@ -2269,7 +2269,7 @@ pipeline {
 ### 2. Using "Real" Groovy Logic inside Jenkins
 If you need to do something complex (like checking a list of servers or calculating a date), you use the `script { }` block. This is where your Groovy skills shine.
 
-```groovy`
+```groovy
 stage('Complex Logic') {
     steps {
         script {
@@ -2373,7 +2373,7 @@ Inside a `stage`, you have `steps`. Each step is a tiny specialized function:
 ## 3. The "Block" Logic (Function Scope)
 In Groovy, a block `{ }` creates a **Scope**. This is why you can't put a `stage` outside of a `pipeline` block.
 
-```groovy`
+```groovy
 // 1. The Global Scope
 pipeline { 
     // 2. The Pipeline Scope (Only 'agent', 'stages', 'environment' allowed here)
@@ -2429,7 +2429,7 @@ Imagine you are building your **"API Hun"** desktop tool. Here is how every term
 ## 1. The Build Recipe (Gradle DSL - `build.gradle.kts`)
 Before Jenkins can do anything, you need a recipe to turn your code into a program.
 
-```kotlin`
+```kotlin
 // 1. PLUGINS: Hiring the workers
 plugins {
     java
@@ -2462,7 +2462,7 @@ tasks.register("generateApiDocs") {
 ### 2. The Automation Script (Jenkins Pipeline - `Jenkinsfile`)
 Now, Jenkins uses **Groovy** to run that Gradle recipe and move files around.
 
-```groovy`
+```groovy
 pipeline {
     agent any // THE WORKER: Find any available computer to run this
 
@@ -2813,7 +2813,7 @@ Since you are a **Full-Stack Developer**in the**Fintech** industry in Chennai, t
 **Question:** In Fintech, you cannot deploy to Production automatically. You need a Senior Manager to review the logs and click "Approve" before the final step. How do you implement this in a `Jenkinsfile`?
 
 **Answer:**Use the**`input`** step inside a dedicated stage.
-```groovy`
+```groovy
 stage('Manual Approval') {
     steps {
         input message: 'Is the Auth-Service ready for Production?', ok: 'Deploy Now!'
@@ -2829,7 +2829,7 @@ This pauses the "Conveyor Belt." The pipeline stays blue (waiting) until a user 
 **Answer:**Use**Jenkins Credentials Binding**.
 1.  Store the password in Jenkins under "Manage Credentials" as a "Secret Text."
 2.  In your `Jenkinsfile`, use the `withCredentials` block:
-```groovy`
+```groovy
 stage('DB Migrate') {
     steps {
         withCredentials([string(credentialsId: 'db-pass-id', variable: 'DB_PASSWORD')]) {

@@ -22,7 +22,7 @@
 
 ### 1. Complete Runnable Topic Code Cheatsheet (Fabric8 Reconciler & Manifest)
 
-```java`
+```java
 package com.cheatsheet.k8s.engine;
 
 import io.fabric8.kubernetes.api.model.Pod;

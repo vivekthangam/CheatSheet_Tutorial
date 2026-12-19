@@ -283,7 +283,7 @@ Rate limiting across a cluster of API gateways requires shared state:
 - **Atomic Token Bucket via Redis Lua Script**:
   Executes atomically inside Redis's single-threaded event loop, avoiding distributed locks:
 
-```lua`
+```lua
 -- KEYS[1]: Rate limit key (e.g., "rate:user_123")
 -- ARGV[1]: Max tokens (burst capacity)
 -- ARGV[2]: Refill rate per second
@@ -500,7 +500,7 @@ In stream monitoring (e.g., finding the maximum CPU spike in every 5-minute slid
     3. Pop from front if index has slipped outside the sliding window.
     4. Front of deque is guaranteed to be the maximum element in current window.
 
-```python`
+```python
 from collections import deque
 
 def sliding_window_max(nums, k):
@@ -535,7 +535,7 @@ When an LSM-tree compactor merges $K$ sorted SSTable files on disk:
 - Extract minimum element, write it to the new compacted SSTable, and insert the next element from that specific stream into the heap.
 - **Complexity**: $O(N \log K)$ where $N$ is total records and $K$ is number of streams. Memory footprint is strictly $O(K)$ (only 1 element per stream in RAM).
 
-```python`
+```python
 import heapq
 
 def k_way_merge(streams):
@@ -589,7 +589,7 @@ DSU tracks partitioning of a set into disjoint subsets:
 - **Union by Rank/Size**: Always attach the shallower tree beneath the root of the deeper tree.
 - **Amortized Complexity**: $O(\alpha(N))$ per operation (effectively $O(1)$ in practice, where $\alpha$ is inverse Ackermann function).
 
-```python`
+```python
 class DSU:
     def __init__(self, n):
         self.parent = list(range(n))
@@ -631,7 +631,7 @@ class DSU:
 | 4. If processed count $< | V   | $, a **cycle exists**! |
 | ------------------------ | --- | ---------------------- |
 
-```python`
+```python
 from collections import deque, defaultdict
 
 def topological_sort(num_tasks, prerequisites):
@@ -700,7 +700,7 @@ When a downstream microservice experiences transient failure, clients retry.
   $$\text{Sleep Time} = \text{random\_between}\left(0, \min(\text{Cap}, \text{Base} \times 2^{\text{attempt}})\right)$$
   Spreads retries uniformly across time, completely smoothing out the traffic wave and allowing the downstream service to recover.
 
-```python`
+```python
 import random
 import time
 
@@ -798,7 +798,7 @@ A payment ledger service crashed during daylight saving time adjustment. Databas
 1. The ID generator implemented Twitter Snowflake.
 2. Host NTP service stepped backward by 2.1 seconds to correct clock drift.
 3. The generator code had no backward-clock detection logic:
-   ```go`
+   ```go
    timestamp := time.Now().UnixMilli() - epoch
    id := (timestamp << 22) | (nodeID << 12) | sequence
    ```
@@ -806,7 +806,7 @@ A payment ledger service crashed during daylight saving time adjustment. Databas
 
 #### Remediation & Prevention
 - Modified generator to track `lastTimestamp`:
-  ```go`
+  ```go
   if currentTimestamp < lastTimestamp {
       offset := lastTimestamp - currentTimestamp
       if offset <= 5 { // Small drift: sleep
@@ -834,7 +834,7 @@ At midnight on Black Friday, an e-commerce platform launched a 90% discount on a
 
 #### Remediation & Prevention
 - Implemented **Singleflight** request coalescing in Go:
-  ```go`
+  ```go
   var sfGroup singleflight.Group
   val, err, _ := sfGroup.Do("product:1", func() (any, error) {
       return db.Query("SELECT * FROM products WHERE id = 1")

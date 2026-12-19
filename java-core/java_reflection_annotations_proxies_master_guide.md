@@ -198,7 +198,7 @@
 ## 1.1 The Real-World Mental Models
 
 In everyday software development, standard Java operates in a **Static World**:
-```java`
+```java
 OrderService service = new OrderService();
 service.processOrder(101);
 ```
@@ -235,7 +235,7 @@ To solve this, Java provides **Runtime Metaprogramming**:
 
 Why can't we just use regular Java objects for everything?
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph Without ["Without Metaprogramming (Static Hell)"]
         W1["Write custom JSON parser for EVERY DTO"]
@@ -256,7 +256,7 @@ flowchart TD
 
 ## 1.3 The 4 Metaprogramming Paradigms Compared
 
-```mermaid`
+```mermaid
 flowchart LR
     A["Java Source (.java)"] -->|javac APT (JSR-269)| B["Compiled Bytecode (.class)"]
     B -->|Java Agent (Instrumentation)| C["JVM ClassLoader"]
@@ -316,7 +316,7 @@ Do you need to generate code?
 When the JVM executes code, every loaded class, interface, enum, record, and primitive type is represented by an immutable instance of `java.lang.Class<T>`.
 These `Class<?>` instances reside in the **Java Heap**, while the actual method bytecode, constant pools, vtables, and field layouts reside in native **Metaspace** (off-heap memory).
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph Native_Metaspace ["Native Metaspace (C++ Heap)"]
         Klass["InstanceKlass (C++ Struct)<br/>• Virtual Method Table (vtable)<br/>• Interface Table (itable)<br/>• Constant Pool<br/>• Field Layout Offsets"]
@@ -341,7 +341,7 @@ Class inspection allows an application to discover everything about an unknown o
 - Modern type classification (`isRecord()`, `isSealed()`, `isEnum()`, `isAnnotation()`).
 
 ### How to Use it: Step-by-Step Production Code Blueprint
-```java`
+```java
 package com.enterprise.reflection;
 
 import java.lang.reflect.Modifier;
@@ -415,7 +415,7 @@ In Java 1.0 through 8, objects were dynamically created using `clazz.newInstance
 ### How to Use it: Invoking Parameterized & Private Constructors
 The modern standard uses `clazz.getDeclaredConstructor(...)`:
 
-```java`
+```java
 package com.enterprise.reflection;
 
 import java.lang.reflect.Constructor;
@@ -488,7 +488,7 @@ Reflection allows reading and writing fields regardless of their access modifier
 - `getDeclaredFields()`: Returns all fields declared **in this class**(`private`, `protected`, `public`), but**not** inherited fields.
 
 ### How to Use it: Reading & Writing Hidden Private Fields
-```java`
+```java
 package com.enterprise.reflection;
 
 import java.lang.reflect.Field;
@@ -527,7 +527,7 @@ public class FieldInspector {
 Can you modify a `private final` field using reflection?
 **Yes, but it is dangerous and frequently breaks under JIT compilation!**
 
-```java`
+```java
 public class SecurityToken {
     private final int timeoutSeconds = 60; // Compile-time constant!
 
@@ -550,7 +550,7 @@ In Java 12+, the JVM completely blocks modifying `static final` fields via refle
 ### What it is & How Method Invocation Works Internally
 `Method.invoke(Object obj, Object... args)` dynamically executes a method on an object.
 
-```java`
+```java
 Method method = Calculator.class.getDeclaredMethod("add", int.class, int.class);
 Object result = method.invoke(calcInstance, 10, 20);
 ```
@@ -558,7 +558,7 @@ Object result = method.invoke(calcInstance, 10, 20);
 ### HotSpot JIT Inflation Mechanics
 What happens inside the JVM when you call `method.invoke()`?
 
-```mermaid`
+```mermaid
 flowchart TD
     Call["method.invoke() Called"] --> Check{"Call Count < 15?"}
     Check -->|YES (First 0-14 Calls)| Native["NativeMethodAccessorImpl<br/>(JNI C++ Dispatch - Slow)"]
@@ -585,7 +585,7 @@ HotSpot balances startup time vs peak performance via **Reflection Inflation**:
 ### What it is & How Type Signatures Survive Type Erasure
 While the JVM erases generic types on local variables (`List<String> list = new ArrayList<>()` erases to `ArrayList`), **type declarations on classes, fields, and method signatures are preserved in the `.class` file under the `Signature` attribute!**
 
-```java`
+```java
 package com.enterprise.reflection;
 
 import java.lang.reflect.Field;
@@ -634,7 +634,7 @@ public class GenericsExtractor {
 In generic programming, you cannot write `new T[10]` because `T` is erased.
 The `java.lang.reflect.Array` class provides dynamic allocation of reified arrays:
 
-```java`
+```java
 package com.enterprise.reflection;
 
 import java.lang.reflect.Array;
@@ -688,7 +688,7 @@ In Java 17+, **Strong Encapsulation is enforced by default**.
 ```
 
 ### Command Line Flags:
-```bash`
+```bash
 # 1. --add-opens: Grants deep reflective access to PRIVATE members
 java --add-opens java.base/java.lang=ALL-UNNAMED -jar app.jar
 
@@ -715,7 +715,7 @@ Why is classic reflection considered too slow for hot execution paths?
 ## 3.2 Feature 1: `MethodHandles.Lookup`
 
 A `Lookup` object represents the security context of the caller class:
-```java`
+```java
 // Lookup created from within OrderService has full access to OrderService private methods
 MethodHandles.Lookup lookup = MethodHandles.lookup();
 
@@ -728,7 +728,7 @@ MethodHandles.Lookup publicLookup = MethodHandles.publicLookup();
 ## 3.3 Feature 2: `MethodType` Descriptor Factory
 
 A `MethodType` is an immutable, structural representation of a method's parameters and return type:
-```java`
+```java
 // Method signature: int calculateDiscount(double price, int customerTier)
 MethodType mt = MethodType.methodType(int.class, double.class, int.class);
 
@@ -740,7 +740,7 @@ MethodType voidMt = MethodType.methodType(void.class, String.class);
 
 ## 3.4 Feature 3: Exact vs Generic Invocations (`invokeExact` vs `invoke`)
 
-```java`
+```java
 package com.enterprise.methodhandles;
 
 import java.lang.invoke.MethodHandle;
@@ -792,7 +792,7 @@ public class HighSpeedInvoker {
 
 MethodHandle combinators allow piping and transforming methods functionally without generating intermediate classes:
 
-```java`
+```java
 // 1. bindTo: Pre-binds an object instance, converting a 2-arg virtual method into a 1-arg method!
 MethodHandle boundHandle = handle.bindTo(engine);
 double boundTotal = (double) boundHandle.invokeExact(200.0, 0.05);
@@ -811,7 +811,7 @@ MethodHandle routedPipeline = MethodHandles.guardWithTest(testHandle, vipHandle,
 
 Introduced in Java 9, `VarHandle` replaces `sun.misc.Unsafe` with safe, fine-grained access modes:
 
-```java`
+```java
 package com.enterprise.methodhandles;
 
 import java.lang.invoke.MethodHandles;
@@ -868,7 +868,7 @@ Execution time for 100,000,000 invocations on AMD EPYC (OpenJDK 21 LTS):
 
 A **Dynamic Proxy** is an object manufactured dynamically in memory by the JVM that intercepts method calls and delegates them to an invocation handler.
 
-```mermaid`
+```mermaid
 sequenceDiagram
     participant Client as Application Caller
     participant Proxy as $Proxy0 (Runtime Generated)
@@ -892,7 +892,7 @@ sequenceDiagram
 ### What it is & How to Use it
 JDK Dynamic Proxies require zero third-party dependencies and generate a synthetic class named `com.sun.proxy.$Proxy0`.
 
-```java`
+```java
 package com.enterprise.proxy;
 
 import java.lang.reflect.InvocationHandler;
@@ -958,7 +958,7 @@ public class ProxyDemo {
 ### Deep Bytecode Disassembly of Generated `$Proxy0.class`
 If we dump the generated `$Proxy0` class to disk using `-Djdk.proxy.ProxyGenerator.saveGeneratedFiles=true`, HotSpot shows us:
 
-```java`
+```java
 // Decompiled from runtime memory bytecode
 public final class $Proxy0 extends Proxy implements PaymentService {
     private static Method m1; // equals
@@ -1003,7 +1003,7 @@ public final class $Proxy0 extends Proxy implements PaymentService {
 
 To proxy concrete classes without interfaces, modern enterprise frameworks use **Byte Buddy**:
 
-```java`
+```java
 package com.enterprise.bytebuddy;
 
 import net.bytebuddy.ByteBuddy;
@@ -1068,7 +1068,7 @@ public class ByteBuddyDemo {
 ### The Self-Invocation Bug: Why `this.method()` Silently Fails
 This is one of the most common production bugs in Spring Boot:
 
-```java`
+```java
 @Service
 public class OrderService {
 
@@ -1085,7 +1085,7 @@ public class OrderService {
 }
 ```
 
-```mermaid`
+```mermaid
 flowchart TD
     External["External Caller"] -->|Calls checkout()| Proxy["Spring Dynamic Proxy"]
     Proxy -->|Intercepts & Delegates| Target["OrderService Target Instance"]
@@ -1109,7 +1109,7 @@ flowchart TD
 
 ## 5.1 Anatomy of Custom Annotations & Retention Policies
 
-```java`
+```java
 import java.lang.annotation.*;
 
 @Documented
@@ -1135,7 +1135,7 @@ Why use compile-time processing instead of runtime reflection?
 - **100% Type Safe**: Generates standard Java `.java` files that `javac` compiles and validates.
 - **GraalVM Native Image Friendly**: Eliminates runtime reflection configuration.
 
-```mermaid`
+```mermaid
 flowchart LR
     Source["User Source Code<br/>(@AutoBuilder)"] -->|Round 1| Javac["javac Compiler"]
     Javac -->|Passes AST| APT["Custom JSR-269 Processor"]
@@ -1149,7 +1149,7 @@ flowchart LR
 ## 5.3 Building a Production Auto-Builder Annotation Processor
 
 ### Step 1: The Annotation
-```java`
+```java
 package com.enterprise.apt;
 
 import java.lang.annotation.*;
@@ -1160,7 +1160,7 @@ public @interface GenerateBuilder {}
 ```
 
 ### Step 2: The JSR-269 Processor
-```java`
+```java
 package com.enterprise.apt;
 
 import javax.annotation.processing.*;
@@ -1224,7 +1224,7 @@ A **Java Agent** is an independent tool that intercepts class loading and transf
 
 ## 6.2 Writing an Execution-Timer Java Agent with Byte Buddy
 
-```java`
+```java
 package com.enterprise.agent;
 
 import net.bytebuddy.agent.builder.AgentBuilder;
@@ -1258,7 +1258,7 @@ public class PerformanceMonitorAgent {
 
 Instead of scanning fields via slow reflection on every serialize call, pre-compile property extractors into `MethodHandle` arrays during application startup:
 
-```java`
+```java
 package com.enterprise.blueprints;
 
 import java.lang.invoke.MethodHandle;
@@ -1304,7 +1304,7 @@ public class FastJsonSerializer {
 
 ## Blueprint 2: Dynamic Multi-Tenant Database Routing Proxy
 
-```java`
+```java
 package com.enterprise.blueprints;
 
 import java.lang.reflect.InvocationHandler;
@@ -1342,7 +1342,7 @@ public class MultiTenantRoutingProxy implements InvocationHandler {
 
 A complete production-ready compile-time code generator that inspects classes marked with `@GenerateFluentBuilder` and emits a type-safe fluent builder without runtime reflection:
 
-```java`
+```java
 package com.enterprise.blueprints.apt;
 
 import javax.annotation.processing.*;
@@ -1450,7 +1450,7 @@ public class FluentBuilderProcessor extends AbstractProcessor {
 
 ## Blueprint 4: Resilient Circuit-Breaker Dynamic Proxy with Automated Fallback
 
-```java`
+```java
 package com.enterprise.blueprints.resilience;
 
 import java.lang.reflect.InvocationHandler;
@@ -1552,7 +1552,7 @@ public class CircuitBreakerProxy implements InvocationHandler {
 
 ## Blueprint 5: Dynamic API Gateway Request Validator using Custom Annotations
 
-```java`
+```java
 package com.enterprise.blueprints.validation;
 
 import java.lang.annotation.*;
@@ -1654,7 +1654,7 @@ An automated loan pricing engine ran smoothly for 36 hours before detonating wit
 
 ### Root Cause Analysis (RCA):
 A developer created dynamic proxies inside a high-throughput request handler:
-```java`
+```java
 // Inside request processing loop!
 Enhancer enhancer = new Enhancer();
 enhancer.setSuperclass(LoanCalculator.class);
@@ -1675,7 +1675,7 @@ During high-volume invoice processing, customer account balances were deducted, 
 
 ### Root Cause Analysis (RCA):
 A developer wrote `this.executeTransfer(payment)` inside the same bean class:
-```java`
+```java
 public void processInvoice(Invoice inv) {
     this.executeTransfer(inv); // Bypasses proxy!
 }
@@ -1699,7 +1699,7 @@ A market data feed processor parsing 150,000 incoming FIX messages per second ex
 
 ### Root Cause Analysis (RCA):
 Every message parser extracted values by dynamically invoking getter methods via `Method.invoke()`:
-```java`
+```java
 // Called 150,000 times per second!
 Method getter = messageClass.getMethod("getField" + fieldId);
 Object value = getter.invoke(messageInstance);
@@ -1731,7 +1731,7 @@ A distributed tracing proxy intercepting methods annotated with `@TraceSpan` cau
 
 ### Root Cause Analysis (RCA):
 The proxy's `InvocationHandler` stored trace contexts in a `static final ThreadLocal<TraceContext>` variable:
-```java`
+```java
 public class TracingInvocationHandler implements InvocationHandler {
     private static final ThreadLocal<TraceContext> CONTEXT = new ThreadLocal<>();
 
@@ -1750,7 +1750,7 @@ Application server worker threads (e.g. Tomcat/Netty thread pools) are long-live
 
 ### Prevention & Remediation:
 Always clean up `ThreadLocal` variables inside a strict `try-finally` block:
-```java`
+```java
 try {
     CONTEXT.set(ctx);
     return method.invoke(target, args);

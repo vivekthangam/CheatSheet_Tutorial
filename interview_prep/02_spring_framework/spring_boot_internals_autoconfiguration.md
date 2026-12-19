@@ -172,7 +172,7 @@ Spring Boot does **not**generate code, and it does**not**alter the core Spring F
 
 When you invoke `SpringApplication.run(Application.class, args);`, the JVM executes a rigorous, multi-phase bootstrap sequence. Understanding each phase is essential for troubleshooting startup hangs, classloader collisions, and environment misconfigurations.
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     participant Main as Application.main()
@@ -280,7 +280,7 @@ Instead, Spring utilizes the **ASM bytecode manipulation library** via `SimpleMe
 
 ### 3.2 The Evolution of AutoConfiguration SPI Discovery
 
-```mermaid`
+```mermaid
 graph TD
     subgraph Spring Boot 1.0 to 2.6
         A["META-INF/spring.factories"] -->|Single Monolithic File| B["org.springframework.boot.autoconfigure.EnableAutoConfiguration=\ncom.example.ConfigA,\ncom.example.ConfigB"]
@@ -332,7 +332,7 @@ The auto-configuration resolution engine executes in four distinct phases inside
 ### Scenario 1: Overriding Auto-Configured HikariCP DataSource
 **Problem**: Spring Boot auto-configures a default Hikari `DataSource`, but you need to configure a custom multi-tenant routing `DataSource` or a specialized connection pool.
 **Solution**: Define your own `@Bean` of type `DataSource`. Because `DataSourceAutoConfiguration` annotates its creation method with `@ConditionalOnMissingBean(DataSource.class)`, your custom bean definition causes the auto-configured `DataSource` to back off automatically.
-```java`
+```java
 @Configuration
 public class CustomDataSourceConfig {
     @Bean
@@ -350,7 +350,7 @@ public class CustomDataSourceConfig {
 ### Scenario 2: Excluding an Unwanted Auto-Configuration via Annotation
 **Problem**: You have `spring-boot-starter-data-jpa` on your classpath, but in a specific microservice you only want raw JDBC and need to disable JPA auto-configuration.
 **Solution**: Use the `exclude` attribute on `@SpringBootApplication`:
-```java`
+```java
 @SpringBootApplication(exclude = {
     HibernateJpaAutoConfiguration.class,
     JpaRepositoriesAutoConfiguration.class
@@ -365,7 +365,7 @@ public class OrderBatchApplication {
 ### Scenario 3: Excluding Auto-Configuration via External Properties
 **Problem**: You want to disable `SecurityAutoConfiguration` in local development and test environments without modifying code.
 **Solution**: Specify the fully-qualified class name in `application-local.yml`:
-```yaml`
+```yaml
 spring:
   autoconfigure:
     exclude:
@@ -376,7 +376,7 @@ spring:
 ### Scenario 4: Creating a Custom Conditional on a Feature Flag
 **Problem**: You want a bean to initialize only if `features.billing.v2.enabled=true` is present in the environment.
 **Solution**: Use `@ConditionalOnProperty`:
-```java`
+```java
 @Component
 @ConditionalOnProperty(
     prefix = "features.billing.v2",
@@ -392,7 +392,7 @@ public class AdvancedBillingService implements BillingService {
 ### Scenario 5: Conditional on Classloader Class Presence
 **Problem**: You are authoring a shared corporate library that supports Kafka if `kafka-clients` is present, or falls back to RabbitMQ if AMQP is present.
 **Solution**: Use `@ConditionalOnClass`:
-```java`
+```java
 @Configuration
 @ConditionalOnClass(name = "org.apache.kafka.clients.producer.KafkaProducer")
 public class KafkaEventPublisherAutoConfiguration {
@@ -407,7 +407,7 @@ public class KafkaEventPublisherAutoConfiguration {
 ### Scenario 6: Custom `SpringBootCondition` Implementation
 **Problem**: You need a complex condition that checks whether an external environment variable matches a specific cryptographic signature or network IP subnet.
 **Solution**: Extend `SpringBootCondition` and override `getMatchOutcome`:
-```java`
+```java
 public class OnVpcSubnetCondition extends SpringBootCondition {
     @Override
     public ConditionOutcome getMatchOutcome(ConditionContext context, AnnotatedTypeMetadata metadata) {
@@ -423,7 +423,7 @@ public class OnVpcSubnetCondition extends SpringBootCondition {
 ### Scenario 7: Building a Custom FailureAnalyzer
 **Problem**: When developers forget to specify the mandatory `corp.security.vault-token` property, the application crashes with a confusing `IllegalArgumentException`. You want a clean, human-readable war-room diagnostic.
 **Solution**: Implement `FailureAnalyzer`:
-```java`
+```java
 public class MissingVaultTokenFailureAnalyzer extends AbstractFailureAnalyzer<MissingVaultTokenException> {
     @Override
     protected FailureAnalysis analyze(Throwable rootFailure, MissingVaultTokenException cause) {
@@ -434,14 +434,14 @@ public class MissingVaultTokenFailureAnalyzer extends AbstractFailureAnalyzer<Mi
 }
 ```
 Register it in `META-INF/spring.factories`:
-```properties`
+```properties
 org.springframework.boot.diagnostics.FailureAnalyzer=com.corp.vault.MissingVaultTokenFailureAnalyzer
 ```
 
 ### Scenario 8: Custom `EnvironmentPostProcessor` for Decrypting Secrets
 **Problem**: Database passwords in `application.yml` are encrypted using corporate AES-256 tokens (`ENC(xyz982...)`). You must decrypt them before any Spring beans or datasources are instantiated.
 **Solution**: Implement `EnvironmentPostProcessor`:
-```java`
+```java
 public class SecretDecryptionEnvironmentPostProcessor implements EnvironmentPostProcessor {
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
@@ -464,14 +464,14 @@ public class SecretDecryptionEnvironmentPostProcessor implements EnvironmentPost
 }
 ```
 Register in `META-INF/spring.factories`:
-```properties`
+```properties
 org.springframework.boot.env.EnvironmentPostProcessor=com.corp.crypto.SecretDecryptionEnvironmentPostProcessor
 ```
 
 ### Scenario 9: Programmatic SpringApplication Customization
 **Problem**: You need to enforce default properties and disable banner programmatically across all microservices using a common launcher.
 **Solution**: Configure the `SpringApplication` instance before running:
-```java`
+```java
 public class MicroserviceApplication {
     public static void main(String[] args) {
         SpringApplication app = new SpringApplication(MicroserviceApplication.class);
@@ -491,7 +491,7 @@ public class MicroserviceApplication {
 ### Scenario 10: Inspecting the ConditionEvaluationReport at Runtime
 **Problem**: A critical custom bean is not being created, and you need to determine which auto-configuration evaluated and why it rejected the bean.
 **Solution**: Inject the `ConditionEvaluationReport` into an integration test or Actuator custom endpoint:
-```java`
+```java
 @Component
 public class ConditionDiagnosticReporter {
     private final ConditionEvaluationReport report;
@@ -515,7 +515,7 @@ public class ConditionDiagnosticReporter {
 ### Scenario 11: Dynamic Property Binding with `@ConfigurationProperties`
 **Problem**: Binding strongly typed nested configurations from YAML with validation.
 **Solution**: Use `@ConfigurationProperties` with `@Validated`:
-```java`
+```java
 @ConfigurationProperties(prefix = "enterprise.payment")
 @Validated
 public class PaymentGatewayProperties {
@@ -540,7 +540,7 @@ public class PaymentGatewayProperties {
 ### Scenario 12: Embedded Tomcat Worker Thread Pool Tuning
 **Problem**: Microservice experiences thread starvation under high concurrent IO load because default Tomcat settings (200 threads) are exhausted.
 **Solution**: Tune Tomcat NIO connector properties in `application.yml`:
-```yaml`
+```yaml
 server:
   tomcat:
     threads:
@@ -554,7 +554,7 @@ server:
 ### Scenario 13: Configuring Graceful Shutdown in Spring Boot 3
 **Problem**: Kubernetes pod termination sends `SIGTERM`, killing active financial checkout transactions mid-flight.
 **Solution**: Enable graceful shutdown and specify the phase timeout:
-```yaml`
+```yaml
 server:
   shutdown: graceful
 
@@ -566,7 +566,7 @@ spring:
 ### Scenario 14: Customizing Embedded WebServer via `WebServerFactoryCustomizer`
 **Problem**: You need to customize Tomcat's HTTP/2 protocol or access log valve programmatically.
 **Solution**: Implement `WebServerFactoryCustomizer<TomcatServletWebServerFactory>`:
-```java`
+```java
 @Component
 public class CustomTomcatWebServerCustomizer implements WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
     @Override
@@ -584,7 +584,7 @@ public class CustomTomcatWebServerCustomizer implements WebServerFactoryCustomiz
 ### Scenario 15: Switching Embedded Container from Tomcat to Undertow
 **Problem**: Tomcat memory footprint is too high for memory-constrained container environments; you want Undertow's lightweight XNIO non-blocking engine.
 **Solution**: Exclude `spring-boot-starter-tomcat` and add `spring-boot-starter-undertow`:
-```xml`
+```xml
 <dependency>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-web</artifactId>
@@ -604,7 +604,7 @@ public class CustomTomcatWebServerCustomizer implements WebServerFactoryCustomiz
 ### Scenario 16: Ordering Auto-Configurations with `@AutoConfigureOrder`
 **Problem**: Auto-configuration `B` must execute before auto-configuration `A`, but neither directly references the other's class.
 **Solution**: Use `@AutoConfigureOrder(Ordered.HIGHEST_PRECEDENCE)`.
-```java`
+```java
 @AutoConfiguration
 @AutoConfigureOrder(Ordered.HIGHEST_PRECEDENCE + 20)
 public class CoreInfrastructureAutoConfiguration {
@@ -615,7 +615,7 @@ public class CoreInfrastructureAutoConfiguration {
 ### Scenario 17: Establishing Dependency Order with `@AutoConfigureAfter`
 **Problem**: Your custom metrics auto-configuration requires `DataSourceAutoConfiguration` to initialize first so the database pool can be instrumented.
 **Solution**: Annotate with `@AutoConfigureAfter`:
-```java`
+```java
 @AutoConfiguration(after = DataSourceAutoConfiguration.class)
 @ConditionalOnClass(DataSource.class)
 public class DataSourceMetricsAutoConfiguration {
@@ -630,7 +630,7 @@ public class DataSourceMetricsAutoConfiguration {
 ### Scenario 18: Conditional on Resource File Presence
 **Problem**: A configuration bean should only instantiate if a specific license key file or configuration file is present on the filesystem or classpath.
 **Solution**: Use `@ConditionalOnResource`:
-```java`
+```java
 @Configuration
 @ConditionalOnResource(resources = "classpath:enterprise-license.key")
 public class EnterpriseLicenseActivationConfig {
@@ -644,7 +644,7 @@ public class EnterpriseLicenseActivationConfig {
 ### Scenario 19: Conditional on Web Application Type (`REACTIVE` vs `SERVLET`)
 **Problem**: A rate-limiting filter must register as a standard `javax.servlet.Filter` in MVC, but as a `WebFilter` in WebFlux.
 **Solution**: Use `@ConditionalOnWebApplication`:
-```java`
+```java
 @Configuration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class ServletRateLimitingAutoConfig {
@@ -667,7 +667,7 @@ public class ReactiveRateLimitingAutoConfig {
 ### Scenario 20: Auto-Configuring Custom Jackson Modules
 **Problem**: You have custom Java records containing epoch millisecond timestamps that must be serialized using a custom Jackson `Module`.
 **Solution**: Simply declare the `com.fasterxml.jackson.databind.Module` bean! `JacksonAutoConfiguration` automatically detects all beans of type `Module` and registers them with the primary `ObjectMapper`:
-```java`
+```java
 @Configuration
 public class JacksonCustomModuleConfig {
     @Bean
@@ -690,14 +690,14 @@ public class JacksonCustomModuleConfig {
 ### Scenario 23: Disabling Bean Definition Overriding
 **Problem**: Developers accidentally define duplicate bean names, silently clobbering third-party starter beans.
 **Solution**: Enforce strict uniqueness in `application.properties`:
-```properties`
+```properties
 spring.main.allow-bean-definition-overriding=false
 ```
 
 ### Scenario 24: Enabling Lazy Initialization Across the Entire Application
 **Problem**: Local development startup time takes 90 seconds due to 2,000 eagerly created beans.
 **Solution**: Enable global lazy initialization for local profiles:
-```yaml`
+```yaml
 # application-dev.yml
 spring:
   main:
@@ -720,7 +720,7 @@ spring:
 ### Scenario 26: Custom ApplicationStartup Flight Recording
 **Problem**: You need to measure the exact millisecond startup duration of every bean post-processor and auto-configuration to diagnose startup regressions.
 **Solution**: Use `BufferingApplicationStartup` or Java Flight Recorder (JFR):
-```java`
+```java
 public class DiagnosticApplication {
     public static void main(String[] args) {
         SpringApplication app = new SpringApplication(DiagnosticApplication.class);
@@ -733,7 +733,7 @@ public class DiagnosticApplication {
 ### Scenario 27: Injecting SpringApplication Arguments into Services
 **Problem**: A batch worker needs access to raw command-line flags (`--job.date=2026-10-09`).
 **Solution**: Inject `ApplicationArguments`:
-```java`
+```java
 @Service
 public class BatchJobLauncher {
     public BatchJobLauncher(ApplicationArguments args) {
@@ -762,7 +762,7 @@ public class BatchJobLauncher {
 ### Scenario 32: Configuring Multiple WebServer Factories (Multi-Port Connector)
 **Problem**: Exposing management and actuator endpoints on an internal private network port (e.g. 8081) while business traffic stays on 8080.
 **Solution**: Configure `management.server.port`:
-```yaml`
+```yaml
 server:
   port: 8080
 management:
@@ -773,7 +773,7 @@ management:
 ### Scenario 33: Customizing Undertow Buffer Pools for Zero-Copy IO
 **Problem**: Optimizing Undertow for high-throughput WebSocket streaming.
 **Solution**: Configure Undertow direct buffers and IO threads:
-```yaml`
+```yaml
 server:
   undertow:
     threads:
@@ -786,7 +786,7 @@ server:
 ### Scenario 34: Securing Actuator Endpoints Under Auto-Configuration
 **Problem**: By default, Actuator exposes sensitive health and metrics details to public callers.
 **Solution**: Configure explicit exposure in `application.yml`:
-```yaml`
+```yaml
 management:
   endpoints:
     web:
@@ -800,7 +800,7 @@ management:
 ### Scenario 35: Handling Property Conversion with `@ConfigurationPropertiesBinding`
 **Problem**: Binding a custom string format (`"192.168.1.1:8080"`) into an `InetSocketAddress` object in configuration properties.
 **Solution**: Register a custom `Converter` annotated with `@ConfigurationPropertiesBinding`:
-```java`
+```java
 @Component
 @ConfigurationPropertiesBinding
 public class StringToSocketAddressConverter implements Converter<String, InetSocketAddress> {
@@ -815,7 +815,7 @@ public class StringToSocketAddressConverter implements Converter<String, InetSoc
 ### Scenario 36: Dynamic Port Allocation in Integration Tests (`@LocalServerPort`)
 **Problem**: Parallel integration tests fail due to port 8080 collisions.
 **Solution**: Configure `webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT`:
-```java`
+```java
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public class CheckoutControllerIT {
     @LocalServerPort
@@ -839,7 +839,7 @@ public class CheckoutControllerIT {
 ### Scenario 39: Auto-Configuration with `@ConditionalOnExpression` (SpEL)
 **Problem**: A bean should only activate if property `a` is true AND property `b` is greater than 10.
 **Solution**: Use SpEL in `@ConditionalOnExpression`:
-```java`
+```java
 @Bean
 @ConditionalOnExpression("${payment.enabled:false} and ${payment.timeout:0} > 10")
 public PaymentEngine paymentEngine() {
@@ -862,7 +862,7 @@ public PaymentEngine paymentEngine() {
 ### Scenario 43: Using `ConstructorBinding` in Modern `@ConfigurationProperties`
 **Problem**: Creating immutable configuration property records in Java 17+.
 **Solution**: Use record classes directly with `@ConfigurationProperties`:
-```java`
+```java
 @ConfigurationProperties(prefix = "corporate.auth")
 public record AuthProperties(
     String issuerUri,
@@ -874,7 +874,7 @@ public record AuthProperties(
 ### Scenario 44: Programmatic Context Hierarchy (`SpringApplicationBuilder`)
 **Problem**: Setting up a parent-child context where the parent manages shared security tokens and child contexts manage individual web modules.
 **Solution**: Use `SpringApplicationBuilder`:
-```java`
+```java
 public class HierarchyApplication {
     public static void main(String[] args) {
         new SpringApplicationBuilder(ParentConfig.class)
@@ -891,7 +891,7 @@ public class HierarchyApplication {
 ### Scenario 46: Auto-Configuring Distributed Caching with Redis
 **Problem**: Configuring `RedisCacheManager` with custom TTLs per cache name automatically.
 **Solution**: Declare a `RedisCacheManagerBuilderCustomizer` bean:
-```java`
+```java
 @Bean
 public RedisCacheManagerBuilderCustomizer redisCacheCustomizer() {
     return builder -> builder
@@ -903,7 +903,7 @@ public RedisCacheManagerBuilderCustomizer redisCacheCustomizer() {
 ### Scenario 47: Disabling JMX Auto-Configuration for Fast Startup
 **Problem**: JMX bean registration adds 200–500ms to microservice container startup times.
 **Solution**: Disable JMX explicitly in `application.properties`:
-```properties`
+```properties
 spring.jmx.enabled=false
 ```
 
@@ -914,7 +914,7 @@ spring.jmx.enabled=false
 ### Scenario 49: Testing Auto-Configurations with `ApplicationContextRunner`
 **Problem**: How do you unit test custom auto-configuration conditions without spinning up a full slow `@SpringBootTest`?
 **Solution**: Use Spring Boot's lightweight `ApplicationContextRunner`:
-```java`
+```java
 class CustomAutoConfigTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
         .withConfiguration(AutoConfigurations.of(CustomAutoConfiguration.class));
@@ -947,7 +947,7 @@ class CustomAutoConfigTest {
 ### Post-Mortem 1: The Missing `@ConditionalOnMissingBean` Catastrophe
 - **Outage Scenario**: An international payment provider deployed a corporate SDK update (`payment-starter-v2.1.jar`). During deployment, 100% of checkout microservices began failing with `NoUniqueBeanDefinitionException: expected single matching bean but found 2: [customPaymentGateway, defaultPaymentGateway]`.
 - **Root Cause**: The SDK author removed `@ConditionalOnMissingBean` from the auto-configuration class. As a result, both the user's custom bean and the starter's fallback bean were registered into the context.
-```java`
+```java
 // ❌ BUG: Causes NoUniqueBeanDefinitionException in downstream apps!
 @AutoConfiguration
 public class PaymentAutoConfiguration {
@@ -971,7 +971,7 @@ public class PaymentAutoConfiguration {
 ### Post-Mortem 2: The Eager Classloading Metaspace OOM Crash
 - **Outage Scenario**: Monolith container startup crashed with `java.lang.OutOfMemoryError: Metaspace` during blue-green deployment.
 - **Root Cause**: A custom starter evaluated conditions using `Class.forName()` inside a static initializer, forcing the JVM to load 3,000 unneeded classes into Metaspace before Spring's ASM filtering could discard them.
-```java`
+```java
 // ❌ BUG: Forces premature JVM ClassLoader execution and Metaspace leak
 public class DangerousCondition implements Condition {
     @Override
@@ -1000,7 +1000,7 @@ public class SafeCondition extends SpringBootCondition {
 ### Post-Mortem 3: Embedded Tomcat Thread Pool Starvation Under Downstream Latency
 - **Outage Scenario**: An eCommerce platform suffered a complete outage during Black Friday. CPU was at 8%, but HTTP requests hung until clients experienced 504 Gateway Timeouts.
 - **Root Cause**: Default Tomcat worker threads (200) were blocked waiting on a slow legacy inventory service (3-second latency). The accept queue (100) filled up, and the OS socket backlog rejected incoming TCP handshakes (`Connection refused`).
-```yaml`
+```yaml
 # ❌ BUG: Default un-tuned configuration
 server:
   port: 8080
@@ -1020,7 +1020,7 @@ server:
 ### Post-Mortem 4: Ungraceful Pod Termination Dropping Database Transactions
 - **Outage Scenario**: During autoscaling scale-down events in Kubernetes, hundreds of customer payments were billed in Stripe but marked incomplete in PostgreSQL.
 - **Root Cause**: `server.shutdown=immediate` (default) aborted Tomcat worker threads mid-execution the moment `SIGTERM` was received.
-```yaml`
+```yaml
 # ❌ BUG: Immediate abrupt termination kills in-flight threads
 # server:
 #   shutdown: immediate
@@ -1141,7 +1141,7 @@ spring:
 Here is the complete, end-to-end implementation of a production-grade multi-tenant routing starter: `tenant-routing-spring-boot-starter`.
 
 ### 8.1 Configuration Properties with Metadata
-```java`
+```java
 package com.corp.tenant.autoconfigure;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -1183,7 +1183,7 @@ public class TenantRoutingProperties {
 ```
 
 ### 8.2 Tenant Context & Core Service
-```java`
+```java
 package com.corp.tenant.core;
 
 public class TenantContext {
@@ -1204,7 +1204,7 @@ public class TenantContext {
 ```
 
 ### 8.3 The Complete `@AutoConfiguration` Class
-```java`
+```java
 package com.corp.tenant.autoconfigure;
 
 import com.corp.tenant.core.TenantContext;
@@ -1263,7 +1263,7 @@ com.corp.tenant.autoconfigure.TenantRoutingAutoConfiguration
 ```
 
 ### 8.5 Automated Integration Test with `ApplicationContextRunner`
-```java`
+```java
 package com.corp.tenant.autoconfigure;
 
 import org.junit.jupiter.api.Test;
@@ -1310,7 +1310,7 @@ In Spring Boot 3+, auto-configuration undergoes revolutionary transformations du
 ### 9.2 Custom Runtime Hints for Starters
 If your custom starter performs dynamic reflection or loads resources by string name, you must register a `RuntimeHintsRegistrar`:
 
-```java`
+```java
 package com.corp.tenant.aot;
 
 import org.springframework.aot.hint.MemberCategory;
@@ -1376,7 +1376,7 @@ Spring Boot does not perform literal string matching when binding environment pr
 #### Programmatic Binding with the `Binder` API:
 In custom infrastructure components, starters, and `EnvironmentPostProcessor` instances, you can invoke the `Binder` API directly to bind property trees safely into immutable Java records:
 
-```java`
+```java
 package com.corp.engine.binding;
 
 import org.springframework.boot.context.properties.bind.BindResult;
@@ -1419,7 +1419,7 @@ In earlier Spring Boot versions, configuration file processing was handled by `C
 Here is a full enterprise-grade custom starter providing an auto-configured, thread-safe Apache HttpClient 5 with built-in connection pooling, Micrometer metrics instrumentation, and failure diagnostics.
 
 ### 11.1 Configuration Properties with Advanced Constraints
-```java`
+```java
 package com.corp.resilience.http.autoconfigure;
 
 import jakarta.validation.constraints.Max;
@@ -1483,7 +1483,7 @@ public class ResilienceHttpClientProperties {
 ```
 
 ### 11.2 Core Client Wrapper Service
-```java`
+```java
 package com.corp.resilience.http.core;
 
 import org.apache.hc.client5.http.classic.methods.HttpGet;
@@ -1514,7 +1514,7 @@ public class ResilientHttpClient {
 ```
 
 ### 11.3 Complete `@AutoConfiguration` Implementation
-```java`
+```java
 package com.corp.resilience.http.autoconfigure;
 
 import com.corp.resilience.http.core.ResilientHttpClient;
@@ -1621,7 +1621,7 @@ When incoming HTTP traffic hits an embedded Spring Boot Tomcat server on Linux, 
 3. **Tomcat `server.tomcat.accept-count`**: Defines the backlog parameter passed to the underlying `ServerSocket.bind(port, backlog)`.
 4. **Critical Rule**: If `server.tomcat.accept-count` is configured to `2000` in YAML, but the Linux host has `net.core.somaxconn = 128`, the Linux kernel will **silently truncate** the backlog to 128! Sockets exceeding 128 will be dropped with TCP resets (`RST`), causing intermittent connection drops under burst traffic!
 
-```bash`
+```bash
 # Production Linux Kernel Network Tuning for High-Concurrency Spring Boot Pods:
 sysctl -w net.core.somaxconn=4096
 sysctl -w net.ipv4.tcp_max_syn_backlog=4096
@@ -1632,7 +1632,7 @@ sysctl -w net.ipv4.tcp_fin_timeout=15
 
 In Spring Boot 3.2+, setting a single property revolutionizes embedded server concurrency:
 
-```yaml`
+```yaml
 spring:
   threads:
     virtual:
@@ -1651,7 +1651,7 @@ spring:
 ### Scenario 51: Programmatic Dynamic Environment Mutation via `ApplicationContextInitializer`
 **Problem**: You need to dynamically inject an ephemeral database port assigned by a Docker daemon during test bootstrapping into the Spring `Environment` before the `DataSource` auto-configures.
 **Solution**: Implement `ApplicationContextInitializer<ConfigurableApplicationContext>`:
-```java`
+```java
 public class DynamicPortInitializer implements ApplicationContextInitializer<ConfigurableApplicationContext> {
     @Override
     public void initialize(ConfigurableApplicationContext context) {
@@ -1666,7 +1666,7 @@ public class DynamicPortInitializer implements ApplicationContextInitializer<Con
 ### Scenario 52: Hardening Against Spring4Shell (CVE-2022-22965)
 **Problem**: Protecting embedded Tomcat against property binding vulnerabilities that traverse `class.module.classLoader`.
 **Solution**: Upgrade to Spring Boot 2.6.6+ or 3.0+. Ensure `@InitBinder` registers a field disallow list:
-```java`
+```java
 @ControllerAdvice
 public class SecurityInitBinderAdvice {
     @InitBinder
@@ -1680,7 +1680,7 @@ public class SecurityInitBinderAdvice {
 ### Scenario 53: Customizing RFC-7807 Problem Details Auto-Configuration
 **Problem**: Spring Boot 3 provides RFC-7807 `ProblemDetail` specifications for REST errors, but the team needs custom corporate fields (`traceId`, `timestamp`, `errorClassification`) injected into every standard error response.
 **Solution**: Extend `ResponseEntityExceptionHandler` and override `createProblemDetail`:
-```java`
+```java
 @RestControllerAdvice
 public class GlobalProblemDetailsExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(PaymentException.class)
@@ -1697,7 +1697,7 @@ public class GlobalProblemDetailsExceptionHandler extends ResponseEntityExceptio
 ### Scenario 54: High-Performance Access Logging with Tomcat ExtendedAccessLogValve
 **Problem**: Emitting low-overhead JSON access logs containing execution latency, HTTP method, client IP, and upstream ALB headers.
 **Solution**: Configure Tomcat access log pattern via `WebServerFactoryCustomizer`:
-```java`
+```java
 @Component
 public class TomcatJsonAccessLogCustomizer implements WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
     @Override
@@ -1716,7 +1716,7 @@ public class TomcatJsonAccessLogCustomizer implements WebServerFactoryCustomizer
 ### Scenario 55: Customizing Spring Boot 3 Observation API (`Micrometer Observation`)
 **Problem**: Auto-configuring custom observation conventions for downstream database calls across all microservices.
 **Solution**: Declare an `ObservationRegistryCustomizer`:
-```java`
+```java
 @Configuration
 public class ObservationConfig {
     @Bean
@@ -1742,7 +1742,7 @@ class LoggingObservationHandler implements ObservationHandler<Observation.Contex
 ### Scenario 57: Building Custom Dynamic Actuator Endpoint
 **Problem**: DevOps requires an internal actuator endpoint to clear local caches and dump in-flight thread counts without restarting the JVM.
 **Solution**: Use `@Endpoint`, `@ReadOperation`, and `@WriteOperation`:
-```java`
+```java
 @Component
 @Endpoint(id = "cacheManager")
 public class CacheManagementEndpoint {
@@ -1776,7 +1776,7 @@ public class CacheManagementEndpoint {
 ### Scenario 59: Dynamic ConfigMap Hot-Reloading in Kubernetes Without Restart
 **Problem**: Changes committed to Kubernetes ConfigMaps must update `@ConfigurationProperties` beans without terminating the pod.
 **Solution**: Utilize `spring-cloud-starter-kubernetes-fabric8-config` with reload mode set to `event` or `polling`:
-```yaml`
+```yaml
 spring:
   cloud:
     kubernetes:
@@ -1790,7 +1790,7 @@ spring:
 ### Scenario 60: Customizing Undertow XNIO Buffer Pools for Large File Uploads
 **Problem**: Undertow throws buffer overflow exceptions when processing 500MB multipart file uploads.
 **Solution**: Customize Undertow deployment info:
-```java`
+```java
 @Component
 public class UndertowUploadCustomizer implements WebServerFactoryCustomizer<UndertowServletWebServerFactory> {
     @Override
@@ -1815,7 +1815,7 @@ public class UndertowUploadCustomizer implements WebServerFactoryCustomizer<Unde
 ### Scenario 63: Diagnosing Slow Startup Using Java Flight Recorder (JFR)
 **Problem**: Microservice takes 45 seconds to boot, but logs do not reveal which bean is hanging.
 **Solution**: Launch with Flight Recorder enabled:
-```bash`
+```bash
 java -XX:StartFlightRecording=filename=startup.jfr,duration=60s -Dspring.application.startup=buffering -jar app.jar
 ```
 Inspect startup events using JDK Mission Control to isolate the offending `BeanPostProcessor` or SQL call.
@@ -1839,7 +1839,7 @@ Inspect startup events using JDK Mission Control to isolate the offending `BeanP
 ### Scenario 68: Disabling Specific HTTP Methods on Embedded Tomcat
 **Problem**: Corporate cybersecurity policy requires disabling `TRACE` and `OPTIONS` HTTP verbs on all public endpoints.
 **Solution**: Add a Tomcat security constraint via `TomcatServletWebServerFactory`:
-```java`
+```java
 @Component
 public class RestrictHttpVerbsCustomizer implements WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
     @Override
@@ -1861,7 +1861,7 @@ public class RestrictHttpVerbsCustomizer implements WebServerFactoryCustomizer<T
 ### Scenario 69: Customizing Embedded Server SSL/TLS Protocols & Ciphers
 **Problem**: Restricting embedded Tomcat to TLS 1.3 only and disabling legacy vulnerable ciphers (RC4, 3DES).
 **Solution**: Configure SSL properties in `application.yml`:
-```yaml`
+```yaml
 server:
   ssl:
     enabled: true
@@ -1889,7 +1889,7 @@ In large enterprise microservice repositories, running test suites often takes 2
 
 When you annotate a test class with `@WebMvcTest(OrderController.class)`, Spring Boot does **not** launch your entire `@SpringBootApplication`. Instead, it uses custom `TypeExcludeFilter` implementations to isolate a sub-graph of beans:
 
-```mermaid`
+```mermaid
 graph TD
     A["@WebMvcTest(OrderController.class)"] --> B["WebMvcTypeExcludeFilter"]
     B -->|Includes| C["@Controller, @RestController"]
@@ -1933,7 +1933,7 @@ Spring Test Framework caches `ApplicationContext` instances in memory across tes
 
 Prior to Spring Boot 3.1, integrating Testcontainers required verbose `@DynamicPropertySource` methods:
 
-```java`
+```java
 // ❌ LEGACY BOILERPLATE (Spring Boot 2.x / 3.0):
 @Container
 static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
@@ -1949,7 +1949,7 @@ static void configureProperties(DynamicPropertyRegistry registry) {
 #### Modern Spring Boot 3.1+ Implementation:
 Spring Boot 3.1 introduced `@ServiceConnection`, which automatically queries the running container's metadata and dynamically configures the corresponding auto-configured connection properties (`DataSource`, `RedisConnectionFactory`, `KafkaAdmin`):
 
-```java`
+```java
 package com.corp.test.integration;
 
 import org.junit.jupiter.api.Test;
@@ -1989,7 +1989,7 @@ class ModernServiceConnectionTest {
 When investigating production outages across distributed microservices, finding logs with correlated `traceId`, `spanId`, and `tenantId` is paramount. Here is a complete production starter that automatically extracts W3C `traceparent` headers and binds them into the SLF4J MDC.
 
 ### 15.1 Trace Context Filter & Header Parser
-```java`
+```java
 package com.corp.tracing.autoconfigure;
 
 import jakarta.servlet.*;
@@ -2047,7 +2047,7 @@ public class DistributedTracingFilter implements Filter {
 ```
 
 ### 15.2 Auto-Configuration Class
-```java`
+```java
 package com.corp.tracing.autoconfigure;
 
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -2086,7 +2086,7 @@ public class DistributedTracingAutoConfiguration {
 ### Scenario 72: Programmatically Disabling WebServer Startup in Batch Worker Pods
 **Problem**: A batch microservice imports `spring-boot-starter-web` for REST template client utilities, but Kubernetes fails the pod because port 8080 is not bound.
 **Solution**: Explicitly set web application type to `NONE` in `application.yml`:
-```yaml`
+```yaml
 spring:
   main:
     web-application-type: none
@@ -2095,14 +2095,14 @@ spring:
 ### Scenario 73: Customizing Embedded Netty Memory Leak Detection Levels
 **Problem**: Netty throws DirectByteBuffer leaks under high-throughput WebFlux WebSocket connections.
 **Solution**: Configure Netty resource leak detection level in JVM arguments or via programmatic system properties:
-```properties`
+```properties
 -Dio.netty.leakDetection.level=PARANOID
 ```
 
 ### Scenario 74: Auto-Configuring Micrometer Tags Across All Metrics
 **Problem**: Every metric emitted to Prometheus must include global tags (`environment=prod`, `region=us-east-1`, `appVersion=1.4.2`).
 **Solution**: Declare a `MeterFilter` bean:
-```java`
+```java
 @Configuration
 public class GlobalMetricsTagConfig {
     @Bean
@@ -2120,7 +2120,7 @@ public class GlobalMetricsTagConfig {
 ### Scenario 75: Customizing Embedded Tomcat Session Cookie Security Attributes
 **Problem**: Security audit flags that session cookies lack `SameSite=Strict`, `HttpOnly`, and `Secure` flags.
 **Solution**: Configure servlet session cookie properties in `application.yml`:
-```yaml`
+```yaml
 server:
   servlet:
     session:
@@ -2145,7 +2145,7 @@ server:
 ### Scenario 79: Preventing Auto-Configured Starters from Polluting Actuator `/health`
 **Problem**: An external starter registers a custom `HealthIndicator` for an optional legacy service. When that optional service goes down, the entire pod is marked `DOWN` by Kubernetes and killed.
 **Solution**: Exclude the unwanted indicator or configure management health defaults:
-```yaml`
+```yaml
 management:
   health:
     legacy-service:
@@ -2155,7 +2155,7 @@ management:
 ### Scenario 80: Validating Auto-Configuration Metadata Generation
 **Problem**: Developers authoring custom configuration properties notice that IDEs (IntelliJ, VS Code) lack autocomplete and documentation tooltips for their custom properties.
 **Solution**: Include `spring-boot-configuration-processor` in the build dependencies:
-```xml`
+```xml
 <dependency>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-configuration-processor</artifactId>
@@ -2204,7 +2204,7 @@ Companion code repository: [`code/02_spring_framework/spring_boot_internals_auto
 ### Dimension 1: Complete Production Code Implementation
 
 #### 1. Configuration Metadata & Properties (`TenantProperties.java`)
-```java`
+```java
 package com.cheatsheet.boot.starter.tenant;
 
 import jakarta.validation.constraints.NotBlank;
@@ -2251,7 +2251,7 @@ public class TenantProperties {
 ```
 
 #### 2. Thread-Safe Context Holder & MDC Integration (`TenantContextHolder.java`)
-```java`
+```java
 package com.cheatsheet.boot.starter.tenant;
 
 import org.slf4j.MDC;
@@ -2287,7 +2287,7 @@ public final class TenantContextHolder {
 ```
 
 #### 3. Defensive Servlet Filter (`TenantContextFilter.java`)
-```java`
+```java
 package com.cheatsheet.boot.starter.tenant;
 
 import jakarta.servlet.Filter;
@@ -2354,7 +2354,7 @@ public class TenantContextFilter implements Filter {
 ```
 
 #### 4. Dynamic Multi-Tenant Routing DataSource (`MultiTenantDataSourceRouter.java`)
-```java`
+```java
 package com.cheatsheet.boot.starter.tenant;
 
 import org.slf4j.Logger;
@@ -2384,7 +2384,7 @@ public class MultiTenantDataSourceRouter extends AbstractRoutingDataSource {
 ```
 
 #### 5. Micrometer Observability Tenant Metrics Binder (`TenantMetricsBinder.java`)
-```java`
+```java
 package com.cheatsheet.boot.starter.tenant;
 
 import io.micrometer.core.instrument.MeterRegistry;
@@ -2413,7 +2413,7 @@ public class TenantMetricsBinder implements MeterRegistryCustomizer<MeterRegistr
 ```
 
 #### 6. Spring Boot 3 Modular AutoConfiguration (`TenantRoutingAutoConfiguration.java`)
-```java`
+```java
 package com.cheatsheet.boot.starter.tenant;
 
 import io.micrometer.core.instrument.MeterRegistry;
@@ -2466,7 +2466,7 @@ public class TenantRoutingAutoConfiguration {
 
 #### 7. SPI Descriptor (`AutoConfiguration.imports`)
 Located at `src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`:
-```properties`
+```properties
 com.cheatsheet.boot.starter.tenant.TenantRoutingAutoConfiguration
 ```
 
@@ -2487,7 +2487,7 @@ com.cheatsheet.boot.starter.tenant.TenantRoutingAutoConfiguration
 ### Dimension 3: Real-World Mistakes & Production Bugs
 
 #### Bug 1: ThreadLocal Pollution Across Pooled Tomcat Threads
-```java`
+```java
 // ❌ BUG: If an unhandled exception or filter forward occurs, clear() is skipped!
 public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain) throws Exception {
     TenantContextHolder.setTenantId(extractTenant(req));
@@ -2507,7 +2507,7 @@ public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
 ```
 
 #### Bug 2: Premature Class Loading in Custom Condition (Metaspace Exhaustion)
-```java`
+```java
 // ❌ BUG: Uses Class.forName() inside Condition, loading classes into Metaspace before condition matches!
 public class OnTenantFeatureCondition implements Condition {
     @Override
@@ -2538,7 +2538,7 @@ public class OnTenantFeatureCondition extends SpringBootCondition {
 ### Dimension 4: Security Vulnerabilities & Mitigations
 
 #### Vulnerability 1: SQL Injection via Dynamic Tenant Schema Switching
-```java`
+```java
 // 🚨 VULNERABILITY: Raw tenant ID directly concatenated into SQL statement (CWE-89)
 public void switchSchema(Connection conn, String tenantId) throws SQLException {
     try (Statement stmt = conn.createStatement()) {
@@ -2559,7 +2559,7 @@ public void switchSchema(Connection conn, String tenantId) throws SQLException {
 ```
 
 #### Vulnerability 2: Tenant Leakage Across Async Execution Threads (`@Async`)
-```java`
+```java
 // 🚨 VULNERABILITY: Standard ThreadLocal is NOT copied to worker threads in @Async or ThreadPoolTaskExecutor!
 @Async
 public CompletableFuture<Report> generateTenantReport() {

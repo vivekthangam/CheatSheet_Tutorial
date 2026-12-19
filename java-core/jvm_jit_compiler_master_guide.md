@@ -158,7 +158,7 @@ track conditions.       wind, cornering speeds.      max turbo boost, tuned to
 
 To understand why the JIT compiler exists, you must understand how physical computer chips work:
 
-```mermaid`
+```mermaid
 flowchart LR
     subgraph HumanWorld["1. Human-Readable Code"]
         JavaSrc["Java Source Code<br/>public int add(int a, int b) {<br/>  return a + b;<br/>}"]
@@ -210,7 +210,7 @@ flowchart LR
 
 Let's trace a concrete, everyday Java method from your keyboard to physical silicon:
 
-```java`
+```java
 public class PricingService {
     public int calculateDiscount(int price, boolean isVip) {
         if (isVip) {
@@ -337,7 +337,7 @@ HotSpot JIT operates under a completely different paradigm: **Aggressive Specula
 1. **Observe**: The Template Interpreter and C1 compiler observe that in $99.999\%$ of calls, an interface `PaymentGateway` is implemented *only* by `StripePaymentGateway`.
 2. **Speculate**: The C2 compiler emits code that completely eliminates the dynamic virtual method dispatch table (`vtable`/`itable`), inlining `StripePaymentGateway.process()` directly into the caller.
 3. **Guard**: It inserts an ultra-fast hardware comparison guard:
-   ```assembly`
+   ```assembly
    cmp    rax, [rsi + 0x8]   ; Check if object class == StripePaymentGateway.class
    jne    deoptimize         ; If a new PayPalGateway class appears, BAIL OUT!
    ```
@@ -347,7 +347,7 @@ HotSpot JIT operates under a completely different paradigm: **Aggressive Specula
 
 ## 2.3 The Execution Lifecycle: From Bytecode to Native Instructions
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph JITExecutionLifecycle["JVM HotSpot JIT Execution Substrate & Compilation Pipeline"]
         direction TB
@@ -402,7 +402,7 @@ flowchart TD
   - *Warmup CPU Jitter & Latency Spikes*: During cold microservice boot, hundreds of threads trigger simultaneous C2 compilations, spiking CPU usage to 100% and causing Kubernetes readiness probe timeouts. SRE mitigations: JVM warmup traffic scripts, Application Class Data Sharing (AppCDS), or CRaC (Coordinated Restore at Checkpoint).
   - *Deoptimization Storms*: Dynamically loading classes via reflection inside high-throughput loops invalidates Class Hierarchy Analysis (CHA), triggering mass deoptimizations and dumping thousands of methods back to the slow interpreter.
   - *Diagnostic Triage Commands*:
-    ```bash`
+    ```bash
     # Print real-time JIT compilation events
     java -XX:+PrintCompilation -XX:+UnlockDiagnosticVMOptions -XX:+PrintInlining -jar app.jar
     # Inspect Code Cache status via jcmd
@@ -523,7 +523,7 @@ Every systems engineer working with low-latency Java must master these internal 
 
 Tiered Compilation (enabled by default since Java 8 via `-XX:+TieredCompilation`) solves the classic JVM dilemma: **Fast startup time (Client compiler) vs. Peak long-term throughput (Server compiler)**.
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph TieredCompilationPipeline["HotSpot Tiered Compilation State Machine (Levels 0 through 4)"]
         direction TB
@@ -583,7 +583,7 @@ flowchart TD
   - *Deoptimization Flapping / Compiler Thrashing*: A method repeatedly optimizes to Tier 4, hits an uncommon trap, drops to Tier 0, reprofiles in Tier 3, and recompiles in Tier 4. After 5 deoptimizations for the same reason (`PerMethodTrapLimit=100`), C2 permanently disables the speculative optimization for that method.
   - *Compiler Queue Starvation*: Container environments configured with single-core or fractional CPU quotas starve compiler threads (`C1CompilerThread`, `C2CompilerThread`), causing application startup warmup to drag out for tens of minutes.
   - *SRE Diagnostics & Flags*:
-    ```bash`
+    ```bash
     # View tiered compilation state transitions live
     java -XX:+PrintTieredEvents -XX:+PrintCompilation -jar app.jar
     # For serverless / CLI tools where peak throughput is secondary to instant startup:
@@ -692,7 +692,7 @@ Method inlining is the foundational optimization in the JVM. Beyond saving call 
 
 When Java executes `order.calculateTax()`, the runtime must resolve which concrete implementation to call.
 
-```java`
+```java
 public interface TaxCalculator { double calculate(double amount); }
 public class USTax implements TaxCalculator { public double calculate(double a) { return a * 0.08; } }
 public class EUTax implements TaxCalculator { public double calculate(double a) { return a * 0.20; } }
@@ -700,7 +700,7 @@ public class EUTax implements TaxCalculator { public double calculate(double a) 
 
 ### 1. Monomorphic Site (1 Type Profiled):
 The JIT compiler emits direct inlined code with an ultra-fast speculative guard:
-```assembly`
+```assembly
 ; Inlined USTax.calculate directly into caller
 mov    rax, [rsi + 0x8]             ; Load receiver object class pointer
 cmp    rax, USTax.class             ; Is it USTax?
@@ -710,7 +710,7 @@ mulsd  xmm0, [rip + 0.08_constant]  ; Fast inline calculation
 
 ### 2. Bimorphic Site (2 Types Profiled):
 Emits a two-way branch switch without dynamic dispatch table lookups:
-```assembly`
+```assembly
 cmp    rax, USTax.class
 je     execute_us_tax
 cmp    rax, EUTax.class
@@ -720,7 +720,7 @@ jmp    deoptimize_uncommon_trap
 
 ### 3. Megamorphic Site ($\ge 3$ Types Profiled):
 The JIT aborts speculation and emits an indirect table lookup (`itable` stub):
-```assembly`
+```assembly
 mov    r10, [rsi + 0x8]             ; Load class pointer
 mov    r11, [r10 + itable_offset]   ; Dereference interface table
 call   [r11 + method_offset]        ; Indirect branch (Branch target buffer miss!)
@@ -735,7 +735,7 @@ call   [r11 + method_offset]        ; Indirect branch (Branch target buffer miss
 Escape Analysis determines whether the lifetime of an allocated object is confined to the creating thread and method.
 
 ### Java Source:
-```java`
+```java
 public long processOrder(long orderId, long price) {
     // Pointless allocation?
     OrderContext ctx = new OrderContext(orderId, price);
@@ -750,7 +750,7 @@ C2 proves that `ctx` has `NoEscape`. It dissolves `ctx` into two local 64-bit re
 - **Heap Allocation (`new`) is completely eliminated!** Zero GC allocation, zero heap pressure.
 
 ### 2. Lock Elision:
-```java`
+```java
 public String getThreadLocalData() {
     // Synchronization on a newly allocated, non-escaping object:
     synchronized (new Object()) {
@@ -766,7 +766,7 @@ C2 detects that the lock object has `NoEscape`. It completely erases the `monito
 
 ### 1. Loop Unrolling:
 Decreases branch predictor stress and unrolls iterations:
-```java`
+```java
 // Original Loop
 for (int i = 0; i < 1024; i++) {
     sum += data[i];
@@ -780,7 +780,7 @@ for (int i = 0; i < 1024; i += 4) {
 
 ### 2. Superword Auto-Vectorization:
 C2 compiles the unrolled loop into hardware SIMD instructions using **AVX-512 / AVX-2**:
-```assembly`
+```assembly
 vmovdqu ymm0, [rdi + rsi*4]       ; Load 8 integers into 256-bit SIMD register
 vpaddd  ymm1, ymm1, ymm0          ; Add 8 integers in 1 single CPU clock cycle!
 ```
@@ -790,7 +790,7 @@ vpaddd  ymm1, ymm1, ymm0          ; Add 8 integers in 1 single CPU clock cycle!
 ## 5.5 Global Value Numbering (GVN), Dead Code Elimination & Branch Pruning
 
 Operating on the **Sea-of-Nodes** graph, C2 assigns identical numbers to expressions that are mathematically guaranteed to produce the same value:
-```java`
+```java
 int a = x * y;
 int b = z + 10;
 int c = x * y; // GVN replaces this node with 'a'
@@ -844,7 +844,7 @@ What happens if a method containing a massive `while (true)` loop is called once
 - The method invocation counter equals **1** (it will never trigger standard JIT compilation).
 - However, the loop's **Backedge Counter** reaches 10,000 within seconds!
 
-```java`
+```java
 public void eventLoop() {
     // Method called only once!
     while (running) { // Backedge counter explodes here!
@@ -880,7 +880,7 @@ The **Code Cache** is a dedicated region of native memory (outside the Java Heap
 
 Starting with Java 9, the Code Cache is partitioned into three independent segments to prevent fragmentation:
 
-```mermaid`
+```mermaid
 flowchart TD
     subgraph ReservedCodeCache["Java 9+ Segmented Code Cache Architecture (RAM Substrate)"]
         direction TB
@@ -952,7 +952,7 @@ flowchart TD
     `Java HotSpot(TM) 64-Bit Server VM warning: CodeCache is full. Compiler has been disabled.`
     When this triggers, the JIT compiler shuts down permanently. Uncompiled methods remain trapped in the interpreter forever, causing throughput to collapse by up to 90%.
   - *SRE Production Tuning & Commands*:
-    ```bash`
+    ```bash
     # Tune total and segmented code cache in high-throughput microservices
     java -XX:ReservedCodeCacheSize=512m \
          -XX:NonProfiledCodeHeapSize=350m \
@@ -1008,7 +1008,7 @@ Java HotSpot(TM) 64-Bit Server VM warning: Try increasing the code cache size us
 
 ## 8.1 Essential JIT Diagnostic Flags & Decoding `-XX:+PrintCompilation`
 
-```bash`
+```bash
 java -XX:+PrintCompilation -XX:+UnlockDiagnosticVMOptions -XX:+PrintInlining -jar app.jar
 ```
 
@@ -1037,7 +1037,7 @@ java -XX:+PrintCompilation -XX:+UnlockDiagnosticVMOptions -XX:+PrintInlining -ja
 ## 8.2 Visualizing JIT with JITWatch
 
 **JITWatch** is the industry-standard visual log analyzer for HotSpot compilation:
-```bash`
+```bash
 # Enable XML compilation logging
 java -XX:+UnlockDiagnosticVMOptions -XX:+LogCompilation -XX:LogFile=jit.log -jar app.jar
 ```
@@ -1051,7 +1051,7 @@ Load `jit.log` into JITWatch to inspect:
 ## 8.3 Disassembling JIT Assembly with `hsdis` & `-XX:+PrintAssembly`
 
 Using the HotSpot Disassembler plugin (`hsdis-amd64.so` / `hsdis-amd64.dll`):
-```bash`
+```bash
 java -XX:+UnlockDiagnosticVMOptions -XX:+PrintAssembly \
      -XX:CompileCommand=print,com.trade.Calculator.compute \
      -jar app.jar

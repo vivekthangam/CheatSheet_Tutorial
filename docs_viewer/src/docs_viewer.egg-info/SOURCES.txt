@@ -1,0 +1,16 @@
+README.md
+pyproject.toml
+src/docs_viewer/__init__.py
+src/docs_viewer/config.py
+src/docs_viewer/indexer.py
+src/docs_viewer/main.py
+src/docs_viewer/renderer.py
+src/docs_viewer.egg-info/PKG-INFO
+src/docs_viewer.egg-info/SOURCES.txt
+src/docs_viewer.egg-info/dependency_links.txt
+src/docs_viewer.egg-info/entry_points.txt
+src/docs_viewer.egg-info/requires.txt
+src/docs_viewer.egg-info/top_level.txt
+tests/test_api.py
+tests/test_indexer.py
+tests/test_renderer.py

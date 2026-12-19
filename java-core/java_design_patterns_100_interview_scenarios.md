@@ -71,7 +71,7 @@ Without `volatile`, the JIT compiler or CPU out-of-order execution engine may re
 To bulletproof against Reflection, check if the instance already exists in the constructor and throw `IllegalStateException`. For serialization, implement `readResolve()` returning the existing instance. For cloning, override `clone()` to throw `CloneNotSupportedException`.
 
 ##### Production Solution Code
-```java`
+```java
 import java.io.Serial;
 import java.io.Serializable;
 
@@ -155,7 +155,7 @@ In the **Factory Method** pattern, creation is delegated to an abstract creator 
 - Adding WhatsApp requires creating `WhatsAppChannel` and `WhatsAppDispatcher`. Zero modifications to existing dispatchers or core audit pipelines.
 
 ##### Production Solution Code
-```java`
+```java
 // 1. Product Interface
 interface NotificationChannel {
     void dispatch(String recipient, String message);
@@ -236,7 +236,7 @@ A system administrator must never accidentally attach an Azure Managed Disk to a
 The Abstract Factory pattern provides an interface for creating families of related or dependent objects without specifying their concrete classes. The primary architectural guarantee is **Family Isolation**: client code interacts exclusively with abstract interfaces (`ComputeCluster`, `BlockStorage`, `VpcNetwork`) and receives all instances from a single factory instance.
 
 ##### Production Solution Code
-```java`
+```java
 // 1. Abstract Product Families
 interface ComputeCluster { void provisionMasterNodes(int count); }
 interface BlockStorage { void attachVolume(String mountPath, int sizeGb); }
@@ -331,7 +331,7 @@ Explain why JavaBean setters fail catastrophically here, why Telescoping Constru
 - **Builder Pattern**: Collects parameters in an isolated mutable builder, runs comprehensive invariant validation atomically inside `.build()`, and hands back a deeply immutable `final` domain instance.
 
 ##### Production Solution Code
-```java`
+```java
 import java.net.URI;
 import java.time.Duration;
 
@@ -425,7 +425,7 @@ How do you implement the **Step Builder Pattern**using nested interfaces to enfo
 The **Step Builder** pattern guides the client through a wizard-like sequence of steps. Each step is represented by an interface that exposes only the methods allowed at that stage, and returns the interface representing the next stage. The terminal step exposes optional configurations and the `build()` method. If a developer forgets a required step, the code fails to compile.
 
 ##### Production Solution Code
-```java`
+```java
 import java.math.BigDecimal;
 
 public final class SecureTransferOrder {
@@ -533,7 +533,7 @@ public final class SecureTransferOrder {
 The production-grade Prototype implementation in modern Java uses a **Deep Copy Constructor** or factory method, sharing heavy immutable state and deep-cloning mutable local attributes.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.ArrayList;
 import java.util.List;
 
@@ -611,7 +611,7 @@ Creating socket connections or database connections on the fly creates three fat
 An **Object Pool** pre-allocates a fixed number of expensive resources, distributes them to caller threads, and reclaims them upon completion.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -692,7 +692,7 @@ public class NetworkConnectionPool implements AutoCloseable {
 The Factory Kit pattern is a modern creational pattern that uses a functional builder to register product constructors without creating concrete factory subclasses. It replaces the classic Factory Method pattern with a flexible, lambda-driven map registry.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -771,7 +771,7 @@ public interface WeaponFactoryKit {
 The Multiton pattern expands the Singleton pattern to a key-value registry of singletons. For each key (`tenantId`), exactly one instance is guaranteed to exist. Using `ConcurrentHashMap.computeIfAbsent(tenantId, id -> new ConnectionPool(id))` guarantees that the initialization function is executed atomically and lazily only once per tenant.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -826,7 +826,7 @@ public final class TenantDatabasePoolMultiton {
 - **Monostate**: The constructor is public. Clients can instantiate 100 objects with `new Config()`. However, all instance methods read and write to **static variables**. It behaves polymorphically like any standard object, but shares state globally.
 
 ##### Production Solution Code
-```java`
+```java
 public class MonostateGlobalConfig {
     // Shared static state
     private static volatile String activeDataCenter = "us-east-1";
@@ -891,7 +891,7 @@ public class MonostateGlobalConfig {
 - **Object Adapter**: Uses composition (`has-a` relationship). The Adapter implements the modern `PaymentGateway` Target interface and holds an internal reference to the `LegacySoapMainframeClient`. This enables adapting any subclass of the adaptee, maintains loose coupling, and cleanly isolates payload serialization and fault-code translation.
 
 ##### Production Solution Code
-```java`
+```java
 import java.math.BigDecimal;
 
 // 1. Target Interface expected by modern Microservice
@@ -981,7 +981,7 @@ The **Bridge Pattern** decouples an abstraction from its implementation so that 
 - New signer styles (`AuditSigner`) and new HSM vendors (`AzureDedicatedHsm`) can be added in parallel without modifying existing classes.
 
 ##### Production Solution Code
-```java`
+```java
 // 1. Implementation Hierarchy (Hardware Primitives)
 interface HsmDriver {
     void openSession(String pin);
@@ -1073,7 +1073,7 @@ Design a unified permission evaluation engine using the **Composite Pattern** th
 The **Composite Pattern** composes objects into tree structures to represent part-whole hierarchies. It allows clients to treat individual objects (`User`) and compositions of objects (`Department`, `Team`) identically through the `SecurityPrincipal` interface.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -1156,7 +1156,7 @@ With $N$ optional features, inheritance requires $2^N$ subclasses. Decorator sol
 Each decorator delegates to its wrapped component, modifies the returned value, and passes the result up the call chain.
 
 ##### Production Solution Code
-```java`
+```java
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
@@ -1261,7 +1261,7 @@ A frontend mobile developer complains that making 5 round-trip network calls fro
 The **Facade Pattern** provides a simplified, unified high-level interface to a complex set of subsystem classes. The client talks exclusively to `TravelBookingFacade.bookVacationPackage(...)`. The Facade encapsulates the sequencing, data passing between steps, and error handling across all 5 subsystems.
 
 ##### Production Solution Code
-```java`
+```java
 // Subsystems
 class FlightBookingSubsystem {
     public String reserveFlight(String user, String flightNo) {
@@ -1335,7 +1335,7 @@ Instantiating 5M trees naively consumes $5,000,000 \times 10\text{MB} = 50\text{
 - **JVM Integer Cache**: `Integer.valueOf(int)` caches `Integer` instances between `-128` and `127`. For numbers within this range, `Integer.valueOf()` returns the exact same shared memory reference (Flyweight). For `128`, it executes `new Integer(128)`, creating distinct objects whose references fail `==` identity comparison.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.HashMap;
 import java.util.Map;
 
@@ -1395,7 +1395,7 @@ record TreeInstance(int x, int y, int health, TreeTypeFlyweight flyweight) {
 - **Dynamic Proxy**: Generated at runtime using `java.lang.reflect.Proxy` (for interfaces) or CGLIB/ByteBuddy (for concrete classes).
 
 ##### Production Solution Code (Virtual Proxy)
-```java`
+```java
 import java.util.ArrayList;
 import java.util.List;
 
@@ -1473,7 +1473,7 @@ Instead of forcing every team to rewrite their networking code across 3 differen
 The **Ambassador Pattern** creates an out-of-process proxy service that handles common client connectivity tasks (logging, routing, circuit breaking, mTLS) on behalf of a consumer service. It is a specialized form of the Sidecar pattern focused on outbound client communication.
 
 ##### Production Architecture & Java Client Representation
-```java`
+```java
 // Legacy Java Service sends plain HTTP requests to local Ambassador
 public class PaymentClientLegacy {
     private final String ambassadorLocalEndpoint = "http://localhost:9001/v1/payments";
@@ -1519,7 +1519,7 @@ If developers inject legacy DTOs into the new domain, the legacy schema's bad de
 An **Anti-Corruption Layer (ACL)** sits between two different subsystems with different domain models. It acts as a bidirectional translator that ensures the modern clean domain model remains untainted by legacy data structures, concepts, or technical debt.
 
 ##### Production Solution Code
-```java`
+```java
 import java.time.LocalDate;
 
 // 1. Modern Domain Model (Pure, Clean DDD)
@@ -1582,7 +1582,7 @@ public class CustomerAntiCorruptionLayer {
 The **Twin Pattern**models multiple implementation inheritance in single-inheritance languages. Instead of creating one class that extends two parent classes, you create**two twin classes**, each inheriting from one parent. Each twin holds a reference to the other, coordinating state and delegating operations.
 
 ##### Production Solution Code
-```java`
+```java
 // Existing Framework Class 1
 class GameSprite {
     protected int x, y;
@@ -1659,7 +1659,7 @@ The **Recursive Filter Chain** (GoF Chain of Responsibility variant) uses nested
 `FilterA -> FilterB -> TargetController -> FilterB post-process -> FilterA post-process`.
 
 ##### Production Solution Code
-```java`
+```java
 record HttpRequest(String path, String token, int tokensAvailable) {}
 record HttpResponse(int statusCode, String body) {}
 
@@ -1751,7 +1751,7 @@ How do you assemble the **Command Pattern**and**Memento Pattern** to achieve bou
 - **Redo Stack Rule**: Whenever a new command executes, the Redo stack **must be purged**.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.ArrayDeque;
 import java.util.Deque;
 
@@ -1847,7 +1847,7 @@ The **Interpreter Pattern**defines a grammatical representation for a language a
 - **Non-Terminal Expression**: Combines other expressions recursively (e.g. `AndExpression`, `OrExpression`).
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.Map;
 
 // 1. Evaluation Context
@@ -1916,7 +1916,7 @@ class NotExpression implements RuleExpression {
 - **Fail-Safe / Snapshot Mechanics**: `CopyOnWriteArrayList` holds a `volatile Object[] array`. Iterators hold a reference to the **immutable array snapshot** at the time the iterator was created. When Thread B writes, it clones the entire underlying array, mutates the clone, and atomically updates the volatile reference pointer. Thread A's iterator safely walks the old array without locks or exceptions.
 
 ##### Production Comparison Code
-```java`
+```java
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -1980,7 +1980,7 @@ public class IteratorConcurrencyDemo {
 - **Mediator Pattern**: Many-to-Many. Colleague objects (`Flight`) never talk directly to each other. They communicate exclusively through the `AtcMediator`, which contains the business logic to coordinate runway access, clearance, and holding patterns.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.ArrayList;
 import java.util.List;
 
@@ -2075,7 +2075,7 @@ In the standard Observer implementation:
 The `observers` list holds **Strong References**to every registered listener. A strong reference prevents the JVM Garbage Collector from reclaiming an object. When a chart widget is closed, the UI drops its reference, but the `MarketFeed` singleton still points to it. This classic bug is the**Lapsed Listener Problem**.
 
 ##### Production Solution Code (WeakReference Guarded Observer)
-```java`
+```java
 import java.lang.ref.WeakReference;
 import java.util.Iterator;
 import java.util.List;
@@ -2148,7 +2148,7 @@ In the procedural approach, adding a 6th state (`RETURN_PENDING`) requires editi
 In the **State Pattern**, each state is a first-class citizen implementing an interface. All state-specific behavior is encapsulated within that state class. Adding a new state requires adding a single new class without modifying existing states.
 
 ##### Production Solution Code
-```java`
+```java
 // 1. Domain Context
 class OrderContext {
     private OrderState currentState;
@@ -2243,7 +2243,7 @@ How do you combine the **Strategy Pattern**with a**Factory** to select and execu
 The **Strategy Pattern** defines a family of algorithms, encapsulates each one, and makes them interchangeable. Strategy lets the algorithm vary independently from clients that use it.
 
 ##### Production Solution Code
-```java`
+```java
 import java.math.BigDecimal;
 
 record PaymentRequest(String currency, String countryCode, BigDecimal amount) {}
@@ -2331,7 +2331,7 @@ public class PaymentExecutionService {
 - **Strategy / Callback Pattern**: The invariant skeleton sits in a concrete class (`JdbcTemplate`). The variant step is extracted into a functional interface (`RowMapper<T>`). Clients pass lambdas without inheriting from anything.
 
 ##### Production Architecture Comparison
-```java`
+```java
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
@@ -2401,7 +2401,7 @@ The **Visitor Pattern**achieves**Double Dispatch** in two steps:
 2. **Second Dispatch (Concrete Overload)**: Inside the concrete asset's `accept()` method, it calls `visitor.visit(this)`. Because `this` is known at compile-time to be `StockAsset`, the compiler binds directly to `visit(StockAsset)`.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.List;
 
 // 1. Element Interface
@@ -2502,7 +2502,7 @@ public class VisitorDemo {
 The **Active Object Pattern**introduces concurrency into an object by giving it its own independent thread of control. Method invocations by external threads are non-blocking: they return a `CompletableFuture` immediately while enqueuing the request. The internal servant processes requests sequentially, guaranteeing that the shared state is modified by**strictly one thread at a time**, eliminating all mutex locks.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -2588,7 +2588,7 @@ How does the **Balking Pattern**work, and how does it fundamentally differ from 
 The **Balking Pattern** executes an action only when an object is in a specific appropriate state. If the object is not in that state, the method simply returns immediately (balks) or throws an optional state exception. It never blocks waiting for the state to change.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class IndustrialWashingMachine {
@@ -2642,7 +2642,7 @@ public class IndustrialWashingMachine {
 
 #### 1. Exact Scenario & Question
 "In high-throughput microservices, developers often write lazy initialization like this:
-```java`
+```java
 public class ResourceFactory {
     private static Resource resource;
     public static Resource getResource() {
@@ -2681,7 +2681,7 @@ If Thread A executes `1 -> 3`:
 Declaring `private static volatile Resource resource;` fixes this because JSR-133 mandates that writes to a volatile variable cannot be reordered with preceding writes, generating a hardware memory barrier.
 
 ##### Correct Production Implementation
-```java`
+```java
 public final class BulletproofDclFactory {
     // 1. volatile keyword guarantees happens-before edge
     private static volatile BulletproofDclFactory instance;
@@ -2738,7 +2738,7 @@ The **Guarded Suspension Pattern** manages operations that require both a lock a
 2. **Spurious Wakeup**: Under Linux/POSIX pthread implementations, kernel context switches and signal interruptions can cause `wait()` to return without any thread having called `notify()`.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.LinkedList;
 import java.util.Queue;
 
@@ -2802,7 +2802,7 @@ The **Half-Sync/Half-Async Pattern** decomposes a concurrent system into two dis
 3. **Synchronous Layer (Half-Sync)**: A dedicated thread pool (e.g. 200 worker threads) that pulls decoded requests and executes blocking business logic (e.g. Hibernate queries, third-party REST calls) without endangering the network event loop.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutorService;
@@ -2882,7 +2882,7 @@ If an 11-node cluster is partitioned into 6 nodes on Data Center A and 5 nodes o
 - Partition B (5 nodes) lacks a quorum ($5 < 6$) and **refuses to elect a leader**, preventing split-brain dual billing.
 
 ##### Production Architecture Simulation (Lease-Based Lock)
-```java`
+```java
 import java.time.Instant;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -2941,7 +2941,7 @@ In the **Leader-Followers Pattern**, threads alternate roles:
 3. **Processing**: When an event arrives, the Leader thread immediately wakes up the next follower, promotes it to become the **New Leader**, and then transitions itself into a **Processing Worker** to handle the payload. Once finished, it joins the back of the followers queue.
 
 ##### Production Architecture Workflow Code
-```java`
+```java
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -3025,7 +3025,7 @@ When multiple threads acquire locks on multiple shared resources, deadlocks occu
 The standard production solution is **Global Lock Ordering**: Always acquire locks in ascending order of their immutable entity IDs (`account.getId()`).
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -3098,7 +3098,7 @@ public class LockableAccount {
   2. **Sequence Padding**: Pads the atomic sequence counters with 7 dummy `long` primitives (56 bytes + 8 bytes = 64 bytes) to guarantee that each pointer occupies its own dedicated CPU cache line.
 
 ##### Production Architecture Demo
-```java`
+```java
 // Hardware Cache Line Padding: Guarantees pointer occupies dedicated 64-byte line
 class PaddedAtomicSequence {
     // 56 bytes of padding (7 * 8 bytes)
@@ -3162,7 +3162,7 @@ A **Poison Pill** is a predefined sentinel object placed into a queue. To consum
 - With **N consumers**, either submit **N poison pills**, or have each consumer put the poison pill back onto the queue before exiting.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 
@@ -3241,7 +3241,7 @@ When a remote service fails, threads must not hang waiting on TCP timeouts. The 
 3. **HALF_OPEN**: After a `waitDurationInOpenState` (e.g. 10 seconds), the breaker transitions to `HALF_OPEN`, allowing 10 probe calls. If they succeed, it resets to `CLOSED`; if they fail, it trips back to `OPEN`.
 
 ##### Production Solution Code
-```java`
+```java
 import java.time.Instant;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
@@ -3343,7 +3343,7 @@ $$\text{SleepTime} = \text{ThreadLocalRandom.current().nextLong}(0, \min(\text{m
 This spreads 10,000 retry calls smoothly across a continuous time continuum.
 
 ##### Production Solution Code
-```java`
+```java
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 
@@ -3412,7 +3412,7 @@ public class ResilientRetryExecutor {
 - **Token Bucket**: Tokens are added to a bucket at a fixed refill rate (e.g. 10 tokens/sec) up to a max capacity. A request consumes 1 token. Allows **bursts** up to bucket capacity while enforcing average rate limit.
 
 ##### Production Solution Code (Lazy Lock-Free Token Bucket)
-```java`
+```java
 import java.util.concurrent.atomic.AtomicLong;
 
 public class TokenBucketRateLimiter {
@@ -3482,7 +3482,7 @@ How does the **Bulkhead Pattern**(inspired by naval ship watertight bulkheads) i
 - **Thread-Pool Bulkhead**: Allocates a dedicated, isolated thread pool with its own bounded queue for each downstream service. If `PdfInvoiceService` pool fills up, only that queue rejects calls; `CatalogService` has its own pristine 50-thread pool and runs unaffected.
 
 ##### Production Architecture (Resilience4j style Semaphore Bulkhead)
-```java`
+```java
 import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
 
@@ -3543,7 +3543,7 @@ If `InventoryService` fails due to insufficient stock, the $500 card charge must
 - **Orchestration**: A centralized `OrderSagaOrchestrator` microservice explicitly tells each participant what to do and tracks state in a persistent saga state machine. *Best for complex enterprise workflows*.
 
 ##### Production Orchestration Saga State Machine
-```java`
+```java
 public class OrderSagaOrchestrator {
     public void executeCheckoutSaga(String orderId, double amount, String itemId) {
         System.out.println("🎬 [Saga Orchestrator] Starting Checkout Saga for Order: " + orderId);
@@ -3619,7 +3619,7 @@ In the **Strangler Fig Pattern**, you never do a big-bang rewrite. Instead:
 4. Over months/years, strangle one endpoint at a time until the legacy monolith is completely hollowed out and safely deleted.
 
 ##### Reverse Proxy Routing Logic Representation
-```java`
+```java
 public class StranglerGatewayRouter {
     private final String monolithHost = "http://legacy-monolith.internal:8080";
     private final String authMicroserviceHost = "http://auth-service.k8s.internal:8081";
@@ -3656,7 +3656,7 @@ public class StranglerGatewayRouter {
 1. You must insert an `Order` row into PostgreSQL.
 2. You must publish an `OrderCreatedEvent` to Apache Kafka for shipping and analytics.
 A developer writes:
-```java`
+```java
 @Transactional
 public void placeOrder(Order order) {
     orderRepository.save(order); // DB Write
@@ -3680,7 +3680,7 @@ In the **Transactional Outbox Pattern**:
 - A background process (e.g. **Debezium**reading PostgreSQL's Write-Ahead Log via Logical Decoding) asynchronously streams records from the outbox table to Kafka with**At-Least-Once** guarantees.
 
 ##### Production Solution Code
-```java`
+```java
 import java.time.Instant;
 import java.util.UUID;
 
@@ -3750,7 +3750,7 @@ The **Write-Ahead Log (WAL)**mandates that**no data block is written to permanen
 3. If the power cuts, memory is lost, but upon reboot, the database reads the WAL from the last checkpoint and replays all committed transactions (Redo Log).
 
 ##### Simplified WAL Engine Implementation
-```java`
+```java
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -3806,7 +3806,7 @@ The **Backends For Frontends (BFF)** pattern defines separate API gateway servic
 - Frontend mobile teams have 100% autonomy to update their BFF without needing approval from core backend teams.
 
 ##### Production Architecture Comparison Code
-```java`
+```java
 // Downstream Core Microservice Entity (50 fields)
 record CoreOrderRecord(String id, String customer, double total, String taxId, String shippingAddress, String internalNotes, String warehouseCode) {}
 
@@ -3861,7 +3861,7 @@ The request fails after 4.2 seconds with a generic HTTP 500 error. In a cluster 
   - `01`: Trace Flags (Sampled flag)
 
 ##### Production Context Propagation Filter
-```java`
+```java
 import java.util.UUID;
 
 public class DistributedTracingFilter {
@@ -3926,7 +3926,7 @@ public class DistributedTracingFilter {
 - **Concurrency**: Appending events checks `WHERE aggregate_id = ? AND version = expected_version`. If a concurrent thread appended an event first, a `ConcurrencyException` is raised, forcing a retry.
 
 ##### Production Event Sourcing Aggregate & Event Store
-```java`
+```java
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -4032,7 +4032,7 @@ public class EventSourcingDemo {
 - **Projection Synchronization**: Asynchronous event handlers subscribe to `OrderPlacedEvent` and write directly to the Read View.
 
 ##### Production CQRS Separation Architecture
-```java`
+```java
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -4126,7 +4126,7 @@ public class CqrsDemo {
 - **Safe Unregistration**: Registration methods return a disposable `Subscription` interface allowing clean unbinding via try-with-resources.
 
 ##### Production Type-Safe Data Bus
-```java`
+```java
 import java.lang.ref.WeakReference;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -4215,7 +4215,7 @@ public class EventAggregatorDemo {
 - **Queue Sizing**: Never use unbounded queues (`LinkedBlockingQueue()`). Always use a bounded capacity (`ArrayBlockingQueue(N)`) with explicit rejection or downstream throttling policies.
 
 ##### Production Bounded Queue Load Leveler
-```java`
+```java
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -4296,7 +4296,7 @@ public class LoadLevelingDemo {
 - **Dynamic Demand Balancing**: High-capacity subscribers request large chunks (`request(1000)`), while constrained subscribers request small batches (`request(10)`), matching exact downstream throughput.
 
 ##### Standard Reactive Streams Implementation in Pure Java
-```java`
+```java
 import java.util.concurrent.Flow.*;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -4420,7 +4420,7 @@ public class BackpressureDemo {
   - `publishOn(Scheduler)`: Intercepts and shifts execution of all *subsequent* downstream operators to the designated thread pool.
 
 ##### Production Reactive Pipeline Architecture (Simulated Reactor Mechanics)
-```java`
+```java
 import java.util.concurrent.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -4520,7 +4520,7 @@ public class ReactivePipelineDemo {
 - **Fan-In (Gather)**: Collect results as they arrive. If a partner fails or exceeds the timeout threshold (e.g. 1.2s), substitute an empty fallback result instead of crashing the entire search query.
 
 ##### Production Scatter-Gather Engine with Java CompletableFuture
-```java`
+```java
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.*;
@@ -4607,7 +4607,7 @@ public class ScatterGatherDemo {
 - **Watermarking Integrity**: Never rely on `updated_at` timestamps alone due to clock skew and concurrent uncommitted transactions. Use an incrementing transactional sequence ID or a dedicated outbox table.
 
 ##### Production Resilient Polling Publisher with Watermarking
-```java`
+```java
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -4684,7 +4684,7 @@ Kafka re-delivers the exact same message to consumer B 2 seconds later. Without 
 - **Atomic Insertion**: Consumer inserts the key into an `idempotent_transactions` table inside the *same atomic local database transaction* that debits the balance. If a duplicate arrives, the database throws a `DuplicateKeyException`, cleanly aborting the debit.
 
 ##### Production Idempotent Consumer Implementation
-```java`
+```java
 import java.sql.*;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -4762,7 +4762,7 @@ public class IdempotentConsumerDemo {
   4. Commit the offset on the primary topic, allowing healthy traffic to resume.
 
 ##### Production DLQ Error Handler Implementation
-```java`
+```java
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -4853,7 +4853,7 @@ public class DeadLetterQueueDemo {
 - **Outbound Adapter**: Infrastructure implementation (e.g., `JpaLoanRepositoryAdapter`, `EquifaxRestAdapter`) that implements the port.
 
 ##### Production Hexagonal Architecture Implementation
-```java`
+```java
 import java.util.*;
 
 public class HexagonalArchitectureDemo {
@@ -4965,7 +4965,7 @@ public class HexagonalArchitectureDemo {
 - **The Dependency Inversion**: Outer layers depend on abstractions defined in inner layers.
 
 ##### Clean Architecture Use Case Interactor
-```java`
+```java
 import java.util.Objects;
 
 public class CleanArchitectureDemo {
@@ -5051,7 +5051,7 @@ public class CleanArchitectureDemo {
 - **Rich Domain Model**: Data and behavior are unified. The domain entity guarantees that it can never exist in an inconsistent state.
 
 ##### Refactoring Anemic Model to Rich Domain Model
-```java`
+```java
 import java.time.LocalDate;
 
 public class RichDomainModelDemo {
@@ -5140,7 +5140,7 @@ public class RichDomainModelDemo {
 - **Defensive Self-Validation**: Invariants are checked at creation time in the compact constructor.
 
 ##### Production Money Value Object Implementation
-```java`
+```java
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Currency;
@@ -5243,7 +5243,7 @@ public class MoneyPatternDemo {
 - **Chaining**: Fluent combinators (`spec1.and(spec2).or(spec3.not())`).
 
 ##### Production Composable Specification Engine
-```java`
+```java
 public class SpecificationDemo {
 
     public interface Specification<T> {
@@ -5329,7 +5329,7 @@ Hardcoding these 200 rules into a 5,000-line `ClaimProcessor` class causes const
 - **Conflict Resolution**: Sort rules by priority descending; decide whether to stop on first match or continue evaluating.
 
 ##### Production Programmatic Rule Engine
-```java`
+```java
 import java.util.*;
 
 public class RuleEngineDemo {
@@ -5429,7 +5429,7 @@ public class RuleEngineDemo {
 - **Atomic Batch Flush**: Mutations do not touch the database immediately; they register with the Unit of Work. On `commit()`, all mutations execute inside a single transactional batch.
 
 ##### Production Unit of Work Engine
-```java`
+```java
 import java.util.*;
 
 public class UnitOfWorkDemo {
@@ -5523,7 +5523,7 @@ public class UnitOfWorkDemo {
 - **Referential Identity**: `session.get(Customer.class, 101) == session.get(Customer.class, 101)`.
 
 ##### Production Identity Map Implementation
-```java`
+```java
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -5575,7 +5575,7 @@ public class IdentityMapDemo {
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer**: "If you process a batch import of 1,000,000 rows in a single Hibernate transaction, what catastrophic failure does the Identity Map cause, and how do you resolve it?"
 - **Winning Answer**: "The Identity Map holds hard references to every entity loaded in the current session. If you process 1,000,000 rows without clearing it, the map grows continuously until the JVM runs out of heap memory and crashes with **`OutOfMemoryError: Java heap space`**! To prevent this in batch processing, you must periodically flush and clear the session every $N$ records:
-  ```java`
+  ```java
   if (i % 50 == 0) {
       session.flush(); // Push SQL statements to JDBC driver
       session.clear(); // Evict all entities from the Identity Map to release memory
@@ -5604,7 +5604,7 @@ public class IdentityMapDemo {
 - **The Mapper**: The `UserDataMapper` takes a `User` entity and generates SQL statements, or takes a SQL `ResultSet` and constructs a pure `User` entity.
 
 ##### Production Data Mapper Implementation
-```java`
+```java
 import java.sql.*;
 import java.util.Optional;
 
@@ -5725,7 +5725,7 @@ public class DataMapperDemo {
 - **Tolerant Reader**: Parse only the specific fields needed for the consumer's business task, completely ignoring unknown or extraneous elements.
 
 ##### Production Anti-Corruption Layer & Tolerant Reader
-```java`
+```java
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -5834,7 +5834,7 @@ public class AntiCorruptionLayerDemo {
 - **Repository**: Closer to the domain model. Acts like an in-memory `Set<AggregateRoot>`. Handles cascading consistency of child entities.
 
 ##### Production DAO vs Repository Architecture
-```java`
+```java
 import java.util.*;
 
 public class DaoVsRepositoryDemo {
@@ -5952,7 +5952,7 @@ public class DaoVsRepositoryDemo {
 - **Cache Stampede Prevention**: Mutex lock ensures only 1 worker rebuilds the cache key.
 
 ##### Production Mutex Cache Stampede Shield
-```java`
+```java
 import java.util.Map;
 import java.util.concurrent.*;
 import java.util.concurrent.locks.ReentrantLock;
@@ -6018,7 +6018,7 @@ public class CacheStampedeShieldDemo {
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer**: "In a distributed microservice cluster with 50 nodes, `ReentrantLock` only protects a single JVM! How do you prevent 50 separate microservice instances from hitting the database simultaneously on a cache miss?"
 - **Winning Answer**: "In a distributed cluster, you replace `ReentrantLock` with a **Distributed Redis Mutex Lock**:
-  ```java`
+  ```java
   String lockAcquired = jedis.set("lock:" + key, nodeUuid, "NX", "PX", 5000);
   if ("OK".equals(lockAcquired)) {
       // Rebuild cache from database, then publish to Redis with TTL
@@ -6053,7 +6053,7 @@ public class CacheStampedeShieldDemo {
 - If another user bumped the version to 4, update count is 0, triggering rollback.
 
 ##### Production Optimistic Offline Lock Engine
-```java`
+```java
 public class OptimisticLockingDemo {
 
     public static class TicketEntity {
@@ -6143,7 +6143,7 @@ public class OptimisticLockingDemo {
 - **Optimization**: Read-only queries check `if (!isDirty) return cachedVal;`. Database savers check `if (!isDirty) return; // Skip SQL UPDATE`.
 
 ##### Production Dirty Flag Implementation
-```java`
+```java
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class DirtyFlagDemo {
@@ -6214,7 +6214,7 @@ public class DirtyFlagDemo {
 
 #### 1. Exact Scenario & Question
 "An e-commerce reporting dashboard displays 100 recent orders:
-```java`
+```java
 List<Order> orders = orderRepo.findAll(); // 1 SQL query returning 100 rows
 for (Order o : orders) {
     System.out.println(o.getCustomer().getName()); // Triggers 1 SQL query per order!
@@ -6235,7 +6235,7 @@ Total queries executed: $1 + 100 = 101$ queries (The infamous **N+1 Query Proble
 - **N+1 Root Cause**: Naively iterating over lazy collections triggers a separate round-trip query for every parent record.
 
 ##### Production Virtual Proxy Implementation
-```java`
+```java
 public class VirtualProxyDemo {
 
     public interface Customer {
@@ -6329,7 +6329,7 @@ public class VirtualProxyDemo {
 - **Consistent Hashing**: Keys and database nodes are mapped to a 360-degree circular ring. Adding a shard only takes a fraction of keys from its immediate neighbor.
 
 ##### Production Shard Router with Consistent Hashing
-```java`
+```java
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
@@ -6423,7 +6423,7 @@ public class ShardingRouterDemo {
 - **Joined Table**: `accounts(id, balance)`, `checking_accounts(id, overdraft_limit)`, `savings_accounts(id, interest_rate)`.
 
 ##### Production JPA Polymorphic Inheritance Patterns
-```java`
+```java
 public class InheritancePatternsDemo {
 
     // =========================================================================
@@ -6472,7 +6472,7 @@ public class InheritancePatternsDemo {
   1. **Bean Validation (`@NotNull`)** on the specific subclass entity fields,
   2. **JPA Lifecycle Callbacks (`@PrePersist`, `@PreUpdate`)** that validate subclass invariants,
   3. **Conditional Database Check Constraints**: e.g., in PostgreSQL:
-     ```sql`
+     ```sql
      ALTER TABLE accounts ADD CONSTRAINT chk_checking_overdraft 
      CHECK (account_type <> 'CHECKING' OR overdraft_limit IS NOT NULL);
      ```"`
@@ -6497,7 +6497,7 @@ public class InheritancePatternsDemo {
 - **Table Module**: One singleton instance handles the entire table, operating on tabular data sets.
 
 ##### Production Table Module Implementation
-```java`
+```java
 import java.util.*;
 
 public class TableModuleDemo {
@@ -6570,7 +6570,7 @@ public class TableModuleDemo {
 - **Postgres Indexing**: `CREATE INDEX idx_readings_gin ON patient_readings USING GIN (sensor_payload);`.
 
 ##### Production Serialized Entity Pattern (Hybrid SQL/JSON)
-```java`
+```java
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Map;
 
@@ -6650,7 +6650,7 @@ If application business logic contains hardcoded SQL syntax (e.g. `ROWNUM` vs `L
 - **Concrete DAO Factories**: Produce vendor-specific implementations containing optimized native SQL dialects.
 
 ##### Production DAO Factory Architecture
-```java`
+```java
 public class DaoFactoryDemo {
 
     // Common Domain Transfer Record
@@ -6746,7 +6746,7 @@ public class DaoFactoryDemo {
 - **Pluggable Strategy Resolution**: Dynamic handler mapping avoids hardcoding URL tables.
 
 ##### Production Front Controller Architecture (Miniature DispatcherServlet)
-```java`
+```java
 import java.util.*;
 import java.util.function.Function;
 
@@ -6851,7 +6851,7 @@ If any step fails, the request must abort immediately without executing downstre
 - **Short-Circuiting**: A filter aborts the chain simply by not calling `chain.doFilter()`.
 
 ##### Production Intercepting Filter Chain
-```java`
+```java
 import java.util.*;
 
 public class InterceptingFilterDemo {
@@ -6941,7 +6941,7 @@ public class InterceptingFilterDemo {
 
 #### 1. Exact Scenario & Question
 "In an enterprise microservice, business methods require security credentials, tenant IDs, correlation IDs, and locale preferences:
-```java`
+```java
 public void processPayment(String orderId, double amount, String tenantId, String userId, String userRole, String correlationId, Locale locale)
 ```
 - Every business method has 10 parameters, 7 of which are infrastructure context.
@@ -6960,7 +6960,7 @@ public void processPayment(String orderId, double amount, String tenantId, Strin
 - **Lifecycle Management**: Bounded strictly to the request thread and guaranteed to be purged in a `finally` block.
 
 ##### Production ThreadLocal Context Object
-```java`
+```java
 import java.util.Locale;
 
 public class ContextObjectDemo {
@@ -7043,7 +7043,7 @@ public class ContextObjectDemo {
 - **Service Locator**: Manages the lookup and caching of remote service references.
 
 ##### Production Business Delegate & Cached Service Locator
-```java`
+```java
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -7139,7 +7139,7 @@ public class BusinessDelegateDemo {
 - **Dispatcher View**: Suited for lightweight, content-driven rendering where view choice is predetermined.
 
 ##### Production Service to Worker Architecture
-```java`
+```java
 import java.util.*;
 
 public class ServiceToWorkerDemo {
@@ -7238,7 +7238,7 @@ Over a mobile cellular network with 120ms round-trip latency, total load time is
 - **Transactional Boundary**: Encapsulates distributed transactions locally on the server cluster rather than exposing partial states to the client.
 
 ##### Production Session Facade Implementation
-```java`
+```java
 public class SessionFacadeDemo {
 
     // Fine-grained Domain Services
@@ -7320,7 +7320,7 @@ public class SessionFacadeDemo {
 - **Client Session**: Entire state is digitally signed and held directly in the client's cookie/token (`JWT`).
 
 ##### Production Stateless JWT vs Distributed Session Strategy
-```java`
+```java
 import java.util.*;
 
 public class SessionPatternDemo {
@@ -7412,7 +7412,7 @@ public class SessionPatternDemo {
 - **Dynamic Serialization**: Fields not present in the `fields` query parameter are pruned during JSON serialization.
 
 ##### Production Partial Response Jackson Filter Engine
-```java`
+```java
 import com.fasterxml.jackson.annotation.JsonFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ser.impl.SimpleBeanPropertyFilter;
@@ -7474,7 +7474,7 @@ public class PartialResponseDemo {
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer**: "Does the Partial Response pattern also optimize database performance, or does it only optimize network bandwidth?"
 - **Winning Answer**: "A simple Jackson `@JsonFilter` optimizes **network serialization and egress bandwidth only**, because Hibernate still executes `SELECT *` and loads all 120 columns into JVM memory! To optimize database I/O, you must push the partial response filter down to the database query layer using **JPA Dynamic Projections**or**GraphQL AST field introspection**:
-  ```java`
+  ```java
   // Dynamically select only requested columns in SQL
   String sql = \"SELECT \" + String.join(\", \", requestedFields) + \" FROM customers WHERE id = ?\";
   ```"`
@@ -7502,7 +7502,7 @@ public class PartialResponseDemo {
 - **Zero Race Conditions**: The UI is a pure reflection of a single immutable state object.
 
 ##### Production MVI (Model-View-Intent) Architecture in Pure Java
-```java`
+```java
 public class MviPatternDemo {
 
     // 1. Immutable Model State
@@ -7573,7 +7573,7 @@ public class MviPatternDemo {
 - **Readiness Probe**: Deep check (Verifies DB connections, message brokers, external caches).
 
 ##### Production Health Check & Self-Registration Engine
-```java`
+```java
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -7629,7 +7629,7 @@ public class HealthCheckDemo {
 #### 4. Follow-Up Trap Question & Winning Answer
 - **Interviewer**: "During a Kubernetes rolling deployment (`SIGTERM`), why does a pod continue to receive new incoming traffic for 3 to 5 seconds after the pod begins shutting down, and how do you fix it?"
 - **Winning Answer**: "When a pod is terminated, Kubernetes executes two actions **asynchronously and concurrently**: (1) It sends `SIGTERM` to the container, and (2) It updates the `Endpoints` object across all cluster kube-proxies and ingress controllers. Propagating endpoint removals to every iptables/IPVS rule across a 100-node cluster takes 2 to 5 seconds! If your Spring Boot app begins shutting down immediately upon receiving `SIGTERM`, incoming requests hit closed sockets and return HTTP 502 Bad Gateway. The battle-tested solution is a **`preStop` sleep hook**:
-  ```yaml`
+  ```yaml
   lifecycle:
     preStop:
       exec:
@@ -7662,7 +7662,7 @@ public class HealthCheckDemo {
 - **Builder Hybrid**: Enables non-breaking schema evolution and test-specific customization.
 
 ##### Production Object Mother + Test Data Builder
-```java`
+```java
 public class ObjectMotherDemo {
 
     // Domain Record with many parameters
@@ -7752,7 +7752,7 @@ public class ObjectMotherDemo {
 - **Fluent Navigation**: Methods that cause navigation return the new Page Object representing the target screen.
 
 ##### Production Fluent Page Object Architecture
-```java`
+```java
 public class PageObjectDemo {
 
     // Simulated Web Driver interface
@@ -7825,7 +7825,7 @@ public class PageObjectDemo {
 
 #### 1. Exact Scenario & Question
 "In a legacy test suite, developers write tests like this:
-```java`
+```java
 @Test
 void testOrderProcessing() {
     Order o = new Order();
@@ -7855,7 +7855,7 @@ When this test fails on line 9, nobody knows whether the bug was in pricing, pay
 - **Assert**: Verify that the expected outcome or side effect occurred.
 
 ##### Production AAA Structure
-```java`
+```java
 public class AaaPatternDemo {
 
     public static class ShoppingCart {
@@ -7921,7 +7921,7 @@ public class AaaPatternDemo {
 - **Atomic Swap**: Pointer exchange via CAS (`AtomicReference.set()`).
 
 ##### Production Double Buffer Implementation
-```java`
+```java
 import java.util.concurrent.atomic.AtomicReference;
 
 public class DoubleBufferDemo {
@@ -7993,7 +7993,7 @@ public class DoubleBufferDemo {
 - **Data Locality**: Pack related bytes contiguously in memory so one 64-byte cache line fetch loads multiple elements.
 
 ##### Production Data Locality Comparison
-```java`
+```java
 public class DataLocalityDemo {
 
     // Poor Locality: Array of Objects (Pointers scattered across Heap)
@@ -8063,7 +8063,7 @@ public class DataLocalityDemo {
 - **Interpolated Rendering**: Smooth visual frames between fixed physics updates.
 
 ##### Production Fixed Time-Step Game Loop
-```java`
+```java
 public class GameLoopDemo {
 
     public interface UpdatableEntity {
@@ -8142,7 +8142,7 @@ public class GameLoopDemo {
 - **Type-Safe Dynamic Lookup**: Similar to a localized Dependency Injection container per object.
 
 ##### Production Extension Objects Implementation
-```java`
+```java
 import java.util.*;
 
 public class ExtensionObjectsDemo {
@@ -8228,7 +8228,7 @@ public class ExtensionObjectsDemo {
 - **Operand Stack**: Fast primitive array acting as local evaluation memory.
 
 ##### Production Stack-Based Virtual Machine in Pure Java
-```java`
+```java
 public class BytecodeVmDemo {
 
     // Opcodes
@@ -8301,7 +8301,7 @@ public class BytecodeVmDemo {
 
 #### 1. Exact Scenario & Question
 "In a functional data processing algorithm, a deep recursive function computes a ledger balance across 100,000 transactions:
-```java`
+```java
 public static long sumLedger(List<Integer> txs, int index, long acc) {
     if (index == txs.size()) return acc;
     return sumLedger(txs, index + 1, acc + txs.get(index));
@@ -8323,7 +8323,7 @@ When running with 100,000 elements, the JVM crashes with:
 - **Trampoline Contract**: Either returns a completed value or a lambda supplier for the next bounce.
 
 ##### Production Trampoline Engine in Pure Java
-```java`
+```java
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -8383,7 +8383,7 @@ public class TrampolineDemo {
 
 #### 1. Exact Scenario & Question
 "In enterprise Java systems, handling resources, transactions, and metrics produces massive boilerplate:
-```java`
+```java
 long start = System.currentTimeMillis();
 Transaction tx = db.beginTransaction();
 try {
@@ -8414,7 +8414,7 @@ try {
 - **Mute Idiom**: Explicitly encapsulates non-actionable exception suppression into a clean, reusable consumer.
 
 ##### Production Execute Around & Mute Idiom Engine
-```java`
+```java
 import java.util.function.Consumer;
 import java.util.function.Function;
 

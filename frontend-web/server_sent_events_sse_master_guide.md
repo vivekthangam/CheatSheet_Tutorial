@@ -415,7 +415,7 @@ data: {"symbol":"GOOG","price":182.45}\n\n
 
 To establish an SSE stream, the server MUST return HTTP status `200 OK` with specific HTTP headers:
 
-```http`
+```http
 HTTP/1.1 200 OK
 Content-Type: text/event-stream; charset=utf-8
 Cache-Control: no-cache, no-transform
@@ -455,7 +455,7 @@ The wire protocol is plain UTF-8 text. Every frame consists of field lines follo
   The browser concatenates these with `\n`, producing `"Line 1 of message\nLine 2 of message"`.
 * **`id:`**: The event ID. The browser stores this in `eventSource.lastEventId`.
 * **`event:`**: The event type. Triggers custom event listeners on the client:
-  ```javascript`
+  ```javascript
   es.addEventListener("order_created", (e) => console.log(e.data));
   ```
 * **`retry:`**: The reconnection backoff interval in milliseconds. If the server sends `retry: 10000\n\n`, the browser will wait 10 seconds before reconnecting if the network drops.
@@ -520,7 +520,7 @@ One of the most powerful features of SSE is **native zero-data-loss connection r
 1. Every time the server includes `id: <value>`, the browser updates its internal `Last-Event-ID` pointer.
 2. If the connection is severed (e.g. mobile enters elevator), the browser automatically waits for the `retry` duration and issues a new HTTP GET request.
 3. The browser automatically includes the HTTP request header:
-   ```http`
+   ```http
    Last-Event-ID: 101
    ```
 1. The server inspects `req.headers['last-event-id']`, queries its circular replay buffer, and streams events 102, 103, and 104 before transitioning back to live event streaming!
@@ -560,7 +560,7 @@ One of the most powerful features of SSE is **native zero-data-loss connection r
 
 ## 4.1 Component 1: Production SSE Server with Replay Buffer & Channel Filtering
 
-```typescript`
+```typescript
 import express, { Request, Response } from 'express';
 
 interface SseEvent {
@@ -686,7 +686,7 @@ app.listen(4000, () => {
 
 ## 4.2 Component 2: Complete Resilient Browser Client (`EventSource`)
 
-```html`
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -788,7 +788,7 @@ app.listen(4000, () => {
 
 Because native `EventSource` **does not support custom headers** (`Authorization: Bearer <token>`) or `POST` requests, modern AI LLM applications use the browser `fetch()` API combined with a `ReadableStreamDefaultReader`:
 
-```typescript`
+```typescript
 async function streamAiResponse(prompt: string, authToken: string) {
   const response = await fetch("/api/v1/chat/completions", {
     method: "POST",
@@ -846,7 +846,7 @@ async function streamAiResponse(prompt: string, authToken: string) {
 
 When running 10 Kubernetes pods, an event published on Pod 1 must reach users connected to Pod 4:
 
-```typescript`
+```typescript
 import { createClient } from "redis";
 
 // Redis Pub/Sub Backplane setup
@@ -876,7 +876,7 @@ export async function broadcastAcrossCluster(channel: string, type: string, data
 ## 5.1 Raw HTTP Request & Response Headers on the Wire
 
 ### Client Handshake Request:
-```http`
+```http
 GET /api/v1/stream?channel=crypto HTTP/2
 Host: api.enterprise.internal
 User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
@@ -885,7 +885,7 @@ Cache-Control: no-cache
 ```
 
 ### Server Streaming Response:
-```http`
+```http
 HTTP/2 200 OK
 content-type: text/event-stream; charset=utf-8
 cache-control: no-cache, no-transform
@@ -943,7 +943,7 @@ data: {"symbol":"SOL/USD","price":152.10,"volume":45.0}\n\n
 ## 5.3 Live Terminal & Browser Console Logs
 
 ### Server Terminal Output:
-```bash`
+```bash
 $ bun run server.ts
 📡 [SSE SERVER] Listening on http://localhost:4000/api/v1/stream
 [SSE] Client connected on channel 'crypto' (Total: 1)
@@ -982,7 +982,7 @@ Every major AI provider (OpenAI, Anthropic, Google Gemini, Mistral, Groq, Ollama
 
 When querying `https://api.openai.com/v1/chat/completions` with `stream: true`, OpenAI responds with SSE frames:
 
-```http`
+```http
 HTTP/2 200 OK
 content-type: text/event-stream; charset=utf-8
 
@@ -1015,7 +1015,7 @@ data: [DONE]
 
 In real-world chat interfaces, users often click a **"Stop Generating"** button:
 
-```typescript`
+```typescript
 class AiChatStreamClient {
   private abortController: AbortController | null = null;
 
@@ -1134,12 +1134,12 @@ class AiChatStreamClient {
 - **The Failure Symptom**: The AI chat interface shows a blinking cursor for 6 seconds, then suddenly dumps 3 complete sentences on screen in a giant burst.
 - **The Physics**: NGINX has `proxy_buffering on` by default. It buffers upstream response bytes until its internal buffer (typically **4KB to 16KB**) fills before flushing packets to the client. Since AI tokens are only 5 to 20 bytes each, NGINX holds them in RAM.
 - **The Production Fix**: The server MUST emit the header:
-  ```http`
+  ```http
   X-Accel-Buffering: no
   Cache-Control: no-cache, no-transform
   ```
   In NGINX configurations, verify:
-  ```nginx`
+  ```nginx
   proxy_set_header Connection '';
   proxy_http_version 1.1;
   chunked_transfer_encoding on;
@@ -1162,7 +1162,7 @@ class AiChatStreamClient {
 - **The Failure Symptom**: In React or Vue, when users navigate between pages, the server memory climbs continuously, and the active socket count increases by 1 for every page view.
 - **The Physics**: In Single Page Applications, navigating to a new route does NOT refresh the browser window. If `eventSource.close()` is not called during component unmounting, the browser maintains the TCP socket in the background.
 - **The Production Fix**: Always close connections in component cleanup handlers:
-  ```typescript`
+  ```typescript
   useEffect(() => {
     const es = new EventSource("/api/stream");
     return () => {
@@ -1177,7 +1177,7 @@ class AiChatStreamClient {
 - **The Failure Symptom**: When a Kubernetes pod restarts, 50,000 clients attempt to reconnect at the exact same millisecond. The ingress gateway CPU pins at 100%, causing cascading timeouts.
 - **The Physics**: By default, `EventSource` reconnects after 3,000ms. If all 50,000 clients were disconnected simultaneously at 12:00:00, all 50,000 send reconnection HTTP requests at 12:00:03.
 - **The Production Fix**: The server should send a **dynamic `retry:` instruction with jitter** before initiating pod drains:
-  ```typescript`
+  ```typescript
   // Send jittered retry between 2,000ms and 8,000ms
   const jitteredRetry = 2000 + Math.floor(Math.random() * 6000);
   res.write(`retry: ${jitteredRetry}\n\n`);
@@ -1212,7 +1212,7 @@ class AiChatStreamClient {
 
 ### 1. Omitting the Double Newline (`\n\n`) Frame Terminator
 * **The Mistake**: Sending a single `\n` at the end of a message.
-```javascript`
+```javascript
 // ❌ BAD: Message stays trapped in client parser buffer forever!
 res.write(`data: ${JSON.stringify(data)}\n`);
 
@@ -1222,7 +1222,7 @@ res.write(`data: ${JSON.stringify(data)}\n\n`);
 
 ### 2. Not Disabling NGINX Proxy Buffering
 * **The Mistake**: Omitting `X-Accel-Buffering: no`. NGINX buffers bytes, breaking live streaming.
-```javascript`
+```javascript
 // ❌ BAD: NGINX buffers until 4KB fills
 res.writeHead(200, { 'Content-Type': 'text/event-stream' });
 
@@ -1242,7 +1242,7 @@ res.writeHead(200, {
 
 ### 5. Forgetting `req.on('close')` Cleanup on Backend
 * **The Mistake**: Never removing disconnected sockets from the server subscriber set.
-```javascript`
+```javascript
 // ❌ BAD: Leaks memory and crashes with OOM after 1,000 connections
 app.get('/stream', (req, res) => {
   clients.push(res);

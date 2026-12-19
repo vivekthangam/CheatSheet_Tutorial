@@ -186,7 +186,7 @@ Before Apache Kafka emerged from LinkedIn's data infrastructure team, enterprise
 ## 4. Beginner Hands-On Code Walkthrough (Step-by-Step "Hello World")
 
 ### Step 1: Project Setup & Dependency Declaration (`pom.xml`)
-```xml`
+```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -241,7 +241,7 @@ Before Apache Kafka emerged from LinkedIn's data infrastructure team, enterprise
 ### Step 2: Minimal Implementation Code with Production Annotations
 
 #### 1. Configuration & Consumer Factory Setup (`KafkaConfig.java`)
-```java`
+```java
 package com.enterprise.kafka.config;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -324,7 +324,7 @@ public class KafkaConfig {
 ```
 
 #### 2. DTO, Producer, and Consumer Implementations (`OrderService.java`)
-```java`
+```java
 package com.enterprise.kafka.service;
 
 import com.enterprise.kafka.config.KafkaConfig;
@@ -413,7 +413,7 @@ public class OrderService {
 ```
 
 ### Step 3: Exact Terminal Commands to Run
-```bash`
+```bash
 # 1. Start a local KRaft-based Apache Kafka single node (Docker)
 docker run -d --name kafka-broker -p 9092:9092 \
   -e KAFKA_NODE_ID=1 \
@@ -440,18 +440,18 @@ java -jar target/kafka-production-masterclass-1.0.0-SNAPSHOT.jar
 
 ### Step 4: Verification Step
 Inspect the console logs to verify that the message was sent to Partition 1, consumed by worker thread `order-fulfillment-group-1`, and the offset was manually committed:
-```text`
+```text
 ✅ [PRODUCER] Sent order [ORD-90812] to Partition 1 at Offset 0
 📦 [CONSUMER] Processing order [ORD-90812] from Partition 1, Offset 0, Amount: $149.99
 🔒 [CONSUMER] Offset 0 committed successfully for Partition 1
 ```
 Verify consumer lag is zero via the Kafka CLI:
-```bash`
+```bash
 docker exec -it kafka-broker /opt/kafka/bin/kafka-consumer-groups.sh \
   --bootstrap-server localhost:9092 --describe --group order-fulfillment-group
 ```
 Output:
-```text`
+```text
 GROUP                   TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
 order-fulfillment-group orders-v1       0          0               0               0               consumer-1      /127.0.0.1      consumer-1
 order-fulfillment-group orders-v1       1          1               1               0               consumer-2      /127.0.0.1      consumer-2
@@ -497,13 +497,13 @@ order-fulfillment-group orders-v1       2          0               0            
 
 ### Mistake 1: Publishing Messages Without a Key (`kafkaTemplate.send(topic, value)`)
 - **The Anti-Pattern:**
-  ```java`
+  ```java
   // INCORRECT: Null key distributes records round-robin across partitions!
   kafkaTemplate.send("orders-v1", orderJson);
   ```
 - **Why It Crashes Production:**When key is `null`, Order Created (Event 1) lands on Partition 0, while Order Cancelled (Event 2) lands on Partition 1. If Consumer 1 lags behind Consumer 2,**the cancellation event processes before the creation event**, creating phantom accounts and corrupted order states in your database.
 - **Corrected Production Baseline:**
-  ```java`
+  ```java
   // CORRECT: Key guarantees strict chronological ordering per entity!
   kafkaTemplate.send("orders-v1", order.getOrderId(), orderJson);
   ```
@@ -513,13 +513,13 @@ order-fulfillment-group orders-v1       2          0               0            
 
 ### Mistake 2: Calling Synchronous `.get()` on the Producer Future
 - **The Anti-Pattern:**
-  ```java`
+  ```java
   // INCORRECT: Synchronous blocking on asynchronous pipeline!
   kafkaTemplate.send("orders-v1", key, payload).get(); // 💥 BLOCKS THREAD!
   ```
 - **Why It Crashes Production:** Invoking `.get()` freezes the calling HTTP servlet thread until the Kafka broker writes the batch to disk, sends an ACK over TCP, and wakes the caller. Throughput collapses from 500,000 msgs/sec to 300 msgs/sec, saturating web server thread pools.
 - **Corrected Production Baseline:**
-  ```java`
+  ```java
   // CORRECT: Non-blocking asynchronous callback
   kafkaTemplate.send("orders-v1", key, payload)
       .whenComplete((result, ex) -> {
@@ -532,14 +532,14 @@ order-fulfillment-group orders-v1       2          0               0            
 
 ### Mistake 3: Leaving Auto-Commit Enabled (`enable-auto-commit: true`)
 - **The Anti-Pattern:**
-  ```yaml`
+  ```yaml
   # INCORRECT: Auto-commit commits offsets periodically in the background!
   spring.kafka.consumer.enable-auto-commit: true
   spring.kafka.consumer.auto-commit-interval: 5000
   ```
 - **Why It Crashes Production:**The consumer polls 100 records. At millisecond 5000, the background thread commits offset 100. At millisecond 5001, the pod crashes while processing record #12. The remaining 88 records are**permanently lost** because upon pod restart, Kafka starts fetching from offset 100!
 - **Corrected Production Baseline:**
-  ```yaml`
+  ```yaml
   spring.kafka.consumer.enable-auto-commit: false
   spring.kafka.listener.ack-mode: MANUAL_IMMEDIATE
   ```
@@ -557,7 +557,7 @@ order-fulfillment-group orders-v1       2          0               0            
 
 ### Mistake 5: Missing Dead Letter Topic (DLT) Leading to Head-of-Line Blocking
 - **The Anti-Pattern:**
-  ```java`
+  ```java
   @KafkaListener(topics = "payments")
   public void onMessage(Payment p) {
       if (p.isInvalid()) throw new RuntimeException("Invalid payload");
@@ -788,7 +788,7 @@ Kafka invokes the Linux `FileChannel.transferTo()` API, which maps directly to t
 | > `[ Payment Event ]` ──► `[ @KafkaListener ]` ──► `[ Redis SETNX Filter ]` ──► `[ Duplicate: ACK & Drop` | New: Settle Payment DB -> Seal Redis -> Commit Offset ]`` |
 
 ### Production-Ready Implementation
-```java`
+```java
 package com.enterprise.kafka.blueprints;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -871,7 +871,7 @@ public class IdempotentPaymentConsumer {
 > `[ Kafka Topic ]` ──► `[ Batch Listener (500 records) ]` ──► `[ Single Bulk PreparedStatement DB Upsert ]` ──► `[ Single Batch Offset Commit ]`
 
 ### Production-Ready Implementation
-```java`
+```java
 package com.enterprise.kafka.blueprints;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -937,7 +937,7 @@ public class BatchOrderIngestConsumer {
 > `[ @KafkaListener ]` ──► `[ Semaphore Gate (Cap: 50) ]` ──► `[ CompletableFuture (Worker Pool) ]` ──► `[ ack.acknowledge() & Release Permit ]`
 
 ### Production-Ready Implementation
-```java`
+```java
 package com.enterprise.kafka.blueprints;
 
 import org.springframework.kafka.annotation.KafkaListener;
@@ -996,7 +996,7 @@ public class ThrottledWorkerPoolService {
 > `Primary Topic (orders)` ──(Transient Failure)──► `Retry Topic (orders.RETRY-1M)` ──(Persistent Failure)──► `Retry Topic (orders.RETRY-5M)` ──(Exhausted)──► `Dead Letter Queue (orders.DLQ)`
 
 ### Production-Ready Implementation
-```java`
+```java
 package com.enterprise.kafka.blueprints;
 
 import org.apache.kafka.common.TopicPartition;
@@ -1060,7 +1060,7 @@ public class TieredFaultToleranceConfig {
 - **PagerDuty Severity:** P1 (Critical Customer-Facing Outage).
 - **Symptoms:** Order fulfillment consumer latency spikes from 100ms to 45 minutes. Consumer lag balloons across all partitions. Application logs are flooded with rebalance errors every 5 minutes.
 - **Log Excerpt:**
-  ```text`
+  ```text
   [WARN] [2026-09-08T04:15:22.102Z] org.apache.kafka.clients.consumer.internals.ConsumerCoordinator: 
   [Consumer clientId=fulfillment-1, groupId=order-fulfillment-group] 
   CommitFailedException: Offset commit cannot be completed since the group has already rebalanced and assigned the partitions to another member. This means that the time between subsequent calls to poll() was longer than the configured max.poll.interval.ms.
@@ -1077,7 +1077,7 @@ Because this exceeded `max.poll.interval.ms` (300,000 ms = 5 minutes), the broke
 
 ### 3. Emergency Mitigation Runbook (<15 Minutes)
 1. Scale down consumer pods temporarily or apply runtime environment variable overrides:
-   ```bash`
+   ```bash
    export SPRING_KAFKA_CONSUMER_MAX_POLL_RECORDS=20
    export SPRING_KAFKA_CONSUMER_PROPERTIES_MAX_POLL_INTERVAL_MS=900000
    ```
@@ -1086,7 +1086,7 @@ Because this exceeded `max.poll.interval.ms` (300,000 ms = 5 minutes), the broke
 ### 4. Permanent Architectural Fix
 1. Configure `max.poll.records = 50` and `max.poll.interval.ms = 600000`.
 2. Migrate from legacy eager rebalancing to incremental cooperative rebalancing:
-   ```yaml`
+   ```yaml
    spring.kafka.consumer.properties.partition.assignment.strategy: org.apache.kafka.clients.consumer.CooperativeStickyAssignor
    ```
 1. Wrap external payment calls with a circuit breaker (Resilience4j) enforcing a strict 1-second timeout.
@@ -1099,7 +1099,7 @@ Because this exceeded `max.poll.interval.ms` (300,000 ms = 5 minutes), the broke
 - **PagerDuty Severity:** P1 (Critical Data Corruption).
 - **Symptoms:** Financial auditing reconciliation reports thousands of missing transaction records between 02:00 UTC and 03:00 UTC, despite zero application producer errors.
 - **Log Excerpt:**
-  ```text`
+  ```text
   [INFO] [2026-09-08T02:14:10.014Z] kafka.controller.KafkaController: 
   Unclean leader election. Partition payments-0 elected leader 103, which is NOT in ISR [101, 102].
   ```
@@ -1112,7 +1112,7 @@ Brokers 101 and 102 experienced a localized network switch failure. Broker 103 (
 
 ### 3. Emergency Mitigation Runbook (<15 Minutes)
 1. Immediately disable unclean leader election across all live brokers via dynamic cluster configuration:
-   ```bash`
+   ```bash
    bin/kafka-configs.sh --bootstrap-server localhost:9092 --alter \
      --entity-type brokers --entity-default --add-config unclean.leader.election.enable=false
    ```
@@ -1120,12 +1120,12 @@ Brokers 101 and 102 experienced a localized network switch failure. Broker 103 (
 
 ### 4. Permanent Architectural Fix
 1. Enforce strict cluster invariants in `server.properties`:
-   ```properties`
+   ```properties
    unclean.leader.election.enable=false
    min.insync.replicas=2
    ```
 1. Configure producer to require ISR quorum confirmation:
-   ```properties`
+   ```properties
    acks=all
    ```
 
@@ -1145,7 +1145,7 @@ An engineer allocated 48 GB of heap on a 64 GB physical server. High-throughput 
 
 ### 3. Emergency Mitigation Runbook (<15 Minutes)
 1. Update broker JVM options in `/etc/default/kafka`:
-   ```bash`
+   ```bash
    KAFKA_HEAP_OPTS="-Xms8g -Xmx8g -XX:+UseG1GC"
    ```
 1. Restart the Kafka broker service.

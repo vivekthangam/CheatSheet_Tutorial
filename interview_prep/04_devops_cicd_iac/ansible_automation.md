@@ -76,7 +76,7 @@ Ansible Agentless Execution Flow:
   - The `shell` module executes raw bash on every run and always returns `changed=true`.
   - To make `shell` idempotent, supply `creates` or `removes` arguments:
 
-```yaml`
+```yaml
 # Idempotent Shell Execution:
 - name: Initialize database cluster
   ansible.builtin.shell: /usr/local/bin/init-db.sh
@@ -100,7 +100,7 @@ By default, executing 1 task across 1,000 servers opens 4-5 distinct SSH connect
    - Eliminates transferring temporary files via SFTP, reducing network roundtrips by **60-80%**.
 2. **OpenSSH ControlMaster & ControlPersist**:
    - Multiplexes multiple Ansible commands over a single, persistent SSH socket:
-     ```ini`
+     ```ini
      [ssh_connection]
      ssh_args = -C -o ControlMaster=auto -o ControlPersist=600s
      pipelining = True
@@ -121,12 +121,12 @@ By default, executing 1 task across 1,000 servers opens 4-5 distinct SSH connect
 Never commit plaintext database passwords or private keys in playbooks.
 - **Ansible Vault (AES-256 Encryption)**:
   - Encrypts individual strings or entire YAML files:
-    ```bash`
+    ```bash
     ansible-vault encrypt_string 'SuperSecretDBPass123' --name 'db_password'
     ```
 - **Automated CI/CD Decryption**:
   Pass a secure vault password file or secret script in CI runners:
-  ```bash`
+  ```bash
   ansible-playbook -i inventory.ini site.yml --vault-password-file /etc/vault-password
   ```
 

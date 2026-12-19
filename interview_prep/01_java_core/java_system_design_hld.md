@@ -143,7 +143,7 @@ To conceptualize how enterprise High-Level Design subsystems harmonize, imagine 
 
 ### 2.1 Multi-Tier Distributed Caching Topology & Single-Flight Coalescing
 
-```mermaid`
+```mermaid
 flowchart TD
     Client["Client / Mobile App"] -->|"HTTP / REST / gRPC"| Gateway["API Gateway / Envoy Load Balancer"]
     Gateway -->|"Route Request"| Service["Java Microservice Instance (Spring Boot / Loom)"]
@@ -179,7 +179,7 @@ flowchart TD
 
 ### 2.2 Consistent Hashing Ring with Virtual Nodes Architecture
 
-```mermaid`
+```mermaid
 flowchart LR
     subgraph HashRing ["32-Bit Continuous Consistent Hashing Ring [0 .. 2^32 - 1]"]
         T0["Token 0"] --- NA1["Node A - Vnode 1<br/>Hash: 0x1A2B3C4D"]
@@ -208,7 +208,7 @@ flowchart LR
 
 ### 2.3 Transactional Outbox Pattern with CDC (Debezium + Kafka)
 
-```mermaid`
+```mermaid
 sequenceDiagram
     autonumber
     actor Client as Client Request
@@ -239,7 +239,7 @@ sequenceDiagram
 
 ### 2.4 Resilient Distributed Rate Limiting & Token Bucket Sharding
 
-```mermaid`
+```mermaid
 flowchart TD
     Req["Incoming Request<br/>(Client IP, Tenant ID, API Key)"] --> Edge["Edge Load Balancer / API Gateway"]
 
@@ -274,7 +274,7 @@ flowchart TD
 
 ### 2.5 End-to-End High-Availability Distributed Read/Write Lifecycle Flowchart
 
-```mermaid`
+```mermaid
 flowchart TD
     User["Client Client Request"] --> Route53["DNS / Latency-Based Anycast Routing"]
     Route53 --> WAF["Cloud WAF & DDoS Shield (Cloudflare / AWS Shield)"]
@@ -450,7 +450,7 @@ Suppose an enterprise system must ingest $100\text{ Million}$ telemetry events p
 ### Engine 1: Enterprise Capacity Planning Calculator & Thread/Connection Pool Dynamic Auto-Tuner
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.hld.capacity;
 
 import java.math.BigDecimal;
@@ -571,7 +571,7 @@ public final class CapacityPlanningEngine {
 ### Engine 2: Distributed Consistent Hashing Ring with Virtual Nodes & Replica Placement
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.hld.consistenthash;
 
 import java.nio.charset.StandardCharsets;
@@ -718,7 +718,7 @@ public class ConsistentHashRing<T> {
 ### Engine 3: Multi-Tier Distributed Caching Gateway with Single-Flight Coalescing
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.hld.cache;
 
 import java.time.Duration;
@@ -853,7 +853,7 @@ public class MultiTierCacheGateway<K, V> {
 ### Engine 4: Distributed Idempotency Key Gateway & Deduplication Engine
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.hld.idempotency;
 
 import java.time.Duration;
@@ -957,7 +957,7 @@ public class IdempotencyGateway {
 ### Engine 5: Adaptive Concurrency Limiter (TCP Vegas / AIMD Algorithm)
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.hld.resilience;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1043,7 +1043,7 @@ public class AdaptiveConcurrencyLimiter {
 ### Engine 6: Transactional Outbox & CDC Event Streaming Engine
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.hld.outbox;
 
 import java.time.Instant;
@@ -1132,7 +1132,7 @@ public class TransactionalOutboxEngine {
 ### Engine 7: Distributed Lock Manager with Watchdog Auto-Renewal & Fencing Tokens
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.hld.lock;
 
 import java.time.Duration;
@@ -1274,7 +1274,7 @@ public class DistributedLockManager {
 ### Engine 8: Resilient Distributed Saga Coordinator with Compensation Engine
 
 #### Architecture & Production Java Code
-```java`
+```java
 package com.enterprise.hld.saga;
 
 import java.util.*;
@@ -1441,7 +1441,7 @@ public class SagaOrchestrator<T> {
 - **Symptom:** All API worker threads froze at 100% thread pool capacity; database CPU remained at 3% idle.
 - **Root Cause Analysis:** A transaction method acquired Connection A, executed an internal query, and then called a helper method that requested Connection B from the same pool before releasing Connection A. Under high concurrent load, all 50 pool connections were held by threads waiting for a second connection, resulting in an internal pool deadlock.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Nested connection acquisition creates circular pool deadlock!
   @Transactional
   public void processPayment(Order order) {
@@ -1452,7 +1452,7 @@ public class SagaOrchestrator<T> {
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Single connection reuse via Spring transaction context
   @Transactional
   public void processPayment(Order order) {
@@ -1469,7 +1469,7 @@ public class SagaOrchestrator<T> {
 - **Symptom:** Primary PostgreSQL database collapsed with CPU at 100% and connection pool timeouts within 3 seconds of promo launch.
 - **Root Cause Analysis:** The featured product cache entry expired. 40,000 concurrent requests missed the cache simultaneously and queried the database for the exact same row.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Naive cache-aside triggers thundering herd stampede!
   Product p = redis.get(productId);
   if (p == null) {
@@ -1479,7 +1479,7 @@ public class SagaOrchestrator<T> {
   return p;
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Single-Flight coalescing ensures exactly 1 DB query
   return singleFlightMap.computeIfAbsent(productId, k -> 
       CompletableFuture.supplyAsync(() -> database.findById(k))
@@ -1493,12 +1493,12 @@ public class SagaOrchestrator<T> {
 - **Symptom:** Shard 4 in a 10-node cluster ran out of memory and crashed, followed immediately by Shard 5 crashing in a cascading failure.
 - **Root Cause Analysis:** The ring was configured without virtual nodes ($V = 1$). Uneven key distribution allocated 45% of all keys to Shard 4. When Shard 4 crashed, all its keys cascaded to Shard 5, crashing it.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: No virtual nodes; severe token distribution variance!
   ring.put(hash(node.ip()), node);
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: 200 Virtual Nodes per physical node smooths variance < 7%
   for (int i = 0; i < 200; i++) {
       ring.put(hash(node.ip() + "#VN#" + i), node);
@@ -1512,12 +1512,12 @@ public class SagaOrchestrator<T> {
 - **Symptom:** User accounts reflected "Active" status after being "Closed" by administrators.
 - **Root Cause Analysis:** Kafka producer published events to a topic with 10 partitions using random round-robin partitioning. `ACCOUNT_CLOSED` was processed by Consumer A before `ACCOUNT_OPENED` was processed by Consumer B.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Null partition key routes sequentially dependent events to random partitions!
   kafkaProducer.send(new ProducerRecord<>("account-events", null, eventPayload));
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Strict partition routing by aggregateId guarantees total ordering
   kafkaProducer.send(new ProducerRecord<>("account-events", accountId, eventPayload));
   ```
@@ -1529,12 +1529,12 @@ public class SagaOrchestrator<T> {
 - **Symptom:** Microservice instances crashed with `java.lang.OutOfMemoryError: Java heap space` during network slowdown.
 - **Root Cause Analysis:** Thread pool was initialized using `Executors.newFixedThreadPool(50)`, which creates an unbounded `LinkedBlockingQueue` (capacity $2^{31} - 1$). During a downstream slowdown, 800,000 requests accumulated in the queue until heap was exhausted.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Unbounded queue accumulates infinite backlog!
   ExecutorService pool = Executors.newFixedThreadPool(50);
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Bounded queue with explicit backpressure rejection
   ExecutorService pool = new ThreadPoolExecutor(
       50, 50, 60L, TimeUnit.SECONDS,
@@ -1560,14 +1560,14 @@ public class SagaOrchestrator<T> {
 - **Symptom:** Customers charged 3 times for a single checkout during mobile network retries.
 - **Root Cause Analysis:** Payment webhook processed requests without checking a unique transaction token. Mobile app retried request on timeout.
 - **The Buggy Code:**
-  ```java`
+  ```java
   // ❌ BUG: Check-then-act without atomic lock allows concurrent duplicate executions!
   if (!orderRepository.isPaid(orderId)) {
       paymentGateway.charge(orderId, amount);
   }
   ```
 - **The Enterprise Refactoring:**
-  ```java`
+  ```java
   // ✅ REFACTORED: Atomic idempotency token acquisition via IdempotencyGateway
   idempotencyGateway.execute(idempotencyKey, () -> paymentGateway.charge(orderId, amount));
   ```
@@ -1837,7 +1837,7 @@ In Tier-1 enterprise and FAANG engineering interviews, High-Level Design (HLD) i
 
 The following production test harness verifies the scale math, consistent hashing distribution, and adaptive concurrency limiter under heavy multi-threaded saturation:
 
-```java`
+```java
 package com.enterprise.hld.test;
 
 import com.enterprise.hld.capacity.CapacityPlanningEngine;
@@ -2106,7 +2106,7 @@ public class EnterpriseHldScaleTestSuite {
 
 ##### 3. Data Storage & Sharding Schema
 - **Primary Data Model (MongoDB / Cassandra / DynamoDB or Sharded MySQL):**
-  ```sql`
+  ```sql
   CREATE TABLE url_mappings (
       short_key VARCHAR(7) PRIMARY KEY,
       original_url VARCHAR(2048) NOT NULL,

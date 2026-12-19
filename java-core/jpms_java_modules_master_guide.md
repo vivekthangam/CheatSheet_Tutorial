@@ -96,7 +96,7 @@ Prior to Java 9, the JVM loaded classes via a flat, linear string: the **Classpa
 ## 1.2 Why `public` in Java Was Never Truly Public
 
 In Java 1.0 through 8:
-```java`
+```java
 package com.mycompany.internals;
 
 // Developer wanted this to only be used inside their library
@@ -116,7 +116,7 @@ Before Java 9, the runtime was a giant 60-megabyte binary file named `rt.jar`. E
 
 With JPMS, the JDK was fractured into ~90 distinct modules:
 
-```mermaid`
+```mermaid
 graph TD
     java.base["java.base (The Root Module: Object, String, Collections)"]
     java.logging["java.logging"] --> java.base
@@ -136,7 +136,7 @@ Every module in Java implicitly requires `java.base`.
 ## 2.1 `requires` vs `requires transitive` (Implied Readability)
 
 ### Standard `requires`:
-```java`
+```java
 module com.enterprise.orders {
     requires java.sql; // Only com.enterprise.orders can see java.sql types
 }
@@ -144,13 +144,13 @@ module com.enterprise.orders {
 If `com.enterprise.app` requires `com.enterprise.orders`, `app` **cannot** see `java.sql` classes unless it explicitly adds `requires java.sql` itself.
 
 ### `requires transitive` (Implied Readability):
-```java`
+```java
 module com.enterprise.orders {
     requires transitive java.sql; // Anyone reading 'orders' automatically reads 'java.sql'!
 }
 ```
 Use `requires transitive` whenever your module's public method signatures **return or accept types** from that dependency:
-```java`
+```java
 // If OrderService exposes Connection, transitive is MANDATORY:
 public Connection getOrderDbConnection() { ... }
 ```
@@ -160,7 +160,7 @@ public Connection getOrderDbConnection() { ... }
 ## 2.2 `requires static` (Optional Compile-Time Dependencies)
 
 Equivalent to Gradle's `compileOnly` or Maven's `<scope>provided</scope>`:
-```java`
+```java
 module com.enterprise.logging {
     requires static org.slf4j; // Required at compile-time, optional at runtime!
 }
@@ -172,7 +172,7 @@ At runtime, if `org.slf4j` is not on the module-path, the JVM starts up without 
 ## 2.3 `exports` vs Qualified Exports (`exports ... to ...`)
 
 ### Public Export:
-```java`
+```java
 module com.enterprise.payment {
     exports com.enterprise.payment.api; // Accessible to ALL other modules
     // com.enterprise.payment.internal is NOT exported -> STRONGLY ENCAPSULATED!
@@ -180,7 +180,7 @@ module com.enterprise.payment {
 ```
 
 ### Qualified Export (Friend Modules Only):
-```java`
+```java
 module com.enterprise.payment {
     // Only payment.test and payment.admin modules can access internal utilities!
     exports com.enterprise.payment.internal to com.enterprise.payment.test, com.enterprise.payment.admin;
@@ -195,7 +195,7 @@ When frameworks like Spring, Hibernate, or Jackson inspect private fields via re
 - `exports` allows compile-time access to public members only.
 - `opens` allows runtime **deep reflection** access to private members (`setAccessible(true)`), but forbids compile-time linkage!
 
-```java`
+```java
 module com.enterprise.user {
     // Allows Jackson to reflectively serialize UserDto private fields
     opens com.enterprise.user.dto to com.fasterxml.jackson.databind;
@@ -204,7 +204,7 @@ module com.enterprise.user {
 
 ### The Nuclear Option: `open module`
 If you have an entire legacy module with hundreds of DTO packages requiring reflection:
-```java`
+```java
 open module com.enterprise.legacy.entities {
     // All packages in this module are opened for runtime reflection to ALL frameworks!
     requires java.persistence;
@@ -218,14 +218,14 @@ open module com.enterprise.legacy.entities {
 JPMS revolutionizes the `java.util.ServiceLoader` API by enforcing compile-time validation of plugin interfaces:
 
 ### 1. Consumer Module Declaration:
-```java`
+```java
 module com.enterprise.app {
     uses com.enterprise.crypto.api.CipherService; // Declares that app consumes this service
 }
 ```
 
 ### 2. Provider Module Declaration:
-```java`
+```java
 module com.enterprise.crypto.aes {
     requires com.enterprise.crypto.api;
     provides com.enterprise.crypto.api.CipherService 
@@ -283,7 +283,7 @@ When migrating legacy applications to Java 17+, you frequently encounter `Inacce
 
 ## 4.1 Cracking Strong Encapsulation: `--add-opens` and `--add-exports`
 
-```bash`
+```bash
 # Allow Spring/CGLIB to reflectively access java.lang internals:
 java --add-opens java.base/java.lang=ALL-UNNAMED \
      --add-opens java.base/java.util=ALL-UNNAMED \
@@ -310,7 +310,7 @@ By using `jlink`, the linker analyzes your modular application, discards all unr
 
 ## 5.2 Step-by-Step `jlink` Production Packaging Pipeline
 
-```bash`
+```bash
 # 1. Compile modular JAR
 javac -d out/core.api $(find core.api -name "*.java")
 jar --create --file libs/core-api-1.0.jar -C out/core.api .
@@ -340,14 +340,14 @@ jlink \
 ## 6.1 Service Interface Module (`core.api`)
 ### 6.1 Service Interface Module (`core.api`)
 `src/core.api/module-info.java`:
-```java`
+```java
 module com.enterprise.crypto.api {
     exports com.enterprise.crypto.api;
 }
 ```
 
 `src/core.api/com/enterprise/crypto/api/CipherService.java`:
-```java`
+```java
 package com.enterprise.crypto.api;
 
 public interface CipherService {
@@ -361,7 +361,7 @@ public interface CipherService {
 
 ### 6.2 Service Provider Module (`provider.aes`)
 `src/provider.aes/module-info.java`:
-```java`
+```java
 module com.enterprise.crypto.aes {
     requires com.enterprise.crypto.api;
     provides com.enterprise.crypto.api.CipherService
@@ -370,7 +370,7 @@ module com.enterprise.crypto.aes {
 ```
 
 `src/provider.aes/com/enterprise/crypto/aes/AesCipherServiceImpl.java`:
-```java`
+```java
 package com.enterprise.crypto.aes;
 
 import com.enterprise.crypto.api.CipherService;
@@ -411,7 +411,7 @@ public class AesCipherServiceImpl implements CipherService {
 
 ### 6.3 Application Consumer Module (`app.runner`)
 `src/app.runner/module-info.java`:
-```java`
+```java
 module com.enterprise.app {
     requires com.enterprise.crypto.api;
     uses com.enterprise.crypto.api.CipherService;
@@ -419,7 +419,7 @@ module com.enterprise.app {
 ```
 
 `src/app.runner/com/enterprise/app/Main.java`:
-```java`
+```java
 package com.enterprise.app;
 
 import com.enterprise.crypto.api.CipherService;

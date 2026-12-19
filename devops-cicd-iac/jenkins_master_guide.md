@@ -126,7 +126,7 @@ Look at a modern automotive assembly plant (Tesla, Toyota):
 
 Save this file as `Jenkinsfile` in the root of your Git repository:
 
-```groovy`
+```groovy
 // Jenkinsfile (Declarative Pipeline)
 pipeline {
     // 1. AGENT: Define WHERE this pipeline executes.
@@ -267,7 +267,7 @@ Or Script Abort                 Code Quality Issues
 
 ### Production Guardrails: Retries, Timeouts, and Error Handling
 
-```groovy`
+```groovy
 stage('Deploy to Staging') {
     options {
         // Guard 1: Kill stage if it hangs for more than 10 minutes
@@ -300,14 +300,14 @@ stage('Deploy to Staging') {
 ### Mistake 3: Unbounded Build History Causing Disk Exhaustion
 - **The Disaster:** 500 developers commit daily. Jenkins stores every historical console log, test report, and workspace artifact on disk. After 3 months, `/var/jenkins_home` reaches 100% disk utilization, corrupting the Jenkins database and halting all corporate releases.
 - **The Fix:** Always specify `buildDiscarder` in every pipeline options block:
-  ```groovy`
+  ```groovy
   options { buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '5')) }
   ```
 
 ### Mistake 4: Interactive Prompts (`input`) Starving Executor Slots Indefinitely
 - **The Disaster:** A pipeline stage uses `input message: 'Approve Production Deploy?'` without a timeout. The developer goes on a 2-week vacation. The job holds an active agent executor slot for 14 days, starving other teams from running builds.
 - **The Fix:** Always wrap `input` blocks in a strict `timeout`:
-  ```groovy`
+  ```groovy
   timeout(time: 30, unit: 'MINUTES') {
       input message: 'Approve Production Release?', ok: 'Deploy'
   }
@@ -647,7 +647,7 @@ To avoid duplicating 500 lines of `Jenkinsfile` code across 200 repositories, en
 
 ### 3. Concurrency, Locks & Milestone Control
 
-```groovy`
+```groovy
 // Preventing Race Conditions & Out-of-Order Deployments
 pipeline {
     agent any
@@ -723,7 +723,7 @@ We provision an ephemeral multi-container Kubernetes Pod:
 
 ### Production Implementation
 
-```groovy`
+```groovy
 // Jenkinsfile
 pipeline {
     agent {
@@ -827,7 +827,7 @@ A centralized Shared Library exposing a single standard pipeline function `stand
 ### Implementation
 
 #### Shared Library Repository: `vars/standardMicroservicePipeline.groovy`
-```groovy`
+```groovy
 def call(Closure body) {
     // Collect pipeline configuration parameters passed from the client Jenkinsfile
     def config = [:]
@@ -890,7 +890,7 @@ def call(Closure body) {
 ```
 
 #### Client Application Repository: `Jenkinsfile`
-```groovy`
+```groovy
 // In the microservice repo: Clean, standardized, zero-fluff
 @Library('enterprise-shared-library@v2.4.0') _
 
@@ -943,7 +943,7 @@ Deployments directly over live instances cause downtime and risk pushing catastr
 
 ### Production Implementation
 
-```groovy`
+```groovy
 pipeline {
     agent { label 'k8s-deployer' }
     environment {
@@ -1016,7 +1016,7 @@ Developers manually edit version tags in Dockerfiles or Git commits, resulting i
 ### The Solution
 An automated pipeline that calculates the next Semantic Version (`vX.Y.Z`) from Conventional Commits (`feat:`, `fix:`, `feat!:`), tags Git, builds an immutable container image, and pushes an updated GitOps manifest to an **ArgoCD / Flux** repository.
 
-```groovy`
+```groovy
 pipeline {
     agent { label 'gitops-agent' }
     environment {
@@ -1091,7 +1091,7 @@ A physical Jenkins Controller crashes. The operations team spends 3 days rebuild
 3. If the Controller Pod crashes or the underlying VM dies, Kubernetes restarts the Pod in 45 seconds, reloading the exact configuration automatically.
 
 #### Production JCasC Definition (`jenkins.yaml`)
-```yaml`
+```yaml
 jenkins:
   systemMessage: "🔒 Enterprise Production Jenkins - Managed 100% via JCasC. Do NOT edit via Web UI."
   numExecutors: 0 # Disable builds on Controller!
@@ -1160,7 +1160,7 @@ unclassified:
 - **PagerDuty Alert:** `CRITICAL: JenkinsControllerProcessDown - HTTP 502 Bad Gateway`
 - **Prometheus Metric Anomaly:** `jvm_memory_bytes_used{area="heap"} / jvm_memory_bytes_max > 0.998` for 15 consecutive minutes; `jvm_gc_pause_seconds_sum` spikes to 48 seconds (Full Stop-The-World GC freeze).
 - **Log Excerpt (`/var/log/jenkins/jenkins.log`):**
-  ```text`
+  ```text
   java.lang.OutOfMemoryError: Java heap space
   Dumping heap to java_pid1.hprof ...
   Heap dump file created [8589934592 bytes in 34.212 secs]
@@ -1177,7 +1177,7 @@ unclassified:
 5. The G1GC garbage collector spent 98% of its time performing concurrent mark-sweep and full compaction sweeps, unable to reclaim memory. The JVM threw `java.lang.OutOfMemoryError: Java heap space`, and the Linux kernel OOM-killer executed `kill -9` on the JVM process (`Exit Code 137`).
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash`
+```bash
 # 1. SSH into the Jenkins Controller host
 ssh admin@jenkins-controller.internal
 
@@ -1197,7 +1197,7 @@ sudo systemctl restart jenkins
 
 ### Permanent Architectural Fix
 1. Enforce global build discard policy via JCasC:
-   ```yaml`
+   ```yaml
    jenkins:
      buildDiscarders:
        - "jobBuildDiscarder":
@@ -1219,7 +1219,7 @@ sudo systemctl restart jenkins
 - **PagerDuty Alert:** `HIGH: JenkinsQueueBlockedTimeExceeded - Queue length: 642`
 - **Prometheus Metric Anomaly:** `jenkins_executor_in_use / jenkins_executor_total_count == 1.0` (100% utilization continuously for 6 hours, yet network I/O and CPU across all agents is near 0%).
 - **Log Excerpt (`Thread Dump` via `/threadDump`):**
-  ```text`
+  ```text
   "Executor #3 for node-k8s-agent-44" #1284 daemon prio=5 os_prio=0 cpu=12.4ms tid=0x00007f9c
      java.lang.Thread.State: WAITING (parking)
       at jdk.internal.misc.Unsafe.park(java.base@21.0.2/Native Method)
@@ -1231,7 +1231,7 @@ sudo systemctl restart jenkins
 ### Root Cause Analysis (RCA) - Deep Systems Forensics
 1. An engineer merged a pipeline stage featuring an interactive `input message: 'Approve production deployment?'`.
 2. Crucially, the `input` step was placed **inside an active node block**and**without an enclosing `timeout`**:
-   ```groovy`
+   ```groovy
    node('heavy-build-agent') {
        stage('Manual Approval') {
            input "Approve?" // FATAL TRAP! Holds the executor while waiting!
@@ -1245,7 +1245,7 @@ sudo systemctl restart jenkins
 ### Immediate Mitigation (Emergency War-Room)
 Execute this Groovy script in `Manage Jenkins -> Script Console` to immediately abort all builds waiting on `input` steps for longer than 60 minutes:
 
-```groovy`
+```groovy
 import org.jenkinsci.plugins.workflow.job.WorkflowJob
 import org.jenkinsci.plugins.workflow.support.steps.input.InputAction
 
@@ -1267,7 +1267,7 @@ Jenkins.instance.getAllItems(WorkflowJob.class).each { job ->
 
 ### Permanent Architectural Fix
 1. Never allocate an agent (`node` or `agent`) for an approval stage! Enforce `agent none` globally and allocate agents only when executing physical shell work:
-   ```groovy`
+   ```groovy
    pipeline {
        agent none // Controller handles the waiting; consumes ZERO agent executors!
        stages {
@@ -1292,7 +1292,7 @@ Jenkins.instance.getAllItems(WorkflowJob.class).each { job ->
 - **PagerDuty Alert:** `WARN: JenkinsAgentProvisioningFailed - Error: 403 Forbidden`
 - **Prometheus Metric Anomaly:** `jenkins_clouds_kubernetes_agent_launch_errors_total` rate jumps to 12.5 errors/sec.
 - **Log Excerpt (`jenkins.log`):**
-  ```text`
+  ```text
   WARNING o.c.j.p.k.KubernetesCloud#provision: Error in provisioning; pod=jenkins-agents/maven-agent-4981-d2f1
   io.fabric8.kubernetes.client.KubernetesClientException: Failure executing: POST at: 
   https://kubernetes.default.svc/api/v1/namespaces/jenkins-agents/pods. 
@@ -1309,7 +1309,7 @@ Jenkins.instance.getAllItems(WorkflowJob.class).each { job ->
 6. Instead of backing off exponentially, the Jenkins Kubernetes plugin retried synchronously every 500ms for each pending build, spamming `kube-apiserver` with thousands of rejected requests, which in turn caused throttling on other production cluster controllers.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash`
+```bash
 # 1. Immediately scale up the namespace ResourceQuota temporarily
 kubectl patch resourcequota compute-quota -n jenkins-agents --type=merge -p '
 spec:
@@ -1325,7 +1325,7 @@ spec:
 
 ### Permanent Architectural Fix
 1. Configure `containerCapStr` inside the Jenkins Kubernetes Cloud definition to mathematically cap total pods below the Kubernetes namespace quota:
-   ```yaml`
+   ```yaml
    jenkins:
      clouds:
        - kubernetes:
@@ -1342,7 +1342,7 @@ spec:
 - **Severity:** P2 Developer Disruption (Release Pipeline Crashing at Step 4 of 5)
 - **PagerDuty Alert:** `WARN: PipelineExecutionFailed - job/release-manager`
 - **Log Excerpt (Build Console Output):**
-  ```text`
+  ```text
   [Pipeline] sh
   + mvn clean test
   [Pipeline] }
@@ -1359,7 +1359,7 @@ spec:
 
 ### Root Cause Analysis (RCA) - Deep Systems Forensics
 1. An engineer wrote a custom Groovy helper inside their `Jenkinsfile` to parse semantic version tags using regular expressions:
-   ```groovy`
+   ```groovy
    stage('Extract Version') {
        steps {
            script {
@@ -1379,7 +1379,7 @@ spec:
 ### Immediate Mitigation & Permanent Fix
 Isolate non-serializable objects into dedicated methods annotated with `@NonCPS`, or nullify references before reaching a pipeline step boundary:
 
-```groovy`
+```groovy
 // Clean Solution: Mark method as @NonCPS and return only primitive/serializable data
 @NonCPS
 def extractMajorVersion(String tag) {
@@ -1414,7 +1414,7 @@ pipeline {
 - **Severity:** P1 Blocker (Controller Locked Read-Only)
 - **PagerDuty Alert:** `CRITICAL: JenkinsHostDiskSpaceCritical - /var/jenkins_home at 100%`
 - **Log Excerpt (`dmesg` & `jenkins.log`):**
-  ```text`
+  ```text
   [84910.129] EXT4-fs error (device xvda1): ext4_lookup:1584: inode #1048577: comm java: corrupted directory entry
   java.io.IOException: No space left on device
       at java.io.FileOutputStream.writeBytes(Native Method)
@@ -1429,7 +1429,7 @@ pipeline {
 4. When disk space reached exactly 0 bytes free, the JVM failed an atomic write to `config.xml`. Jenkins crashed, leaving truncated, corrupt XML files on disk and failing to boot.
 
 ### Immediate Mitigation (Emergency War-Room)
-```bash`
+```bash
 # 1. Expand EBS volume on AWS without unmounting
 aws ec2 modify-volume --volume-id vol-0a1b2c3d4e5f --size 500
 
@@ -1591,7 +1591,7 @@ find /var/jenkins_home/jobs/ -type d -name "archive" -exec rm -rf {} +
 - **What the Interviewer Evaluates:** Distributed branch cancellation, resource reclamation, and pipeline fail-fast dynamics.
 - **Standout Technical Answer:**
   "When executing multiple test suites concurrently across agents:
-  ```groovy`
+  ```groovy
   parallel failFast: true,
       "Unit Tests": { sh './run-unit-tests.sh' },
       "Integration Tests": { sh './run-integration-tests.sh' }
@@ -1609,7 +1609,7 @@ find /var/jenkins_home/jobs/ -type d -name "archive" -exec rm -rf {} +
 - **What the Interviewer Evaluates:** Multi-dimensional testing grids, browser/OS compatibility pipelines, and combinatorial execution.
 - **Standout Technical Answer:**
   "The `matrix` directive enables multi-axis combinatorial testing without duplicating stage code.
-  ```groovy`
+  ```groovy
   stage('Cross-Platform Test') {
       matrix {
           axes {
@@ -1638,7 +1638,7 @@ find /var/jenkins_home/jobs/ -type d -name "archive" -exec rm -rf {} +
   **The Secure Fix:**
   1. Never use Groovy double-quoted string interpolation for user-provided parameters inside `sh`.
   2. Rely on **environment variable substitution** performed by the shell itself:
-     ```groovy`
+     ```groovy
      sh 'git checkout "$BRANCH_NAME"' // Single quotes! Groovy does NOT interpolate; bash evaluates safely.
      ```
   1. Validate parameter formats using regular expressions via the `Validating String Parameter` plugin."
@@ -1662,7 +1662,7 @@ find /var/jenkins_home/jobs/ -type d -name "archive" -exec rm -rf {} +
 - **What the Interviewer Evaluates:** Tool auto-installation, PATH manipulation, and build runtime environment isolation.
 - **Standout Technical Answer:**
   "The `tools` directive automatically configures and prepends pre-installed or automatically downloaded tool binaries (`jdk`, `maven`, `gradle`, `nodejs`) to the agent's `PATH`.
-  ```groovy`
+  ```groovy
   pipeline {
       agent any
       tools {
@@ -1757,7 +1757,7 @@ find /var/jenkins_home/jobs/ -type d -name "archive" -exec rm -rf {} +
   "When multiple independent microservices deploy to a shared staging environment or database:
   1. Define a **Lockable Resource** in Jenkins (e.g., `resource: 'staging-environment'`).
   2. In the pipeline stage, wrap the critical section in a `lock` block:
-     ```groovy`
+     ```groovy
      lock(resource: 'staging-environment', inversePrecedence: true) {
          sh './deploy-staging.sh'
      }
@@ -1775,7 +1775,7 @@ find /var/jenkins_home/jobs/ -type d -name "archive" -exec rm -rf {} +
   "1. **Configuration:** Provision a Vault `AppRole` dedicated to Jenkins with a fine-grained Vault policy granting read-only access to specific paths.
   1. **Authentication:** Store the `RoleID` and `SecretID` securely in the Jenkins Credential Store.
   2. **Pipeline Invocation:** Use the `withVault` step:
-     ```groovy`
+     ```groovy
      withVault(vaultSecrets: [[
          path: 'secret/data/payment-gateway',
          engineVersion: 2,
@@ -1809,7 +1809,7 @@ find /var/jenkins_home/jobs/ -type d -name "archive" -exec rm -rf {} +
 - **Standout Technical Answer:**
   "Imagine Build #1 starts at 10:00 AM and runs slowly (taking 30 minutes). Build #2 starts at 10:05 AM with a hotfix and finishes in 5 minutes, deploying to production. If Build #1 finishes at 10:30 AM, it will overwrite the newer code with older code!
   **The Fix (`milestone` step):**
-  ```groovy`
+  ```groovy
   stage('Deploy') {
       steps {
           milestone 1 // Milestone boundary
@@ -1862,12 +1862,12 @@ find /var/jenkins_home/jobs/ -type d -name "archive" -exec rm -rf {} +
   Running `sh 'mvn sonar:sonar'` followed by a busy-wait `sleep(60)` loop polling the SonarQube REST API for analysis results. This blocks an expensive agent executor for minutes.
   **The Correct Asynchronous Pattern:**
   1. The agent executes SonarQube analysis:
-     ```groovy`
+     ```groovy
      withSonarQubeEnv('MySonarServer') { sh 'mvn sonar:sonar' }
      ```
   1. The agent exits the `node` block, freeing the worker executor immediately!
   2. Use the non-blocking `waitForQualityGate()` step:
-     ```groovy`
+     ```groovy
      timeout(time: 10, unit: 'MINUTES') {
          def qg = waitForQualityGate() // Runs on Controller, ZERO agent executors used!
          if (qg.status != 'OK') { error "Quality Gate failure: ${qg.status}" }
@@ -1916,7 +1916,7 @@ find /var/jenkins_home/jobs/ -type d -name "archive" -exec rm -rf {} +
   "When a multi-stage pipeline runs across separate ephemeral Pods:
   - **Option 1 (Lightweight <50 MB):** Use `stash` and `unstash` to pass compiled artifacts through the Controller.
   - **Option 2 (Heavy Builds / Mono-repos):**Provision a shared**PersistentVolumeClaim (PVC)** backed by a high-performance ReadWriteMany (RWX) storage class (AWS EFS, GCP Filestore, CephFS):
-    ```yaml`
+    ```yaml
     volumes:
     - name: shared-workspace
       persistentVolumeClaim:
@@ -1945,7 +1945,7 @@ find /var/jenkins_home/jobs/ -type d -name "archive" -exec rm -rf {} +
 - **What the Interviewer Evaluates:** Error recovery patterns, flaky test handling, and pipeline optimization.
 - **Standout Technical Answer:**
   "Wrap only the specific flaky step inside a scoped `retry` and `sleep` block:
-  ```groovy`
+  ```groovy
   stage('Publish Artifact') {
       steps {
           retry(3) {
@@ -1999,7 +1999,7 @@ find /var/jenkins_home/jobs/ -type d -name "archive" -exec rm -rf {} +
 - **What the Interviewer Evaluates:** Git governance, Conventional Commits standard, and automated release readiness.
 - **Standout Technical Answer:**
   "Inspect the `CHANGE_TITLE` environment variable injected by the Multibranch Pipeline plugin for PR branches:
-  ```groovy`
+  ```groovy
   stage('Verify PR Title (Conventional Commits)') {
       when { changeRequest() }
       steps {
@@ -2172,7 +2172,7 @@ find /var/jenkins_home/jobs/ -type d -name "archive" -exec rm -rf {} +
   **The Architectural Solution:**
   1. **Enforce Monotonic Lock Ordering:** Enforce a rule via Shared Libraries that if multiple resources are required, they must always be acquired in alphabetical order.
   2. **Atomic Multi-Resource Locking:** Never nest individual `lock` steps! Acquire all required resources simultaneously in a single step:
-     ```groovy`
+     ```groovy
      lock(resource: 'DB-Migration,Redis-Cluster') {
          // Both resources acquired atomically; deadlock impossible!
      }

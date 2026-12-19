@@ -78,7 +78,7 @@ $$\text{If } P \rightarrow \text{Choose between } A \text{ and } C; \quad \text{
 > **Answer & Explanation:**
 > - Uses a **Redis Sorted Set (ZSET)** where each element's member and score is the microsecond timestamp:
 >
-```lua`
+```lua
 > -- Redis Lua Script for Sliding Window Rate Limiter
 > local key = KEYS[1]
 > local now = tonumber(ARGV[1])

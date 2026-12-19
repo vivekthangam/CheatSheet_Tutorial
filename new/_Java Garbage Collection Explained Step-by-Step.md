@@ -86,7 +86,7 @@ Here is a simple breakdown of how a leak happens and how to spot it.
 ## 1. The "Eternal List" Leak
 In this example, we create a list and keep adding data to it inside a loop. Because the list itself is still "alive," every object inside it is also considered "alive" by the GC.
 
-```java`
+```java
 import java.util.ArrayList;
 import java.util.List;
 
@@ -169,7 +169,7 @@ Here is your complete guide to simulating, monitoring, and fixing memory issues.
 ## 1. The "Crime": Creating a Memory Leak
 We will create a class that slowly eats up memory by storing objects in a `static` list and never clearing it.
 
-```java`
+```java
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -218,7 +218,7 @@ VisualVM is a tool included in your JDK (usually in the `bin` folder) or downloa
 To fix the leak, you must break the reference. If the GC can't find a path from a "Root" (like a static variable or an active thread) to the object, it will delete it.
 
 ### Fix 1: Clear the Reference
-```java`
+```java
 // Instead of a static list, use a local one or clear it
 private static void simulateWorkFixed() {
     List<String> temporaryData = new ArrayList<>();
@@ -305,7 +305,7 @@ This is the most important part. Right-click the suspicious object and select **
 ## 3. Practical Exercise: The "Leak vs. Fix" Code
 Copy this code into your editor. It contains a "Leaky" method and a "Fixed" method. Run it and watch the difference in VisualVM.
 
-```java`
+```java
 import java.util.*;
 
 public class GCMasterClass {
@@ -411,7 +411,7 @@ This is the most critical step. You found a million `String` objects, but *who* 
 ## 3. Real-World Scenario: The "Forgotten Listener"
 This is a very common leak. You add a "Listener" to a button or a database, but you never remove it.
 
-```java`
+```java
 public class EventLeak {
     // This list stays alive forever
     private static List<MessageListener> listeners = new ArrayList<>();
@@ -490,7 +490,7 @@ Here are the three most common ways Java developers accidentally break the Garba
 ### Pattern A: The "Heavy" Static Map
 Static members live in the **Metaspace/Old Gen** and never die. If you use a Static Map as a cache and never remove items, it will grow until the app crashes.
 
-```java`
+```java
 public class CacheLeak {
     // This Map will grow forever!
     private static final Map<String, UserData> CACHE = new HashMap<>();
@@ -506,7 +506,7 @@ public class CacheLeak {
 ### Pattern B: Inner Class Leaks
 Non-static inner classes (including Anonymous classes) hold a "hidden" reference to their parent class.
 
-```java`
+```java
 public class HeavyTask {
     private byte[] bigData = new byte[100 * 1024 * 1024]; // 100MB
 
@@ -585,7 +585,7 @@ Here are the two most common ways Java developers accidentally break the Garbage
 ### Pattern A: The "Heavy" Static Map
 Static members live in the **Metaspace/Old Gen** and never die. If you use a Static Map as a cache and never remove items, it will grow until the app crashes.
 
-```java`
+```java
 public class CacheLeak {
     // This Map will grow forever!
     private static final Map<String, Object> CACHE = new HashMap<>();
@@ -601,7 +601,7 @@ public class CacheLeak {
 ### Pattern B: Inner Class Leaks
 Non-static inner classes (including Anonymous classes) hold a "hidden" reference to their parent class.
 
-```java`
+```java
 public class HeavyTask {
     private byte[] bigData = new byte[100 * 1024 * 1024]; // 100MB
 
@@ -684,7 +684,7 @@ In modern Java (JDK 21–25+), you generally choose between three "Main" collect
 To apply these settings, you add "flags" to your java run command.
 
 ### Standard Memory Setup
-```bash`
+```bash
 # -Xms: Starting heap size
 # -Xmx: Maximum heap size
 java -Xms2g -Xmx2g -jar myapp.jar
@@ -707,7 +707,7 @@ ZGC is highly automated, but it needs "breathing room":
 You can tell the JVM to print a play-by-play of its cleaning efforts to the console or a file.
 
 **For Modern Java (9+):**
-```bash`
+```bash
 -Xlog:gc*
 ```
 **What you will see in the logs:**
@@ -720,7 +720,7 @@ You can tell the JVM to print a play-by-play of its cleaning efforts to the cons
 ## 4. The "Gold Standard" Setup
 If you want a production-ready setup for a 2026 microservice, use this command:
 
-```bash`
+```bash
 java -Xms4g -Xmx4g \
      -XX:+UseG1GC \
      -XX:MaxGCPauseMillis=100 \
@@ -757,7 +757,7 @@ Here is a step-by-step tutorial on how to simulate high load and what to watch f
 ## 1. The "Stress Test" Code
 This code creates "churn." It creates millions of objects, uses them briefly, and then lets them go. This forces the **Young Generation**to work hard and eventually pushes data into the**Old Generation**.
 
-```java`
+```java
 import java.util.concurrent.ThreadLocalRandom;
 
 public class GCLoadTest {
@@ -793,13 +793,13 @@ public class GCLoadTest {
 Try running the code above with these two different "personalities" and watch the **Monitor** tab in VisualVM:
 
 ### Scenario A: The "Small Engine" (Stressful)
-```bash`
+```bash
 java -Xmx128m -XX:+UseSerialGC GCLoadTest
 ```
 * **What to expect:** You will see the "Sawtooth" pattern happening very fast. The app might feel "jerky" because Serial GC stops everything to clean a tiny heap.
 
 ### Scenario B: The "Modern Cruiser" (Smooth)
-```bash`
+```bash
 java -Xmx1g -XX:+UseG1GC -XX:MaxGCPauseMillis=50 GCLoadTest
 ```
 * **What to expect:** A much smoother, wider sawtooth. The GC waits longer to collect but does it more efficiently.
@@ -1130,7 +1130,7 @@ To master GC, you must recognize these patterns in the wild.
 
 ## Part 6: Example - The "Safe" vs "Unsafe" Way
 **The Unsafe Way (Leak):**
-```java`
+```java
 public class MyServer {
     public static List<byte[]> requestLog = new ArrayList<>(); // Never cleared!
 
@@ -1141,7 +1141,7 @@ public class MyServer {
 ```
 
 **The Safe Way (Tuned):**
-```java`
+```java
 public class MyServer {
     // Use a local variable or a fixed-size buffer
     public void handleRequest(byte[] data) {
