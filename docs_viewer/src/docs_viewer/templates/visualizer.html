@@ -151,11 +151,41 @@
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 16px;
+      padding: 14px 16px;
       overflow-x: auto;
       font-family: "JetBrains Mono", Consolas, monospace;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       line-height: 1.5;
+      margin: 0;
+    }
+    .code-compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .code-compare-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .code-compare-card .card-head {
+      padding: 8px 14px;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+    .code-compare-card pre {
+      border: none;
+      border-radius: 0;
+    }
+    @media (max-width: 900px) {
+      .code-compare-grid { grid-template-columns: 1fr; }
     }
     .tree-svg { width: 100%; height: 260px; }
   </style>
@@ -230,6 +260,15 @@
           "Optimization: if an entire pass makes 0 swaps, the array is already sorted — break early in O(n)."
         ],
         when: "Educational intuition and tiny/nearly-sorted arrays (< 20 items). Avoid in production for large arrays.",
+        pseudo: `FUNCTION bubbleSort(a, n):
+  FOR i FROM 0 TO n - 2:
+    swapped = FALSE
+    FOR j FROM 0 TO n - i - 2:
+      IF a[j] > a[j + 1]:
+        SWAP(a[j], a[j + 1])
+        swapped = TRUE
+    // Early exit: no swaps means sorted!
+    IF NOT swapped: BREAK`,
         java: `public static void bubbleSort(int[] a) {\n    int n = a.length;\n    for (int i = 0; i < n - 1; i++) {\n        boolean swapped = false;\n        for (int j = 0; j < n - i - 1; j++) {\n            if (a[j] > a[j + 1]) {\n                int tmp = a[j]; a[j] = a[j + 1]; a[j + 1] = tmp;\n                swapped = true;\n            }\n        }\n        if (!swapped) break; // Already sorted!\n    }\n}`
       },
       selection: {
@@ -244,6 +283,13 @@
           "Perform at most 1 swap per outer iteration: swap(a[i], a[minIdx])."
         ],
         when: "Useful only when writes/swaps are extremely expensive (e.g., EEPROM/flash memory) because it does at most N swaps total.",
+        pseudo: `FUNCTION selectionSort(a, n):
+  FOR i FROM 0 TO n - 2:
+    minIdx = i
+    FOR j FROM i + 1 TO n - 1:
+      IF a[j] < a[minIdx]:
+        minIdx = j
+    SWAP(a[i], a[minIdx])  // 1 swap per pass`,
         java: `public static void selectionSort(int[] a) {\n    for (int i = 0; i < a.length - 1; i++) {\n        int minIdx = i;\n        for (int j = i + 1; j < a.length; j++) {\n            if (a[j] < a[minIdx]) minIdx = j;\n        }\n        int tmp = a[i]; a[i] = a[minIdx]; a[minIdx] = tmp;\n    }\n}`
       },
       insertion: {
@@ -258,6 +304,15 @@
           "Shift a[j+1] = a[j], then drop key at a[j+1]."
         ],
         when: "Best algorithm for small subarrays (n <= 32) and nearly-sorted data. Both Java's TimSort (Objects) and Dual-Pivot Quicksort fall back to Insertion Sort on small runs!",
+        pseudo: `FUNCTION insertionSort(a, n):
+  FOR i FROM 1 TO n - 1:
+    key = a[i]
+    j = i - 1
+    // Shift larger elements right to open slot
+    WHILE j >= 0 AND a[j] > key:
+      a[j + 1] = a[j]
+      j = j - 1
+    a[j + 1] = key`,
         java: `public static void insertionSort(int[] a) {\n    for (int i = 1; i < a.length; i++) {\n        int key = a[i], j = i - 1;\n        while (j >= 0 && a[j] > key) {\n            a[j + 1] = a[j];\n            j--;\n        }\n        a[j + 1] = key;\n    }\n}`
       },
       merge: {
@@ -272,6 +327,18 @@
           "Total recursion depth is log2(n), each level does O(n) merge work -> O(n log n)."
         ],
         when: "Java's Arrays.sort(Object[]) (TimSort) uses Merge Sort + Insertion Sort because Object sorting in Java MUST be stable! Also ideal for Linked Lists and external disk sorting.",
+        pseudo: `FUNCTION mergeSort(a, l, r):
+  IF l >= r: RETURN        // Base case: 1 item
+  mid = l + (r - l) / 2
+  mergeSort(a, l, mid)     // Sort left half
+  mergeSort(a, mid + 1, r) // Sort right half
+  // Zipper-merge both sorted halves
+  i = l, j = mid + 1, k = 0
+  WHILE i <= mid AND j <= r:
+    IF a[i] <= a[j]: tmp[k++] = a[i++]
+    ELSE:            tmp[k++] = a[j++]
+  COPY remaining left & right into tmp
+  COPY tmp back into a[l..r]`,
         java: `public static void mergeSort(int[] a, int l, int r) {\n    if (l >= r) return;\n    int m = l + (r - l) / 2;\n    mergeSort(a, l, m);\n    mergeSort(a, m + 1, r);\n    int[] tmp = new int[r - l + 1];\n    int i = l, j = m + 1, k = 0;\n    while (i <= m && j <= r) tmp[k++] = (a[i] <= a[j]) ? a[i++] : a[j++];\n    while (i <= m) tmp[k++] = a[i++];\n    while (j <= r) tmp[k++] = a[j++];\n    System.arraycopy(tmp, 0, a, l, tmp.length);\n}`
       },
       quick: {
@@ -286,6 +353,17 @@
           "Swap pivot into index i; now a[i] never moves again."
         ],
         when: "Fastest general-purpose in-memory sort due to CPU cache locality and O(1) extra heap. Java's Arrays.sort(int[]) uses Dual-Pivot Quicksort for primitives.",
+        pseudo: `FUNCTION quickSort(a, l, r):
+  IF l >= r: RETURN
+  pivot = a[r]
+  i = l                    // < pivot boundary
+  FOR j FROM l TO r - 1:
+    IF a[j] < pivot:
+      SWAP(a[i], a[j])
+      i = i + 1
+  SWAP(a[i], a[r])         // Lock pivot at i
+  quickSort(a, l, i - 1)   // Sort left partition
+  quickSort(a, i + 1, r)   // Sort right partition`,
         java: `public static void quickSort(int[] a, int l, int r) {\n    if (l >= r) return;\n    int pivot = a[r], i = l;\n    for (int j = l; j < r; j++) {\n        if (a[j] < pivot) { int t = a[i]; a[i++] = a[j]; a[j] = t; }\n    }\n    int t = a[i]; a[i] = a[r]; a[r] = t;\n    quickSort(a, l, i - 1);\n    quickSort(a, i + 1, r);\n}`
       },
       heap: {
@@ -300,6 +378,14 @@
           "Repeat until i = 1."
         ],
         when: "Used as the fallback in Introsort (C++ std::sort) when Quicksort recursion depth exceeds 2*log2(n), guaranteeing O(n log n) worst-case with O(1) memory.",
+        pseudo: `FUNCTION heapSort(a, n):
+  // Phase 1: Build Max-Heap bottom-up O(n)
+  FOR i FROM (n / 2 - 1) DOWN TO 0:
+    siftDown(a, n, i)
+  // Phase 2: Repeatedly extract max to end
+  FOR i FROM n - 1 DOWN TO 1:
+    SWAP(a[0], a[i])       // Largest moves to end
+    siftDown(a, i, 0)      // Restore heap on [0..i)`,
         java: `public static void heapSort(int[] a) {\n    int n = a.length;\n    for (int i = n / 2 - 1; i >= 0; i--) siftDown(a, n, i);\n    for (int i = n - 1; i > 0; i--) {\n        int t = a[0]; a[0] = a[i]; a[i] = t;\n        siftDown(a, i, 0);\n    }\n}`
       },
       bsearch: {
@@ -314,6 +400,17 @@
           "If a[mid] == target return mid; if a[mid] < target set lo = mid + 1; else hi = mid - 1."
         ],
         when: "Any sorted array, rotated sorted array, or 'Binary Search on Answer' optimization problems (min capacity, min speed, peak finding).",
+        pseudo: `FUNCTION binarySearch(a, target):
+  lo = 0, hi = length(a) - 1
+  WHILE lo <= hi:
+    mid = lo + (hi - lo) / 2
+    IF a[mid] == target:
+      RETURN mid           // Found!
+    ELSE IF a[mid] < target:
+      lo = mid + 1         // Discard left half
+    ELSE:
+      hi = mid - 1         // Discard right half
+  RETURN -1                // Not found`,
         java: `public static int binarySearch(int[] a, int target) {\n    int lo = 0, hi = a.length - 1;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (a[mid] == target) return mid;\n        if (a[mid] < target) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return -1;\n}`
       },
       bfs: {
@@ -327,6 +424,17 @@
           "Poll u from queue, process u, and enqueue all unvisited neighbors v."
         ],
         when: "Shortest path in unweighted graphs, level-order tree traversal, Word Ladder, Rotten Oranges multi-source spreading.",
+        pseudo: `FUNCTION bfs(graph, start):
+  queue = NEW FIFO_Queue()
+  seen = { start }         // Mark on enqueue!
+  queue.enqueue(start)
+  WHILE queue NOT EMPTY:
+    u = queue.dequeue()
+    PROCESS(u)
+    FOR EACH v IN graph[u]:
+      IF v NOT IN seen:
+        seen.add(v)
+        queue.enqueue(v)`,
         java: `Queue<Integer> q = new ArrayDeque<>();\nSet<Integer> seen = new HashSet<>();\nq.offer(start); seen.add(start);\nwhile (!q.isEmpty()) {\n    int u = q.poll();\n    for (int v : adj.get(u)) {\n        if (seen.add(v)) q.offer(v);\n    }\n}`
       },
       dfs: {
@@ -340,6 +448,12 @@
           "Recursively visit each unvisited neighbor v."
         ],
         when: "Cycle detection, Topological Sort, Connected Components (Number of Islands), Tree height/LCA, Backtracking.",
+        pseudo: `FUNCTION dfs(u, graph, seen):
+  seen.add(u)
+  PROCESS(u)
+  FOR EACH v IN graph[u]:
+    IF v NOT IN seen:
+      dfs(v, graph, seen)  // Go deep first`,
         java: `void dfs(int u, Map<Integer, List<Integer>> adj, Set<Integer> seen) {\n    seen.add(u);\n    for (int v : adj.get(u)) {\n        if (!seen.contains(v)) dfs(v, adj, seen);\n    }\n}`
       },
       bst: {
@@ -353,6 +467,13 @@
           "If target < node.val go left; if target > node.val go right; if equal, found!"
         ],
         when: "In-memory ordered indexes, range queries, TreeMap/TreeSet (Java uses Red-Black self-balancing BSTs to guarantee O(log n) worst case).",
+        pseudo: `FUNCTION searchBST(node, target):
+  WHILE node != NULL AND node.val != target:
+    IF target < node.val:
+      node = node.left     // Target must be left
+    ELSE:
+      node = node.right    // Target must be right
+  RETURN node              // Node or NULL`,
         java: `TreeNode searchBST(TreeNode root, int target) {\n    while (root != null && root.val != target) {\n        root = (target < root.val) ? root.left : root.right;\n    }\n    return root;\n}`
       }
     };
@@ -601,8 +722,17 @@
         <ul>${m.steps.map(st => `<li>${escapeHtml(st)}</li>`).join("")}</ul>
         <h3>When to Use in Production & Interviews</h3>
         <p>${escapeHtml(m.when)}</p>
-        <h3>Java Implementation</h3>
-        <pre><code>${escapeHtml(m.java)}</code></pre>
+        <h3>Side-by-Side: Pseudocode vs. Java Implementation</h3>
+        <div class="code-compare-grid">
+          <div class="code-compare-card">
+            <div class="card-head">📝 Pseudocode & Logic</div>
+            <pre><code>${escapeHtml(m.pseudo)}</code></pre>
+          </div>
+          <div class="code-compare-card">
+            <div class="card-head">☕ Java Implementation</div>
+            <pre><code>${escapeHtml(m.java)}</code></pre>
+          </div>
+        </div>
       `;
       steps = (algo === "bfs" || algo === "dfs" || algo === "bst") ? buildGraphSteps(algo) : buildSortSteps(algo, baseArr);
       stepIdx = 0;

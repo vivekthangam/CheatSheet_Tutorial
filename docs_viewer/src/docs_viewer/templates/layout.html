@@ -210,8 +210,8 @@
 
     /* Main Content */
     .content {
-      padding: 28px 40px 64px;
-      max-width: 960px;
+      padding: 28px 36px 64px;
+      max-width: 1160px;
       width: 100%;
       margin: 0 auto;
     }
@@ -350,6 +350,18 @@
     .mermaid .nodeLabel, .mermaid text {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
     }
+    .side-by-side {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 16px 0;
+    }
+    .side-by-side > div {
+      min-width: 0;
+    }
+    @media (max-width: 960px) {
+      .side-by-side { grid-template-columns: 1fr; }
+    }
     .ascii-diagram {
       margin: 0;
       padding: 18px 20px;
@@ -463,6 +475,8 @@
       <button class="btn" type="submit">Search</button>
     </form>
     <div style="display:flex; gap:6px; align-items:center;">
+      <a class="btn" href="/view/ai-algorithms/system_design.md">🏗️ System Design</a>
+      <a class="btn" href="/view/java-core/java_dsa_from_scratch_and_visual_animations.md">☕ DSA Guide</a>
       <a class="btn" href="/visualizer">🎬 DSA Animator</a>
       <a class="btn" href="/view/python-mastery/00_README_learning_roadmap.md">🐍 Python</a>
       <a class="btn" href="/view/golang-mastery/00_README_golang_roadmap.md">🐹 Go</a>

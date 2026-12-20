@@ -94,10 +94,14 @@ flowchart LR
 
     subgraph DLL["Doubly Linked List"]
         direction LR
-        D0["null"] <-- prev --- D1["prev | 10 | next"]
-        D1 -- next --> D2["prev | 20 | next"]
-        D2 -- prev --> D1
-        D2 -- next --> D3["null"]
+        D0["null"]
+        D1["prev | 10 | next"]
+        D2["prev | 20 | next"]
+        D3["null"]
+        D1 -- "prev" --> D0
+        D1 -- "next" --> D2
+        D2 -- "prev" --> D1
+        D2 -- "next" --> D3
     end
 
     subgraph CLL["Circular Linked List"]
@@ -355,6 +359,17 @@ class CircularLinkedList {
 An **LRU (Least Recently Used) Cache** gives $O(1)$ `get` and $O(1)$ `put` by combining:
 1. A **Doubly Linked List** with dummy `head` (most recent) and dummy `tail` (least recent).
 2. A **Hash Table** mapping `key -> Node` for $O(1)$ node lookup without scanning the list.
+
+#### Side-by-Side: Pseudocode vs. Algorithm Explanation
+| Pseudocode (`get` / `put`) | Plain-English Step-by-Step Explanation |
+| :--- | :--- |
+| `get(key):` `node = map.find(key)` | Look up the exact `Node` pointer in $O(1)$ using the hash bucket array (no linear scan). |
+| `if node == null: return -1` | Cache miss — key is not stored. |
+| `unlink(node); moveToFront(node)` | Detach `node` from its middle spot (`prev.next = next; next.prev = prev`) and insert right after dummy `head` (now Most Recently Used!). |
+| `return node.value` | Return cached value in $O(1)$. |
+| `put(key, val):` if key exists | Update `node.value`, then `unlink` + `moveToFront(node)`. |
+| `else if size == capacity:` | Evict `lru = tail.prev` (Least Recently Used!), unlink from list, AND remove `lru.key` from hash buckets so memory stays bounded. |
+| `node = new Node(key, val)` | Insert right after dummy `head` AND store in hash bucket array (`size++`). |
 
 ```mermaid
 flowchart LR
@@ -1754,11 +1769,11 @@ class FenwickTree {
 ```mermaid
 flowchart LR
     subgraph GRAPH["Weighted Directed Graph"]
-        0((0)) -- "w=4" --> 1((1))
-        0((0)) -- "w=1" --> 2((2))
-        2((2)) -- "w=2" --> 1((1))
-        1((1)) -- "w=1" --> 3((3))
-        2((2)) -- "w=5" --> 3((3))
+        N0(("0")) -- "w=4" --> N1(("1"))
+        N0 -- "w=1" --> N2(("2"))
+        N2 -- "w=2" --> N1
+        N1 -- "w=1" --> N3(("3"))
+        N2 -- "w=5" --> N3
     end
 
     subgraph DIJK["Dijkstra Relaxation from Node 0"]
@@ -1768,8 +1783,8 @@ flowchart LR
         D2 --> D3["Pop 1(3): relax 3(3+1=4 < 6!)"]
     end
 
-    style 0 fill:#14532d,stroke:#4ade80,color:#ffffff
-    style 3 fill:#1e3a5f,stroke:#60a5fa,color:#ffffff
+    style N0 fill:#14532d,stroke:#4ade80,color:#ffffff
+    style N3 fill:#1e3a5f,stroke:#60a5fa,color:#ffffff
 ```
 
 ### 1. Graph Adjacency List, BFS, DFS, Cycle Detection & Kahn's Topological Sort
@@ -2226,6 +2241,15 @@ public class ElementarySorts {
 ---
 
 ### 2. Merge Sort (Divide & Zipper-Merge)
+
+#### Side-by-Side: Pseudocode vs. Algorithm Explanation
+| Pseudocode (`mergeSort`) | Plain-English Step-by-Step Explanation |
+| :--- | :--- |
+| `if l >= r: return` | Base case: a 1-element slice is already sorted. |
+| `mid = l + (r - l) / 2` | Overflow-safe midpoint (avoids `(l + r)` overflowing Java `int`). |
+| `mergeSort(a, l, mid); mergeSort(a, mid+1, r)` | Recursively sort left half and right half (`log2(N)` levels deep). |
+| `while i <= mid and j <= r:` | Compare front of left half vs front of right half; pick smaller (`<=` preserves **stability**!). |
+| `copy remaining left / right` | Drain whichever half still has leftover elements, then copy `tmp` back into `a[l..r]`. |
 
 ```mermaid
 flowchart TD
